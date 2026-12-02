@@ -2,6 +2,7 @@ package ticker_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/databeast/cyberhud/display/modes/ticker"
 	"github.com/databeast/cyberhud/display/modes/ticker/source"
@@ -31,7 +32,7 @@ func TestBuildViewDoesNotPanicWithoutCatalog(t *testing.T) {
 		}
 	}()
 
-	v := ticker.BuildView(hints)
+	v := ticker.BuildView(hints, time.Time{})
 	if len(v.Items) != 1 {
 		t.Fatalf("BuildView item count=%d, want 1", len(v.Items))
 	}

@@ -292,7 +292,7 @@ func applyDefaults(opts []SnapshotOption) *snapshotConfig {
 
 // validate checks the snapshotConfig for invalid or missing configuration.
 // It calls t.Fatal on any error condition.
-func validate(t *testing.T, cfg *snapshotConfig) {
+func validate(t *testing.T, cfg *snapshotConfig, maxFrames int) {
 	t.Helper()
 
 	// Check required options.
@@ -311,8 +311,8 @@ func validate(t *testing.T, cfg *snapshotConfig) {
 		t.Fatalf("snapshottest: invalid dimensions %dx%d", cfg.width, cfg.height)
 	}
 
-	if cfg.frameCount < 1 || cfg.frameCount > MaxFrameCount {
-		t.Fatalf("snapshottest: frame count %d out of range [1, %d]", cfg.frameCount, MaxFrameCount)
+	if cfg.frameCount < 1 || cfg.frameCount > maxFrames {
+		t.Fatalf("snapshottest: frame count %d out of range [1, %d]", cfg.frameCount, maxFrames)
 	}
 
 	if cfg.frameInterval < MinFrameInterval || cfg.frameInterval > MaxFrameInterval {

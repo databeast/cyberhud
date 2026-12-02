@@ -4,6 +4,8 @@ import (
 	"log"
 	"sync"
 	"time"
+
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // state holds the live schedule state behind a mutex. It mirrors the serial
@@ -23,7 +25,7 @@ var state = struct {
 	now       func() time.Time
 }{
 	policy: DefaultPolicy(),
-	now:    time.Now,
+	now:    host.Now,
 }
 
 // PolicySnapshot returns the current schedule policy.
@@ -167,7 +169,7 @@ func clock() time.Time {
 	fn := state.now
 	state.RUnlock()
 	if fn == nil {
-		return time.Now()
+		return host.Now()
 	}
 	return fn()
 }

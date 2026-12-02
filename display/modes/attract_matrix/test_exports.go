@@ -1,8 +1,6 @@
 package attract_matrix
 
 import (
-	"time"
-
 	"github.com/databeast/cyberhud/display/modes/attract_matrix/source"
 	"github.com/databeast/cyberhud/display/style"
 )
@@ -22,13 +20,10 @@ func SnapshotStyles() []style.Style[source.MatrixSnapshot, source.Policy] {
 	return matrixRegistry.Enumerate()
 }
 
-func ResetSnapshotState() {
-	frameCounter = 0
-	lastTick = time.Time{}
+// ResetDerivedCaches clears the panel-type and font caches, which are derived
+// from panel hints and shared across instances. Animation state needs no
+// reset: each State starts fresh.
+func ResetDerivedCaches() {
 	cachedPanelTypeSet = false
-	source.ResetLayoutCache()
 	source.ResetFontCache()
-	source.ResetCycleStart()
 }
-
-func SetCycleStartForTest(t time.Time) { source.SetCycleStart(t) }

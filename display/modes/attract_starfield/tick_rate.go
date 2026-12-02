@@ -6,12 +6,6 @@ import (
 	"github.com/databeast/cyberhud/display/region"
 )
 
-// Package-level frame state.
-var (
-	frameCounter uint64
-	lastTick     time.Time
-)
-
 func init() {
 	region.RegisterTickRate("attract_starfield", &starfieldTickProvider{})
 }

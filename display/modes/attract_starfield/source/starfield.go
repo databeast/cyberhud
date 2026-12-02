@@ -20,14 +20,26 @@ type star struct {
 	trail float64 // current trail length in pixels
 }
 
-// stars holds the active star population.
-var stars []star
+// Field is one starfield effect's per-instance star population. Each mode
+// instance owns one, so regions running the mode animate independently. The
+// zero value is ready to use; stars are created on the first Init.
+type Field struct {
+	stars  []star
+	rng    *rand.Rand
+	inited bool
+}
 
-// starfieldInited tracks whether the star population has been initialized.
-var starfieldInited bool
+// Inited reports whether the star population has been initialized.
+func (f *Field) Inited() bool { return f.inited }
 
-// initStars creates the initial star population for the given panel dimensions and policy.
-func InitStars(panelWidth, panelHeight int, p Policy) {
+// Init creates the initial star population for the given panel dimensions
+// and policy.
+//
+// seed seeds the field's random source. Callers pass the frame instant, so
+// hardware gets a different field on every activation while a snapshot
+// renders the same field on every run.
+func (f *Field) Init(panelWidth, panelHeight int, p Policy, seed int64) {
+	f.rng = rand.New(rand.NewSource(seed))
 	area := panelWidth * panelHeight
 	count := int(float64(area) * p.Density / 512.0)
 	if count < 4 {
@@ -37,18 +49,18 @@ func InitStars(panelWidth, panelHeight int, p Policy) {
 		count = 500
 	}
 
-	stars = make([]star, count)
-	for i := range stars {
-		stars[i] = newStar(panelWidth, panelHeight, p, true)
+	f.stars = make([]star, count)
+	for i := range f.stars {
+		f.stars[i] = f.newStar(panelWidth, panelHeight, p, true)
 	}
-	starfieldInited = true
+	f.inited = true
 }
 
 // newStar creates a new star at or near the center with a random direction and layer.
 // If randomDist is true, the star starts at a random distance from center (for init).
-func newStar(panelWidth, panelHeight int, p Policy, randomDist bool) star {
-	angle := rand.Float64() * 2 * math.Pi
-	layer := rand.Intn(p.Layers)
+func (f *Field) newStar(panelWidth, panelHeight int, p Policy, randomDist bool) star {
+	angle := f.rng.Float64() * 2 * math.Pi
+	layer := f.rng.Intn(p.Layers)
 
 	// Layer affects speed: deeper layers (higher index) are faster.
 	layerFactor := float64(layer+1) / float64(p.Layers)
@@ -62,7 +74,7 @@ func newStar(panelWidth, panelHeight int, p Policy, randomDist bool) star {
 	if randomDist {
 		// Place at random distance from center for initial fill.
 		maxDist := math.Max(float64(panelWidth), float64(panelHeight)) / 2.0
-		dist := rand.Float64() * maxDist
+		dist := f.rng.Float64() * maxDist
 		s.x = math.Cos(angle) * dist
 		s.y = math.Sin(angle) * dist
 		s.trail = dist * 0.15 * layerFactor
@@ -72,14 +84,15 @@ func newStar(panelWidth, panelHeight int, p Policy, randomDist bool) star {
 	return s
 }
 
-// advanceStars moves all stars outward from center by the given elapsed duration.
-func AdvanceStars(elapsed time.Duration, p Policy, panelWidth, panelHeight int) {
-	elapsedSec := elapsed.Seconds() * p.Speed
+// Advance moves all stars outward from center by the given elapsed animation
+// time. The region clock has already applied the speed policy.
+func (f *Field) Advance(elapsed time.Duration, p Policy, panelWidth, panelHeight int) {
+	elapsedSec := elapsed.Seconds()
 	halfW := float64(panelWidth) / 2.0
 	halfH := float64(panelHeight) / 2.0
 
-	for i := range stars {
-		s := &stars[i]
+	for i := range f.stars {
+		s := &f.stars[i]
 
 		// Distance from center determines acceleration.
 		dist := math.Sqrt(s.x*s.x + s.y*s.y)
@@ -99,20 +112,20 @@ func AdvanceStars(elapsed time.Duration, p Policy, panelWidth, panelHeight int) 
 		// Check if star has exited the panel bounds.
 		if math.Abs(s.x) > halfW || math.Abs(s.y) > halfH {
 			// Respawn at center in a random direction and layer.
-			stars[i] = newStar(panelWidth, panelHeight, p, false)
+			f.stars[i] = f.newStar(panelWidth, panelHeight, p, false)
 		}
 	}
 }
 
-// renderStars draws all stars onto an image.RGBA canvas and returns it as a sprite.
-func RenderStars(panelWidth, panelHeight int, p Policy) *widgets.Sprite {
+// Render draws all stars onto an image.RGBA canvas and returns it as a sprite.
+func (f *Field) Render(panelWidth, panelHeight int, p Policy) *widgets.Sprite {
 	img := image.NewRGBA(image.Rect(0, 0, panelWidth, panelHeight))
 
 	centerX := float64(panelWidth) / 2.0
 	centerY := float64(panelHeight) / 2.0
 	maxDist := math.Sqrt(centerX*centerX + centerY*centerY)
 
-	for _, s := range stars {
+	for _, s := range f.stars {
 		// Star screen position.
 		sx := int(centerX + s.x)
 		sy := int(centerY + s.y)
@@ -161,9 +174,6 @@ type staticSprite struct {
 }
 
 func (ss *staticSprite) RenderFrame() *widgets.Sprite { return ss.s }
-
-// StarfieldInited reports whether the star population has been initialized.
-func StarfieldInited() bool { return starfieldInited }
 
 // NewStaticSprite wraps a sprite as a widgets.Renderable.
 func NewStaticSprite(s *widgets.Sprite) widgets.Renderable { return &staticSprite{s: s} }

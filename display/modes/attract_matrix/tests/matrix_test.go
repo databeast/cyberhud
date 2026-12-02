@@ -88,7 +88,7 @@ func TestDefaultPolicy(t *testing.T) {
 }
 
 func TestBuildView_UltraLowResSparsePixelRain(t *testing.T) {
-	attract_matrix.ResetSnapshotState()
+	var s attract_matrix.State
 	attract_matrix.SetPolicy(attract_matrix.DefaultPolicy())
 
 	hints := textlayout.TextHints{
@@ -101,7 +101,7 @@ func TestBuildView_UltraLowResSparsePixelRain(t *testing.T) {
 		RowHeight:    10,
 	}
 
-	vd := attract_matrix.BuildView(hints)
+	vd := s.BuildView(hints)
 	if len(vd.Sprites) == 0 {
 		t.Fatal("BuildView(16x8) returned no sprites")
 	}
@@ -139,7 +139,7 @@ func TestBuildView_UltraLowResSparsePixelRain(t *testing.T) {
 }
 
 func TestBuildView_UltraLowResPortraitPanelAnimates(t *testing.T) {
-	attract_matrix.ResetSnapshotState()
+	var s attract_matrix.State
 	attract_matrix.SetPolicy(attract_matrix.DefaultPolicy())
 
 	hints := textlayout.TextHints{
@@ -152,8 +152,8 @@ func TestBuildView_UltraLowResPortraitPanelAnimates(t *testing.T) {
 		RowHeight:    10,
 	}
 
-	first := attract_matrix.BuildView(hints)
-	second := attract_matrix.BuildView(hints)
+	first := s.BuildView(hints)
+	second := s.BuildView(hints)
 
 	if len(first.Sprites) == 0 || len(second.Sprites) == 0 {
 		t.Fatal("expected sprites for ultra-low-res portrait panel")
@@ -193,7 +193,7 @@ func headY(img image.Image, x int) int {
 
 func TestBuildView_UltraLowResRainFallsCoherently(t *testing.T) {
 	for _, dims := range []struct{ w, h int }{{16, 8}, {8, 16}} {
-		attract_matrix.ResetSnapshotState()
+		var s attract_matrix.State
 		attract_matrix.SetPolicy(attract_matrix.DefaultPolicy())
 
 		hints := textlayout.TextHints{
@@ -207,10 +207,10 @@ func TestBuildView_UltraLowResRainFallsCoherently(t *testing.T) {
 		}
 
 		// Column 0 sits at fixed x = spacing/2 and its head advances one pixel
-		// per frame: head = frameCounter % h (frameCounter starts at 1 here).
+		// per frame: head = frame % h (the frame count is 1 on the first build).
 		const colX = 2
-		first := attract_matrix.BuildView(hints)
-		second := attract_matrix.BuildView(hints)
+		first := s.BuildView(hints)
+		second := s.BuildView(hints)
 
 		y1 := headY(first.Sprites[0].Image, colX)
 		y2 := headY(second.Sprites[0].Image, colX)

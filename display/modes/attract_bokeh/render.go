@@ -3,23 +3,26 @@ package attract_bokeh
 import (
 	"image"
 	"log"
-	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_bokeh/source"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// Package-level frame state.
-var (
-	frameCounter uint64
-	lastTick     time.Time
-)
+// State is one bokeh effect's per-instance state: its frame clock and count,
+// and its circles. Each mode instance owns one, so regions running the mode
+// animate independently. The zero value is ready to use.
+type State struct {
+	displaymodes.Animation
+	field source.Field
+}
 
 // BuildView produces a complete bokeh frame as style.ViewData.
-func BuildView() style.ViewData {
+func (s *State) BuildView() style.ViewData {
 	hints, ok := modehints.Current()
 	if !ok {
 		log.Fatal("Could not find hints")
@@ -31,6 +34,10 @@ func BuildView() style.ViewData {
 	panelHeight := hints.PixelHeight
 	p = tunePolicyForUltraLowRes(p, panelWidth, panelHeight)
 
+	// The drift speed policy drives the region clock, so elapsed below is
+	// already at the configured speed.
+	s.ApplySpeed(frameclock.Speed(p.Speed))
+
 	// Resolve panel type from best-fit style.
 	isMono, isEink := resolvePanelType(hints)
 	// E-ink path: static frozen frame.
@@ -38,33 +45,23 @@ func BuildView() style.ViewData {
 		return source.RenderEInkBokehPicture(panelWidth, panelHeight, p)
 	}
 
-	// Compute elapsed time.
-	var elapsed time.Duration
-	if !lastTick.IsZero() {
-		elapsed = time.Since(lastTick)
-		if elapsed > maxTickElapsed {
-			elapsed = maxTickElapsed
-		}
-	}
-	lastTick = time.Now()
+	elapsed := s.Step(maxTickElapsed)
 
 	// Initialize or reinitialize circles if panel dimensions changed.
-	source.EnsureCircles(panelWidth, panelHeight, p)
+	s.field.Ensure(panelWidth, panelHeight, p, s.Clock().Now().UnixNano())
 
 	// Advance circles.
-	source.AdvanceCircles(elapsed, p.Speed, panelWidth, panelHeight)
+	s.field.Advance(elapsed, panelWidth, panelHeight)
 
 	// Render circles to image.
-	img := source.RenderCircles(panelWidth, panelHeight, p, isMono)
-
-	frameCounter++
+	img := s.field.Render(panelWidth, panelHeight, p, isMono)
 
 	// Construct bridge and StyleContext per architecture.
 	ctx := style.NewStyleContext(hints)
 
 	snap := source.BokehFrame{IsEink: isEink}
-	s := bokehRegistry.Lookup(resolveBestStyleName(hints))
-	vd := s.Build(snap, p, ctx)
+	st := bokehRegistry.Lookup(resolveBestStyleName(hints))
+	vd := st.Build(snap, p, ctx.WithFrameTime(s.Clock().Now()))
 
 	vd.Sprites = []widgets.Sprite{
 		{
@@ -81,8 +78,8 @@ func BuildView() style.ViewData {
 }
 
 // RenderCacheKey returns a change-detection string for the display runtime.
-func RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey(frameCounter, GetPolicy().Fingerprint())
+func (s *State) RenderCacheKey() uint32 {
+	return region.CalcRegionCacheKey(s.Frames(), GetPolicy().Fingerprint())
 }
 
 func tunePolicyForUltraLowRes(p source.Policy, panelWidth, panelHeight int) source.Policy {

@@ -12,21 +12,22 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// slowRefreshState caches the static frame for slow-refresh panels.
-var slowRefreshState = struct {
+// slowFrameCache caches one instance's static frame for slow-refresh panels.
+type slowFrameCache struct {
 	sync.Mutex
 	img         *image.RGBA
 	fingerprint string
 	panelW      int
 	panelH      int
-}{}
+}
 
 // BuildSlowView produces a static frozen frame for slow-refresh panels.
 // It renders one frame at time=0 with all clusters at fadeInFactor=1.0,
 // omits all pseudocode text fragments, and returns that single frame.
 // The cached frame is only re-rendered when the policy fingerprint or
 // panel dimensions change.
-func BuildSlowView(hints textlayout.TextHints) style.ViewData {
+func (s *State) BuildSlowView(hints textlayout.TextHints) style.ViewData {
+	slowRefreshState := &s.slow
 	panelWidth := hints.PixelWidth
 	panelHeight := hints.PixelHeight
 
@@ -60,7 +61,7 @@ func BuildSlowView(hints textlayout.TextHints) style.ViewData {
 	}
 
 	// Generate clusters deterministically for the static frame.
-	rng := newRNG()
+	rng := s.newRNG()
 	baseCount := int(math.Round(float64(10) * policy.Density))
 	clusters := source.InitializeClusters(panelWidth, panelHeight, baseCount, rng)
 

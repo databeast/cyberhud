@@ -7,7 +7,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
@@ -82,10 +81,10 @@ func SetFeed(directives []LineDirective) {
 		next = []LineDirective{{Text: "(ticker idle)"}}
 	}
 	feedState.directives = next
-	feedState.autoScrollState = AutoScrollState{
-		currentIdx:    0,
-		lastAdvanceAt: frameclock.Now(),
-	}
+	// lastAdvanceAt is left zero: SetFeed runs on the console goroutine, not
+	// in a frame, so it has no frame instant. CheckAdvance seeds the baseline
+	// from the next frame.
+	feedState.autoScrollState = AutoScrollState{currentIdx: 0}
 	discardStrips()
 }
 
@@ -136,7 +135,8 @@ func SerializeFeed() (string, error) {
 // CheckAdvance updates auto-scroll state if sufficient time has passed.
 // Returns the effective scroll offset (line index for vertical) constrained by panel capabilities.
 // For horizontal direction, advances marquee pixel offsets (side effect) and returns 0.
-func CheckAdvance(hints textlayout.TextHints) int {
+// now is the frame instant from the hosting region's clock.
+func CheckAdvance(hints textlayout.TextHints, now time.Time) int {
 	feedState.Lock()
 	defer feedState.Unlock()
 
@@ -145,8 +145,6 @@ func CheckAdvance(hints textlayout.TextHints) int {
 		feedState.autoScrollState.currentIdx = 0
 		return 0
 	}
-
-	now := frameclock.Now()
 
 	// Seed on first use rather than at package initialisation, so the baseline
 	// comes from whichever clock is active when the mode first renders.
@@ -171,7 +169,6 @@ func CheckAdvance(hints textlayout.TextHints) int {
 	case "horizontal":
 		borderInset := 0
 		ensureStrips(hints, feedState.directives, effective, borderInset)
-		now := frameclock.Now()
 		elapsed := now.Sub(feedState.strips.lastTickAt)
 		if feedState.strips.lastTickAt.IsZero() || elapsed <= 0 {
 			elapsed = time.Duration(effective.AutoScrollMS) * time.Millisecond

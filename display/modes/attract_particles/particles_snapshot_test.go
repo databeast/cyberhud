@@ -73,9 +73,6 @@ func TestParticlesPNGSnapshots(t *testing.T) {
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithReset(func() {
-					ResetSnapshotState()
-				}),
 				testsnapshot.WithPreRender(func() {
 					SetPolicy(DefaultPolicy())
 				}),
@@ -90,4 +87,14 @@ func TestParticlesPNGSnapshots(t *testing.T) {
 	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "attract_particles", pngPaths); err != nil {
 		t.Fatalf("failed to write gallery fragment: %v", err)
 	}
+}
+
+// TestParticlesGIFSnapshots records an animated GIF per standard animated style
+// into snapshots/, next to the PNGs. It is declared after the PNG test, which
+// clears snapshots/ first, so the GIFs survive a full run.
+func TestParticlesGIFSnapshots(t *testing.T) {
+	testsnapshot.RenderGIFSet(t, "attract_particles", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(particlesRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
+		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
+	)
 }

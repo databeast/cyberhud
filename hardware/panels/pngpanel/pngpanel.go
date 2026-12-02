@@ -103,19 +103,25 @@ func (p *PNGPanel) Bounds() image.Rectangle {
 	return p.bounds
 }
 
-// DrawImage converts the frame per color mode and writes it as a PNG file.
-// Implements driver.DrawTarget.
-func (p *PNGPanel) DrawImage(img draw.Image) error {
+// Convert applies the panel's color-mode conversion and rotation to a frame and
+// returns what the panel would put on its output, without writing anything.
+//
+// It is the single place the panel's output pixels are decided, shared by
+// DrawImage and by any other encoder (e.g. animated GIF) that must show the
+// same pixels as the PNG output. In full-color mode with no rotation the
+// returned image is img itself, not a copy; callers that retain it across
+// frames must copy it.
+func (p *PNGPanel) Convert(img draw.Image) (image.Image, error) {
 	// Validate nil image.
 	if img == nil {
-		return fmt.Errorf("pngpanel: image must not be nil")
+		return nil, fmt.Errorf("pngpanel: image must not be nil")
 	}
 
 	// Validate dimension mismatch.
 	imgW := img.Bounds().Dx()
 	imgH := img.Bounds().Dy()
 	if imgW != p.width || imgH != p.height {
-		return fmt.Errorf("pngpanel: dimension mismatch: expected %dx%d, got %dx%d", p.width, p.height, imgW, imgH)
+		return nil, fmt.Errorf("pngpanel: dimension mismatch: expected %dx%d, got %dx%d", p.width, p.height, imgW, imgH)
 	}
 
 	// Apply color conversion pipeline.
@@ -132,6 +138,16 @@ func (p *PNGPanel) DrawImage(img draw.Image) error {
 	// Apply rotation if configured.
 	if p.rotation != Rotation0 {
 		output = rotateImage(output, p.rotation)
+	}
+	return output, nil
+}
+
+// DrawImage converts the frame per color mode and writes it as a PNG file.
+// Implements driver.DrawTarget.
+func (p *PNGPanel) DrawImage(img draw.Image) error {
+	output, err := p.Convert(img)
+	if err != nil {
+		return err
 	}
 
 	// Increment frame counter before writing (save old for rollback on error).

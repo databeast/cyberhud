@@ -48,13 +48,13 @@ func TestBuildEinkSpritesFillsThePanel(t *testing.T) {
 }
 
 func TestBuildSpritesTouchesBothEdges(t *testing.T) {
-	ResetSnapshotState()
+	var s State
 	p := source.DefaultPolicy()
 	p.Traces = 3
 	p.Amplitude = 0.75
 	p.Density = 0.6
 
-	sprites := buildSprites(p, 240, 135, false)
+	sprites := s.buildSprites(p, 240, 135, false)
 	if len(sprites) != 1 || sprites[0].Image == nil {
 		t.Fatal("expected one rendered sprite")
 	}
@@ -130,13 +130,13 @@ func TestSignalEvolvesOverTime(t *testing.T) {
 }
 
 func TestBuildSpritesUsesLargeVerticalRange(t *testing.T) {
-	ResetSnapshotState()
+	var s State
 	p := source.DefaultPolicy()
 	p.Traces = 3
 	p.Amplitude = 1.0
 	p.Density = 0.6
 
-	sprites := buildSprites(p, 240, 135, false)
+	sprites := s.buildSprites(p, 240, 135, false)
 	if len(sprites) != 1 || sprites[0].Image == nil {
 		t.Fatal("expected one rendered sprite")
 	}

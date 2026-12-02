@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // TripPoint represents a kernel-defined temperature threshold for a thermal zone.
@@ -279,7 +281,7 @@ func (s *LinuxSampler) Sample() (ThermalSnapshot, error) {
 	pattern := filepath.Join(s.baseDir, "thermal_zone*")
 	matches, err := filepath.Glob(pattern)
 	if err != nil {
-		return ThermalSnapshot{Timestamp: time.Now()}, err
+		return ThermalSnapshot{Timestamp: host.Now()}, err
 	}
 
 	var zones []ZoneReading
@@ -298,7 +300,7 @@ func (s *LinuxSampler) Sample() (ThermalSnapshot, error) {
 
 	return ThermalSnapshot{
 		Zones:     zones,
-		Timestamp: time.Now(),
+		Timestamp: host.Now(),
 	}, nil
 }
 

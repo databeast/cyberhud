@@ -11,19 +11,26 @@ import (
 	"golang.org/x/image/font/basicfont"
 	"golang.org/x/image/math/fixed"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_hacking/source"
 	"github.com/databeast/cyberhud/display/modes/attract_hacking/styles"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-var (
-	frameCounter uint64
-	lastTick     time.Time
-	phase        float64
-)
+// maxTickElapsed caps the animation step after a stalled frame.
+const maxTickElapsed = 250 * time.Millisecond
+
+// State is one hacking effect's per-instance state: its frame clock and count,
+// and the accumulated animation phase. Each mode instance owns one, so regions
+// running the mode animate independently. The zero value is ready to use.
+type State struct {
+	displaymodes.Animation
+	phase float64
+}
 
 var hackingRegistry = style.NewRegistry[source.Data, source.Policy](
 	styles.MonoSlowStyle{Width: 122, Height: 250}, styles.MonoSlowStyle{Width: 176, Height: 264}, styles.MonoSlowStyle{Width: 200, Height: 200}, styles.MonoSlowStyle{Width: 212, Height: 104}, styles.MonoSlowStyle{Width: 296, Height: 128}, styles.MonoSlowStyle{Width: 400, Height: 300}, styles.MonoSlowStyle{Width: 480, Height: 800}, styles.MonoSlowStyle{Width: 800, Height: 480}, styles.MonoSlowStyle{Width: 104, Height: 212}, styles.MonoSlowStyle{Width: 250, Height: 122}, styles.MonoSlowStyle{Width: 128, Height: 296}, styles.MonoSlowStyle{Width: 264, Height: 176}, styles.MonoSlowStyle{Width: 300, Height: 400},
@@ -34,33 +41,29 @@ var hackingRegistry = style.NewRegistry[source.Data, source.Policy](
 	styles.ColorFastStyle{Width: 16, Height: 8}, styles.ColorFastStyle{Width: 8, Height: 16}, styles.ColorFastStyle{Width: 160, Height: 80}, styles.ColorFastStyle{Width: 160, Height: 128}, styles.ColorFastStyle{Width: 240, Height: 135}, styles.ColorFastStyle{Width: 240, Height: 240}, styles.ColorFastStyle{Width: 320, Height: 240}, styles.ColorFastStyle{Width: 480, Height: 320}, styles.ColorFastStyle{Width: 800, Height: 480}, styles.ColorFastStyle{Width: 80, Height: 160}, styles.ColorFastStyle{Width: 128, Height: 160}, styles.ColorFastStyle{Width: 135, Height: 240}, styles.ColorFastStyle{Width: 240, Height: 320}, styles.ColorFastStyle{Width: 320, Height: 480}, styles.ColorFastStyle{Width: 480, Height: 800}, styles.ColorFastStyle{Width: 128, Height: 128},
 )
 
-func BuildView(hints textlayout.TextHints) style.ViewData {
-	if !lastTick.IsZero() {
-		elapsed := time.Since(lastTick)
-		if elapsed > 250*time.Millisecond {
-			elapsed = 250 * time.Millisecond
-		}
-		phase += elapsed.Seconds() * GetPolicy().Speed
-	}
-	lastTick = time.Now()
-	frameCounter++
-
+func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	p := GetPolicy()
-	img := buildTerminalFrame(hints.PixelWidth, hints.PixelHeight, p)
+
+	// The pacing policy drives the region clock, so the step is already at
+	// the configured speed.
+	s.ApplySpeed(frameclock.Speed(p.Speed))
+	s.phase += s.Step(maxTickElapsed).Seconds()
+
+	img := buildTerminalFrame(hints.PixelWidth, hints.PixelHeight, p, s.phase)
 
 	snap := source.Data{Sprites: []widgets.Sprite{{Image: img, Position: image.Point{0, 0}, Label: "attract_hacking"}}}
-	ctx := style.NewStyleContext(hints)
-	s, reason := style.ResolveStyle(hackingRegistry, hints, "attract_hacking", "")
-	vd := s.Build(snap, p, ctx)
-	vd.StyleReport = style.StyleReport{Name: s.Name(), Reason: reason}
+	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
+	st, reason := style.ResolveStyle(hackingRegistry, hints, "attract_hacking", "")
+	vd := st.Build(snap, p, ctx)
+	vd.StyleReport = style.StyleReport{Name: st.Name(), Reason: reason}
 	return vd
 }
 
-func RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey(fmt.Sprintf("attract_hacking:%d|%s", frameCounter, GetPolicy().Fingerprint()))
+func (s *State) RenderCacheKey() uint32 {
+	return region.CalcRegionCacheKey(fmt.Sprintf("attract_hacking:%d|%s", s.Frames(), GetPolicy().Fingerprint()))
 }
 
-func buildTerminalFrame(w, h int, p source.Policy) *image.RGBA {
+func buildTerminalFrame(w, h int, p source.Policy, phase float64) *image.RGBA {
 	if w <= 0 || h <= 0 {
 		return image.NewRGBA(image.Rect(0, 0, 1, 1))
 	}

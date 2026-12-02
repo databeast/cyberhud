@@ -14,8 +14,12 @@ func init() {
 	displaymodes.RegisterFactory("attract_popsquares", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the popsquares mode.
-type instance struct{}
+// instance implements displaymodes.ModeInstance for the popsquares mode. Its
+// embedded State carries the animation phase and the region clock, injected
+// by Region.SetMode before Activate.
+type instance struct {
+	State
+}
 
 func newInstance() displaymodes.ModeInstance {
 	return &instance{}
@@ -31,11 +35,7 @@ func (i *instance) ActionHandler() action.Handler { return nil }
 
 func (i *instance) BuildView() style.ViewData {
 	if hints, ok := modehints.Current(); ok {
-		return BuildView(hints)
+		return i.State.BuildView(hints)
 	}
 	return style.ViewData{Items: []string{"error"}}
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey()
 }

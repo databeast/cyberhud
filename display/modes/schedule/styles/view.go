@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/schedule/source"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // resolveView turns the raw snapshot into the three display rows for the instant
@@ -18,7 +19,7 @@ import (
 func resolveView(snap source.Snapshot, pol source.Policy) View {
 	now := snap.Now
 	if now.IsZero() {
-		now = time.Now()
+		now = host.Now()
 	}
 
 	// Not configured / not yet loaded / errored: say so plainly, no accent.

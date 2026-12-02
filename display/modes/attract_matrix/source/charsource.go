@@ -31,44 +31,46 @@ const defaultMutationInterval = 100 * time.Millisecond
 // the 40-character pool. Characters are cached per cell index and mutate after
 // the configured mutation interval elapses.
 //
-// Performance note: mutation timing uses a frame-level timestamp set via
-// SetFrameTime() rather than per-cell time.Now() calls, avoiding syscall
-// overhead on embedded hardware.
+// Mutation timing reads the owning Rain's frame instant through a pointer, so
+// every cell in a frame sees one instant and the effect follows the region
+// clock, with no per-cell time reads.
 type RandomSource struct {
 	rng              *rand.Rand
 	cells            map[int]rune
-	lastMutation     map[int]int64 // UnixNano timestamp of last mutation per cell
+	lastMutation     map[int]int64 // UnixNano frame instant of last mutation per cell
 	mutationInterval int64         // nanoseconds
+
+	// frame points at the owning Rain's current frame instant. Nil for a
+	// standalone source, which then behaves as if time never advances.
+	frame *int64
 }
 
-// frameNow holds the current frame's timestamp in UnixNano.
-// Updated once per BuildView call via setFrameTime(), eliminating per-cell
-// time.Now() syscalls during rendering.
-var frameNow int64
-
-// setFrameTime records the current wall-clock time for use by all CharAt
-// calls within this frame. Call once at the start of BuildView.
-func SetFrameTime() {
-	frameNow = time.Now().UnixNano()
-}
-
-// NewRandomSource creates a RandomSource for a given column. If seed == 0,
-// non-deterministic seeding is used (time-based). Otherwise the seed is
-// combined with colIdx via XOR to ensure different columns produce different
+// NewRandomSource creates a standalone RandomSource for a given column. The
+// seed is combined with colIdx via XOR so different columns produce different
 // sequences.
 func NewRandomSource(seed int64, colIdx int, mutationInterval time.Duration) *RandomSource {
-	var src rand.Source
-	if seed == 0 {
-		src = rand.NewSource(time.Now().UnixNano())
-	} else {
-		src = rand.NewSource(seed ^ int64(colIdx))
-	}
 	return &RandomSource{
-		rng:              rand.New(src),
+		rng:              rand.New(rand.NewSource(seed ^ int64(colIdx))),
 		cells:            make(map[int]rune),
 		lastMutation:     make(map[int]int64),
 		mutationInterval: mutationInterval.Nanoseconds(),
 	}
+}
+
+// newColumnSource creates a column's char source bound to this rain's frame
+// instant.
+func (r *Rain) newColumnSource(seed int64, colIdx int) *RandomSource {
+	src := NewRandomSource(seed, colIdx, defaultMutationInterval)
+	src.frame = &r.frameNano
+	return src
+}
+
+// frameNow returns the current frame instant in UnixNano.
+func (rs *RandomSource) frameNow() int64 {
+	if rs.frame == nil {
+		return 0
+	}
+	return *rs.frame
 }
 
 // CharAt returns the character for the given logical cell index. If the cell
@@ -76,16 +78,17 @@ func NewRandomSource(seed int64, colIdx int, mutationInterval time.Duration) *Ra
 // less than the mutation interval), the cached value is returned. Otherwise a
 // new random rune is selected from characterPool, cached, and returned.
 //
-// This uses the frame-level timestamp (frameNow) rather than calling time.Now()
-// per cell, making it safe for high-cell-count panels on embedded hardware.
+// This uses the frame-level instant rather than reading time per cell, making
+// it safe for high-cell-count panels on embedded hardware.
 func (rs *RandomSource) CharAt(index int) rune {
+	now := rs.frameNow()
 	if r, ok := rs.cells[index]; ok {
-		if frameNow-rs.lastMutation[index] < rs.mutationInterval {
+		if now-rs.lastMutation[index] < rs.mutationInterval {
 			return r
 		}
 	}
 	r := characterPool[rs.rng.Intn(len(characterPool))]
 	rs.cells[index] = r
-	rs.lastMutation[index] = frameNow
+	rs.lastMutation[index] = now
 	return r
 }

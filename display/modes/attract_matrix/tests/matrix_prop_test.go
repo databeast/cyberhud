@@ -211,10 +211,11 @@ func TestProperty_RenderCacheKey_ConsecutiveUniqueness(t *testing.T) {
 		defer attract_matrix.SetPolicy(attract_matrix.DefaultPolicy())
 
 		// Collect RenderCacheKey after each BuildView call.
+		var s attract_matrix.State
 		signatures := make([]uint32, n)
 		for i := 0; i < n; i++ {
-			attract_matrix.BuildView(hints)
-			signatures[i] = attract_matrix.RenderCacheKey()
+			s.BuildView(hints)
+			signatures[i] = s.RenderCacheKey()
 		}
 
 		// Each consecutive pair must differ.
@@ -242,16 +243,17 @@ func TestProperty_RenderCacheKey_PolicyDifferentiation(t *testing.T) {
 		}
 
 		// Record sig1 with first policy.
+		var s attract_matrix.State
 		p1 := attract_matrix.DefaultPolicy()
 		p1.TrailLength = trail1
 		attract_matrix.SetPolicy(p1)
-		sig1 := attract_matrix.RenderCacheKey()
+		sig1 := s.RenderCacheKey()
 
-		// Record sig2 with second policy (no BuildView between, same frameCounter).
+		// Record sig2 with second policy (no BuildView between, same frame count).
 		p2 := attract_matrix.DefaultPolicy()
 		p2.TrailLength = trail2
 		attract_matrix.SetPolicy(p2)
-		sig2 := attract_matrix.RenderCacheKey()
+		sig2 := s.RenderCacheKey()
 
 		// Restore default policy.
 		attract_matrix.SetPolicy(attract_matrix.DefaultPolicy())
@@ -544,9 +546,6 @@ func TestProperty_ColumnGrid_VisibleCells_ZeroRowHeight(t *testing.T) {
 
 func TestProperty_StripSpeed_InRange(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
-		// Reset strip state so each iteration gets a fresh initial build.
-		source.ResetLayoutCache()
-
 		minSpeed := rapid.Float64Range(0.1, 50.0).Draw(rt, "minSpeed")
 		maxSpeed := rapid.Float64Range(minSpeed, 100.0).Draw(rt, "maxSpeed")
 
@@ -583,8 +582,6 @@ func TestProperty_StripSpeed_InRange(t *testing.T) {
 
 func TestProperty_StripSpeed_UniformWhenEqual(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
-		source.ResetLayoutCache()
-
 		speed := rapid.Float64Range(0.1, 100.0).Draw(rt, "speed")
 
 		p := attract_matrix.Policy{
@@ -622,9 +619,6 @@ func TestProperty_StripSpeed_UniformWhenEqual(t *testing.T) {
 
 func TestProperty_StripPhase_InRange(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
-		// Reset so this is treated as an initial build (random phases).
-		source.ResetLayoutCache()
-
 		// Generate panel dimensions ensuring visibleCells > 0.
 		rowHeight := rapid.IntRange(8, 20).Draw(rt, "rowHeight")
 		visibleCells := rapid.IntRange(1, 50).Draw(rt, "visibleCells")
@@ -664,8 +658,6 @@ func TestProperty_StripPhase_InRange(t *testing.T) {
 
 func TestProperty_StripPhase_ZeroVisibleCells(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
-		source.ResetLayoutCache()
-
 		// Ensure visibleCells = 0: panelHeight < rowHeight.
 		rowHeight := rapid.IntRange(10, 50).Draw(rt, "rowHeight")
 		panelHeight := rapid.IntRange(0, rowHeight-1).Draw(rt, "panelHeight")

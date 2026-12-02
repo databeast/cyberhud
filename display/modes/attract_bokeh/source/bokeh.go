@@ -11,10 +11,6 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-func RenderBokehFrame(x, y int) {
-
-}
-
 // buildEinkView produces a static bokeh scatter frame for e-ink panels.
 // The frame is frozen and the cache key is stable across
 // calls unless the policy changes.
@@ -46,42 +42,55 @@ type circle struct {
 	opacity float64 // peak opacity [0.15, 0.6]
 }
 
-// AdvanceCircles moves all circles by the given elapsed time scaled by speed.
+// Field is one bokeh effect's per-instance circle state. Each mode instance
+// owns one, so regions running the mode drift independently. The zero value is
+// ready to use; circles are created on the first Ensure.
+type Field struct {
+	circles     []circle
+	rng         *rand.Rand
+	panelW      int
+	panelH      int
+	initialized bool
+}
+
+// Advance moves all circles by the given elapsed animation time. The region
+// clock has already applied the speed policy, so elapsed is used as is.
 // Circles that fully exit bounds re-enter on the opposite edge.
-func AdvanceCircles(elapsed time.Duration, speed float64, panelWidth, panelHeight int) {
-	dt := elapsed.Seconds() * speed
-	for i := range circles {
-		circles[i].x += circles[i].dx * dt
-		circles[i].y += circles[i].dy * dt
+func (f *Field) Advance(elapsed time.Duration, panelWidth, panelHeight int) {
+	dt := elapsed.Seconds()
+	for i := range f.circles {
+		c := &f.circles[i]
+		c.x += c.dx * dt
+		c.y += c.dy * dt
 
 		// Check if circle fully exited bounds and wrap to opposite edge.
-		r := circles[i].radius
+		r := c.radius
 		w := float64(panelWidth)
 		h := float64(panelHeight)
 
-		if circles[i].x-r > w {
-			circles[i].x = -r
-			circles[i].y = rand.Float64() * h
-		} else if circles[i].x+r < 0 {
-			circles[i].x = w + r
-			circles[i].y = rand.Float64() * h
+		if c.x-r > w {
+			c.x = -r
+			c.y = f.rng.Float64() * h
+		} else if c.x+r < 0 {
+			c.x = w + r
+			c.y = f.rng.Float64() * h
 		}
 
-		if circles[i].y-r > h {
-			circles[i].y = -r
-			circles[i].x = rand.Float64() * w
-		} else if circles[i].y+r < 0 {
-			circles[i].y = h + r
-			circles[i].x = rand.Float64() * w
+		if c.y-r > h {
+			c.y = -r
+			c.x = f.rng.Float64() * w
+		} else if c.y+r < 0 {
+			c.y = h + r
+			c.x = f.rng.Float64() * w
 		}
 	}
 }
 
-// RenderCircles produces an image.RGBA with all circles drawn as radial gradients.
-func RenderCircles(panelWidth, panelHeight int, p Policy, mono bool) *image.RGBA {
+// Render produces an image.RGBA with all circles drawn as radial gradients.
+func (f *Field) Render(panelWidth, panelHeight int, p Policy, mono bool) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, panelWidth, panelHeight))
 
-	for _, c := range circles {
+	for _, c := range f.circles {
 		drawCircle(img, c, p, mono)
 	}
 
@@ -228,55 +237,49 @@ func CircleCount(panelWidth, panelHeight int, density float64) int {
 	return count
 }
 
-// circles holds the current bokeh circle state.
-var circles []circle
-
-// circlesInitialized tracks whether circles have been initialized for the current panel.
-var circlesInitialized bool
-var circlesPanelW, circlesPanelH int
-
-// InitCircles initializes the circle slice for the given panel dimensions and policy.
-func InitCircles(panelWidth, panelHeight int, p Policy) {
+// init creates the circle set for the given panel dimensions and policy.
+func (f *Field) init(panelWidth, panelHeight int, p Policy) {
 	count := CircleCount(panelWidth, panelHeight, p.Density)
 	shortDim := panelWidth
 	if panelHeight < shortDim {
 		shortDim = panelHeight
 	}
 
-	circles = make([]circle, count)
-	for i := range circles {
-		circles[i] = randomCircle(panelWidth, panelHeight, shortDim, p)
+	f.circles = make([]circle, count)
+	for i := range f.circles {
+		f.circles[i] = f.randomCircle(panelWidth, panelHeight, shortDim, p)
 	}
-	circlesInitialized = true
-	circlesPanelW = panelWidth
-	circlesPanelH = panelHeight
+	f.initialized = true
+	f.panelW = panelWidth
+	f.panelH = panelHeight
 }
 
-// EnsureCircles initializes or refreshes circles for the current panel and policy.
-func EnsureCircles(panelWidth, panelHeight int, p Policy) {
+// Ensure initializes or refreshes circles for the current panel and policy.
+//
+// seed seeds the field's random source the first time it is needed. Callers
+// pass the frame instant, so hardware gets a different field on every
+// activation while a snapshot, whose clock starts at a fixed instant, renders
+// the same field on every run.
+func (f *Field) Ensure(panelWidth, panelHeight int, p Policy, seed int64) {
+	if f.rng == nil {
+		f.rng = rand.New(rand.NewSource(seed))
+	}
 	expectedCount := CircleCount(panelWidth, panelHeight, p.Density)
-	if !circlesInitialized || circlesPanelW != panelWidth || circlesPanelH != panelHeight || len(circles) != expectedCount {
-		InitCircles(panelWidth, panelHeight, p)
+	if !f.initialized || f.panelW != panelWidth || f.panelH != panelHeight || len(f.circles) != expectedCount {
+		f.init(panelWidth, panelHeight, p)
 	}
-}
-
-// ResetCircles clears the animated circle state.
-func ResetCircles() {
-	circles = nil
-	circlesInitialized = false
-	circlesPanelW = 0
-	circlesPanelH = 0
 }
 
 // randomCircle creates a circle with random position, size, velocity, and color.
-func randomCircle(panelWidth, panelHeight, shortDim int, p Policy) circle {
+func (f *Field) randomCircle(panelWidth, panelHeight, shortDim int, p Policy) circle {
+	rng := f.rng
 	// Radius between 2% and 15% of shortest dimension, varied by SizeVariance.
 	minRadius := 0.02 * float64(shortDim)
 	maxRadius := 0.15 * float64(shortDim)
 	// SizeVariance controls the spread: 0 = all at midpoint, 1 = full range.
 	midRadius := (minRadius + maxRadius) / 2.0
 	spread := (maxRadius - minRadius) / 2.0
-	radius := midRadius + (rand.Float64()*2.0-1.0)*spread*p.SizeVariance
+	radius := midRadius + (rng.Float64()*2.0-1.0)*spread*p.SizeVariance
 
 	// Clamp radius to valid range.
 	if radius < minRadius {
@@ -287,20 +290,20 @@ func randomCircle(panelWidth, panelHeight, shortDim int, p Policy) circle {
 	}
 
 	// Random position within panel bounds.
-	x := rand.Float64() * float64(panelWidth)
-	y := rand.Float64() * float64(panelHeight)
+	x := rng.Float64() * float64(panelWidth)
+	y := rng.Float64() * float64(panelHeight)
 
 	// Random velocity — base speed of ~20-60 pixels/sec at speed=1.
-	angle := rand.Float64() * 2.0 * math.Pi
-	speed := 20.0 + rand.Float64()*40.0
+	angle := rng.Float64() * 2.0 * math.Pi
+	speed := 20.0 + rng.Float64()*40.0
 	dx := math.Cos(angle) * speed
 	dy := math.Sin(angle) * speed
 
 	// Random hue.
-	hue := rand.Float64() * 360.0
+	hue := rng.Float64() * 360.0
 
 	// Peak opacity between 0.15 and 0.6.
-	opacity := 0.15 + rand.Float64()*0.45
+	opacity := 0.15 + rng.Float64()*0.45
 
 	return circle{
 		x:       x,

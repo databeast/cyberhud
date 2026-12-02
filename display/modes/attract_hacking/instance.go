@@ -11,7 +11,11 @@ func init() {
 	displaymodes.RegisterFactory("attract_hacking", newInstance)
 }
 
-type instance struct{}
+// instance embeds State, which carries the animation phase and the region
+// clock injected by Region.SetMode before Activate.
+type instance struct {
+	State
+}
 
 var _ displaymodes.ModeInstance = (*instance)(nil)
 
@@ -27,11 +31,7 @@ func (i *instance) ActionHandler() action.Handler { return nil }
 
 func (i *instance) BuildView() style.ViewData {
 	if hints, ok := modehints.Current(); ok {
-		return BuildView(hints)
+		return i.State.BuildView(hints)
 	}
 	return style.ViewData{Items: []string{"error"}}
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey()
 }

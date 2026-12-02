@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_starfield/source"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/modes/attract_starfield/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
@@ -15,8 +17,16 @@ import (
 // maxTickElapsed caps the per-frame advancement to prevent visual jumps.
 const maxTickElapsed = 80 * time.Millisecond
 
+// State is one starfield effect's per-instance state: its frame clock and
+// count, and its stars. Each mode instance owns one, so regions running the
+// mode animate independently. The zero value is ready to use.
+type State struct {
+	displaymodes.Animation
+	field source.Field
+}
+
 // BuildView produces a complete starfield frame as style.ViewData.
-func BuildView(hints textlayout.TextHints) style.ViewData {
+func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	p := GetPolicy()
 	panelWidth := hints.PixelWidth
 	panelHeight := hints.PixelHeight
@@ -28,36 +38,32 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	}
 	p = tunePolicyForUltraLowRes(p, panelWidth, panelHeight)
 
+	// The travel speed policy drives the region clock, so the step below is
+	// already at the configured speed.
+	s.ApplySpeed(frameclock.Speed(p.Speed))
+
 	// E-ink path: produce static starfield scatter.
 	if resolveIsEink(hints) {
-		s, reason := style.ResolveStyle(starfieldRegistry, hints, "attract_starfield", "")
+		st, reason := style.ResolveStyle(starfieldRegistry, hints, "attract_starfield", "")
 		vd := styles.BuildEinkView(panelWidth, panelHeight, p)
-		if s != nil {
-			vd.StyleReport = style.StyleReport{Name: s.Name(), Reason: reason}
+		if st != nil {
+			vd.StyleReport = style.StyleReport{Name: st.Name(), Reason: reason}
 		}
 		return vd
 	}
 
 	// Initialize star population if needed.
-	if !source.StarfieldInited() {
-		source.InitStars(panelWidth, panelHeight, p)
+	if !s.field.Inited() {
+		s.field.Init(panelWidth, panelHeight, p, s.Clock().Now().UnixNano())
 	}
 
-	// Compute elapsed time since last frame, capped to avoid visual jumps.
-	var elapsed time.Duration
-	if !lastTick.IsZero() {
-		elapsed = time.Since(lastTick)
-		if elapsed > maxTickElapsed {
-			elapsed = maxTickElapsed
-		}
-	}
-	lastTick = time.Now()
+	elapsed := s.Step(maxTickElapsed)
 
 	// Advance stars outward from center.
-	source.AdvanceStars(elapsed, p, panelWidth, panelHeight)
+	s.field.Advance(elapsed, p, panelWidth, panelHeight)
 
 	// Render stars to sprite.
-	sprite := source.RenderStars(panelWidth, panelHeight, p)
+	sprite := s.field.Render(panelWidth, panelHeight, p)
 
 	// Build compositor.
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
@@ -67,23 +73,21 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	})
 	compositor.Add(source.NewStaticSprite(sprite))
 
-	frameCounter++
-
-	ctx := style.NewStyleContext(hints)
-	s, reason := style.ResolveStyle(starfieldRegistry, hints, "attract_starfield", "")
+	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
+	st, reason := style.ResolveStyle(starfieldRegistry, hints, "attract_starfield", "")
 	snap := source.Snapshot{Policy: p, IsEink: false}
-	vd := s.Build(snap, p, ctx)
+	vd := st.Build(snap, p, ctx)
 
 	vd.Sprites = compositor.Sprites()
-	vd.StyleReport = style.StyleReport{Name: s.Name(), Reason: reason}
+	vd.StyleReport = style.StyleReport{Name: st.Name(), Reason: reason}
 
 	return vd
 }
 
-// RenderCacheKey returns a change-detection key incorporating the frame counter
+// RenderCacheKey returns a change-detection key incorporating the frame count
 // and policy fingerprint.
-func RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey(fmt.Sprintf("attract_starfield:%d|%s", frameCounter, GetPolicy().Fingerprint()))
+func (s *State) RenderCacheKey() uint32 {
+	return region.CalcRegionCacheKey(fmt.Sprintf("attract_starfield:%d|%s", s.Frames(), GetPolicy().Fingerprint()))
 }
 
 func tunePolicyForUltraLowRes(p source.Policy, panelWidth, panelHeight int) source.Policy {

@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_shapes/source"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/modes/attract_shapes/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/region/modehints"
@@ -12,33 +14,25 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// Package-level frame state.
-var (
-	frameCounter uint64
-	lastTick     time.Time
-)
-
 // maxTickElapsed caps the per-frame advancement to prevent visual jumps when
 // frames are occasionally delayed (e.g., GC pause or I/O stall).
 const maxTickElapsed = 80 * time.Millisecond
 
+// State is one shapes effect's per-instance state: its frame clock and count,
+// and its scene. Each mode instance owns one, so regions running the mode
+// animate independently. The zero value is ready to use.
+type State struct {
+	displaymodes.Animation
+	scene source.Scene
+}
+
 // BuildView produces a complete shapes frame as style.ViewData.
 // It is called by the display runtime each render cycle with the panel's text hints.
-func BuildView() style.ViewData {
+func (s *State) BuildView() style.ViewData {
 	hints, ok := modehints.Current()
 	if !ok {
 		return style.ViewData{Items: []string{"error"}}
 	}
-
-	// Compute elapsed time since last frame, capped to avoid visual jumps.
-	var elapsed time.Duration
-	if !lastTick.IsZero() {
-		elapsed = time.Since(lastTick)
-		if elapsed > maxTickElapsed {
-			elapsed = maxTickElapsed
-		}
-	}
-	lastTick = time.Now()
 
 	// Read current policy snapshot.
 	p := GetPolicy()
@@ -47,6 +41,10 @@ func BuildView() style.ViewData {
 	panelWidth := hints.PixelWidth
 	panelHeight := hints.PixelHeight
 	p = tunePolicyForUltraLowRes(p, panelWidth, panelHeight)
+
+	// The rotation speed policy drives the region clock, so the step below is
+	// already at the configured speed.
+	s.ApplySpeed(frameclock.Speed(p.Speed))
 
 	// Determine if this is an e-ink panel via best-fit style.
 	isEink := resolveIsEink(hints)
@@ -61,26 +59,24 @@ func BuildView() style.ViewData {
 	}
 
 	// Animated path: advance animation phase.
-	elapsedSec := elapsed.Seconds() * p.Speed
+	elapsedSec := s.Step(maxTickElapsed).Seconds()
 
 	// Ensure shapes are initialized for current dimensions and count.
-	source.InitShapes(p, panelWidth, panelHeight)
+	s.scene.Init(p, panelWidth, panelHeight, s.Clock().Now().UnixNano())
 
 	// Advance rotation and scale oscillation for each shape.
-	source.AdvanceShapes(elapsedSec, p)
+	s.scene.Advance(elapsedSec, p)
 
 	// Build sprites for the current frame.
-	sprites := source.BuildSprites(p, panelWidth, panelHeight, false)
-
-	frameCounter++
+	sprites := s.scene.BuildSprites(p, panelWidth, panelHeight, false)
 
 	// Construct bridge and StyleContext per architecture.
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
 	bestStyleName := resolveBestStyleName(hints)
 	snap := source.Snapshot{Sprites: sprites, Policy: p, IsEink: false}
-	s := shapesRegistry.Lookup(bestStyleName)
-	vd := s.Build(snap, p, ctx)
+	st := shapesRegistry.Lookup(bestStyleName)
+	vd := st.Build(snap, p, ctx)
 
 	vd.StyleReport = style.StyleReport{Name: bestStyleName, Reason: "fitness"}
 
@@ -89,8 +85,8 @@ func BuildView() style.ViewData {
 
 // RenderCacheKey returns a change-detection string incorporating the monotonically
 // increasing frame counter and the current policy fingerprint.
-func RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey(fmt.Sprintf("attract_shapes:%d|%s", frameCounter, GetPolicy().Fingerprint()))
+func (s *State) RenderCacheKey() uint32 {
+	return region.CalcRegionCacheKey(fmt.Sprintf("attract_shapes:%d|%s", s.Frames(), GetPolicy().Fingerprint()))
 }
 
 // resolveIsEink determines if the current panel is a slow-refresh (e-ink) panel

@@ -6,106 +6,112 @@ import (
 	"sync"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_geometric/source"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 )
 
-// animState holds the package-level animation state, protected by a mutex.
-// This is accessed by the render loop goroutine (BuildView) and the command
-// handler goroutine (policy changes), following the existing attract mode pattern.
-var animState = struct {
-	sync.Mutex
+// firstFrameStep is the animation step taken on the very first frame, before
+// there is a previous frame to measure from, so the deferred cluster fade-in
+// starts moving immediately.
+const firstFrameStep = 16 * time.Millisecond
+
+// State is one geometric effect's per-instance state: its frame clock and
+// count, its clusters and fragments, and the cached static frame for
+// slow-refresh panels. Each mode instance owns one, so regions running the
+// mode animate independently. The zero value is ready to use.
+//
+// The mutex guards the animation fields: the render loop builds views while
+// RenderCacheKey may be asked for a key.
+type State struct {
+	displaymodes.Animation
+
+	mu              sync.Mutex
 	clusters        []source.ClusterConfig
 	pendingClusters []source.ClusterConfig
 	stashedClusters []source.ClusterConfig
 	fragmentState   source.FragmentState
 	perfState       source.PerfState
 	time            float64
-	frameCount      uint64
-	lastTick        time.Time
 	rng             *rand.Rand
 	scaleFactor     float64
 	panelW, panelH  int
 	initialized     bool
 	initFrames      int
-}{}
 
-var (
-	clockNow = time.Now
-	newRNG   = func() *rand.Rand { return rand.New(rand.NewSource(time.Now().UnixNano())) }
-)
+	slow slowFrameCache
+}
+
+// newRNG returns a random source seeded from the frame instant, so hardware
+// gets a different arrangement on every activation while a snapshot renders
+// the same one on every run.
+func (s *State) newRNG() *rand.Rand {
+	return rand.New(rand.NewSource(s.Clock().Now().UnixNano()))
+}
 
 // initAnimState initializes the animation state for the given panel dimensions.
-func initAnimState(panelW, panelH int) {
-	animState.rng = newRNG()
-	animState.scaleFactor = computeScaleFactor(panelW, panelH)
-	animState.panelW = panelW
-	animState.panelH = panelH
+func (s *State) initAnimState(panelW, panelH int) {
+	s.rng = s.newRNG()
+	s.scaleFactor = computeScaleFactor(panelW, panelH)
+	s.panelW = panelW
+	s.panelH = panelH
 
 	policy := tunePolicyForUltraLowRes(GetPolicy(), panelW, panelH)
 	baseCount := int(math.Round(float64(10) * policy.Density))
-	allClusters := source.InitializeClusters(panelW, panelH, baseCount, animState.rng)
+	allClusters := source.InitializeClusters(panelW, panelH, baseCount, s.rng)
 
-	animState.pendingClusters = allClusters
-	animState.clusters = nil
-	animState.stashedClusters = nil
-	animState.fragmentState = source.FragmentState{}
-	animState.perfState = source.PerfState{
+	s.pendingClusters = allClusters
+	s.clusters = nil
+	s.stashedClusters = nil
+	s.fragmentState = source.FragmentState{}
+	s.perfState = source.PerfState{
 		CurrentSquareCount:  len(allClusters),
 		OriginalSquareCount: len(allClusters),
 	}
-	animState.time = 0
-	animState.frameCount = 0
-	animState.lastTick = time.Time{}
-	animState.initialized = true
-	animState.initFrames = 0
+	s.time = 0
+	s.initialized = true
+	s.initFrames = 0
 }
 
 // tickFrame advances the animation state by one frame.
-func tickFrame() {
-	now := clockNow()
+func (s *State) tickFrame() {
+	policy := tunePolicyForUltraLowRes(GetPolicy(), s.panelW, s.panelH)
 
-	// Compute elapsed, capped at 80ms.
-	// On first call (no previous tick), use 16ms default.
-	var elapsed time.Duration
-	if animState.lastTick.IsZero() {
-		elapsed = 16 * time.Millisecond
-	} else {
-		elapsed = now.Sub(animState.lastTick)
-		if elapsed > source.MaxTickElapsed {
-			elapsed = source.MaxTickElapsed
-		}
+	// The speed policy drives the region clock, so elapsed is animation time
+	// at the configured speed, capped at the stall limit.
+	s.ApplySpeed(frameclock.Speed(policy.Speed))
+	speed := s.Clock().Speed()
+	elapsed := s.Step(source.MaxTickElapsed)
+	if s.Frames() == 1 {
+		elapsed = time.Duration(float64(firstFrameStep) * float64(speed))
 	}
-	animState.lastTick = now
 
-	policy := tunePolicyForUltraLowRes(GetPolicy(), animState.panelW, animState.panelH)
-
-	// Advance animation time: elapsed * 2.0 * Speed.
-	animState.time += elapsed.Seconds() * source.SpeedMultiplier * policy.Speed
-	animState.frameCount++
+	// Advance animation time.
+	s.time += elapsed.Seconds() * source.SpeedMultiplier
 
 	// Deferred initialization (first 3 frames).
-	if animState.initFrames < source.DeferredInitFrames && len(animState.pendingClusters) > 0 {
-		animState.initFrames++
-		remaining := source.DeferredInitFrames - animState.initFrames + 1
-		count := int(math.Ceil(float64(len(animState.pendingClusters)) / float64(remaining)))
-		if count > len(animState.pendingClusters) {
-			count = len(animState.pendingClusters)
+	if s.initFrames < source.DeferredInitFrames && len(s.pendingClusters) > 0 {
+		s.initFrames++
+		remaining := source.DeferredInitFrames - s.initFrames + 1
+		count := int(math.Ceil(float64(len(s.pendingClusters)) / float64(remaining)))
+		if count > len(s.pendingClusters) {
+			count = len(s.pendingClusters)
 		}
-		animState.clusters = append(animState.clusters, animState.pendingClusters[:count]...)
-		animState.pendingClusters = animState.pendingClusters[count:]
+		s.clusters = append(s.clusters, s.pendingClusters[:count]...)
+		s.pendingClusters = s.pendingClusters[count:]
 	}
 
 	// Determine active clusters (opacity >= 0.1 threshold).
 	var activeClusters []source.ClusterConfig
-	for _, cl := range animState.clusters {
-		elapsedSinceSpawn := animState.time - cl.SpawnTime
+	for _, cl := range s.clusters {
+		elapsedSinceSpawn := s.time - cl.SpawnTime
 		if elapsedSinceSpawn <= 0 {
 			continue
 		}
 		fadeInFactor := math.Min(1.0, elapsedSinceSpawn/cl.FadeInDuration)
 		active := false
 		for _, sq := range cl.Squares {
-			baseOp := source.ComputeFadeOpacity(animState.time, sq.PhaseOffset, sq.CycleDuration, sq.PeakOpacity)
+			baseOp := source.ComputeFadeOpacity(s.time, sq.PhaseOffset, sq.CycleDuration, sq.PeakOpacity)
 			if baseOp*fadeInFactor >= source.ActiveOpacityThreshold {
 				active = true
 				break
@@ -118,12 +124,12 @@ func tickFrame() {
 
 	// Rectangle lifecycle: replace dead squares (max 1 per frame).
 	replacements := 0
-	for ci := range animState.clusters {
+	for ci := range s.clusters {
 		if replacements >= source.MaxReplacementsPerFrame {
 			break
 		}
-		cl := &animState.clusters[ci]
-		elapsedSinceSpawn := animState.time - cl.SpawnTime
+		cl := &s.clusters[ci]
+		elapsedSinceSpawn := s.time - cl.SpawnTime
 		if elapsedSinceSpawn <= 0 {
 			continue
 		}
@@ -135,11 +141,11 @@ func tickFrame() {
 		// Iterate from last to first.
 		for si := len(cl.Squares) - 1; si >= 0 && replacements < source.MaxReplacementsPerFrame; si-- {
 			sq := cl.Squares[si]
-			age := animState.time / sq.CycleDuration
+			age := s.time / sq.CycleDuration
 			if age > 1.0 {
-				fadeOp := source.ComputeFadeOpacity(animState.time, sq.PhaseOffset, sq.CycleDuration, sq.PeakOpacity)
+				fadeOp := source.ComputeFadeOpacity(s.time, sq.PhaseOffset, sq.CycleDuration, sq.PeakOpacity)
 				if fadeOp < 0.01 {
-					newSq := spawnReplacement(cl, si, animState.rng, animState.scaleFactor, animState.panelW, animState.panelH)
+					newSq := spawnReplacement(cl, si, s.rng, s.scaleFactor, s.panelW, s.panelH)
 					cl.Squares[si] = newSq
 					replacements++
 				}
@@ -148,38 +154,44 @@ func tickFrame() {
 	}
 
 	// Fragment lifecycle: remove expired fragments.
-	alive := animState.fragmentState.ActiveFragments[:0]
-	for _, f := range animState.fragmentState.ActiveFragments {
-		if source.ComputeFragmentOpacity(f, animState.time) >= 0 {
+	alive := s.fragmentState.ActiveFragments[:0]
+	for _, f := range s.fragmentState.ActiveFragments {
+		if source.ComputeFragmentOpacity(f, s.time) >= 0 {
 			alive = append(alive, f)
 		}
 	}
-	animState.fragmentState.ActiveFragments = alive
+	s.fragmentState.ActiveFragments = alive
 
 	// Spawn fragment if conditions are met.
-	if shouldRenderFragments(animState.panelW, animState.panelH) && len(activeClusters) > 0 {
-		source.SpawnFragment(&animState.fragmentState, animState.time, activeClusters, animState.panelW, animState.panelH, animState.rng, animState.scaleFactor)
+	if shouldRenderFragments(s.panelW, s.panelH) && len(activeClusters) > 0 {
+		source.SpawnFragment(&s.fragmentState, s.time, activeClusters, s.panelW, s.panelH, s.rng, s.scaleFactor)
 	}
 
-	// Performance evaluation.
-	frameTimeMs := elapsed.Seconds() * 1000
-	decision := evaluatePerformance(&animState.perfState, frameTimeMs)
+	// Performance evaluation measures render load, so it needs the real frame
+	// gap, not animation time: at speed 3 an on-time frame carries three times
+	// the animation time and would read as a struggling renderer. Undo the
+	// speed scaling. While paused there is no gap to measure, so skip it.
+	if speed <= 0 {
+		return
+	}
+	frameTimeMs := elapsed.Seconds() * 1000 / float64(speed)
+	decision := evaluatePerformance(&s.perfState, frameTimeMs)
 	switch decision.Action {
 	case PerfReduce:
-		if decision.NewCount < len(animState.clusters) {
-			stashed := make([]source.ClusterConfig, len(animState.clusters)-decision.NewCount)
-			copy(stashed, animState.clusters[decision.NewCount:])
-			animState.stashedClusters = append(animState.stashedClusters, stashed...)
-			animState.clusters = animState.clusters[:decision.NewCount]
+		if decision.NewCount < len(s.clusters) {
+			stashed := make([]source.ClusterConfig, len(s.clusters)-decision.NewCount)
+			copy(stashed, s.clusters[decision.NewCount:])
+			s.stashedClusters = append(s.stashedClusters, stashed...)
+			s.clusters = s.clusters[:decision.NewCount]
 		}
 	case PerfRestore:
-		toRestore := decision.NewCount - len(animState.clusters)
-		if toRestore > len(animState.stashedClusters) {
-			toRestore = len(animState.stashedClusters)
+		toRestore := decision.NewCount - len(s.clusters)
+		if toRestore > len(s.stashedClusters) {
+			toRestore = len(s.stashedClusters)
 		}
 		if toRestore > 0 {
-			animState.clusters = append(animState.clusters, animState.stashedClusters[:toRestore]...)
-			animState.stashedClusters = animState.stashedClusters[toRestore:]
+			s.clusters = append(s.clusters, s.stashedClusters[:toRestore]...)
+			s.stashedClusters = s.stashedClusters[toRestore:]
 		}
 	}
 }

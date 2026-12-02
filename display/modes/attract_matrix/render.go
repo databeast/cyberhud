@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_matrix/source"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
@@ -13,24 +14,24 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/gradient"
 )
 
+// State is one matrix rain effect's per-instance state: its frame clock and
+// count, and the rain itself. Each mode instance owns one, so regions running
+// the mode animate independently. The zero value is ready to use.
+type State struct {
+	displaymodes.Animation
+	rain source.Rain
+}
+
 // BuildView produces a complete matrix rain frame as style.ViewData.
 // It is called by the display runtime each render cycle with the panel's text hints.
-func BuildView(hints textlayout.TextHints) style.ViewData {
-	// Set frame-level timestamp for CharAt mutation checks (avoids per-cell syscalls).
-	source.SetFrameTime()
-
-	// Compute elapsed time since last frame, capped to avoid visual jumps.
-	var elapsed time.Duration
-	if !lastTick.IsZero() {
-		elapsed = time.Since(lastTick)
-		if elapsed > maxTickElapsed {
-			elapsed = maxTickElapsed
-		}
-	}
-	lastTick = time.Now()
+func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
+	// Elapsed animation time since the last frame on the region clock, capped
+	// to avoid visual jumps after a stall.
+	elapsed := s.Step(maxTickElapsed)
+	s.rain.BeginFrame(s.Clock().Now())
 
 	// Read current policy snapshot and apply rain intensity cycle.
-	p := source.ApplyCycle(GetPolicy())
+	p := s.rain.ApplyCycle(GetPolicy())
 
 	// Panel dimensions from hints.
 	panelWidth := hints.PixelWidth
@@ -63,7 +64,7 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 
 	// E-ink path: produce a static frozen frame with no animation.
 	if isEink {
-		strips := source.GetOrRebuildStrips(p, panelWidth, panelHeight, glyphAdvance, rowHeight, isMono, 0, spriteFace)
+		strips := s.rain.GetOrRebuildStrips(p, panelWidth, panelHeight, glyphAdvance, rowHeight, isMono, 0, spriteFace)
 		compositor := widgets.NewCompositor(widgets.SuppressionContext{
 			IsEink:          true,
 			AvailableWidth:  panelWidth,
@@ -72,11 +73,10 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 		for _, strip := range strips {
 			compositor.Add(strip)
 		}
-		frameCounter++
 
 		// Reuse the frame-level StyleContext.
-		s := matrixRegistry.Lookup(bestStyleName)
-		vd := s.Build(snapshot, p, ctx)
+		st := matrixRegistry.Lookup(bestStyleName)
+		vd := st.Build(snapshot, p, ctx)
 
 		vd.Sprites = compositor.Sprites()
 		vd.StyleReport = style.StyleReport{Name: bestStyleName, Reason: "fitness"}
@@ -88,15 +88,15 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	// sparse pixel-rain animation instead of glyph strips, which are too dense
 	// at this size and tend to wash out the panel.
 	if isUltraLowResPanel(panelWidth, panelHeight) {
-		frameCounter++
-		return buildUltraLowResView(snapshot, bestStyleName)
+		return buildUltraLowResView(snapshot, bestStyleName, s.Frames())
 	}
 
 	// Animated path (color TFT or monochrome OLED).
-	strips := source.GetOrRebuildStrips(p, panelWidth, panelHeight, glyphAdvance, rowHeight, isMono, 0, spriteFace)
+	strips := s.rain.GetOrRebuildStrips(p, panelWidth, panelHeight, glyphAdvance, rowHeight, isMono, 0, spriteFace)
 
-	// Tick all strips forward by elapsed time, scaled by cycle speed factor.
-	scaledElapsed := time.Duration(float64(elapsed) * source.CycleSpeedFactor())
+	// Tick all strips forward by elapsed time, scaled by the cycle's own
+	// intensity curve.
+	scaledElapsed := time.Duration(float64(elapsed) * s.rain.CycleSpeedFactor())
 	for _, strip := range strips {
 		strip.Tick(scaledElapsed)
 	}
@@ -131,14 +131,12 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	// Add "CYBERHUD" splash at cycle peak.
 	// Splash uses the LARGEST catalog-validated font (spleen/TierFullsize) for dramatic
 	// rendering, NOT the rain column's matrix-code font.
-	if alpha := source.SplashAlpha(source.CycleProgress()); alpha > 0 {
+	if alpha := source.SplashAlpha(s.rain.CycleProgress()); alpha > 0 {
 		splashFace := source.ResolveSplashFont(ctx)
 		if splash := source.RenderSplash(panelWidth, panelHeight, alpha, splashFace); splash != nil {
 			compositor.Add(source.NewStaticSprite(splash))
 		}
 	}
-
-	frameCounter++
 
 	// Reuse the frame-level StyleContext.
 	sAnim := matrixRegistry.Lookup(bestStyleName)
@@ -150,7 +148,9 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	return vdAnim
 }
 
-func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string) style.ViewData {
+// buildUltraLowResView steps one pixel per frame; frame is the 1-based count
+// of frames this instance has built.
+func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string, frame uint64) style.ViewData {
 	w := snapshot.PanelWidth
 	h := snapshot.PanelHeight
 	if w <= 0 || h <= 0 {
@@ -164,8 +164,8 @@ func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string) styl
 	columns := clampInt(w/4, 1, 4)
 	tailLen := clampInt(snapshot.Policy.TrailLength/8, 2, h)
 
-	sweepX := int(frameCounter % uint64(w))
-	sweepY := int((frameCounter / 2) % uint64(h))
+	sweepX := int(frame % uint64(w))
+	sweepY := int((frame / 2) % uint64(h))
 
 	// Moving crosshair anchor makes motion obvious even on tiny 16x8 matrices.
 	img.SetRGBA(sweepX, sweepY, color.RGBA{255, 255, 255, 255})
@@ -180,7 +180,7 @@ func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string) styl
 	colSpacing := w / columns
 	for i := 0; i < columns; i++ {
 		x := i*colSpacing + colSpacing/2
-		head := int((frameCounter + uint64(i)*uint64(h)/uint64(columns)) % uint64(h))
+		head := int((frame + uint64(i)*uint64(h)/uint64(columns)) % uint64(h))
 
 		for t := 0; t < tailLen; t++ {
 			y := head - t
@@ -233,10 +233,10 @@ func isUltraLowResPanel(width, height int) bool {
 }
 
 // RenderCacheKey returns a change-detection string incorporating the monotonically
-// increasing frame counter and the current policy fingerprint. The display runtime
+// increasing frame count and the current policy fingerprint. The display runtime
 // compares consecutive keys to determine whether a re-render is needed.
-// Because frameCounter increments every BuildView call, animated frames always
+// Because the frame count increments every BuildView call, animated frames always
 // produce a new signature.
-func RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey("attract_matrix", frameCounter, source.PolicyFingerprint(GetPolicy()))
+func (s *State) RenderCacheKey() uint32 {
+	return region.CalcRegionCacheKey("attract_matrix", s.Frames(), source.PolicyFingerprint(GetPolicy()))
 }

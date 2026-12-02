@@ -1,6 +1,8 @@
 package dashboard
 
 import (
+	"time"
+
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/region/modehints"
@@ -15,7 +17,10 @@ var fitnessNotesPostApply = dashboardRegistry.FitnessPostApply(modehints.Current
 // BuildView returns the full dashboard view result using registry-based dispatch.
 // It resolves system state internally via buildSnapshot, normalizes the policy,
 // dispatches to the active style, and injects Title and Hint chrome.
-func BuildView(hints textlayout.TextHints) style.ViewData {
+//
+// now is the frame instant from the hosting region's clock, passed to styles
+// through the StyleContext.
+func BuildView(hints textlayout.TextHints, now time.Time) style.ViewData {
 	pol := normalizePolicy(GetPolicy())
 
 	// Registry-based dispatch: configured → alias → fitness.
@@ -25,7 +30,7 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	data := source.BuildDashboardContent()
 
 	// Construct StyleContext for the style boundary.
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints).WithFrameTime(now)
 
 	// validate it's even possible to render anything on the attached surface region
 	if ctx.Layout(0).AvailableContentWidth() == 0 || ctx.Layout(0).AvailableContentHeight() == 0 {

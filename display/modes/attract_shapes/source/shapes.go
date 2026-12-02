@@ -20,19 +20,29 @@ type shape struct {
 	sides         int     // number of polygon sides
 }
 
-// Package-level animation state.
-var (
-	shapes            []shape
-	shapesInitialized bool
-	shapesWidth       int
-	shapesHeight      int
-	shapesCount       int
-	animPhase         float64
-)
+// Scene is one shapes effect's per-instance animation state. Each mode
+// instance owns one, so regions running the mode animate independently. The
+// zero value is ready to use; shapes are created on the first Init.
+type Scene struct {
+	shapes      []shape
+	rng         *rand.Rand
+	initialized bool
+	width       int
+	height      int
+	count       int
+	animPhase   float64
+}
 
-// initShapes initializes or re-initializes the shape array when panel dimensions
+// Init initializes or re-initializes the shape array when panel dimensions
 // or shape count changes.
-func InitShapes(p Policy, panelWidth, panelHeight int) {
+//
+// seed seeds the scene's random source the first time it is needed. Callers
+// pass the frame instant, so hardware gets a different scene on every
+// activation while a snapshot renders the same scene on every run.
+func (sc *Scene) Init(p Policy, panelWidth, panelHeight int, seed int64) {
+	if sc.rng == nil {
+		sc.rng = rand.New(rand.NewSource(seed))
+	}
 	count := p.ShapeCount
 	if count < 1 {
 		count = 1
@@ -41,11 +51,12 @@ func InitShapes(p Policy, panelWidth, panelHeight int) {
 		count = 50
 	}
 
-	if shapesInitialized && shapesWidth == panelWidth && shapesHeight == panelHeight && shapesCount == count {
+	if sc.initialized && sc.width == panelWidth && sc.height == panelHeight && sc.count == count {
 		return
 	}
 
-	shapes = make([]shape, count)
+	sc.shapes = make([]shape, count)
+	rng := sc.rng
 	minDim := panelWidth
 	if panelHeight < minDim {
 		minDim = panelHeight
@@ -60,43 +71,44 @@ func InitShapes(p Policy, panelWidth, panelHeight int) {
 		sides = 8
 	}
 
-	for i := range shapes {
-		shapes[i] = shape{
-			x:             rand.Float64(),
-			y:             rand.Float64(),
-			baseSize:      baseRadius * (0.5 + rand.Float64()),
-			rotationAngle: rand.Float64() * 2 * math.Pi,
-			currentScale:  0.5 + rand.Float64(),
-			hue:           rand.Float64() * 360.0,
+	for i := range sc.shapes {
+		sc.shapes[i] = shape{
+			x:             rng.Float64(),
+			y:             rng.Float64(),
+			baseSize:      baseRadius * (0.5 + rng.Float64()),
+			rotationAngle: rng.Float64() * 2 * math.Pi,
+			currentScale:  0.5 + rng.Float64(),
+			hue:           rng.Float64() * 360.0,
 			sides:         sides,
 		}
 	}
 
-	shapesInitialized = true
-	shapesWidth = panelWidth
-	shapesHeight = panelHeight
-	shapesCount = count
+	sc.initialized = true
+	sc.width = panelWidth
+	sc.height = panelHeight
+	sc.count = count
 }
 
-// advanceShapes updates rotation and scale for each shape based on elapsed time.
-func AdvanceShapes(elapsedSec float64, p Policy) {
-	animPhase += elapsedSec
+// Advance updates rotation and scale for each shape based on elapsed
+// animation time. The region clock has already applied the speed policy.
+func (sc *Scene) Advance(elapsedSec float64, p Policy) {
+	sc.animPhase += elapsedSec
 
-	// Rotation: Speed degrees per second, converted to radians.
-	rotationDelta := elapsedSec * (math.Pi / 180.0) * 90.0 // 90 deg/sec base × speed factor
+	// Rotation: 90 degrees per animation second, converted to radians.
+	rotationDelta := elapsedSec * (math.Pi / 180.0) * 90.0
 
-	for i := range shapes {
+	for i := range sc.shapes {
 		// Advance rotation.
-		shapes[i].rotationAngle += rotationDelta
+		sc.shapes[i].rotationAngle += rotationDelta
 
 		// Oscillate scale between 0.5 and 1.5 using sine wave at PulseRate.
 		// PulseRate is oscillations per second.
-		shapes[i].currentScale = 1.0 + 0.5*math.Sin(animPhase*p.PulseRate*2*math.Pi+float64(i)*0.7)
+		sc.shapes[i].currentScale = 1.0 + 0.5*math.Sin(sc.animPhase*p.PulseRate*2*math.Pi+float64(i)*0.7)
 	}
 }
 
-// buildSprites generates geometric shape sprites as an image.RGBA sprite.
-func BuildSprites(p Policy, panelWidth, panelHeight int, mono bool) []widgets.Sprite {
+// BuildSprites generates geometric shape sprites as an image.RGBA sprite.
+func (sc *Scene) BuildSprites(p Policy, panelWidth, panelHeight int, mono bool) []widgets.Sprite {
 	if panelWidth <= 0 || panelHeight <= 0 {
 		return []widgets.Sprite{{Image: image.NewRGBA(image.Rect(0, 0, 1, 1)), Position: image.Point{}}}
 	}
@@ -111,7 +123,7 @@ func BuildSprites(p Policy, panelWidth, panelHeight int, mono bool) []widgets.Sp
 		sides = 8
 	}
 
-	for _, s := range shapes {
+	for _, s := range sc.shapes {
 		cx := s.x * float64(panelWidth)
 		cy := s.y * float64(panelHeight)
 		radius := s.baseSize * s.currentScale

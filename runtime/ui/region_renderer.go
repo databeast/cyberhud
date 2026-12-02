@@ -64,6 +64,11 @@ func NewRegionRenderer(monochrome bool, warnings []string, inputMapper InputMapp
 // If no instance is active (nil), the region is skipped unless syncMode can
 // bootstrap it from coordinator.State.
 func (rr *RegionRenderer) Render(r *region.Region) error {
+	// Fix this frame's animation instant before anything reads it. This
+	// precedes syncMode so a mode activated by a switch this pass records its
+	// start at the same instant its first view is built at.
+	r.Clock().BeginFrame()
+
 	// Sync mode from coordinator.State — detect external mode changes and switch
 	// to the new mode instance if needed.
 	rr.syncMode(r)

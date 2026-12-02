@@ -1,11 +1,10 @@
 package clock
 
 import (
-	"time"
-
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/runtime/action"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 func init() {
@@ -39,11 +38,15 @@ func (i *instance) BuildView() style.ViewData {
 	// Hints come from this instance, not from a global. Falls back to the legacy
 	// store only for instances built outside a Region (tooling and tests).
 	if hints, ok := i.Hints(); ok {
-		return BuildView(time.Now(), hints)
+		return BuildView(host.Now(), hints)
 	}
 	return style.ViewData{Items: []string{"error"}}
 }
 
+// The time of day is data, so clock reads the host's wall clock rather than
+// the region's animation clock: the face must show real time at any region
+// speed and follow NTP corrections.
+
 func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey(time.Now())
+	return RenderCacheKey(host.Now())
 }

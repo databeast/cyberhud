@@ -74,9 +74,6 @@ func TestStarfieldPNGSnapshots(t *testing.T) {
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithReset(func() {
-					attract_starfield.ResetSnapshotState()
-				}),
 				testsnapshot.WithPreRender(func() {
 					attract_starfield.SetPolicy(attract_starfield.DefaultPolicy())
 				}),
@@ -91,4 +88,14 @@ func TestStarfieldPNGSnapshots(t *testing.T) {
 	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "attract_starfield", pngPaths); err != nil {
 		t.Fatalf("failed to write gallery fragment: %v", err)
 	}
+}
+
+// TestStarfieldGIFSnapshots records an animated GIF per standard animated
+// style into the mode's snapshots/, next to the PNGs. It is declared after the
+// PNG test, which clears snapshots/ first, so the GIFs survive a full run.
+func TestStarfieldGIFSnapshots(t *testing.T) {
+	testsnapshot.RenderGIFSet(t, "attract_starfield", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(attract_starfield.SnapshotStyles(), testsnapshot.StandardGIFStyles...),
+		testsnapshot.WithPreRender(func() { attract_starfield.SetPolicy(attract_starfield.DefaultPolicy()) }),
+	)
 }

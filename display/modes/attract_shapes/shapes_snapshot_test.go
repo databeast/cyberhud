@@ -73,9 +73,6 @@ func TestShapesPNGSnapshots(t *testing.T) {
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithReset(func() {
-					ResetSnapshotState()
-				}),
 				testsnapshot.WithPreRender(func() {
 					SetPolicy(DefaultPolicy())
 				}),
@@ -90,4 +87,14 @@ func TestShapesPNGSnapshots(t *testing.T) {
 	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "attract_shapes", pngPaths); err != nil {
 		t.Fatalf("failed to write gallery fragment: %v", err)
 	}
+}
+
+// TestShapesGIFSnapshots records an animated GIF per standard animated style
+// into snapshots/, next to the PNGs. It is declared after the PNG test, which
+// clears snapshots/ first, so the GIFs survive a full run.
+func TestShapesGIFSnapshots(t *testing.T) {
+	testsnapshot.RenderGIFSet(t, "attract_shapes", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(shapesRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
+		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
+	)
 }

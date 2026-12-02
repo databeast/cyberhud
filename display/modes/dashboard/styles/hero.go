@@ -18,9 +18,9 @@ package styles
 import (
 	"image"
 	"image/color"
+	"time"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/style"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -91,7 +91,7 @@ func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.S
 	}
 	// Heartbeat: a filled accent dot at the top-right that brightens on a ~1Hz
 	// pulse, the literal "uptime heartbeat indicator" the description promises.
-	if dot := heartbeatDot(ox+cw-titleH, oy, titleH*2/3, accent); dot != nil {
+	if dot := heartbeatDot(ox+cw-titleH, oy, titleH*2/3, accent, ctx.FrameTime()); dot != nil {
 		sprites = append(sprites, *dot)
 	}
 
@@ -257,15 +257,15 @@ func iconGlyph(r rune, size int, fg color.RGBA) *widgets.Sprite {
 }
 
 // heartbeatDot renders a filled circle whose brightness pulses on a ~1Hz cycle
-// derived from the frame clock, giving a live "still alive" indicator. The pulse
-// is a pure function of the current time, so the style stays stateless.
-func heartbeatDot(x, y, size int, accent color.RGBA) *widgets.Sprite {
+// derived from the frame instant, giving a live "still alive" indicator. The
+// pulse is a pure function of that instant, so the style stays stateless.
+func heartbeatDot(x, y, size int, accent color.RGBA, now time.Time) *widgets.Sprite {
 	if size <= 0 {
 		return nil
 	}
 	// Phase in [0,1) over a 1s period; brightness eases between a dim floor and
 	// full via a triangle wave so it reads as a steady pulse, not a blink.
-	ns := frameclock.Now().UnixNano() % int64(1e9)
+	ns := now.UnixNano() % int64(1e9)
 	phase := float64(ns) / 1e9
 	tri := phase * 2
 	if tri > 1 {

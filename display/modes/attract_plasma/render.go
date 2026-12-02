@@ -4,35 +4,28 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_plasma/source"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// Package-level frame state.
-var (
-	frameCounter uint64
-	lastTick     time.Time
-	timePhase    float64 // accumulated time phase for plasma animation
-	isEinkPanel  bool    // tracks whether the current panel is e-ink
-)
+// State is one plasma effect's per-instance state: its frame clock and count,
+// the accumulated animation phase, and whether the panel is e-ink. Each mode
+// instance owns one, so regions running the mode animate independently. The
+// zero value is ready to use.
+type State struct {
+	displaymodes.Animation
+	timePhase float64 // accumulated time phase for plasma animation
+	eink      bool    // whether the current panel is e-ink
+}
 
 // BuildView produces a complete plasma frame as style.ViewData.
-func BuildView(hints textlayout.TextHints) style.ViewData {
-	// Compute elapsed time since last frame, capped to avoid visual jumps.
-	var elapsed time.Duration
-	if !lastTick.IsZero() {
-		elapsed = time.Since(lastTick)
-		if elapsed > maxTickElapsed {
-			elapsed = maxTickElapsed
-		}
-	}
-	lastTick = time.Now()
-
+func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	// Read current policy snapshot.
 	p := GetPolicy()
 
@@ -49,24 +42,27 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	}
 	p = tunePolicyForUltraLowRes(p, panelWidth, panelHeight)
 
+	// The morph speed policy drives the region clock, so the step below is
+	// already at the configured speed.
+	s.ApplySpeed(frameclock.Speed(p.Speed))
+
 	// Resolve panel type from the best-fitting registered style.
 	isMono, isEink := resolvePanelType(hints)
 
 	// E-ink path: produce a static frozen frame with no animation.
-	// Frame counter is NOT incremented so RenderCacheKey remains stable.
+	// The frame count is NOT stepped so RenderCacheKey remains stable.
 	if isEink {
-		isEinkPanel = true
+		s.eink = true
 		return buildEinkFrame(p, panelWidth, panelHeight, hints)
 	}
 
-	isEinkPanel = false
+	s.eink = false
 
-	// Advance time phase by elapsed scaled by Speed.
-	elapsedSec := elapsed.Seconds()
-	timePhase += elapsedSec * p.Speed
+	// Advance the time phase by the elapsed animation time.
+	s.timePhase += s.Step(maxTickElapsed).Seconds()
 
 	// Render the plasma sprite.
-	sprite := renderPlasmaSprite(p, panelWidth, panelHeight, timePhase, isMono)
+	sprite := renderPlasmaSprite(p, panelWidth, panelHeight, s.timePhase, isMono)
 
 	// Build compositor for this frame.
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
@@ -76,17 +72,15 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	})
 	compositor.Add(&staticRenderable{s: sprite})
 
-	frameCounter++
-
 	// Resolve best style name for StyleReport.
 	bestStyleName := resolveBestStyleName(hints)
 
 	// Construct bridge and StyleContext per architecture.
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
 	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, IsEink: false}
-	s := plasmaRegistry.Lookup(bestStyleName)
-	vd := s.Build(snap, p, ctx)
+	st := plasmaRegistry.Lookup(bestStyleName)
+	vd := st.Build(snap, p, ctx)
 
 	vd.StyleReport = style.StyleReport{Name: bestStyleName, Reason: "fitness"}
 
@@ -96,11 +90,11 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 // RenderCacheKey returns a change-detection string incorporating the monotonically
 // increasing frame counter and the current policy fingerprint. For e-ink panels,
 // returns a stable key that changes only on policy mutation.
-func RenderCacheKey() uint32 {
-	if isEinkPanel {
+func (s *State) RenderCacheKey() uint32 {
+	if s.eink {
 		return region.CalcRegionCacheKey("attract_plasma:eink", GetPolicy().Fingerprint())
 	}
-	return region.CalcRegionCacheKey("attract_plasma", frameCounter, GetPolicy().Fingerprint())
+	return region.CalcRegionCacheKey("attract_plasma", s.Frames(), GetPolicy().Fingerprint())
 }
 
 // renderPlasmaSprite generates the full-panel plasma pattern as an image.RGBA.

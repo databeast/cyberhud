@@ -12,7 +12,11 @@ func init() {
 }
 
 // instance implements displaymodes.ModeInstance for the attract_waveform mode.
-type instance struct{}
+// Its embedded State carries the phase, the phosphor buffer and the region
+// clock, injected by Region.SetMode before Activate.
+type instance struct {
+	State
+}
 
 func newInstance() displaymodes.ModeInstance {
 	return &instance{}
@@ -28,11 +32,7 @@ func (i *instance) ActionHandler() action.Handler { return nil }
 
 func (i *instance) BuildView() style.ViewData {
 	if hints, ok := modehints.Current(); ok {
-		return BuildView(hints)
+		return i.State.BuildView(hints)
 	}
 	return style.ViewData{Items: []string{"error"}}
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey()
 }

@@ -13,6 +13,8 @@ import (
 	"time"
 
 	tserial "github.com/tarm/serial"
+
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 var state = struct {
@@ -265,7 +267,7 @@ func readLoop(port *tserial.Port, initial Policy, stop <-chan struct{}) (reopen 
 		}
 		// Tick the throughput tracker on every iteration to advance the window.
 		if state.throughput != nil {
-			state.throughput.Tick(time.Now())
+			state.throughput.Tick(host.Now())
 		}
 		if readErr != nil {
 			if isTimeoutErr(readErr) {

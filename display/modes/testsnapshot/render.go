@@ -25,21 +25,35 @@ func RenderSnapshot(t *testing.T, opts ...SnapshotOption) string {
 	t.Helper()
 	cfg := applyDefaults(opts)
 	cfg.t = t
-	validate(t, cfg)
+	validate(t, cfg, MaxFrameCount)
+
+	runPipeline(t, cfg, nil, func(panel *pngpanel.PNGPanel, fb *image.RGBA) {
+		if err := panel.DrawImage(fb); err != nil {
+			t.Fatalf("snapshottest: panel.DrawImage failed: %v", err)
+		}
+	})
+
+	return outputPath(cfg)
+}
+
+// runPipeline wires the production render pipeline (PNGPanel, Region,
+// ModeInstance, RegionRenderer) and drives it for the configured frames.
+//
+// onPass, when non-nil, runs after every render pass with the surface's frame
+// buffer. The buffer is reused between passes, so an observer that keeps a
+// frame must copy it. onFinal runs once after the last pass, before the mode
+// is deactivated.
+//
+// RenderSnapshot and RenderAnimation share this so both observe exactly the
+// same pipeline; they differ only in what they do with the frames.
+func runPipeline(t *testing.T, cfg *snapshotConfig,
+	onPass func(panel *pngpanel.PNGPanel, fb *image.RGBA),
+	onFinal func(panel *pngpanel.PNGPanel, fb *image.RGBA),
+) {
+	t.Helper()
 	prevScanner := stemmapkg.GlobalScanner()
 
-	// 1. Freeze the frame clock before anything else.
-	//
-	// This precedes mode construction and activation deliberately. Modes record
-	// a "last advanced at" baseline when they are activated, when their content
-	// is replaced, and on their first render. A baseline taken from the wall
-	// clock while later reads come from the frozen clock yields a hugely
-	// negative elapsed time, which every mode treats as "no advancement" — so
-	// animation would stall for the whole snapshot.
-	restoreClock := frameclock.Freeze(FrameClockStart)
-	defer restoreClock()
-
-	// 2. Create PNGPanel with configured dimensions and color mode.
+	// 1. Create PNGPanel with configured dimensions and color mode.
 	panel := createPanel(t, cfg)
 
 	// 2. Create Surface matching panel dimensions.
@@ -80,6 +94,14 @@ func RenderSnapshot(t *testing.T, opts ...SnapshotOption) string {
 		HintProvider: hintProvider,
 	}
 	reg := region.NewRegionWithScreens("test", bounds, surf, []region.ScreenPosition{screenPos}, "", 0, 0)
+
+	// The region's clock is manual, starting at a fixed instant and stepped
+	// once per pass below. It is installed before SetMode, so a mode that
+	// records a baseline at activation takes it from this clock. The clock
+	// belongs to this region alone, so concurrent snapshots cannot disturb
+	// each other's timing.
+	regionClock := frameclock.NewManual(FrameClockStart)
+	reg.SetClock(regionClock)
 
 	// 4. Wire ModeFactory so SetMode can resolve mode IDs to instances.
 	// Hints are propagated to mode packages via modehints before construction.
@@ -124,9 +146,12 @@ func RenderSnapshot(t *testing.T, opts ...SnapshotOption) string {
 	//
 	// RegionRenderer.Render calls region.Instance().BuildView() directly.
 	renderPass := func(n int) {
-		frameclock.Advance(cfg.frameInterval)
+		regionClock.Advance(cfg.frameInterval)
 		if err := renderer.Render(reg); err != nil {
 			t.Fatalf("snapshottest: RegionRenderer.Render failed on frame %d: %v", n, err)
+		}
+		if onPass != nil {
+			onPass(panel, surf.FrameBuffer())
 		}
 	}
 
@@ -152,9 +177,9 @@ func RenderSnapshot(t *testing.T, opts ...SnapshotOption) string {
 		}
 	}
 
-	// 13. Write framebuffer to PNGPanel.
-	if err := panel.DrawImage(surf.FrameBuffer()); err != nil {
-		t.Fatalf("snapshottest: panel.DrawImage failed: %v", err)
+	// 13. Hand the final framebuffer to the caller.
+	if onFinal != nil {
+		onFinal(panel, surf.FrameBuffer())
 	}
 
 	// 14. Deactivate the mode to stop any background goroutines (e.g., thermal
@@ -162,9 +187,6 @@ func RenderSnapshot(t *testing.T, opts ...SnapshotOption) string {
 	if inst := reg.Instance(); inst != nil {
 		inst.Deactivate()
 	}
-
-	// 15. Compute and return output path.
-	return outputPath(cfg)
 }
 
 // createPanel constructs a PNGPanel with the configured dimensions and color mode.

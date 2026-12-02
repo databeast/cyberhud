@@ -13,7 +13,7 @@ import (
 )
 
 // BuildView produces a complete geometric frame as style.ViewData.
-func BuildView() style.ViewData {
+func (s *State) BuildView() style.ViewData {
 	hints, ok := modehints.Current()
 	if !ok {
 		return style.ViewData{Items: []string{"error"}}
@@ -29,32 +29,32 @@ func BuildView() style.ViewData {
 	}
 
 	if strings.Contains(styles.ResolveBestStyleName(hints), "-slow-") {
-		return BuildSlowView(hints)
+		return s.BuildSlowView(hints)
 	}
 
-	animState.Lock()
-	defer animState.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	// Initialize on first call or if panel dimensions changed.
-	if !animState.initialized || animState.panelW != panelWidth || animState.panelH != panelHeight {
-		initAnimState(panelWidth, panelHeight)
+	if !s.initialized || s.panelW != panelWidth || s.panelH != panelHeight {
+		s.initAnimState(panelWidth, panelHeight)
 	}
 
 	// Advance frame tick.
-	tickFrame()
+	s.tickFrame()
 
 	// Get policy for glow intensity.
 	policy := tunePolicyForUltraLowRes(GetPolicy(), panelWidth, panelHeight)
 
 	// Render frame.
-	img := source.RenderFrame(animState.clusters, animState.fragmentState.ActiveFragments, animState.time, panelWidth, panelHeight, animState.scaleFactor, policy.GlowIntensity)
+	img := source.RenderFrame(s.clusters, s.fragmentState.ActiveFragments, s.time, panelWidth, panelHeight, s.scaleFactor, policy.GlowIntensity)
 
 	// Construct bridge and StyleContext per architecture.
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
 	snap := source.GeometricFrame{Policy: policy}
-	s := styles.Registry().Lookup(styles.ResolveBestStyleName(hints))
-	vd := s.Build(snap, policy, ctx)
+	st := styles.Registry().Lookup(styles.ResolveBestStyleName(hints))
+	vd := st.Build(snap, policy, ctx)
 
 	vd.Sprites = []widgets.Sprite{
 		{
@@ -70,12 +70,12 @@ func BuildView() style.ViewData {
 }
 
 // RenderCacheKey returns a change-detection string for the display runtime.
-func RenderCacheKey() uint32 {
+func (s *State) RenderCacheKey() uint32 {
 	hints, ok := modehints.Current()
 	if ok && strings.Contains(styles.ResolveBestStyleName(hints), "-slow-") {
 		return SlowRenderCacheKey()
 	}
-	animState.Lock()
-	defer animState.Unlock()
-	return region.CalcRegionCacheKey(animState.frameCount, GetPolicy().Fingerprint())
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return region.CalcRegionCacheKey(s.Frames(), GetPolicy().Fingerprint())
 }

@@ -51,8 +51,7 @@ func TestTyperCommandAndPolicyPersistence(t *testing.T) {
 }
 
 func TestTyperFastRenderAndSlowFallback(t *testing.T) {
-	restore := frameclock.Freeze(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
-	defer restore()
+	clock := frameclock.NewManual(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
 	old := GetPolicy()
 	defer SetPolicy(old)
 	p := DefaultPolicy()
@@ -60,6 +59,7 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 	p.TypeSpeed = 10
 	SetPolicy(p)
 	i := &instance{}
+	i.SetRegionClock(clock)
 	hints := textlayout.TextHints{PixelWidth: 128, PixelHeight: 64, Capability: textlayout.CapMonoFast}
 	i.SetPanelHints(hints)
 	i.Activate()
@@ -74,7 +74,7 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 	buf.Ingest([]byte("abcd"))
 	i.BuildView()
 	key := i.RenderCacheKey()
-	frameclock.Advance(100 * time.Millisecond)
+	clock.Advance(100 * time.Millisecond)
 	view := i.BuildView()
 	if len(view.Items) != 1 || view.Items[0] != "a" || len(view.LineOffsets) != 1 || view.LineOffsets[0] != 0 {
 		t.Fatalf("unexpected first typer frame: %+v", view)
@@ -82,7 +82,7 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 	if i.RenderCacheKey() == key {
 		t.Fatal("cache key did not change when a character was revealed")
 	}
-	frameclock.Advance(200 * time.Millisecond)
+	clock.Advance(200 * time.Millisecond)
 	if view = i.BuildView(); len(view.Items) != 1 || view.Items[0] != "abc" {
 		t.Fatalf("unexpected later typer frame: %+v", view)
 	}

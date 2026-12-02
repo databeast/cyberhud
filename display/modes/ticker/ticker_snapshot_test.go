@@ -135,3 +135,60 @@ func TestTickerHorizontalMarqueeSnapshot(t *testing.T) {
 
 	testsnapshot.VerifyAll(t, pngPath, 240, 135)
 }
+
+// TestTickerGIFSnapshots records the ticker's two motions: the horizontal
+// marquee scrolling a line too long for the panel, and vertical auto-scroll
+// stepping through a multi-line feed every half second.
+func TestTickerGIFSnapshots(t *testing.T) {
+	outputDir := filepath.Join("snapshots")
+	t.Cleanup(func() {
+		source.SetFeed(nil)
+		ticker.SetPolicy(ticker.DefaultPolicy())
+	})
+
+	t.Run("marquee", func(t *testing.T) {
+		testsnapshot.RenderGIFSet(t, "ticker", outputDir,
+			[]testsnapshot.GIFStyle{{Name: "color-fast-240x135", Width: 240, Height: 135}},
+			testsnapshot.WithBasename("ticker_marquee"),
+			testsnapshot.WithPreRender(func() {
+				source.SetFeed([]source.LineDirective{
+					{Text: "Hello"},
+					{Text: "This is a very long line of text that will definitely exceed the panel width and trigger horizontal marquee scrolling behavior"},
+				})
+				ticker.SetPolicy(ticker.Policy{
+					Font:         "auto",
+					LineMode:     textlayout.LineModeTruncate,
+					Direction:    "horizontal",
+					AutoScrollMS: 50,
+				})
+			}),
+		)
+	})
+
+	t.Run("vertical", func(t *testing.T) {
+		testsnapshot.RenderGIFSet(t, "ticker", outputDir,
+			[]testsnapshot.GIFStyle{
+				{Name: "color-fast-240x135", Width: 240, Height: 135},
+				{Name: "mono-fast-128x64", Width: 128, Height: 64},
+			},
+			testsnapshot.WithPreRender(func() {
+				source.SetFeed([]source.LineDirective{
+					{Text: "BTC $67,234", Scroll: "pinned"},
+					{Text: "ETH $3,891"},
+					{Text: "SOL $142.50"},
+					{Text: "ADA $0.45"},
+					{Text: "DOT $7.12"},
+					{Text: "XRP $0.52"},
+				})
+				ticker.SetPolicy(ticker.Policy{
+					Font:         "auto",
+					FontTier:     "auto",
+					LineMode:     textlayout.LineModeTruncate,
+					Direction:    textlayout.TickerDirectionVertical,
+					AutoScrollMS: 500,
+					Accent:       "cyan",
+				})
+			}),
+		)
+	})
+}

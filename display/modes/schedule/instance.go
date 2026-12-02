@@ -1,12 +1,11 @@
 package schedule
 
 import (
-	"time"
-
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/schedule/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/runtime/action"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 func init() {
@@ -40,11 +39,11 @@ func (i *instance) ActionHandler() action.Handler { return Handler{} }
 
 func (i *instance) BuildView() style.ViewData {
 	if hints, ok := i.Hints(); ok {
-		return BuildView(time.Now(), hints)
+		return BuildView(host.Now(), hints)
 	}
 	return style.ViewData{Items: []string{"error"}}
 }
 
 func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey(time.Now())
+	return RenderCacheKey(host.Now())
 }

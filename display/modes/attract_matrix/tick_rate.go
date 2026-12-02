@@ -6,12 +6,6 @@ import (
 	"github.com/databeast/cyberhud/display/region"
 )
 
-// Package-level frame state.
-var (
-	frameCounter uint64
-	lastTick     time.Time
-)
-
 // maxTickElapsed caps the per-frame advancement to prevent visual jumps when
 // frames are occasionally delayed (e.g., GC pause or I/O stall). Under normal
 // operation the render loop fires at ~33ms intervals (via TickRateProvider),

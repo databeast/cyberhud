@@ -113,21 +113,18 @@ func TestFrozenFrameIsNonBlank(t *testing.T) {
 
 func TestSlowFrameRemainsStatic(t *testing.T) {
 	oldPolicy := GetPolicy()
-	oldFrameCounter, oldLastTick, oldTimePhase, oldEinkPanel := frameCounter, lastTick, timePhase, isEinkPanel
-	t.Cleanup(func() {
-		SetPolicy(oldPolicy)
-		frameCounter, lastTick, timePhase, isEinkPanel = oldFrameCounter, oldLastTick, oldTimePhase, oldEinkPanel
-	})
+	t.Cleanup(func() { SetPolicy(oldPolicy) })
 	SetPolicy(DefaultPolicy())
 
 	for _, capability := range []int{
 		textlayout.CapMonoSlow, textlayout.CapGrayscaleSlow, textlayout.CapColorSlow,
 	} {
+		var s State
 		hints := textlayout.TextHints{PixelWidth: 300, PixelHeight: 400, Capability: capability}
-		_ = BuildView(hints)
-		key := RenderCacheKey()
-		_ = BuildView(hints)
-		if key != RenderCacheKey() {
+		_ = s.BuildView(hints)
+		key := s.RenderCacheKey()
+		_ = s.BuildView(hints)
+		if key != s.RenderCacheKey() {
 			t.Errorf("capability %v: slow frame cache key changed", capability)
 		}
 	}

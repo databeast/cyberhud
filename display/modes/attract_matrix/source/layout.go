@@ -6,7 +6,6 @@ import (
 	"math"
 	"math/rand"
 	"sort"
-	"time"
 
 	fonts "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/widgets/marquee"
@@ -68,16 +67,9 @@ func computeActiveColumns(totalColumns int, density float64) []int {
 	return cols
 }
 
-// Package-level strip cache. Strips persist between frames. When density
-// changes, columns are added/removed incrementally: existing strips keep
-// their current scroll position, new strips start at phase 0 (entering from
-// the top of the screen).
-var (
-	stripCache     []*marquee.Strip
-	stripColumnMap map[int]*marquee.Strip // colIdx → existing strip
-	lastCacheKey   string
-	firstBuildDone bool // tracks whether the initial staggered build has happened
-)
+// Strips persist between frames in the Rain. When density changes, columns
+// are added/removed incrementally: existing strips keep their current scroll
+// position, new strips start at phase 0 (entering from the top of the screen).
 
 // buildCacheKey constructs a composite key from the layout-affecting parameters.
 // Only density (which changes active column count) triggers a rebuild — speed
@@ -92,14 +84,22 @@ func buildCacheKey(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight in
 // On subsequent calls (density changes), existing strips are preserved and new
 // strips start at phase 0 so they scroll in from the top naturally.
 // The face parameter is the catalog-validated font face resolved through hints.Face.
-func rebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight int, mono bool, seed int64, face fonts.Face) []*marquee.Strip {
+//
+// A zero seed seeds from the frame instant, so hardware gets a different rain
+// on every activation while a snapshot, whose clock starts at a fixed instant,
+// renders the same rain on every run.
+func (r *Rain) rebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight int, mono bool, seed int64, face fonts.Face) []*marquee.Strip {
 	columnCount := computeColumnCount(panelWidth, glyphAdvance)
 	visibleCells := computeVisibleCells(panelHeight, rowHeight)
 
 	if visibleCells == 0 {
-		stripCache = nil
-		stripColumnMap = nil
+		r.strips = nil
+		r.stripColumnMap = nil
 		return nil
+	}
+
+	if seed == 0 {
+		seed = r.frameNano
 	}
 
 	activeColumns := computeActiveColumns(columnCount, p.Density)
@@ -118,12 +118,7 @@ func rebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight in
 	// Font face is passed in from the hints.Face (catalog-validated).
 
 	// PRNG for speed (and initial phase on first build).
-	var rng *rand.Rand
-	if seed == 0 {
-		rng = rand.New(rand.NewSource(time.Now().UnixNano()))
-	} else {
-		rng = rand.New(rand.NewSource(seed))
-	}
+	rng := rand.New(rand.NewSource(seed))
 
 	// Build the new set, preserving existing strips by column index.
 	newMap := make(map[int]*marquee.Strip, len(activeColumns))
@@ -131,7 +126,7 @@ func rebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight in
 
 	for _, colIdx := range activeColumns {
 		// Reuse existing strip if this column was already active.
-		if existing, ok := stripColumnMap[colIdx]; ok {
+		if existing, ok := r.stripColumnMap[colIdx]; ok {
 			newMap[colIdx] = existing
 			strips = append(strips, existing)
 			continue
@@ -141,7 +136,7 @@ func rebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight in
 		// the initial build (staggered) or a mid-cycle addition (start from top).
 		speed := p.MinSpeed + rng.Float64()*(p.MaxSpeed-p.MinSpeed)
 		var phase float64
-		if !firstBuildDone {
+		if !r.firstBuildDone {
 			// Initial startup: stagger columns so they don't all start together.
 			phase = float64(rng.Intn(visibleCells*2 + 1))
 		}
@@ -151,7 +146,7 @@ func rebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight in
 			Bounds:    image.Rect(colIdx*glyphAdvance, 0, (colIdx+1)*glyphAdvance, panelHeight),
 			Direction: marquee.Vertical,
 			Font:      face,
-			Source:    NewRandomSource(seed, colIdx, defaultMutationInterval),
+			Source:    r.newColumnSource(seed, colIdx),
 			Colors:    colors,
 			Speed:     speed,
 			Phase:     phase,
@@ -161,20 +156,20 @@ func rebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight in
 		strips = append(strips, strip)
 	}
 
-	firstBuildDone = true
-	stripColumnMap = newMap
-	stripCache = strips
+	r.firstBuildDone = true
+	r.stripColumnMap = newMap
+	r.strips = strips
 	return strips
 }
 
-// getOrRebuildStrips returns the cached strips if the cache key is unchanged,
+// GetOrRebuildStrips returns the cached strips if the cache key is unchanged,
 // otherwise incrementally updates the strip set.
 // The face parameter is the catalog-validated font face resolved through hints.Face.
-func GetOrRebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight int, mono bool, seed int64, face fonts.Face) []*marquee.Strip {
+func (r *Rain) GetOrRebuildStrips(p Policy, panelWidth, panelHeight, glyphAdvance, rowHeight int, mono bool, seed int64, face fonts.Face) []*marquee.Strip {
 	key := buildCacheKey(p, panelWidth, panelHeight, glyphAdvance, rowHeight, mono)
-	if key == lastCacheKey && stripCache != nil {
-		return stripCache
+	if key == r.lastCacheKey && r.strips != nil {
+		return r.strips
 	}
-	lastCacheKey = key
-	return rebuildStrips(p, panelWidth, panelHeight, glyphAdvance, rowHeight, mono, seed, face)
+	r.lastCacheKey = key
+	return r.rebuildStrips(p, panelWidth, panelHeight, glyphAdvance, rowHeight, mono, seed, face)
 }

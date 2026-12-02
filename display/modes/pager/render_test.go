@@ -13,8 +13,7 @@ import (
 )
 
 func TestPageRenderUsesElapsedTimeAndHoldsWhenCaughtUp(t *testing.T) {
-	restoreClock := frameclock.Freeze(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
-	defer restoreClock()
+	clock := frameclock.NewManual(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
 	oldPolicy := GetPolicy()
 	defer SetPolicy(oldPolicy)
 
@@ -32,6 +31,7 @@ func TestPageRenderUsesElapsedTimeAndHoldsWhenCaughtUp(t *testing.T) {
 	}
 
 	i := &instance{}
+	i.SetRegionClock(clock)
 	i.SetPanelHints(hints)
 	i.Activate()
 	defer i.Deactivate()
@@ -42,7 +42,7 @@ func TestPageRenderUsesElapsedTimeAndHoldsWhenCaughtUp(t *testing.T) {
 	buf.Ingest([]byte(strings.Repeat("first\n", layout.VisibleRows)))
 	i.BuildView()
 	for n := 0; n < 3; n++ {
-		frameclock.Advance(time.Second)
+		clock.Advance(time.Second)
 		i.BuildView()
 	}
 	if page.Phase() != source.PhaseFadeOut {
@@ -50,13 +50,13 @@ func TestPageRenderUsesElapsedTimeAndHoldsWhenCaughtUp(t *testing.T) {
 	}
 
 	for n := 0; n < 2; n++ {
-		frameclock.Advance(time.Second)
+		clock.Advance(time.Second)
 		i.BuildView()
 	}
 	if page.Phase() != source.PhaseIdle || len(page.CurrentPage()) != layout.VisibleRows {
 		t.Fatalf("page did not settle: phase %v, lines %q", page.Phase(), page.CurrentPage())
 	}
-	frameclock.Advance(10 * time.Second)
+	clock.Advance(10 * time.Second)
 	i.BuildView()
 	if page.Phase() != source.PhaseIdle {
 		t.Fatalf("phase with no unread lines = %v, want idle", page.Phase())
@@ -64,7 +64,7 @@ func TestPageRenderUsesElapsedTimeAndHoldsWhenCaughtUp(t *testing.T) {
 
 	buf.Ingest([]byte(strings.Repeat("second\n", layout.VisibleRows)))
 	for n := 0; n < 5; n++ {
-		frameclock.Advance(time.Second)
+		clock.Advance(time.Second)
 		i.BuildView()
 	}
 	if got, want := page.CurrentPage(), strings.Fields(strings.Repeat("second ", layout.VisibleRows)); !reflect.DeepEqual(got, want) {

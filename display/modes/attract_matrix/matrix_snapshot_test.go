@@ -35,6 +35,21 @@ func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
 	}
 }
 
+// cyclePeak is the midpoint of the 45s rain intensity cycle, where the
+// "CYBERHUD" splash shows.
+const cyclePeak = 22500 * time.Millisecond
+
+// cyclePeakInterval returns the frame interval that lands the last of frames
+// renders on the cycle peak. The cycle starts on the first frame, so the last
+// frame is frames-1 intervals later. The rain itself caps each step at its
+// stall limit, so the columns advance a normal few frames' worth.
+func cyclePeakInterval(frames int) time.Duration {
+	if frames < 2 {
+		return testsnapshot.DefaultFrameInterval
+	}
+	return cyclePeak / time.Duration(frames-1)
+}
+
 // TestMatrixPNGSnapshots enumerates all registered matrix styles and renders each
 // through the full production pipeline via the snapshottest framework.
 func TestMatrixPNGSnapshots(t *testing.T) {
@@ -72,14 +87,10 @@ func TestMatrixPNGSnapshots(t *testing.T) {
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithReset(func() {
-					ResetSnapshotState()
-				}),
+				testsnapshot.WithFrameInterval(cyclePeakInterval(frameCount)),
+				testsnapshot.WithReset(ResetDerivedCaches),
 				testsnapshot.WithPreRender(func() {
 					SetPolicy(DefaultPolicy())
-					// Position the cycle at peak (midpoint of 45s cycle) so the
-					// "CYBERHUD" splash is visible in snapshots.
-					SetCycleStartForTest(time.Now().Add(-22500 * time.Millisecond))
 				}),
 			)
 
@@ -144,12 +155,10 @@ func TestMatrixShowcaseSnapshots(t *testing.T) {
 					testsnapshot.WithOutputDir(outputDir),
 					testsnapshot.WithBasename(name),
 					testsnapshot.WithFrameCount(frameCount),
-					testsnapshot.WithReset(func() {
-						ResetSnapshotState()
-					}),
+					testsnapshot.WithFrameInterval(cyclePeakInterval(frameCount)),
+					testsnapshot.WithReset(ResetDerivedCaches),
 					testsnapshot.WithPreRender(func() {
 						SetPolicy(pc.policy)
-						SetCycleStartForTest(time.Now().Add(-22500 * time.Millisecond))
 					}),
 				)
 
@@ -157,4 +166,17 @@ func TestMatrixShowcaseSnapshots(t *testing.T) {
 			})
 		}
 	}
+}
+
+// TestMatrixGIFSnapshots records an animated GIF per standard animated style
+// into snapshots/, next to the PNGs. It is declared after the PNG test, which
+// clears snapshots/ first, so the GIFs survive a full run.
+func TestMatrixGIFSnapshots(t *testing.T) {
+	testsnapshot.RenderGIFSet(t, "attract_matrix", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(SnapshotStyles(), testsnapshot.StandardGIFStyles...),
+		testsnapshot.WithReset(ResetDerivedCaches),
+		// The rain is slow to build; five seconds shows columns falling the full panel.
+		testsnapshot.WithFrameCount(int(5 * time.Second / testsnapshot.DefaultGIFInterval)),
+		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
+	)
 }

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -55,6 +56,19 @@ type HintsReceiver interface {
 	SetPanelHints(hints textlayout.TextHints)
 }
 
+// ClockReceiver is an optional interface a [ModeInstance] implements to receive
+// the animation clock of the Region hosting it.
+//
+// Each Region owns one [frameclock.Clock]. SetMode injects it into the new
+// instance before Activate, alongside the hints, so the mode reads animation
+// time from its own Region and never from process-wide state. The mode's speed
+// policy configures that same clock. It is optional for the same reason
+// [HintsReceiver] is: modes migrate one at a time. See displaymodes.RegionClock
+// for the embeddable implementation.
+type ClockReceiver interface {
+	SetRegionClock(clock *frameclock.Clock)
+}
+
 // ModeInstance is the Region-layer interface that the Region uses for its active
 // display mode. It defines the lifecycle contract (Activate/Deactivate) and
 // rendering contract (BuildView, RenderCacheKey) that each display mode must
@@ -100,6 +114,7 @@ type Region struct {
 	configPPI    float64      // config-level PPI override; zero means "no override"
 	instance     ModeInstance // active mode instance; nil before first SetMode
 	modeFactory  ModeFactory  // injected by runtime; nil means legacy (no instance construction)
+	clock        *frameclock.Clock
 }
 
 // NewRegion creates a Region with the given name, bounds, and surface.
@@ -113,6 +128,7 @@ func NewRegion(name string, bounds image.Rectangle, surf *surface.Surface) *Regi
 		bounds:    bounds,
 		surface:   surf,
 		textHints: textlayout.DefaultTextHints(image.Rect(0, 0, bounds.Dx(), bounds.Dy())),
+		clock:     frameclock.New(),
 	}
 }
 
@@ -141,9 +157,26 @@ func NewRegionWithScreens(name string, bounds image.Rectangle, surf *surface.Sur
 		panelProduct: strings.TrimSpace(panelProduct),
 		panelPPI:     panelPPI,
 		configPPI:    configPPI,
+		clock:        frameclock.New(),
 	}
 	r.textHints = r.resolveTextHints()
 	return r
+}
+
+// Clock returns the Region's animation clock.
+func (r *Region) Clock() *frameclock.Clock {
+	return r.clock
+}
+
+// SetClock replaces the Region's animation clock. It must be called before
+// SetMode, since the clock is injected into the mode instance at activation.
+// Snapshot tests use it to install a manual clock; production regions keep the
+// real-time clock they are constructed with.
+func (r *Region) SetClock(clock *frameclock.Clock) {
+	if clock == nil {
+		panic(fmt.Sprintf("region %q: SetClock(nil)", r.name))
+	}
+	r.clock = clock
 }
 
 // resolvePPI determines the PPI for a region based on cascading priority:
@@ -452,6 +485,18 @@ func (r *Region) SetMode(modeID string) error {
 	// mid-migration, and a per-activation warning for each would be noise.
 	if hr, ok := newInstance.(HintsReceiver); ok {
 		hr.SetPanelHints(r.textHints)
+	}
+
+	// Step 3c — Inject this Region's clock, for the same reason and with the
+	// same ordering constraint as the hints: Activate commonly records a start
+	// instant.
+	//
+	// Speed is reset to Normal first. The incoming mode applies its own speed
+	// policy; a mode without one must not inherit the previous mode's
+	// slow-motion or pause.
+	_ = r.clock.SetSpeed(frameclock.Normal)
+	if cr, ok := newInstance.(ClockReceiver); ok {
+		cr.SetRegionClock(r.clock)
 	}
 
 	// Step 4 — Clear surface: fill with opaque black to remove visual artifacts from

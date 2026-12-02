@@ -72,9 +72,9 @@ func TestPolicyCommandAndPersistence(t *testing.T) {
 
 func TestInstanceColorAndPanelCapabilities(t *testing.T) {
 	resetPolicy(t)
-	restore := frameclock.Freeze(time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC))
-	defer restore()
+	clock := frameclock.NewManual(time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC))
 	i := &instance{}
+	i.SetRegionClock(clock)
 	i.SetPanelHints(textlayout.TextHints{PixelWidth: 240, PixelHeight: 240, Capability: textlayout.CapColorFast})
 	i.Activate()
 	firstKey := i.RenderCacheKey()
@@ -82,7 +82,7 @@ func TestInstanceColorAndPanelCapabilities(t *testing.T) {
 	if len(first.Sprites) != 1 {
 		t.Fatalf("invalid color-fast view: %+v", first)
 	}
-	frameclock.Advance(time.Second)
+	clock.Advance(time.Second)
 	if i.RenderCacheKey() == firstKey {
 		t.Fatal("animated key did not change")
 	}
@@ -97,7 +97,7 @@ func TestInstanceColorAndPanelCapabilities(t *testing.T) {
 	i.SetPanelHints(textlayout.TextHints{PixelWidth: 240, PixelHeight: 240, Capability: textlayout.CapColorSlow})
 	slowKey := i.RenderCacheKey()
 	slow := i.BuildView()
-	frameclock.Advance(time.Second)
+	clock.Advance(time.Second)
 	if len(slow.Sprites) != 1 || i.RenderCacheKey() != slowKey {
 		t.Fatal("slow color view must stay static")
 	}

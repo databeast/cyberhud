@@ -217,3 +217,27 @@ func pagerHasVisibleContent() bool {
 		return true
 	}
 }
+
+// TestPagerGIFSnapshots records the smooth-scroll path on each fast-refresh
+// class, fed the same deterministic buffer content as the PNG test. The page
+// transition path belongs to slow panels, which are not animated.
+func TestPagerGIFSnapshots(t *testing.T) {
+	t.Cleanup(func() { SetPolicy(DefaultPolicy()) })
+	testsnapshot.RenderGIFSet(t, "pager", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(pagerRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
+		testsnapshot.WithReset(func() { SetPolicy(DefaultPolicy()) }),
+		testsnapshot.WithPreRender(func() {
+			pol := DefaultPolicy()
+			// As in the PNG test: a source that never ingests, so the buffer
+			// holds only this test's content.
+			pol.Source = filepath.Join(os.TempDir(), "cyberhud-pager-snapshot-absent")
+			pol.MaxLines = 200
+			SetPolicy(pol)
+
+			_, buf, _, _ := source.ActiveStateSnapshot()
+			if buf != nil {
+				buf.Ingest(sampleLines(120))
+			}
+		}),
+	)
+}

@@ -38,7 +38,7 @@ DAEMON_FLAGS ?=
         install-service install-web-service uninstall service-status \
         prepare-debian deb \
         download-icons extract-icons \
-        collect-snapshots generate-gallery docs-preview snapshots \
+        collect-snapshots generate-gallery docs-preview snapshots gifs \
         website-install website-build website-dev website-preview \
         website-test website-test-e2e website-test-a11y website-test-visual website-clean
 
@@ -156,6 +156,11 @@ deb: prepare-debian
 
 snapshots:
 	go test -run PNGSnapshots -timeout 120s ./display/modes/...
+
+# Animated GIF snapshots of the modes that move, written next to their PNGs.
+# Run after `snapshots`: each mode's PNG test clears its snapshots/ directory.
+gifs:
+	go test -run GIFSnapshots -timeout 600s ./display/modes/...
 
 collect-snapshots: snapshots
 	go run ./buildtools/docsnap/collect

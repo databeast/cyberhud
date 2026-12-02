@@ -1,6 +1,8 @@
 package style
 
 import (
+	"time"
+
 	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -18,6 +20,25 @@ type StyleContext struct {
 	capability               Capability
 	supportsVerticalScroll   bool
 	supportsHorizontalScroll bool
+	frameTime                time.Time
+}
+
+// WithFrameTime returns a copy of the context carrying the frame's animation
+// instant, taken from the hosting Region's clock.
+//
+// Styles are placement only and never read a clock themselves. A style whose
+// output varies with time (a pulse, a sweep) reads FrameTime, so it shows the
+// same instant as everything else in the frame and follows the region's speed.
+func (ctx StyleContext) WithFrameTime(t time.Time) StyleContext {
+	ctx.frameTime = t
+	return ctx
+}
+
+// FrameTime returns the frame's animation instant, or the zero time when the
+// mode supplied none. Only differences and phases are meaningful: once a region
+// has run at anything but normal speed the absolute value is not wall time.
+func (ctx StyleContext) FrameTime() time.Time {
+	return ctx.frameTime
 }
 
 // Layout returns the encapsulated LayoutBridge for spatial queries.

@@ -5,9 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/databeast/cyberhud/display/modes/attract_bokeh/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
 )
@@ -75,11 +73,6 @@ func TestBokehPNGSnapshots(t *testing.T) {
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithReset(func() {
-					frameCounter = 0
-					lastTick = time.Time{}
-					source.ResetCircles()
-				}),
 				testsnapshot.WithPreRender(func() {
 					SetPolicy(DefaultPolicy())
 				}),
@@ -94,4 +87,14 @@ func TestBokehPNGSnapshots(t *testing.T) {
 	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "attract_bokeh", pngPaths); err != nil {
 		t.Fatalf("failed to write gallery fragment: %v", err)
 	}
+}
+
+// TestBokehGIFSnapshots records an animated GIF per standard animated style
+// into snapshots/, next to the PNGs. It is declared after the PNG test, which
+// clears snapshots/ first, so the GIFs survive a full run.
+func TestBokehGIFSnapshots(t *testing.T) {
+	testsnapshot.RenderGIFSet(t, "attract_bokeh", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(bokehRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
+		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
+	)
 }

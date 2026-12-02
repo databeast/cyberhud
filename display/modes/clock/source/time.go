@@ -6,6 +6,7 @@ import (
 	"time"
 
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // applyTimezone converts now to the specified IANA timezone.
@@ -102,7 +103,7 @@ func TimezoneValidator(value string) string {
 // formatted time/date/weekday strings that BuildView consumes, with timezone
 // application and conditional weekday inclusion driven by the active policy.
 func BuildData(p Policy) ClockData {
-	now := time.Now()
+	now := host.Now()
 	t := ApplyTimezone(now, p.Timezone)
 
 	var weekday string

@@ -9,7 +9,10 @@
 // return zero values and Available()==false so callers degrade gracefully.
 package host
 
-import "runtime"
+import (
+	"runtime"
+	"time"
+)
 
 // Severity classifies a health contributor from best to worst. The zero value
 // is SeverityOK, so an unpopulated contributor reads as healthy.
@@ -196,6 +199,17 @@ func worst(a, b Severity) Severity {
 	}
 	return a
 }
+
+// Now returns the host's wall-clock time of day.
+//
+// This is the one source of real time for display modes, and it is for data:
+// a clock face, a calendar's current event, a fetch timestamp. It follows the
+// system clock, including NTP corrections after boot.
+//
+// It is deliberately not animation time. Animation reads the hosting Region's
+// frameclock.Clock, which runs at the region's configured speed and is stepped
+// manually in snapshot tests. A mode that animates from Now would ignore both.
+func Now() time.Time { return time.Now() }
 
 // goosArch and numCPU are tiny runtime wrappers kept here (platform-neutral) so
 // both the Linux and stub implementations share one definition.

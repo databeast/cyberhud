@@ -5,9 +5,10 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_waveform/source"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/modes/attract_waveform/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
@@ -110,22 +111,23 @@ var waveformRegistry = style.NewRegistry[source.Data, source.Policy](
 	styles.ColorFastStyle{Width: 128, Height: 128},
 )
 
-// Package-level frame state.
-var (
-	frameCounter uint64
-	lastTick     time.Time
-)
+// State is one waveform effect's per-instance state. Each mode instance owns
+// one, so regions running the mode animate independently. The zero value is
+// ready to use.
+type State struct {
+	displaymodes.Animation
 
-// animPhase tracks the cumulative animation phase in seconds, used to drive the
-// signal generators continuously.
-var animPhase float64
+	// animPhase tracks the cumulative animation phase in animation seconds,
+	// used to drive the signal generators continuously.
+	animPhase float64
 
-// phosphor holds the cross-frame persistence buffer. Each frame fades the
-// accumulated glow and composites the new beam on top, so the written frame
-// carries the ghost of recent sweeps — the phosphor-persistence trail. The
-// buffer is keyed by panel size and trace count so a dimension or policy change
-// rebuilds it cleanly rather than smearing stale geometry.
-var phosphor phosphorBuffer
+	// phosphor holds the cross-frame persistence buffer. Each frame fades the
+	// accumulated glow and composites the new beam on top, so the written
+	// frame carries the ghost of recent sweeps — the phosphor-persistence
+	// trail. The buffer is keyed by panel size and trace count so a dimension
+	// or policy change rebuilds it cleanly rather than smearing stale geometry.
+	phosphor phosphorBuffer
+}
 
 type phosphorBuffer struct {
 	w, h   int
@@ -194,17 +196,7 @@ func (pb *phosphorBuffer) compose() *image.RGBA {
 
 // BuildView produces a complete waveform frame as style.ViewData.
 // It is called by the display runtime each render cycle with the panel's text hints.
-func BuildView(hints textlayout.TextHints) style.ViewData {
-	// Compute elapsed time since last frame, capped to avoid visual jumps.
-	var elapsed time.Duration
-	if !lastTick.IsZero() {
-		elapsed = time.Since(lastTick)
-		if elapsed > maxTickElapsed {
-			elapsed = maxTickElapsed
-		}
-	}
-	lastTick = time.Now()
-
+func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	// Read current policy snapshot.
 	p := GetPolicy()
 
@@ -212,6 +204,10 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	panelWidth := hints.PixelWidth
 	panelHeight := hints.PixelHeight
 	p = tunePolicyForUltraLowRes(p, panelWidth, panelHeight)
+
+	// The animation rate policy drives the region clock, so the step below is
+	// already at the configured speed.
+	s.ApplySpeed(frameclock.Speed(p.Speed))
 
 	// Determine if this is an e-ink panel via best-fit style.
 	isEink := resolveIsEink(hints)
@@ -225,35 +221,28 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 		}
 	}
 
-	// Animated path: advance animation phase.
-	advance(elapsed, p.Speed)
+	// Animated path: advance the animation phase by the elapsed animation time.
+	s.animPhase += s.Step(maxTickElapsed).Seconds()
 
 	// Build sprites for the current frame.
-	sprites := buildSprites(p, panelWidth, panelHeight, false)
-
-	frameCounter++
+	sprites := s.buildSprites(p, panelWidth, panelHeight, false)
 
 	// Construct bridge and StyleContext per architecture.
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
-	s, reason := style.ResolveStyle(waveformRegistry, hints, "attract_waveform", "")
+	st, reason := style.ResolveStyle(waveformRegistry, hints, "attract_waveform", "")
 	snap := source.Data{Sprites: sprites, IsEink: false}
-	vd := s.Build(snap, p, ctx)
+	vd := st.Build(snap, p, ctx)
 
-	vd.StyleReport = style.StyleReport{Name: s.Name(), Reason: reason}
+	vd.StyleReport = style.StyleReport{Name: st.Name(), Reason: reason}
 
 	return vd
 }
 
 // RenderCacheKey returns a change-detection string incorporating the monotonically
-// increasing frame counter and the current policy fingerprint.
-func RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey(fmt.Sprintf("attract_waveform:%d|%s", frameCounter, GetPolicy().Fingerprint()))
-}
-
-// advance updates the animation phase by the elapsed duration scaled by speed.
-func advance(elapsed time.Duration, speed float64) {
-	animPhase += elapsed.Seconds() * speed
+// increasing frame count and the current policy fingerprint.
+func (s *State) RenderCacheKey() uint32 {
+	return region.CalcRegionCacheKey(fmt.Sprintf("attract_waveform:%d|%s", s.Frames(), GetPolicy().Fingerprint()))
 }
 
 // ─── Signal model ───────────────────────────────────────────────────────────
@@ -363,7 +352,9 @@ func macroEnvelope(u, t, traceSeed float64) float64 {
 // buildSprites renders the living-signal traces into the phosphor buffer and
 // composes the result. Each frame fades the accumulated charge (the persistence
 // trail) and deposits the new sweep on top, the sweep head brightest.
-func buildSprites(p source.Policy, panelWidth, panelHeight int, mono bool) []widgets.Sprite {
+func (s *State) buildSprites(p source.Policy, panelWidth, panelHeight int, mono bool) []widgets.Sprite {
+	phosphor := &s.phosphor
+	animPhase := s.animPhase
 	if panelWidth <= 0 || panelHeight <= 0 {
 		return []widgets.Sprite{{Image: image.NewRGBA(image.Rect(0, 0, 1, 1)), Position: image.Point{}}}
 	}
@@ -429,8 +420,8 @@ func buildSprites(p source.Policy, panelWidth, panelHeight int, mono bool) []wid
 		headU := math.Mod(animPhase*0.45+ft*0.27, 1.0)
 
 		prevX, prevY := -1, -1
-		for s := 0; s <= denom; s++ {
-			u := float64(s) / float64(denom)
+		for step := 0; step <= denom; step++ {
+			u := float64(step) / float64(denom)
 			env := macroEnvelope(u, animPhase, seed)
 			v := sp.sample(u, animPhase) * env
 			amp := v * baseAmplitude
@@ -441,7 +432,7 @@ func buildSprites(p source.Policy, panelWidth, panelHeight int, mono bool) []wid
 			if ay >= ampLen {
 				ay = ampLen - 1
 			}
-			x, y := sweepToXY(s, ay, vertical)
+			x, y := sweepToXY(step, ay, vertical)
 
 			// Head brightness: brightest at the live head, tapering with sweep
 			// distance so the beam reads as "moving right now". Base level is
@@ -454,9 +445,9 @@ func buildSprites(p source.Policy, panelWidth, panelHeight int, mono bool) []wid
 			}
 			headGlow := 0.32 + 0.5*math.Exp(-(dist*dist)/(2*0.08*0.08))
 
-			depositTrace(x, y, cr, cg, cb, headGlow, thickness)
+			phosphor.depositTrace(x, y, cr, cg, cb, headGlow, thickness)
 			if prevX >= 0 {
-				depositLine(prevX, prevY, x, y, cr, cg, cb, headGlow, thickness)
+				phosphor.depositLine(prevX, prevY, x, y, cr, cg, cb, headGlow, thickness)
 			}
 			prevX, prevY = x, y
 		}
@@ -473,7 +464,7 @@ func buildSprites(p source.Policy, panelWidth, panelHeight int, mono bool) []wid
 // rather than a hard vector line. The halo extends well beyond the core and
 // falls off gently, so a rendered frame carries noticeably more soft glow than
 // hard core — the visual signature of phosphor.
-func depositTrace(x, y int, cr, cg, cb, intensity float64, thickness int) {
+func (pb *phosphorBuffer) depositTrace(x, y int, cr, cg, cb, intensity float64, thickness int) {
 	if thickness < 1 {
 		thickness = 1
 	}
@@ -499,14 +490,14 @@ func depositTrace(x, y int, cr, cg, cb, intensity float64, thickness int) {
 			if falloff < 0.02 {
 				continue
 			}
-			phosphor.deposit(px, py, cr, cg, cb, intensity*falloff)
+			pb.deposit(px, py, cr, cg, cb, intensity*falloff)
 		}
 	}
 }
 
 // depositLine fills phosphor charge along the segment between two samples so the
 // trace is continuous (Bresenham).
-func depositLine(x0, y0, x1, y1 int, cr, cg, cb, intensity float64, thickness int) {
+func (pb *phosphorBuffer) depositLine(x0, y0, x1, y1 int, cr, cg, cb, intensity float64, thickness int) {
 	dx := int(math.Abs(float64(x1 - x0)))
 	dy := -int(math.Abs(float64(y1 - y0)))
 	sx := -1
@@ -519,7 +510,7 @@ func depositLine(x0, y0, x1, y1 int, cr, cg, cb, intensity float64, thickness in
 	}
 	err := dx + dy
 	for {
-		depositTrace(x0, y0, cr, cg, cb, intensity, thickness)
+		pb.depositTrace(x0, y0, cr, cg, cb, intensity, thickness)
 		if x0 == x1 && y0 == y1 {
 			break
 		}

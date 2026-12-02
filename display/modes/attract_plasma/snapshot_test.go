@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
@@ -74,12 +73,6 @@ func TestPlasmaPNGSnapshots(t *testing.T) {
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithReset(func() {
-					frameCounter = 0
-					lastTick = time.Time{}
-					timePhase = 0
-					isEinkPanel = false
-				}),
 				testsnapshot.WithPreRender(func() {
 					SetPolicy(DefaultPolicy())
 				}),
@@ -94,4 +87,14 @@ func TestPlasmaPNGSnapshots(t *testing.T) {
 	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "attract_plasma", pngPaths); err != nil {
 		t.Fatalf("failed to write gallery fragment: %v", err)
 	}
+}
+
+// TestPlasmaGIFSnapshots records an animated GIF per standard animated style
+// into snapshots/, next to the PNGs. It is declared after the PNG test, which
+// clears snapshots/ first, so the GIFs survive a full run.
+func TestPlasmaGIFSnapshots(t *testing.T) {
+	testsnapshot.RenderGIFSet(t, "attract_plasma", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(plasmaRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
+		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
+	)
 }

@@ -3,6 +3,7 @@ package ticker
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/databeast/cyberhud/display/modes/ticker/source"
 	"github.com/databeast/cyberhud/display/region"
@@ -12,14 +13,15 @@ import (
 
 // BuildView returns the ticker mode view data with border frame sprites and per-line font selection.
 // Font resolution is handled entirely through the tier catalog via hints.Face.
-func BuildView(hints textlayout.TextHints) style.ViewData {
+// now is the frame instant from the hosting region's clock.
+func BuildView(hints textlayout.TextHints, now time.Time) style.ViewData {
 	p := PolicySnapshot()
 
 	// Registry-based dispatch: configured → alias → fitness.
 	s, reason := style.ResolveStyle(tickerRegistry, hints, "ticker", p.Style)
 
 	// Get scroll offset first (acquires lock), then feed snapshot (acquires lock separately).
-	scrollOffset := source.CheckAdvance(hints)
+	scrollOffset := source.CheckAdvance(hints, now)
 	directives := source.FeedSnapshot()
 
 	// Pre-render strip sprites (acquires read lock on feedState).
@@ -34,7 +36,7 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	}
 
 	// Construct StyleContext for the style boundary.
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints).WithFrameTime(now)
 
 	// All styles (including BorderedStyle) now use the Compositor pattern
 	// internally; no special-case injection needed.

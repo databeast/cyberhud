@@ -4,22 +4,25 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_popsquares/source"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// Package-level frame state.
-var (
-	frameCounter uint64
-	lastTick     time.Time
-	timePhase    float64 // accumulated animation phase (seconds, scaled by Speed)
-	isEinkPanel  bool
-)
+// State is one popsquares effect's per-instance state: its frame clock and
+// count, the accumulated animation phase, and whether the panel is e-ink. Each
+// mode instance owns one, so regions running the mode animate independently.
+// The zero value is ready to use.
+type State struct {
+	displaymodes.Animation
+	timePhase float64 // accumulated animation phase, in animation seconds
+	eink      bool
+}
 
 // ─── The idea ─────────────────────────────────────────────────────────────────
 //
@@ -38,16 +41,7 @@ var (
 //     pattern and never repeats frame to frame.
 
 // BuildView produces a complete popsquares frame as style.ViewData.
-func BuildView(hints textlayout.TextHints) style.ViewData {
-	var elapsed time.Duration
-	if !lastTick.IsZero() {
-		elapsed = time.Since(lastTick)
-		if elapsed > maxTickElapsed {
-			elapsed = maxTickElapsed
-		}
-	}
-	lastTick = time.Now()
-
+func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	p := GetPolicy()
 
 	panelWidth := hints.PixelWidth
@@ -60,18 +54,22 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	}
 	p = tunePolicyForUltraLowRes(p, panelWidth, panelHeight)
 
+	// The animation rate policy drives the region clock, so the step below is
+	// already at the configured speed.
+	s.ApplySpeed(frameclock.Speed(p.Speed))
+
 	isMono, isEink := resolvePanelType(hints)
 
 	// E-ink path: a single frozen calm frame, no animation.
 	if isEink {
-		isEinkPanel = true
+		s.eink = true
 		return buildEinkFrame(p, panelWidth, panelHeight, hints, isMono)
 	}
-	isEinkPanel = false
+	s.eink = false
 
-	timePhase += elapsed.Seconds() * p.Speed
+	s.timePhase += s.Step(maxTickElapsed).Seconds()
 
-	sprite := renderGrid(p, panelWidth, panelHeight, timePhase, isMono)
+	sprite := renderGrid(p, panelWidth, panelHeight, s.timePhase, isMono)
 
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
 		IsEink:          false,
@@ -80,13 +78,11 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	})
 	compositor.Add(&staticRenderable{s: sprite})
 
-	frameCounter++
-
 	bestStyleName := resolveBestStyleName(hints)
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, IsEink: false}
-	s := popsquaresRegistry.Lookup(bestStyleName)
-	vd := s.Build(snap, p, ctx)
+	st := popsquaresRegistry.Lookup(bestStyleName)
+	vd := st.Build(snap, p, ctx)
 	vd.StyleReport = style.StyleReport{Name: bestStyleName, Reason: "fitness"}
 	return vd
 }
@@ -94,11 +90,11 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 // RenderCacheKey returns a change-detection string. For e-ink panels it is
 // stable (changes only on policy mutation); for animated panels it advances
 // every frame.
-func RenderCacheKey() uint32 {
-	if isEinkPanel {
+func (s *State) RenderCacheKey() uint32 {
+	if s.eink {
 		return region.CalcRegionCacheKey("attract_popsquares:eink", GetPolicy().Fingerprint())
 	}
-	return region.CalcRegionCacheKey("attract_popsquares", frameCounter, GetPolicy().Fingerprint())
+	return region.CalcRegionCacheKey("attract_popsquares", s.Frames(), GetPolicy().Fingerprint())
 }
 
 // cellSize derives the pixel size of a grid cell from GridScale and panel size.

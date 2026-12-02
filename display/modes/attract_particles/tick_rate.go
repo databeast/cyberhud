@@ -18,11 +18,5 @@ func (tickProvider) PreferredTickInterval() time.Duration {
 	return 33 * time.Millisecond
 }
 
-// Package-level frame state.
-var (
-	frameCounter uint64
-	lastTick     time.Time
-)
-
 // maxTickElapsed caps the per-frame advancement to prevent visual jumps.
 const maxTickElapsed = 80 * time.Millisecond

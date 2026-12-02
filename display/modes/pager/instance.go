@@ -5,7 +5,6 @@ import (
 
 	"github.com/databeast/cyberhud/display/catalog"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/modes/pager/source"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
@@ -32,12 +31,13 @@ const maxTickElapsed = 80 * time.Millisecond
 
 // instance implements displaymodes.ModeInstance for the pager mode.
 //
-// It owns the per-frame clock (lastTick) and the surface classification from the
-// previous pass (lastSurface); both are mode state, not layout. The embedded
-// PanelHints supplies this instance's own Region hints, injected by
-// Region.SetMode before Activate.
+// It owns the previous frame's instant (lastTick) and the surface classification
+// from the previous pass (lastSurface); both are mode state, not layout. The
+// embedded PanelHints and RegionClock supply this instance's own Region hints
+// and animation clock, injected by Region.SetMode before Activate.
 type instance struct {
 	displaymodes.PanelHints
+	displaymodes.RegionClock
 
 	lastSurface source.SurfaceClass
 	lastMode    string
@@ -103,10 +103,10 @@ func (i *instance) BuildView() style.ViewData {
 		i.installStrategy(sc, hints, pol)
 	}
 
-	// Slow pages and typer need wall-clock time for their configured rates.
+	// Slow pages and typer need real elapsed time for their configured rates.
 	// Smooth scrolling remains capped to avoid jumping after a long pause.
 	var elapsed time.Duration
-	now := frameclock.Now()
+	now := i.Clock().Now()
 	if !i.lastTick.IsZero() {
 		elapsed = now.Sub(i.lastTick)
 		if !sc.IsSlow() && pol.Mode == "scroll" && elapsed > maxTickElapsed {

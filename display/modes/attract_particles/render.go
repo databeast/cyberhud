@@ -3,9 +3,10 @@ package attract_particles
 import (
 	"fmt"
 	"image"
-	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_particles/source"
+	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/modes/attract_particles/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
@@ -13,12 +14,24 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
+// State is one particles effect's per-instance state: its frame clock and
+// count, and its swarm. Each mode instance owns one, so regions running the
+// mode animate independently. The zero value is ready to use.
+type State struct {
+	displaymodes.Animation
+	swarm source.Swarm
+}
+
 // BuildView produces a complete particles frame as style.ViewData.
-func BuildView(hints textlayout.TextHints) style.ViewData {
+func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	p := GetPolicy()
 	panelWidth := hints.PixelWidth
 	panelHeight := hints.PixelHeight
 	p = tunePolicyForUltraLowRes(p, panelWidth, panelHeight)
+
+	// The speed policy drives the region clock, so elapsed below is already
+	// at the configured speed.
+	s.ApplySpeed(frameclock.Speed(p.Speed))
 
 	// Resolve panel type from best-fit style.
 	isMono, isEink := resolvePanelType(hints)
@@ -28,28 +41,20 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 		return styles.BuildEinkView(panelWidth, panelHeight, p, isMono)
 	}
 
-	// Compute elapsed time since last frame, capped to avoid visual jumps.
-	var elapsed time.Duration
-	if !lastTick.IsZero() {
-		elapsed = time.Since(lastTick)
-		if elapsed > maxTickElapsed {
-			elapsed = maxTickElapsed
-		}
-	}
-	lastTick = time.Now()
+	elapsed := s.Step(maxTickElapsed)
 
 	// Initialize or resize particle array.
-	source.InitParticles(panelWidth, panelHeight, p.Density)
+	s.swarm.Init(panelWidth, panelHeight, p.Density, s.Clock().Now().UnixNano())
 
 	// Advance particle positions.
-	source.AdvanceParticles(elapsed, p, panelWidth, panelHeight)
+	s.swarm.Advance(elapsed, p, panelWidth, panelHeight)
 
 	// Render particles to image.
 	var img *image.RGBA
 	if isMono {
-		img = source.RenderParticlesMono(panelWidth, panelHeight, p.Glow)
+		img = s.swarm.RenderMono(panelWidth, panelHeight, p.Glow)
 	} else {
-		img = source.RenderParticlesColor(panelWidth, panelHeight)
+		img = s.swarm.RenderColor(panelWidth, panelHeight)
 	}
 
 	// Compose into sprites via Compositor.
@@ -64,15 +69,13 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 		Label:    "particles-frame",
 	}})
 
-	frameCounter++
-
 	// Construct bridge and StyleContext per architecture.
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
 	bestStyleName := resolveBestStyleName(hints)
 	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, IsEink: false}
-	s := particlesRegistry.Lookup(bestStyleName)
-	vd := s.Build(snap, p, ctx)
+	st := particlesRegistry.Lookup(bestStyleName)
+	vd := st.Build(snap, p, ctx)
 
 	vd.StyleReport = style.StyleReport{Name: bestStyleName, Reason: "fitness"}
 
@@ -102,9 +105,9 @@ func tunePolicyForUltraLowRes(p source.Policy, panelWidth, panelHeight int) sour
 	return p
 }
 
-// renderCacheKey returns a change-detection string for the particles mode.
-func RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey(fmt.Sprintf("attract_particles:%d|%s", frameCounter, GetPolicy().Fingerprint()))
+// RenderCacheKey returns a change-detection string for the particles mode.
+func (s *State) RenderCacheKey() uint32 {
+	return region.CalcRegionCacheKey(fmt.Sprintf("attract_particles:%d|%s", s.Frames(), GetPolicy().Fingerprint()))
 }
 
 type staticSprite struct {

@@ -6,9 +6,10 @@ import (
 	"bufio"
 	"os"
 	"strings"
-	"time"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // linuxSampler reads mounted filesystems from /proc/mounts and queries each with
@@ -33,7 +34,7 @@ var pseudoFstypes = map[string]bool{
 func (s *linuxSampler) Sample(showAll bool) (StorageSnapshot, error) {
 	f, err := os.Open(s.mountsPath)
 	if err != nil {
-		return StorageSnapshot{Timestamp: time.Now()}, err
+		return StorageSnapshot{Timestamp: host.Now()}, err
 	}
 	defer f.Close()
 
@@ -70,11 +71,11 @@ func (s *linuxSampler) Sample(showAll bool) (StorageSnapshot, error) {
 		mounts = append(mounts, usage)
 	}
 	if err := scanner.Err(); err != nil {
-		return StorageSnapshot{Timestamp: time.Now()}, err
+		return StorageSnapshot{Timestamp: host.Now()}, err
 	}
 
 	sortMounts(mounts)
-	return StorageSnapshot{Mounts: mounts, Timestamp: time.Now()}, nil
+	return StorageSnapshot{Mounts: mounts, Timestamp: host.Now()}, nil
 }
 
 // statfsUsage queries statfs(2) for a mountpoint and returns byte totals.

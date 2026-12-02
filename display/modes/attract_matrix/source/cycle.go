@@ -7,18 +7,17 @@ import "time"
 // then tapers back down.
 const cyclePeriod = 45 * time.Second
 
-// cycleStart records when the current cycle began.
-var cycleStart time.Time
-
-// cycleProgress returns the current parabolic intensity factor in [0, 1].
+// CycleProgress returns the current parabolic intensity factor in [0, 1].
 // The curve is an inverted parabola: 0 at cycle start, 1 at midpoint, 0 at end.
 // Formula: 1 - (2t - 1)^2 where t is normalized progress [0, 1].
-func CycleProgress() float64 {
-	if cycleStart.IsZero() {
-		cycleStart = time.Now()
+//
+// The cycle starts at the rain's first frame and is measured on the region
+// clock, so it follows the region's speed.
+func (r *Rain) CycleProgress() float64 {
+	elapsed := r.now.Sub(r.cycleStart)
+	if elapsed < 0 {
+		elapsed = 0
 	}
-
-	elapsed := time.Since(cycleStart)
 	t := float64(elapsed%cyclePeriod) / float64(cyclePeriod) // [0, 1)
 
 	// Inverted parabola: peaks at t=0.5, zero at t=0 and t=1.
@@ -38,14 +37,14 @@ const cycleMaxSpeedFactor = 1.5
 // cycleMinTrailFraction is the fraction of the policy TrailLength used at cycle edges.
 const cycleMinTrailFraction = 0.25
 
-// applyCycle modifies the effective policy values based on the current
+// ApplyCycle modifies the effective policy values based on the current
 // position in the rain intensity cycle. Density and trail length are interpolated
 // between their minimum (cycle edges) and the policy-configured maximum (cycle peak).
 //
 // Density is quantized to 0.05 steps and trail length to integer steps to avoid
 // rebuilding the strip cache every frame.
-func ApplyCycle(p Policy) Policy {
-	intensity := CycleProgress() // 0 at edges, 1 at peak
+func (r *Rain) ApplyCycle(p Policy) Policy {
+	intensity := r.CycleProgress() // 0 at edges, 1 at peak
 
 	// Density: interpolate from cycleMinDensity to policy Density,
 	// quantized to avoid constant strip cache rebuilds.
@@ -66,10 +65,14 @@ func ApplyCycle(p Policy) Policy {
 	return p
 }
 
-// cycleSpeedFactor returns the current speed multiplier based on cycle position.
+// CycleSpeedFactor returns the current speed multiplier based on cycle position.
 // Ranges from cycleMinSpeedFactor (at cycle edges) to cycleMaxSpeedFactor (at peak).
-func CycleSpeedFactor() float64 {
-	intensity := CycleProgress()
+//
+// This is the effect's own intensity curve, part of how the rain looks over a
+// cycle. It is not the region speed: that is applied by the region clock and
+// already reflected in the elapsed time this factor scales.
+func (r *Rain) CycleSpeedFactor() float64 {
+	intensity := r.CycleProgress()
 	return cycleMinSpeedFactor + (cycleMaxSpeedFactor-cycleMinSpeedFactor)*intensity
 }
 

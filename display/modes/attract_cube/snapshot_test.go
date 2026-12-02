@@ -197,3 +197,27 @@ func TestCubePNGSnapshots(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestCubeGIFSnapshots records the rotating cube on each fast-refresh class.
+// Four seconds covers the cube's slow tumble; the PNG test samples moments up
+// to 8s for the same reason.
+func TestCubeGIFSnapshots(t *testing.T) {
+	t.Cleanup(func() {
+		if err := attract_cube.SetPolicy(attract_cube.DefaultPolicy()); err != nil {
+			t.Error(err)
+		}
+	})
+	testsnapshot.RenderGIFSet(t, "attract_cube", filepath.Join("snapshots"),
+		[]testsnapshot.GIFStyle{
+			{Name: "color-fast-240x240", Width: 240, Height: 240},
+			{Name: "grayscale-fast-240x240", Width: 240, Height: 240},
+			{Name: "mono-fast-128x64", Width: 128, Height: 64},
+		},
+		testsnapshot.WithFrameCount(int(4*time.Second/testsnapshot.DefaultGIFInterval)),
+		testsnapshot.WithPreRender(func() {
+			if err := attract_cube.SetPolicy(attract_cube.DefaultPolicy()); err != nil {
+				t.Fatal(err)
+			}
+		}),
+	)
+}

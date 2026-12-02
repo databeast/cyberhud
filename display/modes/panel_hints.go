@@ -36,7 +36,7 @@ import (
 //	    if !ok {
 //	        return style.ViewData{Items: []string{"error"}}
 //	    }
-//	    return BuildView(time.Now(), hints)
+//	    return BuildView(host.Now(), hints)
 //	}
 //
 // Embedding supplies SetPanelHints, which is what satisfies region.HintsReceiver, so

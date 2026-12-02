@@ -29,7 +29,7 @@ func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
 }
 
 func TestGeometricPNGSnapshots(t *testing.T) {
-	t.Cleanup(ResetSnapshotState)
+	t.Cleanup(func() { SetPolicy(DefaultPolicy()) })
 
 	styles := SnapshotStyles()
 	if len(styles) == 0 {
@@ -64,9 +64,8 @@ func TestGeometricPNGSnapshots(t *testing.T) {
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithReset(ResetSnapshotState),
+				testsnapshot.WithFrameInterval(16*time.Millisecond),
 				testsnapshot.WithPreRender(func() {
-					SetSnapshotDeterminism(424242, time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC), 16*time.Millisecond)
 					SetPolicy(DefaultPolicy())
 				}),
 			)
@@ -79,4 +78,14 @@ func TestGeometricPNGSnapshots(t *testing.T) {
 	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "attract_geometric", pngPaths); err != nil {
 		t.Fatalf("failed to write gallery fragment: %v", err)
 	}
+}
+
+// TestGeometricGIFSnapshots records an animated GIF per standard animated style
+// into snapshots/, next to the PNGs. It is declared after the PNG test, which
+// clears snapshots/ first, so the GIFs survive a full run.
+func TestGeometricGIFSnapshots(t *testing.T) {
+	testsnapshot.RenderGIFSet(t, "attract_geometric", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(SnapshotStyles(), testsnapshot.StandardGIFStyles...),
+		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
+	)
 }

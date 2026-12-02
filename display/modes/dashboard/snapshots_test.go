@@ -99,3 +99,21 @@ func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
 		return testsnapshot.CategoryColor
 	}
 }
+
+// TestDashboardGIFSnapshots records the large-colour hero layout, the one
+// dashboard layout that animates: its uptime heartbeat dot pulses once a
+// second. Every other layout is static between data samples.
+func TestDashboardGIFSnapshots(t *testing.T) {
+	const hero = "color-fast-800x480"
+	testsnapshot.RenderGIFSet(t, "dashboard", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(dashboardRegistry.Enumerate(), hero),
+		testsnapshot.WithReset(func() {
+			ResetPolicy()
+			source.ResetTestDashboardContent()
+		}),
+		testsnapshot.WithPreRender(func() {
+			source.SetTestDashboardContent(source.MockDashboardContent())
+			HandleCommand([]string{"style=" + hero})
+		}),
+	)
+}
