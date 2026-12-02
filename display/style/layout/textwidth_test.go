@@ -90,3 +90,57 @@ func TestTextWidth_MonotonicInLength(t *testing.T) {
 		prev = w
 	}
 }
+
+func TestClip(t *testing.T) {
+	m := spleen8x16() // "hello" = 44px
+	if got := m.Clip("hello", 44); got != "hello" {
+		t.Errorf("fitting string changed: %q", got)
+	}
+	// 43px fits 4 glyphs (9*3+8 = 35) but not 5 (44).
+	if got := m.Clip("hello", 43); got != "hell" {
+		t.Errorf("Clip(hello, 43) = %q, want %q", got, "hell")
+	}
+	if got := m.Clip("hello", 7); got != "" {
+		t.Errorf("Clip(hello, 7) = %q, want empty (not even one glyph fits)", got)
+	}
+	// The clipped result always fits, and never gains characters (no ellipsis).
+	for w := 0; w < 60; w++ {
+		got := m.Clip("hello world", w)
+		if !m.Fits(got, w) {
+			t.Fatalf("Clip result %q does not fit %dpx", got, w)
+		}
+		if !strings.HasPrefix("hello world", got) {
+			t.Fatalf("Clip result %q is not a prefix (ellipsis/other mutation)", got)
+		}
+	}
+}
+
+// font: 7px advance, 6px ink => N glyphs = (N-1)*7+6.
+func clipKeepFont() layout.Metrics { return layout.NewMetrics(7, 6, 10, "t") }
+
+func TestClipKeeping(t *testing.T) {
+	m := clipKeepFont()
+	// "ab 5%" = 5 glyphs = 34px: fits unchanged.
+	if got := m.ClipKeeping("ab", " 5%", 34); got != "ab" {
+		t.Errorf("fitting string changed: %q", got)
+	}
+	// 34px fits 5 glyphs total; suffix " 5%" is 3, leaving 2 for the name.
+	got := m.ClipKeeping("abcdef", " 5%", 34)
+	if got != "ab" {
+		t.Errorf("ClipKeeping = %q, want %q", got, "ab")
+	}
+	if !m.Fits(got+" 5%", 34) {
+		t.Errorf("%q + suffix does not fit", got)
+	}
+	// The suffix alone does not fit: the name yields entirely.
+	if got := m.ClipKeeping("abc", " 100%", 10); got != "" {
+		t.Errorf("got %q, want empty", got)
+	}
+	// Never an ellipsis / non-ASCII: the result is always a prefix of the input.
+	for w := 0; w < 80; w++ {
+		r := m.ClipKeeping("hello world", " 9%", w)
+		if !strings.HasPrefix("hello world", r) {
+			t.Fatalf("result %q is not a prefix", r)
+		}
+	}
+}

@@ -95,7 +95,7 @@ func (f contractFace) GlyphRow(_ rune, row int) uint32 {
 // contractView is a two-row view whose rows use different fonts, with an explicit
 // spacing and per-row horizontal offsets.
 //
-// Cursor is -1 so no row is drawn highlighted. That matters for these tests: the
+// Cursor is left unset so no row is drawn highlighted. That matters for these tests: the
 // scrolling path fills the cursor row with a bright highlight rectangle, which the
 // ink scan would otherwise report as text spanning the full row width.
 func contractView(static bool) style.ViewData {
@@ -107,7 +107,6 @@ func contractView(static bool) style.ViewData {
 		LineOffsets:  []style.TTYX{7, 30},
 		VisibleCount: 2,
 		OffsetY:      10,
-		Cursor:       -1,
 	}
 }
 
@@ -275,7 +274,6 @@ func TestLayoutContract_VisibleCountHonoured(t *testing.T) {
 				Spacing:      4,
 				VisibleCount: 2, // third row must not be drawn
 				OffsetY:      10,
-				Cursor:       -1, // no highlight rect; see contractView
 			}
 
 			if static {

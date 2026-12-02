@@ -8,7 +8,7 @@ import (
 //
 // Schedule is a status view, not a navigable list: the only input it responds to
 // is Primary (return to the dashboard). It never moves a cursor, so BuildView
-// leaves Cursor at -1 and the view renders as a centered block.
+// leaves Cursor unset and the view renders as a centered block.
 type Handler struct{}
 
 func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {

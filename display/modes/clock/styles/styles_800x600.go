@@ -6,7 +6,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/borderframe"
@@ -135,15 +134,14 @@ func einkPoster800x480(data source.ClockData, pol source.Policy, ctx style.Style
 		}
 	}
 
-	// Step 7 (Truncation): per-tier maxChars.
+	// Step 7 (Fit): size each row DOWN from its tier until its whole text fits the
+	// width; never truncate (a clipped time reads as no time, and Truncate's
+	// ellipsis renders as tofu). Heights only shrink, so the vertical fit decided
+	// above stays valid and the centering below reads the updated entry.
 	for i := range visibleRows {
-		ga := visibleRows[i].entry.GlyphAdvance
-		if ga > 0 {
-			maxChars := bridge.AvailableContentWidth() / ga
-			if maxChars > 0 {
-				visibleRows[i].text = textlayout.Truncate(visibleRows[i].text, maxChars)
-			}
-		}
+		tier := ctx.FitTierOrSmallest(visibleRows[i].text, bridge.AvailableContentWidth(), visibleRows[i].tier)
+		visibleRows[i].tier = tier
+		visibleRows[i].entry = ctx.Entry(tier)
 	}
 
 	// Step 8 (Centering): horizontal per-tier, vertical center.

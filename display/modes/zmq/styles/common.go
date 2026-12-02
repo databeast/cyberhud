@@ -6,7 +6,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
@@ -42,18 +41,14 @@ func buildItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.StyleConte
 	}
 
 	entry := ctx.Entry(resolveTier(cfg.tier))
-	glyphAdvance := entry.GlyphAdvance
 	rowHeight := entry.RowHeight
+	metrics := ctx.Metrics(resolveTier(cfg.tier))
 
 	maxRows := fitRowBudget(bridge.AvailableContentHeight(), rowHeight)
-	maxChars := 0
-	if glyphAdvance > 0 {
-		maxChars = bridge.AvailableContentWidth() / glyphAdvance
-	}
 
 	ox, _ := bridge.ContentOrigin()
 
-	items, offsets := assembleRows(snap, maxRows, maxChars, ox)
+	items, offsets := assembleRows(snap, maxRows, metrics, bridge.AvailableContentWidth(), ox)
 
 	tier := resolveTier(cfg.tier)
 	rowHeights := make([]int, len(items))
@@ -72,12 +67,9 @@ func buildItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.StyleConte
 		OffsetY:      offsetY,
 		VisibleCount: visible,
 		PaddingPct:   cfg.paddingPct,
-		// A message feed is a non-interactive tail, not a selectable list.
-		// Cursor -1 suppresses the renderer's row-highlight bar (a zero Cursor
-		// would highlight the first row), and Static renders it as a plain block
-		// rather than routing through the cursor/scroll path.
-		Cursor: -1,
-		
+		// A message feed is a non-interactive tail, not a selectable list. A
+		// negative Cursor keeps it off the renderer's list path (see
+		// ViewData.IsNavigable): a zero Cursor would highlight the first row.
 	}
 }
 
@@ -130,24 +122,28 @@ func topAnchor(bridge layout.LayoutCalculator, rowHeights []int) (offsetY layout
 // bottom) and their per-row left-align offsets, or a single empty-state row when
 // the buffer is empty. Shared by the mono/grayscale and colour builders so every
 // profile agrees on what rows exist.
-func assembleRows(snap content.ZMQData, maxRows, maxChars, ox int) (items []string, offsets []style.TTYX) {
+//
+// Feed lines are arbitrary message text, so a line wider than the panel is clipped
+// at the panel edge, exactly like a terminal. The clip is exact (Metrics.Clip) and
+// carries no ellipsis: the bitmap fonts have no U+2026 glyph, so one would render
+// as tofu. widthPx <= 0 or unusable metrics impose no clip.
+func assembleRows(snap content.ZMQData, maxRows int, m layout.Metrics, widthPx, ox int) (items []string, offsets []style.TTYX) {
+	clip := func(s string) string {
+		if widthPx <= 0 || !m.Usable() {
+			return s
+		}
+		return m.Clip(s, widthPx)
+	}
+
 	lines := snap.Lines
 	if len(lines) == 0 {
-		empty := emptyStateText(snap)
-		if maxChars > 0 {
-			empty = textlayout.Truncate(empty, maxChars)
-		}
-		items = append(items, empty)
+		items = append(items, clip(emptyStateText(snap)))
 	} else {
 		if len(lines) > maxRows {
 			lines = lines[len(lines)-maxRows:]
 		}
 		for _, raw := range lines {
-			text := raw
-			if maxChars > 0 {
-				text = textlayout.Truncate(text, maxChars)
-			}
-			items = append(items, text)
+			items = append(items, clip(raw))
 		}
 	}
 

@@ -117,6 +117,46 @@ func (m Metrics) TextWidth(s string) int {
 	return (n-1)*m.advance + gw
 }
 
+// Clip returns the longest rune-prefix of s that renders within widthPx, with NO
+// ellipsis (the bitmap fonts have no U+2026 glyph, so one would render as tofu).
+// It is the last-resort hard clip for a field that must be shown but cannot fit
+// at any size or compaction — prefer sizing the row down (StyleContext.FitTier)
+// or shedding low-value fields before reaching for it. A string that already
+// fits is returned unchanged.
+func (m Metrics) Clip(s string, widthPx int) string {
+	if m.Fits(s, widthPx) {
+		return s
+	}
+	r := []rune(s)
+	for len(r) > 0 {
+		r = r[:len(r)-1]
+		if m.Fits(string(r), widthPx) {
+			return string(r)
+		}
+	}
+	return ""
+}
+
+// ClipKeeping returns the longest rune-prefix of s such that prefix+suffix still
+// renders within widthPx, with NO ellipsis. It is Clip for a field whose tail is
+// the key fact and must survive — a process name before its " 42%", a mount label
+// before its " 87%". The caller appends the suffix. Returns "" when not even the
+// suffix alone leaves room for a character of s; a string that already fits with
+// its suffix is returned unchanged.
+func (m Metrics) ClipKeeping(s, suffix string, widthPx int) string {
+	if m.Fits(s+suffix, widthPx) {
+		return s
+	}
+	r := []rune(s)
+	for len(r) > 0 {
+		r = r[:len(r)-1]
+		if m.Fits(string(r)+suffix, widthPx) {
+			return string(r)
+		}
+	}
+	return ""
+}
+
 // Fits reports whether the string renders fully within widthPx in this font.
 // A non-positive widthPx fits only the empty string.
 func (m Metrics) Fits(s string, widthPx int) bool {

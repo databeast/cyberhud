@@ -21,7 +21,7 @@ func adaptiveBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleConte
 	hints := ctx.Hints()
 	bridge := ctx.Layout(schedulePaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		vd := style.ViewData{Items: []string{"(too small)"}, Cursor: -1}
+		vd := style.ViewData{Items: []string{"(too small)"}}
 		style.GuardEmptyItems(&vd)
 		return vd
 	}
@@ -109,7 +109,6 @@ func adaptiveBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleConte
 		Spacing:      result.Spacing,
 		VisibleCount: result.VisibleCount,
 		PaddingPct:   schedulePaddingPct,
-		Cursor:       -1, // status view: never a navigable list (see ViewData.IsNavigable).
 	}
 	style.GuardEmptyItems(&vd)
 	return vd

@@ -29,7 +29,7 @@ var (
 
 // A matrix has room for only one glyph; show the latest printable character.
 func buildMatrix(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := style.ViewData{Cursor: -1}
+	vd := style.ViewData{}
 	bridge := ctx.Layout(0)
 	width, height := bridge.AvailableContentWidth(), bridge.AvailableContentHeight()
 	if width <= 0 || height <= 0 {

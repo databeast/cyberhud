@@ -66,7 +66,7 @@ func FormatDirective(d source.LineDirective, hints textlayout.TextHints, policy 
 		case textlayout.LineModeClip:
 			formatted = clipToChars(d.Text, maxChars)
 		default:
-			formatted = textlayout.Truncate(d.Text, maxChars)
+			formatted = textlayout.TruncateASCII(d.Text, maxChars)
 		}
 	}
 

@@ -62,11 +62,6 @@ func MaxCharsPerRow(hints textlayout.TextHints) int {
 	return hints.PixelWidth / hints.GlyphAdvance
 }
 
-// maxCharsFromBridge computes how many monospace glyphs of font m fit across the
-// content width.
-func maxCharsFromBridge(bridge layout.LayoutCalculator, m layout.Metrics) int {
-	return bridge.MaxChars(m)
-}
 
 // buildListInternal replicates the list-style rendering logic from BuildView.
 // buildListInternal renders the GPIO LIVE-FUNCTIONS view — the one idea this
@@ -104,12 +99,11 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 	// line via the TTY path (no sprites) — honest and does not engage the
 	// two-plane machinery.
 	if len(fns) == 0 {
-		maxChars := maxCharsFromBridge(bridge, ctx.DefaultMetrics())
+		// Sized down to fit rather than truncated, and bound to the tier it was
+		// fitted at so the renderer does not re-pick a different font.
 		msg := "GPIO idle"
-		if maxChars > 0 {
-			msg = textlayout.Truncate(msg, maxChars)
-		}
-		return style.ViewData{Items: []string{msg}}
+		tier := ctx.FitTierOrSmallest(msg, bridge.AvailableContentWidth(), tiercatalog.TierNormal)
+		return style.ViewData{Items: []string{msg}, Tiers: []tiercatalog.Tier{tier}}
 	}
 
 	originX, originY := bridge.ContentOrigin()
@@ -156,13 +150,11 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 	}
 	textX := originX + textGap
 	textWidth := availW - textGap
-	glyphAdvance := entry.GlyphAdvance
-	if glyphAdvance <= 0 {
-		glyphAdvance = textlayout.GlyphAdvance
-	}
-	maxChars := 0
-	if glyphAdvance > 0 && textWidth > 0 {
-		maxChars = textWidth / glyphAdvance
+	// Labels are drawn with `face`, so measure with that face's exact metrics.
+	var labelMetrics layout.Metrics
+	if face != nil {
+		fm := face.Metrics()
+		labelMetrics = layout.NewMetrics(fm.GlyphAdvance, fm.GlyphWidth, fm.RowHeight, "")
 	}
 
 	accent := resolveFGColor(pol.FGColor)
@@ -201,11 +193,13 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 			Foreground: fg,
 		}))
 
-		// Text label on the SAME row arithmetic, truncated to the width budget.
+		// Text label on the SAME row arithmetic. Rows share one font (the dot
+		// column is aligned to it), so an over-wide label is clipped exactly at the
+		// edge: exact pixel width, whole runes, no ellipsis.
 		if face != nil {
 			label := fn.Row()
-			if maxChars > 0 && len(label) > maxChars {
-				label = label[:maxChars]
+			if labelMetrics.Usable() && textWidth > 0 {
+				label = labelMetrics.Clip(label, textWidth)
 			}
 			labelFG := fg
 			if !colorOn {

@@ -1,22 +1,41 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     <defs>
-        <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" style="stop-color:#0d0d0d"/>
-            <stop offset="100%" style="stop-color:#1a1a2e"/>
-        </linearGradient>
-        <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" style="stop-color:#00ffff"/>
-            <stop offset="100%" style="stop-color:#ff00ff"/>
-        </linearGradient>
+        <radialGradient id="background">
+            <stop offset="0" stop-color="#102019"/>
+            <stop offset="1" stop-color="#070d0c"/>
+        </radialGradient>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="9"/>
+        </filter>
     </defs>
-    <rect width="1200" height="630" fill="url(#bg)"/>
-    <rect x="50" y="580" width="1100" height="2" fill="url(#accent)" opacity="0.6"/>
-    <rect x="50" y="48" width="1100" height="2" fill="url(#accent)" opacity="0.6"/>
-    <text x="600" y="280" font-family="monospace" font-size="72" font-weight="bold" fill="#00ffff" text-anchor="middle">
-        CyberHUD
-    </text>
-    <text x="600" y="360" font-family="sans-serif" font-size="28" fill="#e0e0e0" text-anchor="middle">Cyberpunk heads-up
-        displays for Raspberry Pi SPI panels
-    </text>
-    <text x="600" y="420" font-family="monospace" font-size="18" fill="#666666" text-anchor="middle">cyberhud.io</text>
+    <rect width="1200" height="630" fill="url(#background)"/>
+
+    <g fill="#18c75b" opacity=".16" filter="url(#glow)">
+        <rect x="83" y="106" width="125" height="125" transform="rotate(45 145.5 168.5)"/>
+        <rect x="996" y="367" width="130" height="130" transform="rotate(45 1061 432)"/>
+    </g>
+    <g fill="#19b956">
+        <rect x="46" y="99" width="106" height="106" opacity=".14"/>
+        <rect x="116" y="120" width="106" height="106" opacity=".20" transform="rotate(45 169 173)"/>
+        <rect x="53" y="213" width="70" height="70" opacity=".11" transform="rotate(45 88 248)"/>
+        <rect x="160" y="240" width="60" height="60" opacity=".18"/>
+        <rect x="73" y="404" width="122" height="122" opacity=".10" transform="rotate(45 134 465)"/>
+        <rect x="177" y="449" width="83" height="83" opacity=".16"/>
+        <rect x="970" y="79" width="112" height="112" opacity=".12" transform="rotate(45 1026 135)"/>
+        <rect x="1043" y="143" width="84" height="84" opacity=".19"/>
+        <rect x="1008" y="266" width="69" height="69" opacity=".14" transform="rotate(45 1042.5 300.5)"/>
+        <rect x="967" y="388" width="117" height="117" opacity=".16"/>
+        <rect x="1042" y="386" width="112" height="112" opacity=".22" transform="rotate(45 1098 442)"/>
+        <rect x="1009" y="508" width="58" height="58" opacity=".13" transform="rotate(45 1038 537)"/>
+    </g>
+
+    <g text-anchor="middle" font-family="monospace">
+        <text x="600" y="190" font-size="94" font-weight="bold" fill="#00ffff">CyberHUD</text>
+        <g fill="#78ed85" font-size="38">
+            <text x="600" y="274">The coolest</text>
+            <text x="600" y="328">Heads-Up Display system</text>
+            <text x="600" y="382">for Small Screens</text>
+            <text x="600" y="436">and Cyberdecks</text>
+        </g>
+    </g>
 </svg>

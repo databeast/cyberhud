@@ -6,7 +6,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/menu/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/borderframe"
@@ -107,14 +106,13 @@ func monoSlow800x480Build(snap source.MenuSnapshot, pol source.Policy, ctx style
 	}
 
 	// Step 7: Truncation
+	// Size each row DOWN until its whole text fits; never truncate (see
+	// StyleContext.FitTierOrSmallest). Heights only shrink, so the vertical fit
+	// above stays valid.
 	for i := range visibleRows {
-		ga := visibleRows[i].entry.GlyphAdvance
-		if ga > 0 {
-			maxChars := bridge.AvailableContentWidth() / ga
-			if maxChars > 0 {
-				visibleRows[i].text = textlayout.Truncate(visibleRows[i].text, maxChars)
-			}
-		}
+		tier := ctx.FitTierOrSmallest(visibleRows[i].text, bridge.AvailableContentWidth(), visibleRows[i].tier)
+		visibleRows[i].tier = tier
+		visibleRows[i].entry = ctx.Entry(tier)
 	}
 
 	// Step 8: Horizontal centering

@@ -158,12 +158,12 @@ func renderPageImage(snap source.PagerSnapshot, bridge layout.LayoutCalculator, 
 // both planes when the frame carries no lines.
 func centeredEmptyView(ctx style.StyleContext, bridge layout.LayoutCalculator, static bool) style.ViewData {
 	const msg = "(no content)"
-	m := ctx.Metrics(tiercatalog.TierNormal)
+	// Size the message down until it fits whole rather than truncating it, and
+	// emit the tier it was measured at so the renderer draws the same font.
+	tier := ctx.FitTierOrSmallest(msg, bridge.AvailableContentWidth(), tiercatalog.TierNormal)
+	m := ctx.Metrics(tier)
 
 	text := msg
-	if max := bridge.MaxChars(m); max > 0 {
-		text = textlayout.Truncate(text, max)
-	}
 	offsetX := bridge.CenterX(runeLen(text), m)
 	blockH := m.RowHeight()
 	offsetY := style.TTYY((bridge.AvailableContentHeight() - blockH) / 2)
@@ -173,11 +173,10 @@ func centeredEmptyView(ctx style.StyleContext, bridge layout.LayoutCalculator, s
 
 	return style.ViewData{
 		Items:       []string{text},
-		Tiers:       []tiercatalog.Tier{tiercatalog.TierNormal},
+		Tiers:       []tiercatalog.Tier{tier},
 		LineOffsets: []style.TTYX{offsetX},
 		OffsetY:     offsetY,
 		PaddingPct:  pagerPaddingPct,
-		
 	}
 }
 

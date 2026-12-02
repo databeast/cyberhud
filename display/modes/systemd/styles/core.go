@@ -161,10 +161,6 @@ func rowsBuild(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewDa
 		VisibleCount: result.VisibleCount,
 		PaddingPct:   0,
 		Sprites:      sprites,
-		// Boot status is a non-interactive readout: a centered block, never a
-		// cursor list. Cursor: -1 keeps it on the static path and out of the
-		// row-0-highlight trap that renders invisibly on monochrome panels.
-		Cursor: -1,
 	}
 }
 
@@ -250,7 +246,6 @@ func singleLabelBuild(snap source.Snapshot, ctx style.StyleContext, d def) style
 	if sprite, ok := centeredLabelSprite(bridge, face, label, white); ok {
 		return style.ViewData{
 			Sprites: []widgets.Sprite{sprite},
-			Cursor:  -1,
 		}
 	}
 
@@ -262,7 +257,6 @@ func singleLabelBuild(snap source.Snapshot, ctx style.StyleContext, d def) style
 		Items:       []string{label},
 		LineOffsets: offsets,
 		OffsetY:     offsetY,
-		Cursor:      -1,
 	}
 }
 
@@ -431,14 +425,13 @@ func monoSlowPoster800x480(snap source.Snapshot, pol source.Policy, ctx style.St
 		}
 	}
 
+	// Size each row DOWN until its whole text fits; never truncate (see
+	// StyleContext.FitTierOrSmallest). Heights only shrink, so the vertical fit
+	// above stays valid.
 	for i := range visibleRows {
-		ga := visibleRows[i].entry.GlyphAdvance
-		if ga > 0 {
-			maxChars := bridge.AvailableContentWidth() / ga
-			if maxChars > 0 {
-				visibleRows[i].text = textlayout.Truncate(visibleRows[i].text, maxChars)
-			}
-		}
+		tier := ctx.FitTierOrSmallest(visibleRows[i].text, bridge.AvailableContentWidth(), visibleRows[i].tier)
+		visibleRows[i].tier = tier
+		visibleRows[i].entry = ctx.Entry(tier)
 	}
 
 	offsets := make([]style.TTYX, len(visibleRows))

@@ -42,7 +42,7 @@ func (i *instance) BuildView() style.ViewData {
 	if hints, ok := i.Hints(); ok {
 		return BuildView(time.Now(), hints)
 	}
-	return style.ViewData{Items: []string{"error"}, Cursor: -1}
+	return style.ViewData{Items: []string{"error"}}
 }
 
 func (i *instance) RenderCacheKey() uint32 {

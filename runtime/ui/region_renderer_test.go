@@ -352,9 +352,9 @@ func TestIntegration_NoPaddingOnRegion_240x320(t *testing.T) {
 
 	// renderItems now takes the whole ViewData, so that it can honour the layout
 	// the style solved (per-row heights, spacing, offsets, row budget) instead of
-	// re-deriving geometry. Cursor -1 keeps the original intent: no row highlighted.
+	// re-deriving geometry. Cursor is unset: no row highlighted.
 	items := []string{"Hello", "World"}
-	rr.renderItems(surf, style.ViewData{Items: items, Cursor: -1}, testBridge(bounds))
+	rr.renderItems(surf, style.ViewData{Items: items}, testBridge(bounds))
 
 	// --- Verify draw log ---
 	log := surf.DrawLog()
@@ -451,5 +451,39 @@ func TestResolveTextFitFonts_SelectsFittingFont(t *testing.T) {
 				v.FontIDs[0], e.GlyphAdvance, runeCount, e.GlyphAdvance*runeCount)
 		}
 		return
+	}
+}
+
+// highlightRects returns the row rects renderItems filled with the cursor colour.
+func highlightRects(log []surface.DrawCall) []image.Rectangle {
+	var out []image.Rectangle
+	for _, call := range log {
+		if call.Type == "rect" && call.Color == colHighlight {
+			out = append(out, call.Rect)
+		}
+	}
+	return out
+}
+
+// An unset Cursor must never highlight a row, even on the list path (reached here
+// via a scroll offset). Regression: Cursor was a bare int whose zero value
+// selected row 0.
+func TestRenderItems_UnsetCursorDrawsNoHighlight(t *testing.T) {
+	bounds := image.Rect(0, 0, 240, 320)
+	surf := surface.NewWithLog(bounds)
+	rr := NewRegionRenderer(false, nil, nil)
+	rr.renderItems(surf, style.ViewData{Items: []string{"a", "b", "c"}, TopRow: 1}, testBridge(bounds))
+	if hl := highlightRects(surf.DrawLog()); len(hl) != 0 {
+		t.Fatalf("unset Cursor drew %d highlight rects", len(hl))
+	}
+}
+
+func TestRenderItems_CursorAtHighlightsOneRow(t *testing.T) {
+	bounds := image.Rect(0, 0, 240, 320)
+	surf := surface.NewWithLog(bounds)
+	rr := NewRegionRenderer(false, nil, nil)
+	rr.renderItems(surf, style.ViewData{Items: []string{"a", "b", "c"}, Cursor: style.CursorAt(1)}, testBridge(bounds))
+	if hl := highlightRects(surf.DrawLog()); len(hl) != 1 {
+		t.Fatalf("CursorAt(1) drew %d highlight rects, want 1", len(hl))
 	}
 }

@@ -226,7 +226,7 @@ func FormatLines(lines []string, hints textlayout.TextHints, policy Policy, left
 		case textlayout.LineModeClip:
 			out[i] = clipToChars(line, maxChars)
 		default:
-			out[i] = textlayout.Truncate(line, maxChars)
+			out[i] = textlayout.TruncateASCII(line, maxChars)
 		}
 	}
 	return out

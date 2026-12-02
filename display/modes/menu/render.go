@@ -15,6 +15,8 @@ func BuildView(hints textlayout.TextHints, borderBuilder BorderBuilder) style.Vi
 	snap := source.BuildData(0, 0)
 	ctx := style.NewStyleContext(hints)
 	svd := s.Build(snap, p, ctx)
+	svd.Cursor = style.CursorAt(snap.Cursor)
+	svd.TopRow = snap.TopRow
 	svd.StyleReport = style.ReportFor(s, reason, hints)
 
 	return svd

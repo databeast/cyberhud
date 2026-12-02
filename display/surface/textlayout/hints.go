@@ -207,9 +207,39 @@ func firstPositive(value, fallback int) int {
 	return fallback
 }
 
+// TruncateASCII is Truncate with a renderable marker: if the trimmed result
+// exceeds max runes it returns the leading runes followed by "...", for a total of
+// exactly max runes. Use it only where an overflow indicator is itself the
+// feature (the ticker's user-selectable "truncate" line mode); everywhere else a
+// clipped line carries no information and should instead be sized down to fit
+// (StyleContext.FitTier) or hard-clipped without a marker (layout.Metrics.Clip).
+//
+// A max too small to hold the marker returns a plain prefix; max <= 0 returns "".
+func TruncateASCII(s string, max int) string {
+	s = strings.TrimSpace(s)
+	if max <= 0 {
+		return ""
+	}
+	runes := []rune(s)
+	if len(runes) <= max {
+		return s
+	}
+	const marker = "..."
+	if max <= len(marker) {
+		return string(runes[:max])
+	}
+	return string(runes[:max-len(marker)]) + marker
+}
+
 // Truncate returns s trimmed of surrounding whitespace. If the trimmed
 // result exceeds max runes, it returns the first max-1 runes followed
 // by a single ellipsis (U+2026).
+//
+// Deprecated: do not use Truncate for text that will be drawn. The bitmap fonts
+// carry no U+2026 glyph, so the ellipsis renders as a tofu box, and a line cut
+// mid-value tells a glance nothing. Size the row down with StyleContext.FitTier,
+// shed low-value fields, or hard-clip with layout.Metrics.Clip. It remains only
+// for callers that have not yet been migrated.
 func Truncate(s string, max int) string {
 	s = strings.TrimSpace(s)
 	if utf8.RuneCountInString(s) <= max {

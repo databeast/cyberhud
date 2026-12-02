@@ -7,7 +7,6 @@ import (
 
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/borderframe"
@@ -36,7 +35,6 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 
 	// Step 3 (Tier resolution): TierNormal for content rows, TierLarge for empty state.
 	normalEntry := ctx.Entry(tiercatalog.TierNormal)
-	largeEntry := ctx.Entry(tiercatalog.TierLarge)
 
 	// Step 4 (Row assembly): extract text from directives; ignore ScrollOffset and StripSprites.
 	lines := make([]string, len(snap.Directives))
@@ -48,20 +46,15 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 	if len(lines) == 0 {
 		emptyText := "(no feed)"
 
-		// Truncation
-		ga := largeEntry.GlyphAdvance
-		if ga > 0 {
-			maxChars := bridge.AvailableContentWidth() / ga
-			if maxChars > 0 {
-				emptyText = textlayout.Truncate(emptyText, maxChars)
-			}
-		}
+		// Fit: size the message down from TierLarge until it fits whole rather
+		// than truncating it.
+		emptyTier := ctx.FitTierOrSmallest(emptyText, bridge.AvailableContentWidth(), tiercatalog.TierLarge)
 
 		// Horizontal centering
-		offsetX := bridge.CenterX(len([]rune(emptyText)), ctx.Metrics(tiercatalog.TierLarge))
+		offsetX := bridge.CenterX(len([]rune(emptyText)), ctx.Metrics(emptyTier))
 
 		// Vertical centering
-		blockHeight := largeEntry.RowHeight
+		blockHeight := ctx.Entry(emptyTier).RowHeight
 		offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
 		if offsetY < 0 {
 			offsetY = 0
@@ -70,7 +63,7 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 		return style.ViewData{
 			PaddingPct: 2,
 			Items:       []string{emptyText},
-			Tiers:       []tiercatalog.Tier{tiercatalog.TierLarge},
+			Tiers:       []tiercatalog.Tier{emptyTier},
 			LineOffsets: []layout.TTYX{offsetX},
 			OffsetY:     offsetY,
 			
@@ -88,13 +81,14 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 		lines = lines[:maxRows]
 	}
 
-	// Step 6 (Truncation): uniform TierNormal glyph advance for all rows.
-	ga := normalEntry.GlyphAdvance
-	if ga > 0 {
-		maxChars := bridge.AvailableContentWidth() / ga
-		if maxChars > 0 {
+	// Step 6 (Clip): feed lines are arbitrary text at one uniform tier, so a line
+	// wider than the panel is clipped exactly at the edge (exact pixel width, no
+	// ellipsis — the bitmap fonts render U+2026 as tofu).
+	if cw := bridge.AvailableContentWidth(); cw > 0 {
+		m := ctx.Metrics(tiercatalog.TierNormal)
+		if m.Usable() {
 			for i := range lines {
-				lines[i] = textlayout.Truncate(lines[i], maxChars)
+				lines[i] = m.Clip(lines[i], cw)
 			}
 		}
 	}

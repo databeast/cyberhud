@@ -10,7 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
@@ -38,8 +37,33 @@ func deviceBusLabel(d *source.Device) string {
 	return bus
 }
 
-func defaultDeviceRow(d *source.Device, nameWidth int) string {
-	return fmt.Sprintf("%s %s 0x%02X %s", devicePresenceLabel(d), deviceBusLabel(d), d.Addr, textlayout.Truncate(d.Name, nameWidth))
+// defaultDeviceRow is the full device row: presence, bus, address, name. The name
+// is never truncated here — fitting a row to the panel is the layout's job (see
+// deviceRowCandidates), and a name clipped to a guessed column width with an
+// ellipsis is both lossy and tofu on the bitmap fonts. nameWidth is part of the
+// RowFormatter signature and is unused by the default formatter.
+func defaultDeviceRow(d *source.Device, _ int) string {
+	return fmt.Sprintf("%s %s 0x%02X %s", devicePresenceLabel(d), deviceBusLabel(d), d.Addr, d.Name)
+}
+
+// deviceRowCandidates returns the row for d in descending order of detail, for a
+// layout that must keep one uniform font (the icon sprites are aligned to its
+// cells, so rows cannot size down individually). The layout takes the first
+// candidate that fits and only hard-clips the last as a final resort.
+//
+// Shedding order follows what identifies the device: the bus label is context
+// and goes first, then the I2C address, leaving presence + name. A custom
+// RowFormatter owns its row's content, so it yields a single candidate.
+func deviceRowCandidates(d *source.Device, nameWidth int, formatter func(*source.Device, int) string) []string {
+	if formatter != nil {
+		return []string{formatter(d, nameWidth)}
+	}
+	p := devicePresenceLabel(d)
+	return []string{
+		defaultDeviceRow(d, nameWidth),
+		fmt.Sprintf("%s 0x%02X %s", p, d.Addr, d.Name),
+		fmt.Sprintf("%s %s", p, d.Name),
+	}
 }
 
 func formatDeviceRow(d *source.Device, nameWidth int, formatter func(*source.Device, int) string) string {
@@ -64,23 +88,6 @@ func BuildItems(devs []*source.Device) []string {
 	items := make([]string, len(devs))
 	for i, d := range devs {
 		items[i] = defaultDeviceRow(d, 18)
-	}
-	return items
-}
-
-// BuildItemsTruncated returns STEMMA mode rows truncated to the given max character width,
-// accounting for the icon width in glyph cells at column 0.
-func BuildItemsTruncated(devs []*source.Device, maxChars, iconGlyphCells int) []string {
-	if len(devs) == 0 {
-		return []string{"(no devices found)"}
-	}
-	nameWidth := maxChars - iconGlyphCells
-	if nameWidth < 1 {
-		nameWidth = 1
-	}
-	items := make([]string, len(devs))
-	for i, d := range devs {
-		items[i] = textlayout.Truncate(defaultDeviceRow(d, 18), nameWidth)
 	}
 	return items
 }

@@ -238,7 +238,6 @@ func buildControlTextLabelSprites(pins []gpiomgr.PinState, items []string, bridg
 
 // sharedListBuild is the default layout for mono and grayscale capability styles
 // whose BuildFn is nil. Produces text-based rows with cursor navigation.
-// Output is always Static=true.
 func sharedListBuild(data source.Data, _ source.Policy, ctx style.StyleContext, d def) style.ViewData {
 	bridge := ctx.Layout(0)
 
@@ -262,13 +261,12 @@ func sharedListBuild(data source.Data, _ source.Policy, ctx style.StyleContext, 
 		}
 	}
 
-	// Truncate text to available width.
-	maxCols := bridge.MaxChars(m)
-	if maxCols > 0 {
+	// Pin rows share one font (the LED sprites are cell-aligned to it), so a row
+	// wider than the panel is clipped exactly at the edge: exact pixel width,
+	// whole runes, no ellipsis (tofu on the bitmap fonts).
+	if cw := bridge.AvailableContentWidth(); cw > 0 && m.Usable() {
 		for i, item := range items {
-			if len(item) > maxCols {
-				items[i] = item[:maxCols]
-			}
+			items[i] = m.Clip(item, cw)
 		}
 	}
 
@@ -294,7 +292,7 @@ func sharedListBuild(data source.Data, _ source.Policy, ctx style.StyleContext, 
 		Items:   items,
 		Colors:  colors,
 		Sprites: sprites,
-		Cursor:  data.Cursor,
+		Cursor:  style.CursorAt(data.Cursor),
 		TopRow:  data.TopRow,
 		
 	}
@@ -302,7 +300,6 @@ func sharedListBuild(data source.Data, _ source.Policy, ctx style.StyleContext, 
 
 // sharedGridBuild is the default layout for color capability styles (≥64×64)
 // whose BuildFn is nil. Produces LED grid sprites with cursor highlight.
-// Output is always Static=true.
 func sharedGridBuild(data source.Data, _ source.Policy, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 

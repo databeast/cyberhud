@@ -16,7 +16,7 @@ func RenderBokehFrame(x, y int) {
 }
 
 // buildEinkView produces a static bokeh scatter frame for e-ink panels.
-// The frame is frozen (Static=true) and the cache key is stable across
+// The frame is frozen and the cache key is stable across
 // calls unless the policy changes.
 func RenderEInkBokehPicture(panelWidth, panelHeight int, p Policy) style.ViewData {
 	img := renderEinkFrame(panelWidth, panelHeight, p)

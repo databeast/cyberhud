@@ -23,7 +23,6 @@ func BuildView(now time.Time, hints textlayout.TextHints) style.ViewData {
 	ctx := style.NewStyleContext(hints)
 	vd := s.Build(snap, p, ctx)
 	vd.StyleReport = style.ReportFor(s, reason, hints)
-	vd.Cursor = -1
 	return vd
 }
 

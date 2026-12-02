@@ -20,7 +20,7 @@ test('serves a complete social preview without client-side rendering', async ({p
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /CyberHUD/);
 
     const imageUrl = await page.locator('meta[property="og:image"]').getAttribute('content');
-    expect(imageUrl).toBe('https://cyberhud.io/images/og-preview.png?v=1');
+    expect(imageUrl).toBe('https://cyberhud.io/images/og-preview.png?v=2');
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', imageUrl!);
     const image = new URL(imageUrl!);
     const imageResponse = await request.get(image.pathname + image.search);

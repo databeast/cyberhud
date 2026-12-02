@@ -23,7 +23,7 @@ var slowRefreshState = struct {
 
 // BuildSlowView produces a static frozen frame for slow-refresh panels.
 // It renders one frame at time=0 with all clusters at fadeInFactor=1.0,
-// omits all pseudocode text fragments, and returns Static=true.
+// omits all pseudocode text fragments, and returns that single frame.
 // The cached frame is only re-rendered when the policy fingerprint or
 // panel dimensions change.
 func BuildSlowView(hints textlayout.TextHints) style.ViewData {

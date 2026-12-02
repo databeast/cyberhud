@@ -36,13 +36,12 @@ func compactBuild(snapshot source.Data, _ source.Policy, ctx style.StyleContext,
 	m := ctx.DefaultMetrics()
 	sprites := BuildSprites(pins, bridge, m)
 
-	// Truncate text to MaxCharsPerRow.
-	maxCols := bridge.MaxChars(m)
-	if maxCols > 0 {
+	// Pin rows share one font (the LED sprites are cell-aligned to it), so a row
+	// wider than the panel is clipped exactly at the edge: exact pixel width,
+	// whole runes, no ellipsis (tofu on the bitmap fonts).
+	if cw := bridge.AvailableContentWidth(); cw > 0 && m.Usable() {
 		for i, item := range items {
-			if len(item) > maxCols {
-				items[i] = item[:maxCols]
-			}
+			items[i] = m.Clip(item, cw)
 		}
 	}
 

@@ -80,6 +80,24 @@ func (ctx StyleContext) Metrics(tier tiercatalog.Tier) layout.Metrics {
 	return layout.NewMetrics(e.GlyphAdvance, e.GlyphWidth, e.RowHeight, e.FontID)
 }
 
+// FitTierOrSmallest is FitTier for rows that must always be shown: it returns the
+// largest tier (no larger than ceiling) whose font renders text whole within
+// widthPx, and when nothing fits returns the catalog's smallest tier so the row
+// hard-clips at the panel edge instead of vanishing or being ellipsis-truncated.
+//
+// Use FitTier directly for sheddable rows (ok == false means drop the row); use
+// this for headlines and identity fields. It never returns a tier larger than
+// ceiling, so a row cannot grow past the size its style chose.
+func (ctx StyleContext) FitTierOrSmallest(text string, widthPx int, ceiling tiercatalog.Tier) tiercatalog.Tier {
+	if tier, ok := ctx.FitTier(text, widthPx, ceiling); ok {
+		return tier
+	}
+	if all := ctx.catalog.Tiers(); len(all) > 0 {
+		return all[0] // ascending order: smallest first
+	}
+	return tiercatalog.NormalizeTier(ceiling)
+}
+
 // FitTier returns the largest tier, no larger than ceiling, whose font renders
 // text fully within widthPx — the "size the row down until it fits" decision,
 // made against the exact per-font width (layout.Metrics.TextWidth) rather than a

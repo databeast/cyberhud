@@ -389,7 +389,7 @@ func (rr *RegionRenderer) maxVisible(surf *surface.Surface) int {
 // when non-zero. For a list that scrolls, a style will normally leave it zero.
 func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, bridge layout.LayoutCalculator) {
 	items := v.Items
-	cursor, topRow := v.Cursor, v.TopRow
+	cursor, topRow := v.Cursor.Row(), v.TopRow
 
 	m := surf.FontMetrics()
 	contentLeft, _ := bridge.ContentOrigin()
@@ -424,11 +424,8 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, b
 		if m.GlyphHeight > 0 {
 			textY = y + max(0, (rh-m.GlyphHeight)/2)
 		}
-		// Highlight is opt-in: only a non-negative cursor selects a row. A negative
-		// cursor (the correct default for non-list views) never matches, so the row
-		// draws plain. Guarding on cursor >= 0 is what stops an unset Cursor (zero
-		// value 0) from spuriously highlighting row 0 — which rendered invisibly on
-		// monochrome panels. See ViewData.Cursor.
+		// Highlight is opt-in: Row() is -1 when no row is selected, so it never
+		// matches and the row draws plain.
 		highlighted := cursor >= 0 && absIdx == cursor
 		var bg, fg color.Color
 		if highlighted {

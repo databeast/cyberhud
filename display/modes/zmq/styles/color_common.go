@@ -33,18 +33,14 @@ func buildColorItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.Style
 	}
 
 	entry := ctx.Entry(resolveTier(cfg.tier))
-	glyphAdvance := entry.GlyphAdvance
 	rowHeight := entry.RowHeight
+	metrics := ctx.Metrics(resolveTier(cfg.tier))
 
 	maxRows := fitRowBudget(bridge.AvailableContentHeight(), rowHeight)
-	maxChars := 0
-	if glyphAdvance > 0 {
-		maxChars = bridge.AvailableContentWidth() / glyphAdvance
-	}
 
 	ox, _ := bridge.ContentOrigin()
 
-	items, offsets := assembleRows(snap, maxRows, maxChars, ox)
+	items, offsets := assembleRows(snap, maxRows, metrics, bridge.AvailableContentWidth(), ox)
 	colors := colorizeRows(snap, items)
 
 	tier := resolveTier(cfg.tier)
@@ -66,7 +62,6 @@ func buildColorItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.Style
 		VisibleCount: visible,
 		PaddingPct:   cfg.paddingPct,
 		// See buildItemsOnly: a feed is a non-interactive static tail.
-		Cursor: -1,
 		
 	}
 }

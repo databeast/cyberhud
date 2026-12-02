@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"unicode/utf8"
 
 	"github.com/databeast/cyberhud/display/modes/storage/source"
 	"github.com/databeast/cyberhud/display/style"
@@ -81,11 +80,6 @@ func buildBarsStyle(snapshot source.StorageSnapshot, pol source.Policy, ctx styl
 		textBandWidth = contentWidth - barBandWidth - gutter
 	}
 
-	textMaxChars := 0
-	if glyphAdvance > 0 && textBandWidth > 0 {
-		textMaxChars = textBandWidth / glyphAdvance
-	}
-
 	// Vertically center the block of rows at this row height.
 	offsetY := bridge.CenterBlockY(uniformHeights(len(mounts), rowHeight), 0)
 
@@ -103,7 +97,7 @@ func buildBarsStyle(snapshot source.StorageSnapshot, pol source.Policy, ctx styl
 
 		label := shortMount(m.Mountpoint)
 		sizes := fmt.Sprintf("%s/%s", source.FormatBytes(m.UsedBytes, pol.Unit), source.FormatBytes(m.TotalBytes, pol.Unit))
-		row := composeRow(label, sizes, pct, textMaxChars)
+		row := composeRow(label, sizes, pct, rowMetrics, textBandWidth)
 
 		vd.Items = append(vd.Items, row)
 		vd.Tiers = append(vd.Tiers, tiercatalog.TierNormal)
@@ -143,27 +137,28 @@ func buildBarsStyle(snapshot source.StorageSnapshot, pol source.Policy, ctx styl
 	return vd
 }
 
-// composeRow fits the fullest form of a mount row into maxChars, degrading in
-// steps: "<label> <sizes> NN%" → "<label> NN%" → truncated "<label> NN%" →
-// truncated label. maxChars <= 0 means "no width budget known" — return the
-// full form.
-func composeRow(label, sizes string, pct, maxChars int) string {
+// composeRow fits the fullest form of a mount row into widthPx of font m,
+// degrading in steps: "<label> <sizes> NN%" → "<label> NN%" → label clipped to
+// leave room for " NN%" → label clipped alone. The percentage is the key fact, so
+// the label yields before it does. Widths are exact (Metrics.TextWidth) and no
+// step appends an ellipsis, which the bitmap fonts render as tofu. widthPx <= 0
+// or unusable metrics mean "no width budget known" — return the full form.
+func composeRow(label, sizes string, pct int, m layout.Metrics, widthPx int) string {
 	full := fmt.Sprintf("%s %s %d%%", label, sizes, pct)
-	if maxChars <= 0 || utf8.RuneCountInString(full) <= maxChars {
+	if widthPx <= 0 || !m.Usable() || m.Fits(full, widthPx) {
 		return full
 	}
 	// Drop the sizes, keep label + percent.
 	compact := fmt.Sprintf("%s %d%%", label, pct)
-	if utf8.RuneCountInString(compact) <= maxChars {
+	if m.Fits(compact, widthPx) {
 		return compact
 	}
-	// Truncate, preserving the trailing percent which is the key fact.
+	// Clip the label, preserving the trailing percent.
 	pctStr := fmt.Sprintf(" %d%%", pct)
-	keep := maxChars - utf8.RuneCountInString(pctStr)
-	if keep >= 1 {
-		return textlayout.Truncate(label, keep) + pctStr
+	if clipped := m.ClipKeeping(label, pctStr, widthPx); clipped != "" {
+		return clipped + pctStr
 	}
-	return textlayout.Truncate(label, maxChars)
+	return m.Clip(label, widthPx)
 }
 
 // shortMount compacts a mountpoint for display. The root filesystem shows as

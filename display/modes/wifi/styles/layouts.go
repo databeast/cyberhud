@@ -75,7 +75,6 @@ func buildSlowWifi(data source.WifiData, pol source.Policy, ctx style.StyleConte
 	return style.ViewData{
 		Sprites:    sprites,
 		
-		Cursor:     -1,
 		PaddingPct: paddingPct,
 	}
 }

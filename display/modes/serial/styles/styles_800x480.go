@@ -135,13 +135,11 @@ func posterPanel800x480(snap source.Snapshot, pol source.Policy, ctx style.Style
 	if bodyH > 0 {
 		budget = (oy + chh - y) / bodyH
 	}
-	maxChars := cw / bodyAdvance
-	placeDataLines(comp, snap, ox, y, cw, bodyH, bodyAdvance, bodyFace, budget, maxChars, true)
+	placeDataLines(comp, snap, ox, y, cw, bodyH, bodyAdvance, bodyFace, budget, true)
 
 	return style.ViewData{
 		PaddingPct: 3,
 		Sprites: comp.Sprites(),
 		
-		Cursor:  -1,
 	}
 }

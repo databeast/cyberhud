@@ -137,6 +137,24 @@ mandatory and which are sheddable; secondary/preview rows are sheddable.
 `MaxChars` (width / advance) is a coarse character budget, fine for a quick bound;
 it is not the fit test. For "does this exact string fit?", use `TextWidth`/`Fits`.
 
+The tools, by situation:
+
+| Situation | Use |
+|---|---|
+| Row may be sheddable, size is flexible | `ctx.FitTier(text, w, ceiling)`; `ok == false` means drop the row |
+| Row must always show (headline, identity field) | `ctx.FitTierOrSmallest(text, w, ceiling)` |
+| Row must stay in one font (icons/dots are cell-aligned to it, or it is a terminal/feed) | shed low-value fields first, then `Metrics.Clip(text, w)` |
+| Value whose tail is the key fact (`name 42%`, `/mnt 87%`) | `Metrics.ClipKeeping(text, suffix, w)`, then append the suffix |
+
+`Clip` and `ClipKeeping` are exact (pixel width, whole runes) and never add a marker.
+They are the last resort, not the first move.
+
+**Do not use `textlayout.Truncate`.** It is deprecated: it appends U+2026, which the
+bitmap fonts cannot draw (it shows as a tofu box), and it cuts by character count.
+`textlayout.TruncateASCII` (marker `...`) exists only for the ticker's user-selectable
+`truncate` line mode, where the indicator is itself the feature. If you find yourself
+reaching for either, one of the four tools above is the right answer.
+
 ## When NOT to use the cell helpers
 
 Pixel-space composition is legitimate and stays as is: centred icons or gauges, pixel

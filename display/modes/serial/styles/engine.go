@@ -173,20 +173,28 @@ func buildPanel(snap source.Snapshot, pol source.Policy, ctx style.StyleContext,
 	if rowHeight > 0 {
 		lineBudget = (oy + chh - y) / rowHeight
 	}
-	placeDataLines(comp, snap, ox, y, cw, rowHeight, glyphAdvance, face, lineBudget, maxChars, opts.color)
+	placeDataLines(comp, snap, ox, y, cw, rowHeight, glyphAdvance, face, lineBudget, opts.color)
 
 	return style.ViewData{
 		Sprites: comp.Sprites(),
-		Cursor:  -1,
 	}
 }
 
 // placeDataLines composites the tail of the output buffer as ANSI-colored text
 // labels, one row per line, segment-by-segment where a line carries multiple
 // colors. Shows a placeholder when the buffer is empty.
-func placeDataLines(comp *widgets.Compositor, snap source.Snapshot, ox, startY, cw, rowHeight, glyphAdvance int, face font.Face, budget, maxChars int, useColor bool) {
+func placeDataLines(comp *widgets.Compositor, snap source.Snapshot, ox, startY, cw, rowHeight, glyphAdvance int, face font.Face, budget int, useColor bool) {
 	if budget <= 0 {
 		return
+	}
+
+	// Output lines are a byte stream, so a line wider than the panel is clipped at
+	// the edge like any terminal — but exactly (the face that draws it measures
+	// it) and with no ellipsis, which the bitmap fonts render as tofu.
+	var lineMetrics layout.Metrics
+	if face != nil {
+		fm := face.Metrics()
+		lineMetrics = layout.NewMetrics(fm.GlyphAdvance, fm.GlyphWidth, fm.RowHeight, "")
 	}
 	if len(snap.Lines) == 0 {
 		comp.Add(textlabel.New(textlabel.Config{
@@ -212,8 +220,8 @@ func placeDataLines(comp *widgets.Compositor, snap source.Snapshot, ox, startY, 
 			} else if !useColor {
 				fg = colorWhite
 			}
-			if maxChars > 0 {
-				text = textlayout.Truncate(text, maxChars)
+			if lineMetrics.Usable() && cw > 0 {
+				text = lineMetrics.Clip(text, cw)
 			}
 			comp.Add(textlabel.New(textlabel.Config{
 				Text:       text,
@@ -257,11 +265,8 @@ func rawView(snap source.Snapshot, ctx style.StyleContext, bridge layout.LayoutC
 	}
 	cw := bridge.AvailableContentWidth()
 	ox, _ := bridge.ContentOrigin()
-	maxChars := 0
-	if glyphAdvance > 0 {
-		maxChars = cw / glyphAdvance
-	}
-	budget := bridge.MaxVisibleRows(layout.NewMetrics(glyphAdvance, entry.GlyphWidth, rowHeight, entry.FontID))
+	rowMetrics := layout.NewMetrics(glyphAdvance, entry.GlyphWidth, rowHeight, entry.FontID)
+	budget := bridge.MaxVisibleRows(rowMetrics)
 
 	var items []string
 	var colors []color.Color
@@ -275,8 +280,8 @@ func rawView(snap source.Snapshot, ctx style.StyleContext, bridge layout.LayoutC
 		}
 		for _, raw := range lines {
 			text, segments := source.ParseLine(raw)
-			if maxChars > 0 {
-				text = textlayout.Truncate(text, maxChars)
+			if rowMetrics.Usable() && cw > 0 {
+				text = rowMetrics.Clip(text, cw)
 			}
 			items = append(items, text)
 			var rowColor color.Color
@@ -295,7 +300,6 @@ func rawView(snap source.Snapshot, ctx style.StyleContext, bridge layout.LayoutC
 		Items:       items,
 		Colors:      colors,
 		LineOffsets: offsets,
-		Cursor:      -1,
 	}
 }
 

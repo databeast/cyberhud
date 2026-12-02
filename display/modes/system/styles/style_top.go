@@ -45,7 +45,10 @@ func buildTopStyle(snapshot source.SystemSnapshot, pol source.Policy, ctx style.
 		// survive, and the clip must not append an ellipsis (the bitmap fonts have
 		// no U+2026 glyph, so it renders as tofu). Budget the name by EXACT pixel
 		// width against the panel, reserving the " <pct>" suffix, and clip plainly.
-		name := clipNameToWidth(entry.Name, " "+cpuStr, cw, m)
+		name := entry.Name
+		if cw > 0 && m.Usable() {
+			name = m.ClipKeeping(name, " "+cpuStr, cw)
+		}
 
 		items = append(items, name+" "+cpuStr)
 
@@ -58,23 +61,3 @@ func buildTopStyle(snapshot source.SystemSnapshot, pol source.Policy, ctx style.
 	return style.ViewData{Items: items, Colors: colors}
 }
 
-// clipNameToWidth returns name clipped to the widest rune-prefix that, together
-// with the reserved suffix, fits widthPx in font m — using exact TextWidth, with
-// no ellipsis (bitmap fonts render U+2026 as tofu). The suffix (" 42%") is never
-// clipped; the name yields. A name that already fits is returned unchanged.
-func clipNameToWidth(name, suffix string, widthPx int, m layout.Metrics) string {
-	if widthPx <= 0 || !m.Usable() {
-		return name
-	}
-	if m.Fits(name+suffix, widthPx) {
-		return name
-	}
-	runes := []rune(name)
-	for len(runes) > 0 {
-		runes = runes[:len(runes)-1]
-		if m.Fits(string(runes)+suffix, widthPx) {
-			return string(runes)
-		}
-	}
-	return ""
-}

@@ -149,7 +149,6 @@ func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.S
 		PaddingPct: 4,
 		Sprites: sprites,
 		// heartbeat animates
-		Cursor:  -1,
 	}
 }
 

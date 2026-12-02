@@ -23,8 +23,8 @@ func TestBuildViewWithHints_UsesMonoFast128x64OnWaveshare13OLEDHat(t *testing.T)
 	if vd.StyleReport.Name != "mono-fast-128x64" {
 		t.Fatalf("StyleReport.Name = %q, want %q", vd.StyleReport.Name, "mono-fast-128x64")
 	}
-	if vd.Cursor != -1 {
-		t.Fatalf("Cursor = %d, want -1 for non-navigable WiFi view", vd.Cursor)
+	if vd.Cursor.Active() {
+		t.Fatalf("Cursor selects row %d, want no selection for non-navigable WiFi view", vd.Cursor.Row())
 	}
 	// The signal-forward layout composites everything as sprites and emits no
 	// renderer text rows, so a populated Sprites slice (not Items) is the

@@ -51,7 +51,7 @@ func (i *instance) BuildView() style.ViewData {
 	// Apply scroll state clamping.
 	maxVisible := textlayout.MaxVisibleRows(i.hints, 0)
 	i.cursor, i.topRow = style.ClampList(i.cursor, i.topRow, maxVisible, len(vd.Items))
-	vd.Cursor = i.cursor
+	vd.Cursor = style.CursorAt(i.cursor)
 	vd.TopRow = i.topRow
 
 	return vd

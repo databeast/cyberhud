@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/serial/source"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
 // Serial accent palette. The header is a cool blue, status is traffic-light
@@ -98,28 +97,6 @@ func statusText(snap source.Snapshot, maxChars int) (string, color.RGBA) {
 // instead of a header/status pair.
 func noPort(snap source.Snapshot) bool {
 	return snap.Port == "" && !snap.AutoSelect && !snap.Connected
-}
-
-// dataLines returns the tail of the output buffer that fits budget rows, each
-// stripped of ANSI escapes and truncated to maxChars. Returns nil when budget
-// is non-positive.
-func dataLines(snap source.Snapshot, budget, maxChars int) []string {
-	if budget <= 0 {
-		return nil
-	}
-	lines := snap.Lines
-	if len(lines) > budget {
-		lines = lines[len(lines)-budget:]
-	}
-	out := make([]string, len(lines))
-	for i, raw := range lines {
-		text, _ := source.ParseLine(raw)
-		if maxChars > 0 {
-			text = textlayout.Truncate(text, maxChars)
-		}
-		out[i] = text
-	}
-	return out
 }
 
 // colorToRGBA converts a color.Color to color.RGBA, defaulting to white for nil.

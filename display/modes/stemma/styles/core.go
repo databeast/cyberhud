@@ -84,21 +84,42 @@ func listBuild(snapshot source.StemmaSnapshot, ctx style.StyleContext, p Params)
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 0})
 	m := ctx.DefaultMetrics()
 	maxRows := bridge.MaxVisibleRows(m)
-	maxChars := bridge.MaxChars(m)
+
+	// The status icon occupies the first iconCells columns of every row, so the
+	// row text must fit in what is left: content width minus the icon's footprint,
+	// measured in exact pixels.
 	iconCells := iconWidthInGlyphs(m.Advance())
+	cw := bridge.AvailableContentWidth() - iconCells*m.Advance()
+	if cw < 0 {
+		cw = 0
+	}
 
 	visibleDevs := snapshot.Devices
 	if maxRows > 0 && len(visibleDevs) > maxRows {
 		visibleDevs = visibleDevs[:maxRows]
 	}
 
-	nameWidth := maxChars - iconCells
-	if nameWidth < 1 {
-		nameWidth = 1
+	// Rows share one font (the icon sprites are cell-aligned to it), so a row too
+	// wide for the panel sheds low-value fields (bus, then address) rather than
+	// being truncated; only a name too long even alone is hard-clipped, with no
+	// ellipsis. Widths are exact (Metrics.TextWidth), not a character-count guess.
+	// nameWidth is only a hint for custom RowFormatters (their signature takes a
+	// column budget); the default formatter ignores it and fitting below is exact.
+	nameWidth := 0
+	if m.Advance() > 0 {
+		nameWidth = cw / m.Advance()
 	}
 	items := make([]string, len(visibleDevs))
 	for i, d := range visibleDevs {
-		items[i] = textlayout.Truncate(formatDeviceRow(d, nameWidth, p.RowFormatter), nameWidth)
+		cands := deviceRowCandidates(d, nameWidth, p.RowFormatter)
+		row := cands[len(cands)-1]
+		for _, c := range cands {
+			if m.Fits(c, cw) {
+				row = c
+				break
+			}
+		}
+		items[i] = m.Clip(row, cw)
 	}
 
 	vd := style.ViewData{Items: items, Colors: BuildColors(visibleDevs, ColorPresent, ColorAbsent)}
@@ -193,14 +214,13 @@ func posterBuild(snapshot source.StemmaSnapshot, ctx style.StyleContext, p Param
 		}
 	}
 
+	// Size each row DOWN until its whole text fits; never truncate (see
+	// StyleContext.FitTierOrSmallest). Heights only shrink, so the vertical fit
+	// above stays valid.
 	for i := range visibleRows {
-		ga := visibleRows[i].entry.GlyphAdvance
-		if ga > 0 {
-			maxChars := bridge.AvailableContentWidth() / ga
-			if maxChars > 0 {
-				visibleRows[i].text = textlayout.Truncate(visibleRows[i].text, maxChars)
-			}
-		}
+		tier := ctx.FitTierOrSmallest(visibleRows[i].text, bridge.AvailableContentWidth(), visibleRows[i].tier)
+		visibleRows[i].tier = tier
+		visibleRows[i].entry = ctx.Entry(tier)
 	}
 
 	offsets := make([]style.TTYX, len(visibleRows))
