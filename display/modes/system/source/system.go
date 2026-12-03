@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modes/system/sampler"
 )
 
 // BuildItems returns system information rows for the display panel.
@@ -111,76 +110,12 @@ func FormatUptime(d time.Duration) string {
 }
 
 // BuildSnapshot assembles the model snapshot consumed by system styles.
-func BuildSnapshot(cpuSample []float64, processes []sampler.ProcessEntry, getIcon func(name string) (image.Image, bool)) SystemSnapshot {
+func BuildSnapshot(getIcon func(name string) (image.Image, bool)) SystemSnapshot {
 	return SystemSnapshot{
-		Hostname:  getHostname(),
-		OSArch:    runtime.GOOS + "/" + runtime.GOARCH,
-		Uptime:    Uptime(),
-		IPs:       IPAddresses(),
-		CPUSample: cpuSample,
-		Processes: processes,
-		GetIcon:   getIcon,
+		Hostname: getHostname(),
+		OSArch:   runtime.GOOS + "/" + runtime.GOARCH,
+		Uptime:   Uptime(),
+		IPs:      IPAddresses(),
+		GetIcon:  getIcon,
 	}
-}
-
-// ConsumeCPUSample returns and clears the CPU sample primed by PrimeCPUSample.
-func ConsumeCPUSample() []float64 {
-	sample := lastCPUSample
-	lastCPUSample = nil
-	return sample
-}
-
-// ConsumeTopProcesses returns and clears the process list primed by PrimeTopProcesses.
-func ConsumeTopProcesses() []sampler.ProcessEntry {
-	processes := lastProcesses
-	lastProcesses = nil
-	return processes
-}
-
-// SampleCPU samples CPU data without storing it for later consumption.
-func SampleCPU() []float64 {
-	if activeSampler == nil {
-		return nil
-	}
-	var newState sampler.CPUState
-	sample, newState := activeSampler.CPUSample(cpuState)
-	cpuState = newState
-	return sample
-}
-
-// PrimeCPUSample samples CPU data and stores it for the subsequent BuildView call.
-func PrimeCPUSample() []float64 {
-	lastCPUSample = SampleCPU()
-	return lastCPUSample
-}
-
-// TopProcesses returns current top-process sampler data.
-func TopProcesses() []sampler.ProcessEntry {
-	if activeSampler == nil {
-		return nil
-	}
-	return activeSampler.TopProcesses()
-}
-
-// PrimeTopProcesses samples top-process data and stores it for the subsequent BuildView call.
-func PrimeTopProcesses() []sampler.ProcessEntry {
-	lastProcesses = TopProcesses()
-	return lastProcesses
-}
-
-// activeSampler holds the current sampler instance for CPU/process data.
-var activeSampler sampler.Sampler = sampler.ProcSampler{}
-
-// cpuState holds the previous CPU counters for delta computation.
-var cpuState sampler.CPUState
-
-// lastCPUSample holds the most recent CPU sample (set by RenderCacheKey).
-var lastCPUSample []float64
-
-// lastProcesses holds the most recent process list (set by RenderCacheKey).
-var lastProcesses []sampler.ProcessEntry
-
-// SetSampler replaces the active sampler (for testing with mocks).
-func SetSampler(s sampler.Sampler) {
-	activeSampler = s
 }

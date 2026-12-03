@@ -2,17 +2,49 @@
 
 This file is the single source of truth for display-mode style conventions.
 
+The canonical example of a display mode is **`display/modes/systemd`**. When in
+doubt, copy what it does. Its `doc.go` maps every part of the pattern to the
+file that shows it.
+
 ## Core rule
 
-Use **hand-crafted, explicit styles**. Prefer one file per resolution/capability variant, with per-profile tweaks in code rather than generated output.
+Every supported panel gets its **own explicit style declaration and its own
+build function**. That pair is the unit of change: editing one panel's look
+touches that panel's declaration and function and nothing else.
+
+A mode will usually also have a **shared engine**: one adaptive layout
+function that every build function calls by default. The engine is a
+convenience, never a requirement.
+
+## Three ways to build a style
+
+A style's build function can do any of these, and you choose per panel:
+
+1. **Call the shared engine and return its view.** This is the default
+   most panels use.
+2. **Call the shared engine, then add your own calls.** Append sprites, adjust
+   colors, or place extra elements on the view the engine built.
+3. **Ignore the shared code completely and write your own from scratch.**
+   Nothing obliges a style to call the engine. A panel that wants a different
+   layout lays itself out by hand, with any widgets it likes.
+
+On top of that, the engine can be tuned per panel through the declaration's
+`Params` knobs, without writing any code.
 
 ## Idiomatic pattern
 
-Most production modes follow this shape:
+From `display/modes/systemd/styles`:
 
 ```go
+// core.go
 type Params struct {
-	BuildFn func(Snapshot, Policy, StyleContext, def) ViewData
+	// Knobs that tune the shared engine for one panel.
+	Form       Form
+	MaxTier    tiercatalog.Tier
+	NoBackdrop bool
+
+	// The style's own build function and entry point.
+	BuildFn func(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
 }
 
 type def struct {
@@ -21,39 +53,89 @@ type def struct {
 	p    Params
 }
 
-var NameStyle = def{
-	name: "kebab-case-name",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   WIDTH,
-		MinHeight:  HEIGHT,
-		Capability: style.MonoFast, // or MonoSlow, GrayscaleSlow, GrayscaleFast, ColorSlow, ColorFast
-	},
-	p: Params{BuildFn: buildName},
+// styles_defs.go: one declaration and one function per panel.
+var ColorStyle240x240 = def{
+	name: "color-fast-240x240",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
+	p:    Params{BuildFn: buildColorFast240x240},
+}
+
+func buildColorFast240x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(snap, pol, ctx, d.p) // 1. the shared engine
+	// 2. per-style additions go here
+	return vd
 }
 ```
+
+Adding to the engine's view:
+
+```go
+func buildColorFast800x480(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(snap, pol, ctx, d.p)
+	band := image.Rect(0, 456, 800, 476)
+	if s := stagePips(snap.Frame, band, ladderDone, ladderDone, ladderFailed, 16); s != nil {
+		vd.Sprites = append(vd.Sprites, *s)
+	}
+	return vd
+}
+```
+
+Writing your own from scratch:
+
+```go
+func buildMonoFast128x32(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	return myOwnStripLayout(snap, pol, ctx) // no shared code at all
+}
+```
+
+Keep every declaration's `Params` block and build function even when they are
+empty or only call the engine. They are the hook for changing that one panel
+later; they are not dead code.
+
+## Naming
+
+- A style is named `<capability>-<W>x<H>`, e.g. `color-fast-240x240`,
+  `mono-slow-250x122`.
+- Its build function is the same name in camel case with a `build` prefix:
+  `buildColorFast240x240`.
+- Style names are user-visible (policy values, panel aliases). Never rename one.
 
 ## File layout
 
-- `core.go`: `Params`, `def`, interface plumbing
-- `styles.go` or mode registry file: `style.NewRegistry[...]`
-- `style_*.go`: one file per explicit style
-- `style_helpers.go`: shared helpers only
+- `styles/core.go`: `Params`, the `def` type, and its `style.Style` methods
+- `styles/<engine>.go`: the shared engine (systemd: `ladder.go`)
+- `styles/styles_defs.go`: every declaration with its build function
+- `styles.go` (mode package): `style.NewRegistry[...]` listing every def
 
-## Render function shape
+## Who decides what
+
+- **The mode** decides what to show and when: it samples data, owns animation
+  timing, and resolves every animated value into the snapshot it hands the
+  style (systemd: `animate.go` fills `Snapshot.Frame`).
+- **A style** decides only where things go and how big they are. It never
+  reads a clock and never interprets data.
+
+## Building a layout
+
+Follow the `style-layout` skill (`.kiro/skills/style-layout/SKILL.md`). In short:
 
 ```go
-func buildName(snap Snapshot, p Policy, ctx style.StyleContext, _ def) style.ViewData {
-	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 0})
-	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}, Static: true}
-	}
-
-	entry := ctx.Entry(tiercatalog.TierNormal)
-	// Compute rows, truncate text, align offsets, fit vertically.
-	return style.ViewData{Items: items, Tiers: tiers, LineOffsets: offsets, OffsetY: offsetY}
+bridge := ctx.Layout(paddingPct)
+m := ctx.Metrics(tier) // measure with the tier you will emit
+result := bridge.LayoutRows(inputs)
+return style.ViewData{
+	Items: items, Tiers: tiers, LineOffsets: offsets,
+	OffsetY: result.OffsetY, RowHeights: result.RowHeights,
+	Spacing: result.Spacing, VisibleCount: result.VisibleCount,
+	PaddingPct: paddingPct,
 }
 ```
+
+- Size text **down** until it fits (`ctx.FitTier`). Never truncate, never
+  ellipsize: the bitmap fonts are ASCII-only and an ellipsis renders as a
+  missing-glyph box.
+- When nothing readable fits, show something meaningful without text
+  (systemd falls back to stage pips) rather than clipped text.
 
 ## Registry rule
 
@@ -61,9 +143,8 @@ Register styles in capability order. The first entry is the default.
 
 ```go
 var registry = style.NewRegistry[Snapshot, Policy](
-	styles.DefaultStyle,
-	styles.MonoSlow128x64Style,
-	styles.MonoFast128x64Style,
+	styles.MonoSlow104x212Style,
+	styles.MonoSlow122x250Style,
 	// ...
 )
 ```
@@ -75,29 +156,53 @@ Register panel defaults in `hardware/panels/*/panel.go`:
 ```go
 style.RegisterAliases("panel-name", map[string]string{
 	"clock":   "color-fast-240x240",
-	"serial":  "mono-fast-128x64",
-	"gpio":    "color-fast-320x240",
+	"systemd": "color-fast-240x240",
 })
 ```
 
 ## Capability guidance
 
-- **MonoSlow**: e-paper, set `Static: true`
-- **MonoFast**: OLED, no `Static`
-- **GrayscaleSlow/Fast**: same def/Params pattern, use grayscale-capable layouts
-- **ColorSlow**: preserve color output, e-paper-safe layouting
-- **ColorFast**: widgets, richer color, multi-tier layouts when needed
+Decide behavior from the panel's capability (`ctx.Cap()`), not from the style
+name:
+
+- **Slow panels** (MonoSlow, GrayscaleSlow, ColorSlow; e-paper): draw a
+  settled frame. No animation, no ticking counters. Pass the zero time to
+  time-driven widgets (`ctx.Cap().Fast()` is false).
+- **1-bit panels** (MonoSlow, MonoFast): mid-gray vanishes and an accent color
+  may fall either side of the on threshold. Draw in white, carry state with
+  shapes and markers, and fade with the ordered-dither dissolve
+  (`ctx.Cap().FadeStyle()`).
+- **Grayscale panels**: gray levels are available; use them for secondary
+  text.
+- **Color panels**: full color and decoration.
+
+## Visual effects
+
+Use the shared, stateless effects rather than writing your own:
+
+- `display/surface/texteffect`: Decrypt, Typewriter, Fade (Dissolve/Blend),
+  Progress
+- `display/widgets/backdrop`: Grid, Shimmer
+- `display/widgets/greeble`: Brackets, Pips
+- `display/widgets/sweep`: Scanline
+- `display/widgets/odometer`: rolling digit readouts
+
+Each is a pure function of its config and a frame time or progress. Make
+every effect a policy switch, as systemd does with `source.EffectKeys`.
 
 ## Exceptions
 
-- **Attract modes** use parameterized structs when one code path must cover many resolutions.
-- Use a closure for registry construction only when the registry needs extra setup.
+- **Attract modes** may use parameterized structs when one code path must cover
+  many resolutions.
+- Use a closure for registry construction only when the registry needs extra
+  setup.
 
 ## Validation
 
 - Build the package
 - Run the mode tests
-- Verify snapshots
+- Regenerate and verify snapshots (PNG for every style; GIFs for animated
+  styles)
 - Keep per-style names stable; aliases depend on them
 
 ## Rule of thumb

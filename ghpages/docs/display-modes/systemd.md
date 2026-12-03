@@ -35,6 +35,16 @@ The `style` option controls the visual presentation:
 |-----|------|-------------|---------|----------------|
 | `style` | string | Resolution-specific visual presentation style for boot progress display layout | | Resolution-specific style names |
 | `color_accent` | string | Accent color for boot progress indicators and phase highlighting on color panels | amber | cyan, green, amber, red, white, none |
+| `decrypt` | bool | Resolve stage labels out of scrambled glyphs | true | true, false |
+| `fade` | bool | Fade rows in, recede reached stages, fade everything out at handoff | true | true, false |
+| `sweep` | bool | Scanline pass when a stage is reached and when boot completes | true | true, false |
+| `odometer` | bool | Roll the T+ counter and boot time on digit wheels | true | true, false |
+| `blink` | bool | Blink the active stage's marker and pip | true | true, false |
+| `grid` | bool | Drifting grid backdrop | true | true, false |
+| `shimmer` | bool | Twinkling noise backdrop | true | true, false |
+| `brackets` | bool | Corner brackets framing the panel | true | true, false |
+
+Every effect is on by default. Slow-refresh (e-paper) panels never animate, whatever these say; they show the settled frame.
 
 Configure options via the CLI:
 
@@ -44,22 +54,22 @@ cyberhudctl display systemd <key>=<value> [<key>=<value> ...]
 
 ## CLI Examples
 
-Set the style to progress bar:
+Calm the screen down: keep the ladder, drop the moving backdrop:
 
 ```sh
-cyberhudctl display systemd style=progress
+cyberhudctl display systemd grid=false shimmer=false
 ```
 
-Use the pie indicator on a small square panel:
+Plain text, no animation at all:
 
 ```sh
-cyberhudctl display systemd style=pie
+cyberhudctl display systemd decrypt=false fade=false sweep=false odometer=false blink=false
 ```
 
-Enable the diagnostic verbose view:
+Use a green accent:
 
 ```sh
-cyberhudctl display systemd style=verbose
+cyberhudctl display systemd color_accent=green
 ```
 
 Query current settings:

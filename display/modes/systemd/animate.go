@@ -21,6 +21,9 @@ const (
 	doneFadeDur = 4 * time.Second
 	// doneFloor is how far a reached rung recedes: barely perceptible, not gone.
 	doneFloor texteffect.Fade = 0.85
+	// monoDoneFloor is the floor on 1-bit panels. A dissolve at 15% coverage is
+	// scattered dots, not text; 40% still reads as a dimmed word.
+	monoDoneFloor texteffect.Fade = 0.6
 	// decryptDur is how long a label takes to resolve out of scrambled glyphs,
 	// on entrance and whenever its rung changes state.
 	decryptDur = 600 * time.Millisecond
@@ -103,35 +106,59 @@ func (a *animator) observe(snap source.Snapshot, now time.Time) {
 // frame instant) it returns the settled final frame: no scramble, no fades, no
 // ticking counter.
 func (a *animator) frame(snap source.Snapshot, now time.Time, animate bool) source.Frame {
-	f := source.Frame{Complete: snap.BootComplete}
-	animate = animate && !now.IsZero() && !a.started.IsZero()
+	return a.frameWith(snap, now, frameOpts{Animate: animate, Floor: doneFloor, Effects: source.AllEffects()})
+}
+
+// frameOpts is how a frame is resolved for one panel and policy.
+type frameOpts struct {
+	// Animate is false on a slow panel: the settled frame, no effects at all.
+	Animate bool
+	// Floor is how far reached rungs recede (see doneFloor/monoDoneFloor).
+	Floor texteffect.Fade
+	// Effects are the policy's per-effect switches.
+	Effects source.Effects
+}
+
+// frameWith resolves the ladder at now for one panel and policy.
+func (a *animator) frameWith(snap source.Snapshot, now time.Time, o frameOpts) source.Frame {
+	f := source.Frame{Complete: snap.BootComplete, ActiveLit: true}
+	animate := o.Animate && !now.IsZero() && !a.started.IsZero()
+	fx := o.Effects
+	if animate && fx.Blink() {
+		f.ActiveLit = now.Sub(a.started)%blinkPeriod < blinkOn
+	}
 
 	outro := texteffect.Visible
-	if animate && snap.BootComplete && !a.completeAt.IsZero() {
+	if animate && fx.Fade() && snap.BootComplete && !a.completeAt.IsZero() {
 		start := a.completeAt.Add(source.BootHold - outroFade)
 		outro = texteffect.FadeOut(texteffect.NewProgress(now, start, outroFade))
 	}
 
 	for i, st := range snap.Stages {
-		row := source.FrameRow{State: st.State, Text: marker(st.State) + " " + st.Label}
+		row := source.FrameRow{State: st.State, Marker: marker(st.State), Label: st.Label, Short: st.Short}
 		if animate {
-			row.Text = a.animateRow(i, st, now)
+			row.Marker, row.Label, row.Short = a.animateRow(i, st, now, f.ActiveLit, fx.Decrypt())
 			enter := a.started.Add(time.Duration(i) * introStagger)
-			intro := texteffect.FadeIn(texteffect.NewProgress(now, enter, introFade))
-			row.Fade = maxFade(maxFade(intro, a.doneFade(i, st, now, enter)), outro)
-			row.Sweep = a.reachedSweep(i, st, now, enter)
+			if fx.Fade() {
+				intro := texteffect.FadeIn(texteffect.NewProgress(now, enter, introFade))
+				row.Fade = maxFade(maxFade(intro, a.doneFade(i, st, now, enter, o.Floor)), outro)
+			}
+			if fx.Sweep() {
+				row.Sweep = a.reachedSweep(i, st, now, enter)
+			}
 		}
+		row.Text = row.Marker + " " + row.Label
 		f.Rows = append(f.Rows, row)
 	}
 
-	f.Footer = a.footer(snap, now, animate, outro)
+	f.Footer = a.footer(snap, now, animate, outro, fx)
 
 	// Chrome extends out of the corners on entrance and draws back in with the
 	// outro. The settled frame shows it fully.
 	if animate {
 		in := 1 - texteffect.NewProgress(now, a.started, chromeReveal).Ease()
 		f.ChromeRetract = max(in, texteffect.Progress(outro))
-		if snap.BootComplete && !a.completeAt.IsZero() {
+		if fx.Sweep() && snap.BootComplete && !a.completeAt.IsZero() {
 			f.PanelSweep = texteffect.NewProgress(now, a.completeAt, panelSweepDur)
 		}
 	}
@@ -149,27 +176,30 @@ func (a *animator) reachedSweep(i int, st source.Stage, now, enter time.Time) te
 }
 
 // animateRow is one rung's text at now: the marker (blinking while the rung is
-// active) and the label resolving out of scramble after the rung's entrance or
-// its last state change, whichever is later.
-func (a *animator) animateRow(i int, st source.Stage, now time.Time) string {
-	m := marker(st.State)
-	if st.State == source.StageActive && i < len(a.since) {
-		if now.Sub(a.since[i])%blinkPeriod >= blinkOn {
-			m = markPending
-		}
+// active) and both labels resolving out of scramble after the rung's entrance
+// or its last state change, whichever is later. The blink is one shared phase
+// (lit), so the marker and the pips of a compact layout blink together.
+func (a *animator) animateRow(i int, st source.Stage, now time.Time, lit, decrypt bool) (mark, label, short string) {
+	mark = marker(st.State)
+	if st.State == source.StageActive && !lit {
+		mark = markPending
+	}
+	if !decrypt {
+		return mark, st.Label, st.Short
 	}
 	from := a.started.Add(time.Duration(i) * introStagger)
 	if i < len(a.since) && a.since[i].After(from) {
 		from = a.since[i]
 	}
 	p := texteffect.NewProgress(now, from, decryptDur)
-	return m + " " + texteffect.Decrypt(st.Label, p, uint32(i+1)*7919)
+	seed := uint32(i+1) * 7919
+	return mark, texteffect.Decrypt(st.Label, p, seed), texteffect.Decrypt(st.Short, p, seed)
 }
 
 // doneFade slowly recedes a reached rung toward doneFloor. It starts when the
 // rung was reached, or once its entrance has finished for a rung that was
 // already reached when the mode started, so it never fights the fade-in.
-func (a *animator) doneFade(i int, st source.Stage, now, enter time.Time) texteffect.Fade {
+func (a *animator) doneFade(i int, st source.Stage, now, enter time.Time, floor texteffect.Fade) texteffect.Fade {
 	if st.State != source.StageDone || i >= len(a.since) {
 		return texteffect.Visible
 	}
@@ -177,21 +207,22 @@ func (a *animator) doneFade(i int, st source.Stage, now, enter time.Time) textef
 	if a.since[i].After(from) {
 		from = a.since[i]
 	}
-	return doneFloor * texteffect.Fade(texteffect.NewProgress(now, from, doneFadeDur).Ease())
+	return floor * texteffect.Fade(texteffect.NewProgress(now, from, doneFadeDur).Ease())
 }
 
 // footer is the line under the ladder: a live T+ counter while booting, the
 // resolved boot time once complete.
-func (a *animator) footer(snap source.Snapshot, now time.Time, animate bool, outro texteffect.Fade) source.FrameRow {
+func (a *animator) footer(snap source.Snapshot, now time.Time, animate bool, outro texteffect.Fade, fx source.Effects) source.FrameRow {
 	if snap.BootComplete {
-		text := "BOOT OK"
+		text, short := "BOOT OK", "OK"
 		if snap.BootTime > 0 {
 			text = fmt.Sprintf("UP %.1fs", snap.BootTime.Seconds())
+			short = fmt.Sprintf("%.1fs", snap.BootTime.Seconds())
 		}
-		row := source.FrameRow{Text: text, State: source.StageDone}
+		row := source.FrameRow{Text: text, Short: short, State: source.StageDone}
 		if animate && !a.completeAt.IsZero() {
 			row.Fade = outro
-			if snap.BootTime > 0 {
+			if snap.BootTime > 0 && fx.Odometer() {
 				// The boot time counts up on odometer wheels from zero.
 				final := snap.BootTime.Seconds()
 				p := texteffect.NewProgress(now, a.completeAt, countUpDur).Ease()
@@ -200,8 +231,10 @@ func (a *animator) footer(snap source.Snapshot, now time.Time, animate bool, out
 					Digits: len(fmt.Sprintf("%d", int(final))),
 					Value:  final * float64(p),
 				}
-			} else {
-				row.Text = texteffect.Decrypt(text, texteffect.NewProgress(now, a.completeAt, footerDecrypt), 0xB007)
+			} else if fx.Decrypt() {
+				p := texteffect.NewProgress(now, a.completeAt, footerDecrypt)
+				row.Text = texteffect.Decrypt(text, p, 0xB007)
+				row.Short = texteffect.Decrypt(short, p, 0xB007)
 			}
 		}
 		return row
@@ -215,17 +248,23 @@ func (a *animator) footer(snap source.Snapshot, now time.Time, animate bool, out
 	if snap.BootFailed {
 		state = source.StageFailed
 	}
-	enter := a.started.Add(time.Duration(len(snap.Stages)) * introStagger)
-	return source.FrameRow{
+	row := source.FrameRow{
 		Text:  fmt.Sprintf("T+%4.1fs", up.Seconds()),
+		Short: fmt.Sprintf("%4.1fs", up.Seconds()),
 		State: state,
-		Fade:  texteffect.FadeIn(texteffect.NewProgress(now, enter, introFade)),
+	}
+	if fx.Fade() {
+		enter := a.started.Add(time.Duration(len(snap.Stages)) * introStagger)
+		row.Fade = texteffect.FadeIn(texteffect.NewProgress(now, enter, introFade))
+	}
+	if fx.Odometer() {
 		// The live counter turns on odometer wheels: tenths spin, carries roll.
-		Count: &source.Count{
+		row.Count = &source.Count{
 			Prefix: "T+", Suffix: "s", Decimals: 1, Digits: 2, BlankLeading: true,
 			Value: up.Seconds(),
-		},
+		}
 	}
+	return row
 }
 
 func marker(s source.StageState) string {

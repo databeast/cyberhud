@@ -147,6 +147,9 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 	// RegionRenderer.Render calls region.Instance().BuildView() directly.
 	renderPass := func(n int) {
 		regionClock.Advance(cfg.frameInterval)
+		if cfg.beforeFrame != nil {
+			cfg.beforeFrame(n)
+		}
 		if err := renderer.Render(reg); err != nil {
 			t.Fatalf("snapshottest: RegionRenderer.Render failed on frame %d: %v", n, err)
 		}

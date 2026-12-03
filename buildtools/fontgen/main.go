@@ -297,7 +297,7 @@ func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 
 	glyphMap := make(map[rune][]uint32, len(font.Glyphs))
 	for cp, g := range font.Glyphs {
-		glyphMap[cp] = g.Rows
+		glyphMap[cp] = font.CellRows(g, height)
 	}
 
 	emitCfg := codegen.EmitConfig{

@@ -98,6 +98,7 @@ type snapshotConfig struct {
 	padding       int
 	reset         func()
 	preRender     func()
+	beforeFrame   func(frame int)
 	frameCount    int
 	frameInterval time.Duration
 	readyWhen     func() bool
@@ -208,6 +209,19 @@ func WithReset(fn func()) SnapshotOption {
 func WithPreRender(fn func()) SnapshotOption {
 	return func(cfg *snapshotConfig) {
 		cfg.preRender = fn
+	}
+}
+
+// WithBeforeFrame sets a callback that runs before every render pass, after
+// the frame clock has advanced, with the 1-based pass number.
+//
+// Use this to script data that changes during a capture: a mode whose data
+// arrives from a background sampler in production (on real time) can be fed
+// one scripted reading every N passes, so an animation shows the data's story
+// and not only frame-time effects.
+func WithBeforeFrame(fn func(frame int)) SnapshotOption {
+	return func(cfg *snapshotConfig) {
+		cfg.beforeFrame = fn
 	}
 }
 

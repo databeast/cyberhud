@@ -60,7 +60,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "system",
 		Summary: "Query or set system display options.",
-		Usage:   "system [style=<default|compact|cores|top>] [font=<auto|font-id>]",
+		Usage:   "system [style=<name>] [font=<auto|font-id>]",
 		Handle:  HandleCommand,
 	})
 }

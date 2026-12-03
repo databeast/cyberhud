@@ -27,6 +27,11 @@ func (systemdSnapshotter) RestorePolicy(data map[string]interface{}) error {
 			p.ColorAccent = s
 		}
 	}
+	for _, k := range source.EffectKeys {
+		if b, ok := data[k.Key()].(bool); ok {
+			k.Set(&p.Effects, b)
+		}
+	}
 	SetPolicy(p)
 	return nil
 }

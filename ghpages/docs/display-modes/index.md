@@ -1,6 +1,6 @@
 # Display Modes
 
-Display modes control what content is rendered on your attached panel. Each mode is a self-contained module that produces a view — title, items, sprites — which the UI loop renders to the display surface. CyberHUD ships with 27 user-facing display modes covering everything from clocks and system dashboards to serial monitors, interactive menus, and user-driven gauges.
+Display modes control what content is rendered on your attached panel. Each mode is a self-contained module that produces a view — title, items, sprites — which the UI loop renders to the display surface. CyberHUD ships with 29 user-facing display modes covering everything from clocks and system dashboards to serial monitors, interactive menus, and user-driven gauges.
 
 ## Mode Summary
 
@@ -17,17 +17,19 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [attract_starfield](attract_starfield.md) | Starfield | Multi-layer parallax starfield animation |
 | [attract_waveform](attract_waveform.md) | Waveform | Flowing waveform traces with persistence and direction control |
 | [clock](clock.md) | Clock | Displays the current time with configurable style |
+| [cpu](cpu.md) | CPU | Live per-core CPU load as a wall of bars |
 | [cycle](cycle.md) | Cycle | Auto-cycles through configured display modes on one or more regions at a configurable interval |
 | [dashboard](dashboard.md) | Dashboard | Consolidated status overview of STEMMA devices, GPIO, and system health |
 | [gauges](gauges.md) | Gauges | User-supplied progress bars, rings, and dials for personal dashboards |
 | [gpio](gpio.md) | GPIO | Read-only view of GPIO pin states with color coding |
 | [gpio_control](gpio_control.md) | GPIO Control | Interactive GPIO pin toggling via buttons/joystick |
 | [image](image.md) | Image | Displays a static image on the panel |
+| [load](load.md) | Load | Processes straining the system right now, and why |
 | [menu](menu.md) | Menu | Interactive on-display navigation menu |
 | [pager](pager.md) | Pager | Tails a data source and presents text with smooth scrolling or page transitions |
 | [serial](serial.md) | Serial Monitor | Live serial communication monitor with scrolling text |
 | [stemma](stemma.md) | STEMMA | Lists detected I2C STEMMA QT/QWIIC devices |
-| [system](system.md) | System | Host information including hostname, uptime, CPU, memory, network |
+| [system](system.md) | System | Host identity: hostname, OS, uptime, and network addresses |
 | [systemd](systemd.md) | Systemd Boot | Boot progress diagnostics shown during daemon startup |
 | [thermal](thermal.md) | Thermal | Temperature monitoring with thermal zone visualization |
 | [ticker](ticker.md) | Ticker | Scrolling text feed from external data sources |

@@ -91,9 +91,6 @@ func TestSystemPNGSnapshots(t *testing.T) {
 				}),
 				testsnapshot.WithPreRender(func() {
 					system.SetPolicy(system.Policy{Style: s.Name(), Font: "auto"})
-					// Seed deterministic sampler data so cores/top render
-					// representative content instead of "(no data)".
-					system.SetSamplerForTest(system.NewFakeSampler())
 				}),
 			)
 

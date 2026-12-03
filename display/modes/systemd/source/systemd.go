@@ -20,11 +20,11 @@ const BootHold = 5 * time.Second
 // through. Polling these directly (instead of watching transient jobs) means
 // rungs reached before cyberhud started still show as done.
 var ladder = []Stage{
-	{Unit: "local-fs.target", Label: "local-fs"},
-	{Unit: "sysinit.target", Label: "sysinit"},
-	{Unit: "basic.target", Label: "basic"},
-	{Unit: "network.target", Label: "network"},
-	{Unit: "multi-user.target", Label: "multi-user"},
+	{Unit: "local-fs.target", Label: "local-fs", Short: "fs"},
+	{Unit: "sysinit.target", Label: "sysinit", Short: "init"},
+	{Unit: "basic.target", Label: "basic", Short: "basic"},
+	{Unit: "network.target", Label: "network", Short: "net"},
+	{Unit: "multi-user.target", Label: "multi-user", Short: "multi"},
 }
 
 type probeFuncs struct {

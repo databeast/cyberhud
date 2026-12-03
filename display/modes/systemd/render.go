@@ -8,6 +8,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
@@ -35,7 +36,15 @@ func buildViewAt(hints textlayout.TextHints, now time.Time, a *animator) style.V
 func resolveSnapshot(hints textlayout.TextHints, now time.Time, a *animator) source.Snapshot {
 	snap := source.PollSnapshotAt(now)
 	a.observe(snap, now)
-	snap.Frame = a.frame(snap, now, isFastPanel(hints))
+	floor := doneFloor
+	if style.Capability(hints.Capability).FadeStyle() == texteffect.Dissolve {
+		floor = monoDoneFloor
+	}
+	snap.Frame = a.frameWith(snap, now, frameOpts{
+		Animate: isFastPanel(hints),
+		Floor:   floor,
+		Effects: GetPolicy().Effects,
+	})
 	return snap
 }
 

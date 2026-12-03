@@ -24,7 +24,8 @@ const (
 // Stage is one rung of the boot ladder.
 type Stage struct {
 	Unit  string // systemd unit name, e.g. "basic.target"
-	Label string // short display label, e.g. "basic"
+	Label string // display label, e.g. "multi-user"
+	Short string // narrow-panel label, at most 5 characters, e.g. "multi"
 	State StageState
 }
 
@@ -70,6 +71,9 @@ type Frame struct {
 	Footer FrameRow
 	// Complete mirrors Snapshot.BootComplete, for coloring.
 	Complete bool
+	// ActiveLit is the active rung's blink phase: true while its marker and pip
+	// are lit.
+	ActiveLit bool
 	// ChromeRetract is how far the decorative chrome (corner brackets) is pulled
 	// in: 1 before the entrance, 0 once shown, rising again in the outro.
 	ChromeRetract texteffect.Progress
@@ -79,10 +83,23 @@ type Frame struct {
 }
 
 // FrameRow is one placed line of the ladder frame.
+//
+// A row carries every text variant a style may need, already animated (decrypt
+// keeps each at its final length), so a style chooses the widest that fits
+// without doing any animation itself:
+//   - full:  Marker + " " + Label  (Text)
+//   - short: Marker + " " + Short
+//   - bare:  Short
+//
+// The footer has no marker: Text is its full form ("T+ 4.2s") and Short drops
+// the prefix (" 4.2s").
 type FrameRow struct {
-	Text  string
-	State StageState
-	Fade  texteffect.Fade
+	Text   string
+	Marker string
+	Label  string
+	Short  string
+	State  StageState
+	Fade   texteffect.Fade
 	// Sweep is the progress of a scanline pass over this row, played when the
 	// rung is reached. 0 (the zero value) and 1 both draw nothing.
 	Sweep texteffect.Progress
@@ -95,7 +112,9 @@ type FrameRow struct {
 // mid-count) figure this frame, the rest fixes its format.
 type Count struct {
 	Prefix, Suffix string
-	Decimals       int
+	// ShortPrefix replaces Prefix in the short and bare forms.
+	ShortPrefix string
+	Decimals    int
 	Digits         int
 	BlankLeading   bool
 	Value          float64
@@ -112,11 +131,11 @@ func Signature(p Policy) string { return SignatureOf(PollSnapshot(), p) }
 // SignatureOf is Signature for a snapshot already in hand, so a render path
 // that has just polled does not poll again.
 func SignatureOf(snap Snapshot, p Policy) string {
-	return fmt.Sprintf("%t|%s|%s|%s|%d/%d|%s|%t|%s|%s|%s",
+	return fmt.Sprintf("%t|%s|%s|%s|%d/%d|%s|%t|%s|%s",
 		snap.BootComplete, snap.Desired, snap.Loading, snap.Loaded,
 		snap.ActiveTargets, snap.TotalTargets,
 		stageSignature(snap.Stages), snap.BootFailed, snap.BootTime,
-		p.Style, p.ColorAccent)
+		p.Fingerprint())
 }
 
 func stageSignature(stages []Stage) string {

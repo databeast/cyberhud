@@ -3,6 +3,7 @@ package styles
 import (
 	"image"
 	"image/color"
+	"strings"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
@@ -18,83 +19,310 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/sweep"
 )
 
-// footerWidth is the widest the footer gets ("T+999.9s", "UP 99.9s"), reserved
-// so the block's size does not change as the counter ticks.
-const footerWidth = 9
+// ladderPaddingPct is the inset the ladder lays out against. Zero: the block
+// is centred with room to spare on every panel that shows it, and the corner
+// brackets sit in the corners, clear of a centred block.
+const ladderPaddingPct = 0
 
-var (
-	ladderDone    = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
-	ladderPending = color.RGBA{0x60, 0x60, 0x60, 0xFF}
-	ladderFailed  = color.RGBA{0xFF, 0x30, 0x30, 0xFF}
+// Footer widths reserved so the block does not change size as the counter
+// ticks: "UP 12.3s" in full, "12.3s" short.
+const (
+	footerFullWidth  = 8
+	footerShortWidth = 5
 )
 
-// ladderBuild places the resolved boot-ladder frame: one row per rung, a blank
-// spacer, then the footer. Every string and fade arrives settled in snap.Frame;
-// this only sizes, positions and colors.
+// tinyPanel is the shorter-side size below which the backdrop and brackets are
+// dropped: there is no room for decoration around the content.
+const tinyPanel = 48
+
+// shimmerMinRow is the smallest row height a 1-bit panel shows the shimmer at.
+// At smaller fonts a lone mote is the size of a glyph stroke and reads as one.
+const shimmerMinRow = 12
+
+var (
+	ladderDone      = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
+	ladderPending   = color.RGBA{0x60, 0x60, 0x60, 0xFF}
+	ladderFailed    = color.RGBA{0xFF, 0x30, 0x30, 0xFF}
+	sweepColor      = color.RGBA{0xFF, 0xF0, 0xDC, 0xA0}
+	shimmerColor    = color.RGBA{0xFF, 0xE6, 0xC8, 0x90}
+	gridIntensity   = uint8(46)
+	bracketDimRatio = 3 // brackets are accent * 3/4
+)
+
+// labelSet is which text variant of each row a layout uses (see FrameRow).
+type labelSet int
+
+const (
+	setFull labelSet = iota
+	setShort
+	setBare
+)
+
+// rowKind is what a layout row holds.
+type rowKind int
+
+const (
+	kindRung rowKind = iota
+	kindSpacer
+	kindFooter
+	kindPips
+)
+
+type planRow struct {
+	kind rowKind
+	src  source.FrameRow
+}
+
+// plan is a solved layout: the form, the text variant, the tier, and the row
+// solution, all measured against one font.
+type plan struct {
+	form   Form
+	set    labelSet
+	tier   tiercatalog.Tier
+	m      layout.Metrics
+	rows   []planRow
+	widest int
+	result layout.RowsResult
+}
+
+// ladderBuild is the adaptive engine every systemd style drives. It places the
+// resolved boot-ladder frame (snap.Frame): every string, fade and progress
+// arrives settled from the mode's animator, and this only chooses a form,
+// sizes, positions and colors.
 //
-// The block is left-aligned as a unit (centered by its widest row) so the rung
-// markers stack in a column, and sized against the final text width: decrypt
-// keeps every label at its final length, so nothing shifts while it resolves.
-func ladderBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
-	bridge := ctx.Layout(0)
-	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(no data)"}}
-	}
+// Form choice: the richest form that fits (ladder, then tight, then focus),
+// each tried with full labels before short ones, each at the largest font that
+// fits both the panel width and height. Text is never cut; when no text form
+// fits, the panel shows the stage pips alone.
+func ladderBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, p Params) style.ViewData {
+	bridge := ctx.Layout(ladderPaddingPct)
 	f := snap.Frame
-
-	rows := make([]source.FrameRow, 0, len(f.Rows)+2)
-	rows = append(rows, f.Rows...)
-	rows = append(rows, source.FrameRow{}, f.Footer)
-
-	widest := footerWidth
-	for _, r := range f.Rows {
-		widest = max(widest, len([]rune(r.Text)))
-	}
-	probe := make([]rune, widest)
-	for i := range probe {
-		probe[i] = 'M'
-	}
-	tier := ctx.FitTierOrSmallest(string(probe), bridge.AvailableContentWidth(), tiercatalog.TierLarge)
-	m := ctx.Metrics(tier)
-
-	inputs := make([]layout.RowInput, len(rows))
-	for i := range rows {
-		inputs[i] = layout.RowInput{TextLen: widest, Font: m}
-	}
-	result := bridge.LayoutRows(inputs)
-	x := bridge.CenterX(widest, m)
-
-	accent := resolveBootAccent(pol.ColorAccent, false)
-	items := make([]string, len(rows))
-	colors := make([]color.Color, len(rows))
-	fades := make([]texteffect.Fade, len(rows))
-	tiers := make([]tiercatalog.Tier, len(rows))
-	offsets := make([]style.TTYX, len(rows))
-	for i, r := range rows {
-		items[i] = r.Text
-		fades[i] = r.Fade
-		tiers[i] = tier
-		offsets[i] = x
-		colors[i] = rowColor(r.State, accent)
-	}
-	footer := len(rows) - 1
-	if f.Complete {
-		colors[footer] = resolveBootAccent(pol.ColorAccent, true)
+	// On a 1-bit panel every color is white: an accent may land either side of
+	// the on threshold, so color carries nothing there and markers carry state.
+	accent := decoColor(ctx, resolveBootAccent(pol.ColorAccent, false))
+	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
+		vd := style.ViewData{}
+		style.GuardEmptyItems(&vd)
+		return vd
 	}
 
-	bands := rowBands(ctx, bridge, result, x, widest, tier, len(rows))
-	sprites := append(ladderBackdrop(ctx, accent), ladderChrome(ctx, accent, f.ChromeRetract)...)
-	// A counting row is drawn on odometer wheels instead of as row text.
-	for i, r := range rows {
-		if r.Count == nil {
+	pl, ok := solve(ctx, bridge, f, p)
+	var vd style.ViewData
+	if ok {
+		vd = placeText(ctx, bridge, f, pl, accent, pol)
+	} else {
+		vd = placePipsOnly(ctx, bridge, f, accent, completeColor(ctx, pol))
+	}
+	vd.PaddingPct = ladderPaddingPct
+
+	// Decoration: backdrop beneath, brackets around, sweeps over. None of it on
+	// a panel too small to spare the pixels.
+	h := ctx.Hints()
+	if min(h.PixelWidth, h.PixelHeight) >= tinyPanel {
+		rowH := 0
+		if ok {
+			rowH = ctx.Entry(pl.tier).RowHeight
+		}
+		var deco []widgets.Sprite
+		// Each decoration needs both the policy switch and the style's consent.
+		fx := pol.Effects
+		grid := fx.Grid() && !p.NoBackdrop
+		shimmer := fx.Shimmer() && !p.NoBackdrop && !p.NoShimmer && shimmerAllowed(ctx, rowH)
+		deco = append(deco, ladderBackdrop(ctx, accent, grid, shimmer)...)
+		if fx.Brackets() && !p.NoChrome {
+			deco = append(deco, ladderChrome(ctx, accent, f.ChromeRetract)...)
+		}
+		vd.Sprites = append(deco, vd.Sprites...)
+	}
+	style.GuardEmptyItems(&vd)
+	return vd
+}
+
+// formsFrom is the order forms are tried in, starting at the requested one.
+func formsFrom(want Form) []Form {
+	all := []Form{FormLadder, FormTight, FormFocus}
+	for i, f := range all {
+		if f == want {
+			return all[i:]
+		}
+	}
+	if want == FormPips {
+		return nil
+	}
+	return all
+}
+
+// solve finds the richest form, widest label set and largest tier that fit.
+func solve(ctx style.StyleContext, bridge layout.LayoutCalculator, f source.Frame, p Params) (plan, bool) {
+	ceiling := p.MaxTier
+	if ceiling == "" {
+		ceiling = tiercatalog.TierHuge
+	}
+	tiers := tiersDown(ctx, ceiling)
+	for _, form := range formsFrom(p.Form) {
+		sets := []labelSet{setFull, setShort}
+		if form == FormFocus {
+			sets = append(sets, setBare)
+		}
+		for _, set := range sets {
+			rows := compose(form, f)
+			widest := widestText(rows, set)
+			probe := strings.Repeat("M", widest)
+			for _, tier := range tiers {
+				m := ctx.Metrics(tier)
+				if !m.Fits(probe, bridge.AvailableContentWidth()) {
+					continue
+				}
+				inputs := make([]layout.RowInput, len(rows))
+				for i := range rows {
+					inputs[i] = layout.RowInput{TextLen: widest, Font: m}
+				}
+				res := bridge.LayoutRows(inputs)
+				if res.VisibleCount < len(rows) {
+					continue
+				}
+				return plan{form: form, set: set, tier: tier, m: m, rows: rows, widest: widest, result: res}, true
+			}
+		}
+	}
+	return plan{}, false
+}
+
+// tiersDown is the catalog's tiers from ceiling down to the smallest, one per
+// distinct font so the same face is never measured twice.
+func tiersDown(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.Tier {
+	all := ctx.FontCatalog().Tiers()
+	ceil := tiercatalog.NormalizeTier(ceiling)
+	var out []tiercatalog.Tier
+	seen := map[string]bool{}
+	started := false
+	for i := len(all) - 1; i >= 0; i-- {
+		t := tiercatalog.NormalizeTier(all[i])
+		if t == ceil {
+			started = true
+		}
+		if !started {
 			continue
 		}
-		items[i] = ""
-		if s := countSprite(ctx, tier, bands[i], *r.Count, colors[i], r.Fade); s != nil {
-			sprites = append(sprites, *s)
+		id := ctx.Entry(t).FontID
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, t)
+	}
+	return out
+}
+
+// compose lists the rows of a form.
+func compose(form Form, f source.Frame) []planRow {
+	var rows []planRow
+	switch form {
+	case FormLadder, FormTight:
+		for _, r := range f.Rows {
+			rows = append(rows, planRow{kind: kindRung, src: r})
+		}
+		if form == FormLadder {
+			rows = append(rows, planRow{kind: kindSpacer})
+		}
+	case FormFocus:
+		rows = append(rows, planRow{kind: kindPips})
+		if i := currentRung(f); i >= 0 {
+			rows = append(rows, planRow{kind: kindRung, src: f.Rows[i]})
 		}
 	}
-	sprites = append(sprites, ladderSweeps(ctx, rows, bands, f.PanelSweep)...)
+	return append(rows, planRow{kind: kindFooter, src: f.Footer})
+}
+
+// currentRung is the rung a compact layout names: the first not yet reached.
+// -1 once every rung is done (the footer then carries the news).
+func currentRung(f source.Frame) int {
+	for i, r := range f.Rows {
+		if r.State != source.StageDone {
+			return i
+		}
+	}
+	return -1
+}
+
+// rowText is a row's text in a label set.
+func rowText(r planRow, set labelSet) string {
+	switch r.kind {
+	case kindRung:
+		switch set {
+		case setFull:
+			return r.src.Marker + " " + r.src.Label
+		case setShort:
+			return r.src.Marker + " " + r.src.Short
+		default:
+			return r.src.Short
+		}
+	case kindFooter:
+		if set == setFull {
+			return r.src.Text
+		}
+		return r.src.Short
+	}
+	return ""
+}
+
+// widestText is the widest row in a label set, with the footer's reserve.
+func widestText(rows []planRow, set labelSet) int {
+	w := footerShortWidth
+	if set == setFull {
+		w = footerFullWidth
+	}
+	for _, r := range rows {
+		w = max(w, len([]rune(rowText(r, set))))
+	}
+	return w
+}
+
+// placeText emits the rows of a solved plan plus their row-tied sprites (the
+// pips band, odometer readouts and sweeps).
+func placeText(ctx style.StyleContext, bridge layout.LayoutCalculator, f source.Frame, pl plan, accent color.RGBA, pol source.Policy) style.ViewData {
+	n := len(pl.rows)
+	x := bridge.CenterX(pl.widest, pl.m)
+	pending := pendingColor(ctx)
+
+	items := make([]string, n)
+	colors := make([]color.Color, n)
+	fades := make([]texteffect.Fade, n)
+	tiers := make([]tiercatalog.Tier, n)
+	offsets := make([]style.TTYX, n)
+	for i, r := range pl.rows {
+		items[i] = rowText(r, pl.set)
+		fades[i] = r.src.Fade
+		tiers[i] = pl.tier
+		offsets[i] = x
+		colors[i] = rowColor(ctx, r.src.State, accent, pending)
+		if r.kind == kindFooter && f.Complete {
+			colors[i] = completeColor(ctx, pol)
+		}
+	}
+
+	bands := rowBands(ctx, bridge, pl, x)
+	var sprites []widgets.Sprite
+	for i, r := range pl.rows {
+		switch {
+		case r.kind == kindPips:
+			left, _ := bridge.ContentOrigin()
+			band := image.Rect(left, bands[i].Min.Y, left+bridge.AvailableContentWidth(), bands[i].Max.Y)
+			if s := stagePips(f, band, accent, completeColor(ctx, pol), failedColor(ctx), ctx.Entry(pl.tier).GlyphHeight); s != nil {
+				sprites = append(sprites, *s)
+			}
+		case r.src.Count != nil:
+			items[i] = ""
+			c := *r.src.Count
+			if pl.set != setFull {
+				c.Prefix = c.ShortPrefix
+			}
+			if s := countSprite(ctx, pl.tier, bands[i], c, colors[i], r.src.Fade); s != nil {
+				sprites = append(sprites, *s)
+			}
+		}
+	}
+	sprites = append(sprites, ladderSweeps(ctx, pl.rows, bands, f.PanelSweep)...)
 
 	return style.ViewData{
 		Items:        items,
@@ -102,31 +330,70 @@ func ladderBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext
 		Fades:        fades,
 		Tiers:        tiers,
 		LineOffsets:  offsets,
-		OffsetY:      result.OffsetY,
-		RowHeights:   result.RowHeights,
-		Spacing:      result.Spacing,
-		VisibleCount: result.VisibleCount,
+		OffsetY:      pl.result.OffsetY,
+		RowHeights:   pl.result.RowHeights,
+		Spacing:      pl.result.Spacing,
+		VisibleCount: pl.result.VisibleCount,
 		Sprites:      sprites,
 	}
 }
 
-// rowBands is each row's pixel rectangle on the panel: the width of the text
-// block, the height the row solver gave it. It is the same geometry the
-// renderer draws the rows at, so sprites placed in a band line up with text.
-func rowBands(ctx style.StyleContext, bridge layout.LayoutCalculator, result layout.RowsResult,
-	x style.TTYX, widest int, tier tiercatalog.Tier, n int) []image.Rectangle {
+// placePipsOnly is the form for panels too small for any text: the stage pips
+// filling the content area, the footer's news carried by every pip filling in.
+func placePipsOnly(ctx style.StyleContext, bridge layout.LayoutCalculator, f source.Frame, accent, complete color.RGBA) style.ViewData {
 	ox, oy := bridge.ContentOrigin()
-	y := oy + int(result.OffsetY)
-	left := ox + int(x)
-	right := left + widest*ctx.Entry(tier).GlyphAdvance
-	bands := make([]image.Rectangle, n)
+	area := image.Rect(ox, oy, ox+bridge.AvailableContentWidth(), oy+bridge.AvailableContentHeight())
+	vd := style.ViewData{}
+	if s := stagePips(f, area, accent, complete, failedColor(ctx), 0); s != nil {
+		vd.Sprites = append(vd.Sprites, *s)
+	}
+	return vd
+}
+
+// stagePips draws one pip per rung, turning the complete color once boot is
+// done. maxSize caps the pip edge (0: fill).
+func stagePips(f source.Frame, band image.Rectangle, accent, complete, failed color.RGBA, maxSize int) *widgets.Sprite {
+	states := make([]greeble.PipState, len(f.Rows))
+	for i, r := range f.Rows {
+		switch r.State {
+		case source.StageDone:
+			states[i] = greeble.PipFilled
+		case source.StageActive:
+			states[i] = greeble.PipActive
+		case source.StageFailed:
+			states[i] = greeble.PipFailed
+		}
+	}
+	base := ladderDone
+	if f.Complete {
+		base = complete
+	}
+	return greeble.Pips(greeble.PipsConfig{
+		Bounds:      band,
+		States:      states,
+		MaxSize:     maxSize,
+		Color:       base,
+		ActiveColor: accent,
+		FailedColor: failed,
+		ActiveLit:   f.ActiveLit,
+	})
+}
+
+// rowBands is each row's pixel rectangle on the panel: the width of the text
+// block, the height the row solver gave it. It is the geometry the renderer
+// draws the rows at, so sprites placed in a band line up with the text.
+func rowBands(ctx style.StyleContext, bridge layout.LayoutCalculator, pl plan, x style.TTYX) []image.Rectangle {
+	origin := bridge.TTYToPixel(x, pl.result.OffsetY)
+	width := pl.widest * ctx.Entry(pl.tier).GlyphAdvance
+	bands := make([]image.Rectangle, len(pl.rows))
+	y := origin.Y
 	for i := range bands {
 		rh := 0
-		if i < len(result.RowHeights) {
-			rh = result.RowHeights[i]
+		if i < len(pl.result.RowHeights) {
+			rh = pl.result.RowHeights[i]
 		}
-		bands[i] = image.Rect(left, y, right, y+rh)
-		y += rh + result.Spacing
+		bands[i] = image.Rect(origin.X, y, origin.X+width, y+rh)
+		y += rh + pl.result.Spacing
 	}
 	return bands
 }
@@ -156,16 +423,16 @@ func countSprite(ctx style.StyleContext, tier tiercatalog.Tier, band image.Recta
 	return s
 }
 
-// sweepColor is the scanline head: a warm white that reads over amber and white text.
-var sweepColor = color.RGBA{0xFF, 0xF0, 0xDC, 0xA0}
-
 // ladderSweeps places the scanline passes from the animation frame: a pass
 // left to right across each just-reached rung, sized to the text block, and a
 // downward pass over the whole panel when boot completes.
-func ladderSweeps(ctx style.StyleContext, rows []source.FrameRow, bands []image.Rectangle, panel texteffect.Progress) []widgets.Sprite {
+func ladderSweeps(ctx style.StyleContext, rows []planRow, bands []image.Rectangle, panel texteffect.Progress) []widgets.Sprite {
 	dissolve := ctx.Cap().FadeStyle() == texteffect.Dissolve
 	var out []widgets.Sprite
 	for i, r := range rows {
+		if r.kind != kindRung {
+			continue
+		}
 		band := bands[i]
 		if s := sweep.Scanline(sweep.ScanlineConfig{
 			Bounds:    band,
@@ -174,11 +441,10 @@ func ladderSweeps(ctx style.StyleContext, rows []source.FrameRow, bands []image.
 			Trail:     band.Dx() / 3,
 			Color:     sweepColor,
 			Dissolve:  dissolve,
-		}, r.Sweep); s != nil {
+		}, r.src.Sweep); s != nil {
 			out = append(out, *s)
 		}
 	}
-
 	h := ctx.Hints()
 	if s := sweep.Scanline(sweep.ScanlineConfig{
 		Bounds:    image.Rect(0, 0, h.PixelWidth, h.PixelHeight),
@@ -193,59 +459,71 @@ func ladderSweeps(ctx style.StyleContext, rows []source.FrameRow, bands []image.
 	return out
 }
 
-// ladderChrome is the corner brackets framing the panel, in a dimmed accent,
-// breathing slowly. retract comes from the animation frame (entrance/outro).
-func ladderChrome(ctx style.StyleContext, accent color.RGBA, retract texteffect.Progress) []widgets.Sprite {
-	h := ctx.Hints()
-	at := ctx.FrameTime()
+// frameTime is the instant decoration animates at: the frame time on a fast
+// panel, the zero time (settled) on a slow one.
+func frameTime(ctx style.StyleContext) time.Time {
 	if !ctx.Cap().Fast() {
-		at = time.Time{}
+		return time.Time{}
 	}
-	dim := color.RGBA{uint8(uint16(accent.R) * 3 / 4), uint8(uint16(accent.G) * 3 / 4), uint8(uint16(accent.B) * 3 / 4), 0xFF}
-	b := greeble.Brackets(greeble.BracketsConfig{
-		Bounds:    image.Rect(0, 0, h.PixelWidth, h.PixelHeight),
-		Inset:     max(2, h.PixelWidth/60),
-		Thickness: max(1, h.PixelWidth/120),
-		Color:     dim,
-		Breathe:   4 * time.Second,
-		Retract:   retract,
-	}, at)
-	if b == nil {
-		return nil
+	return ctx.FrameTime()
+}
+
+// shimmerAllowed reports whether the shimmer suits the panel: never on a slow
+// panel (a frozen noise field reads as dirt), and on 1-bit panels only at
+// fonts large enough that a mote cannot pass for part of a glyph.
+func shimmerAllowed(ctx style.StyleContext, rowH int) bool {
+	if !ctx.Cap().Fast() {
+		return false
 	}
-	return []widgets.Sprite{*b}
+	if ctx.Cap().FadeStyle() == texteffect.Dissolve && rowH < shimmerMinRow {
+		return false
+	}
+	return true
+}
+
+// pendingColor is the color of rungs not yet reached: gray where the panel has
+// gray levels, white on 1-bit panels where gray text vanishes (the "[ ]"
+// marker tells them apart there).
+func pendingColor(ctx style.StyleContext) color.RGBA {
+	if ctx.Cap().FadeStyle() == texteffect.Dissolve {
+		return ladderDone
+	}
+	return ladderPending
 }
 
 // ladderBackdrop is the faint moving floor behind the ladder: a grid in the
-// accent color drifting slowly down and right, and a sparse warm shimmer. Both
-// are beneath the text (Z: -1). A slow panel gets the settled frame.
-func ladderBackdrop(ctx style.StyleContext, accent color.RGBA) []widgets.Sprite {
+// accent color drifting slowly down and right, and a sparse warm shimmer, each
+// drawn only when enabled. Both sit beneath the text (Z: -1). A slow panel
+// gets the settled frame.
+func ladderBackdrop(ctx style.StyleContext, accent color.RGBA, grid, shimmer bool) []widgets.Sprite {
 	h := ctx.Hints()
 	bounds := image.Rect(0, 0, h.PixelWidth, h.PixelHeight)
-	at := ctx.FrameTime()
-	if !ctx.Cap().Fast() {
-		at = time.Time{}
-	}
+	at := frameTime(ctx)
 	dissolve := ctx.Cap().FadeStyle() == texteffect.Dissolve
 
-	gridColor := accent
-	gridColor.A = 46
+	gridColor := decoColor(ctx, accent)
+	gridColor.A = gridIntensity
 	var out []widgets.Sprite
-	if g := backdrop.Grid(backdrop.GridConfig{
-		Bounds:   bounds,
-		Spacing:  20,
-		DriftX:   3,
-		DriftY:   5,
-		Color:    gridColor,
-		Dissolve: dissolve,
-	}, at); g != nil {
-		out = append(out, *g)
+	if grid {
+		if g := backdrop.Grid(backdrop.GridConfig{
+			Bounds:   bounds,
+			Spacing:  20,
+			DriftX:   3,
+			DriftY:   5,
+			Color:    gridColor,
+			Dissolve: dissolve,
+		}, at); g != nil {
+			out = append(out, *g)
+		}
+	}
+	if !shimmer {
+		return out
 	}
 	if s := backdrop.Shimmer(backdrop.ShimmerConfig{
 		Bounds:   bounds,
 		Cell:     7,
 		Density:  0.3,
-		Color:    color.RGBA{0xFF, 0xE6, 0xC8, 0x90},
+		Color:    shimmerColor,
 		Dissolve: dissolve,
 		Seed:     0x5157,
 	}, at); s != nil {
@@ -254,15 +532,64 @@ func ladderBackdrop(ctx style.StyleContext, accent color.RGBA) []widgets.Sprite 
 	return out
 }
 
-func rowColor(s source.StageState, accent color.RGBA) color.Color {
+// ladderChrome is the corner brackets framing the panel, in a dimmed accent,
+// breathing slowly. retract comes from the animation frame (entrance/outro).
+func ladderChrome(ctx style.StyleContext, accent color.RGBA, retract texteffect.Progress) []widgets.Sprite {
+	h := ctx.Hints()
+	c := decoColor(ctx, accent)
+	dim := color.RGBA{
+		uint8(uint16(c.R) * uint16(bracketDimRatio) / 4),
+		uint8(uint16(c.G) * uint16(bracketDimRatio) / 4),
+		uint8(uint16(c.B) * uint16(bracketDimRatio) / 4),
+		0xFF,
+	}
+	if ctx.Cap().FadeStyle() == texteffect.Dissolve {
+		dim = c // a dimmed color may fall below a 1-bit panel's on threshold
+	}
+	b := greeble.Brackets(greeble.BracketsConfig{
+		Bounds:    image.Rect(0, 0, h.PixelWidth, h.PixelHeight),
+		Inset:     max(2, h.PixelWidth/60),
+		Thickness: max(1, h.PixelWidth/120),
+		Color:     dim,
+		Breathe:   4 * time.Second,
+		Retract:   retract,
+	}, frameTime(ctx))
+	if b == nil {
+		return nil
+	}
+	return []widgets.Sprite{*b}
+}
+
+// completeColor is the boot-complete color: green, or white on a 1-bit panel.
+func completeColor(ctx style.StyleContext, pol source.Policy) color.RGBA {
+	return decoColor(ctx, resolveBootAccent(pol.ColorAccent, true))
+}
+
+// decoColor is the base color for decoration: the accent, or white on a 1-bit
+// panel, where an accent's luminance may land either side of the on threshold.
+func decoColor(ctx style.StyleContext, accent color.RGBA) color.RGBA {
+	if ctx.Cap().FadeStyle() == texteffect.Dissolve {
+		return ladderDone
+	}
+	return accent
+}
+
+// failedColor is the failed-rung color: red, or white on a 1-bit panel where
+// red falls below the on threshold (the "[!]" marker and the pip's cross carry
+// the state there).
+func failedColor(ctx style.StyleContext) color.RGBA {
+	return decoColor(ctx, ladderFailed)
+}
+
+func rowColor(ctx style.StyleContext, s source.StageState, accent, pending color.RGBA) color.Color {
 	switch s {
 	case source.StageDone:
 		return ladderDone
 	case source.StageActive:
 		return accent
 	case source.StageFailed:
-		return ladderFailed
+		return failedColor(ctx)
 	default:
-		return ladderPending
+		return pending
 	}
 }

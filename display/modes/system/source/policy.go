@@ -9,7 +9,7 @@ import (
 
 // Policy captures all runtime-configurable parameters for the system mode.
 type Policy struct {
-	Style string // "default", "compact", "cores", or "top"
+	Style string // registered style name (variant default or compact), or "" for fitness selection
 	Font  string // "auto" or a specific font ID
 }
 

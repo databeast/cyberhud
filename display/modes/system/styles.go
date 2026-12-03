@@ -10,8 +10,8 @@ import (
 
 // styleNamePattern is the regex that all registered system style names must
 // match. Format: <category_prefix><WxH>[-<variant>], where variant is one of
-// default|compact|cores|top. Mirrors the thermal/clock naming convention.
-var styleNamePattern = regexp.MustCompile(`^(mono-fast-|mono-slow-|grayscale-fast-|grayscale-slow-|color-fast-|color-slow-)\d+x\d+(-(default|compact|cores|top))?$`)
+// default|compact. Mirrors the thermal/clock naming convention.
+var styleNamePattern = regexp.MustCompile(`^(mono-fast-|mono-slow-|grayscale-fast-|grayscale-slow-|color-fast-|color-slow-)\d+x\d+(-(default|compact))?$`)
 
 func init() {
 	for _, s := range systemRegistry.Enumerate() {
@@ -26,8 +26,6 @@ func init() {
 const (
 	StyleDefault = "default"
 	StyleCompact = "compact"
-	StyleCores   = "cores"
-	StyleTop     = "top"
 )
 
 // SystemRegistryEnumerate exposes registered system styles for snapshot tests.

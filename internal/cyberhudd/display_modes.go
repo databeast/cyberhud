@@ -21,11 +21,13 @@ import (
 	_ "github.com/databeast/cyberhud/display/modes/attract_starfield"
 	_ "github.com/databeast/cyberhud/display/modes/attract_waveform"
 	_ "github.com/databeast/cyberhud/display/modes/clock"
+	_ "github.com/databeast/cyberhud/display/modes/cpu"
 	_ "github.com/databeast/cyberhud/display/modes/cycle"
 	_ "github.com/databeast/cyberhud/display/modes/dashboard"
 	_ "github.com/databeast/cyberhud/display/modes/gpio"
 	_ "github.com/databeast/cyberhud/display/modes/gpio_control"
 	_ "github.com/databeast/cyberhud/display/modes/image"
+	_ "github.com/databeast/cyberhud/display/modes/load"
 	_ "github.com/databeast/cyberhud/display/modes/menu"
 	_ "github.com/databeast/cyberhud/display/modes/pager"
 	_ "github.com/databeast/cyberhud/display/modes/schedule"
@@ -54,6 +56,8 @@ var expectedModeIDs = []string{
 	"gpio",
 	"storage",
 	"system",
+	"cpu",
+	"load",
 	"systemd",
 	"clock",
 	"ticker",

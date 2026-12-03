@@ -78,6 +78,20 @@ func HottestZone() Thermal { return Thermal{} }
 // Net reports only interface liveness off Linux (no kernel counters available).
 func Net() Network { return Network{AnyUp: len(IPv4s()) > 0} }
 
+// ReadCPU returns an empty reading off Linux.
+func ReadCPU() CPUState { return CPUState{} }
+
+// CPUUtilization returns nil off Linux (no per-core counters available).
+func CPUUtilization(prev CPUState) ([]float64, CPUState) { return nil, CPUState{} }
+
+// ReadProcesses returns an empty reading off Linux.
+func ReadProcesses() ProcessState { return ProcessState{} }
+
+// ProcessLoad returns an empty sample off Linux (no process table available).
+func ProcessLoad(prev ProcessState) (ProcessSample, ProcessState) {
+	return ProcessSample{}, ProcessState{}
+}
+
 // ReportWith computes health off Linux using only what is available: network
 // liveness. CPU/mem/thermal contribute nothing (SeverityOK) since they cannot
 // be read, so the verdict reflects reachability alone.

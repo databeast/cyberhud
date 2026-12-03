@@ -8,7 +8,18 @@ description: The idiomatic way to lay out a cyberhud display-mode style - bridge
 A style owns layout; the renderer owns drawing. `style.ViewData` (display/style/style.go)
 is the whole interface between them. Follow this recipe instead of hand-rolling
 `ox + i*rowHeight` arithmetic. The reference implementation is
-`display/modes/clock/styles/core.go` (`adaptiveBuild`).
+`display/modes/systemd/styles/ladder.go` (`ladderBuild`, `solve`, `placeText`,
+`rowBands`); `display/modes/CODINGSTYLE.md` describes how styles are declared
+around it.
+
+## Where layout code lives
+
+Every panel has its own declaration and build function
+(`display/modes/systemd/styles/styles_defs.go`). The function may call a shared
+engine and return its view, call the engine and then add its own sprites or
+rows, or skip the shared code entirely and lay the panel out from scratch.
+This recipe applies to all three; the shared engine is just the most common
+user of it.
 
 ## Two coordinate systems - never mix them silently
 
@@ -42,10 +53,42 @@ Cross the boundary deliberately with `bridge.TTYToPixel(x, y)`.
 5. **Return the whole solution in `ViewData`:** `Items`, `Tiers`, `LineOffsets`,
    `OffsetY`, `RowHeights`, `Spacing`, `VisibleCount`, and `PaddingPct` (the same
    value passed to `ctx.Layout`). Omitting a field makes the renderer re-derive it and
-   disagree with `OffsetY`. Call `style.GuardEmptyItems(&vd)` where the clock does.
+   disagree with `OffsetY`. Call `style.GuardEmptyItems(&vd)` before returning a view
+   that may have no rows (systemd's `ladderBuild` does).
 6. **Sprite builders take the bridge:** helpers that emit row-aligned sprites accept
    `(bridge layout.LayoutCalculator, m layout.Metrics)`, not `hints` or a bare
    `rowHeight`. Examples: `gpio_control/styles.BuildSprites`, `stemma/styles.BuildSprites`.
+
+## Fitting text: width AND height, never truncate
+
+Pick the tier by trying candidates from the largest down and taking the first
+that fits both ways: `ctx.Metrics(tier).Fits(probe, width)` for width, and
+`bridge.LayoutRows(inputs).VisibleCount == len(inputs)` for height. Measure
+with a probe string as wide as the widest row will ever be (a ticking counter
+reserves its widest value), so the block never resizes between frames. If no
+tier fits, change the content (shorter labels, fewer rows, a compact form,
+or a graphic such as stage pips) rather than cutting text. Never ellipsize:
+the fonts are ASCII-only and `...` becomes a missing-glyph box. See systemd's
+`solve`.
+
+## Sprites tied to stretched rows
+
+`CellToPixel` assumes rows at the font's own pitch. When the row solver adds
+`Spacing`, compute each row's band from the solution instead, starting at the
+block origin `bridge.TTYToPixel(x, result.OffsetY)` and stepping by
+`RowHeights[i] + Spacing`. Those are exactly the rectangles the renderer draws
+the rows in, so a sprite placed in a band (a sweep, an odometer readout, a pip
+strip) lines up with its text. See systemd's `rowBands`.
+
+## Per-row fades and backdrops
+
+- `ViewData.Fades` (parallel to `Items`) fades row text. The renderer realizes
+  it per pixel: a dither dissolve on 1-bit panels, a blend elsewhere.
+- A sprite at `Z: -1` draws beneath the text plane (backdrops); the default
+  `Z: 0` draws over it (sweeps, readouts). Static rows no longer paint a
+  background band, so a backdrop shows through between glyphs.
+- A row drawn as a sprite instead (an odometer readout) must leave its `Items`
+  entry empty, or the text is drawn twice.
 
 ## When NOT to use the cell helpers
 
@@ -62,5 +105,8 @@ at a font's own advance and row height.
 - No TTY value assigned to a world field without `TTYToPixel`.
 - Measured tier == emitted tier.
 - `PaddingPct` set whenever padding is non-zero.
+- Text fitted down by tier, never truncated or ellipsized.
+- No clock read in the style: animated values arrive resolved in the snapshot,
+  and time-driven widgets get `ctx.FrameTime()` (the zero time on slow panels).
 - Run `go build ./...` and the mode's tests (snapshot tests catch positional drift).
 - To find usages and blast radius, use graphify (`$G query`, `$G affected`) before grepping.

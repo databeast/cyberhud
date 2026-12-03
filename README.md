@@ -142,4 +142,15 @@ runtime/console/           Unix socket server (line protocol)
 runtime/ui/                UI loop, mode engine, input mapping
 ```
 
-To add a new display mode: create a package under `display/modes/<name>/`, implement the mode interface, register it in `display/modes/registry.go`. No other wiring needed.
+## Writing a Display Mode
+
+The canonical example is [`display/modes/systemd`](display/modes/systemd/doc.go). Its `doc.go` maps every part of the pattern (data sampling, animation, styles, policy, tests) to the file that shows it. [`examples/displaymode`](examples/displaymode/doc.go) is a minimal skeleton in the same shape to copy as a starting point, and [`display/modes/CODINGSTYLE.md`](display/modes/CODINGSTYLE.md) holds the conventions.
+
+Every supported panel gets its own style declaration and its own build function. A build function may call the mode's shared layout engine and return its view, call the engine and then add its own drawing, or ignore the shared code and lay the panel out from scratch.
+
+To add a mode:
+
+1. Create a package under `display/modes/<name>/`. In its `init()`, register the instance factory (`displaymodes.RegisterFactory`), the catalog definition (`catalog.Register`) and the console command (`catalog.RegisterCommand`, through `cmdutil.CmdHandler`), and a policy snapshotter so `freeze policy` persists its options.
+2. Add a blank import and the mode ID to `expectedModeIDs` in `internal/cyberhudd/display_modes.go`. Startup fails if a registered mode is missing from that list.
+3. Add a documentation page at `ghpages/docs/display-modes/<name>.md` and a nav entry in `ghpages/mkdocs.yml`. The page's Options table must match the registered options; `buildtools/doccheck` enforces both.
+4. Add a snapshot test that renders every registered style to PNG (and GIFs for animated styles), as `display/modes/systemd/snapshot_test.go` does.

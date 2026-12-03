@@ -8,6 +8,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/systemd"
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/display/widgets"
 )
 
 func TestBuildItemsLoadingAndTransition(t *testing.T) {
@@ -140,6 +141,78 @@ func TestHandleCommandUseCmdutil(t *testing.T) {
 	systemd.SetPolicy(systemd.DefaultPolicy())
 }
 
+func TestEffectSwitchesThroughCommandAndSnapshot(t *testing.T) {
+	t.Cleanup(func() { systemd.SetPolicy(systemd.DefaultPolicy()) })
+	systemd.SetPolicy(systemd.DefaultPolicy())
+
+	// Every effect is on by default and in the query line.
+	resp := systemd.HandleCommand(nil)
+	for _, k := range source.EffectKeys {
+		if !strings.Contains(resp, k.Key()+"=true") {
+			t.Errorf("query %q missing %s=true", resp, k.Key())
+		}
+	}
+
+	for _, k := range source.EffectKeys {
+		resp = systemd.HandleCommand([]string{k.Key() + "=false"})
+		if !strings.Contains(resp, k.Key()+"=false") {
+			t.Fatalf("%s=false: response %q", k.Key(), resp)
+		}
+		if k.Get(systemd.GetPolicy().Effects) {
+			t.Fatalf("%s=false did not switch the effect off", k.Key())
+		}
+	}
+	if resp = systemd.HandleCommand([]string{"grid=maybe"}); !strings.HasPrefix(resp, "ERR") {
+		t.Fatalf("grid=maybe: %q, want ERR", resp)
+	}
+
+	// The policy snapshot round-trips every switch.
+	snap := systemd.GetPolicy().ToMap()
+	for _, k := range source.EffectKeys {
+		if v, ok := snap[k.Key()].(bool); !ok || v {
+			t.Fatalf("snapshot %s = %v, want false", k.Key(), snap[k.Key()])
+		}
+	}
+	systemd.SetPolicy(systemd.DefaultPolicy())
+	if err := systemd.RestorePolicyForTest(snap); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range source.EffectKeys {
+		if k.Get(systemd.GetPolicy().Effects) {
+			t.Fatalf("restored %s is on, want off", k.Key())
+		}
+	}
+}
+
+func TestEffectSwitchesAreCatalogOptions(t *testing.T) {
+	opts := map[string]string{}
+	for _, o := range systemd.DefaultPolicy().Options() {
+		opts[o.Key] = o.Type + "/" + o.Default
+	}
+	for _, k := range source.EffectKeys {
+		if opts[k.Key()] != "bool/true" {
+			t.Errorf("option %s = %q, want bool/true", k.Key(), opts[k.Key()])
+		}
+	}
+}
+
+func TestEffectSwitchesHideDecoration(t *testing.T) {
+	t.Cleanup(func() { systemd.SetPolicy(systemd.DefaultPolicy()) })
+	pendingProbes()
+	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
+	p := systemd.DefaultPolicy()
+	p.Style = "color-fast-320x240"
+	for _, key := range []string{"grid", "brackets"} {
+		k, _ := source.LookupEffect(key)
+		k.Set(&p.Effects, false)
+	}
+	systemd.SetPolicy(p)
+	labels := spriteLabels(systemd.BuildView(hints).Sprites)
+	if labels["backdrop-grid"] || labels["greeble-brackets"] {
+		t.Fatalf("grid=false brackets=false still drew them: %v", labels)
+	}
+}
+
 func TestBuildViewDefaultStyle(t *testing.T) {
 	systemd.ResetStateForTest()
 	systemd.SetProbesForTest(
@@ -158,7 +231,9 @@ func TestBuildViewDefaultStyle(t *testing.T) {
 	}
 }
 
-func TestBuildViewMonoStyle(t *testing.T) {
+// pendingProbes is a boot that has not reached anything yet; with no stage
+// probe every rung reads pending.
+func pendingProbes() {
 	systemd.ResetStateForTest()
 	systemd.SetProbesForTest(
 		func() string { return "multi-user.target" },
@@ -166,156 +241,89 @@ func TestBuildViewMonoStyle(t *testing.T) {
 		func() bool { return false },
 		func() (int, int) { return 2, 6 },
 	)
+}
+
+func hasItemPrefix(items []string, prefix string) bool {
+	for _, it := range items {
+		if strings.HasPrefix(it, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+func spriteLabels(sprites []widgets.Sprite) map[string]bool {
+	out := map[string]bool{}
+	for _, s := range sprites {
+		out[s.Label] = true
+	}
+	return out
+}
+
+func TestBuildViewMonoStyle(t *testing.T) {
+	pendingProbes()
 	systemd.SetPolicy(systemd.Policy{Style: "mono-fast-128x64"})
 
-	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 128, 64))
-	view := systemd.BuildView(hints)
-
-	if len(view.Items) == 0 {
-		t.Fatal("BuildView mono-fast-128x64: no items")
-	}
-	if !strings.Contains(view.Items[0], "Boot") && !strings.Contains(view.Items[0], "Loading") {
-		t.Fatalf("BuildView mono-fast-128x64 items[0]=%q, want boot-related content", view.Items[0])
+	view := systemd.BuildView(textlayout.DefaultTextHints(image.Rect(0, 0, 128, 64)))
+	if !hasItemPrefix(view.Items, "[ ] ") {
+		t.Fatalf("mono-fast-128x64 should show the ladder with pending markers, items=%q", view.Items)
 	}
 }
 
-func TestBuildViewColorGradientStyle(t *testing.T) {
-	systemd.ResetStateForTest()
-	systemd.SetProbesForTest(
-		func() string { return "multi-user.target" },
-		func() string { return "network.target" },
-		func() bool { return false },
-		func() (int, int) { return 4, 8 },
-	)
-	// 240x240 renders the boot ladder; 320x240 still carries the gradient.
+func TestBuildViewLargeColorHasBackdropAndChrome(t *testing.T) {
+	pendingProbes()
 	systemd.SetPolicy(systemd.Policy{Style: "color-fast-320x240"})
 
-	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
-	view := systemd.BuildView(hints)
-
-	if len(view.Items) == 0 && len(view.Sprites) == 0 {
-		t.Fatal("BuildView color-fast-320x240: no items and no sprites")
-	}
-	// Should have a gradient sprite.
-	hasGradient := false
-	for _, s := range view.Sprites {
-		if strings.Contains(s.Label, "gradient") {
-			hasGradient = true
-			break
+	view := systemd.BuildView(textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240)))
+	labels := spriteLabels(view.Sprites)
+	for _, want := range []string{"backdrop-grid", "greeble-brackets"} {
+		if !labels[want] {
+			t.Errorf("color-fast-320x240 missing %q sprite; have %v", want, labels)
 		}
 	}
-	if !hasGradient {
-		t.Fatal("BuildView color-fast-320x240: no gradient sprite found")
+	if !hasItemPrefix(view.Items, "[ ] local-fs") {
+		t.Errorf("color-fast-320x240 should show the full ladder, items=%q", view.Items)
 	}
 }
 
 func TestBuildViewSmallColorStyle(t *testing.T) {
-	systemd.ResetStateForTest()
-	systemd.SetProbesForTest(
-		func() string { return "multi-user.target" },
-		func() string { return "basic.target" },
-		func() bool { return false },
-		func() (int, int) { return 3, 8 },
-	)
+	pendingProbes()
 	systemd.SetPolicy(systemd.Policy{Style: "color-fast-128x128"})
 
-	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 128, 128))
-	view := systemd.BuildView(hints)
-
-	// Small color panel (area < 57600): gradient only, no text expected.
-	if len(view.Sprites) == 0 {
-		t.Fatal("BuildView color-fast-128x128: no sprites found")
+	view := systemd.BuildView(textlayout.DefaultTextHints(image.Rect(0, 0, 128, 128)))
+	if !hasItemPrefix(view.Items, "[ ] ") {
+		t.Fatalf("color-fast-128x128 should show the ladder, items=%q", view.Items)
 	}
-	hasGradient := false
-	for _, s := range view.Sprites {
-		if strings.Contains(s.Label, "gradient") {
-			hasGradient = true
-			break
+}
+
+func TestBuildViewTinyPanelShowsPipsOnly(t *testing.T) {
+	pendingProbes()
+	systemd.SetPolicy(systemd.Policy{Style: "color-fast-13x9"})
+
+	view := systemd.BuildView(textlayout.DefaultTextHints(image.Rect(0, 0, 13, 9)))
+	if !spriteLabels(view.Sprites)["greeble-pips"] {
+		t.Fatal("a 13x9 panel should show the stage pips")
+	}
+	for _, it := range view.Items {
+		if it != "" {
+			t.Fatalf("a 13x9 panel has no room for text, items=%q", view.Items)
 		}
 	}
-	if !hasGradient {
-		t.Fatal("BuildView color-fast-128x128: no gradient sprite found")
-	}
 }
 
-func TestBuildViewLargeColorStyle(t *testing.T) {
-	systemd.ResetStateForTest()
-	systemd.SetProbesForTest(
-		func() string { return "multi-user.target" },
-		func() string { return "network.target" },
-		func() bool { return false },
-		func() (int, int) { return 5, 10 },
-	)
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-320x240"})
-
-	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
-	view := systemd.BuildView(hints)
-
-	// Large color panel (area >= 57600): should have text and gradient.
-	if len(view.Items) == 0 && len(view.Sprites) == 0 {
-		t.Fatal("BuildView color-fast-320x240: no items and no sprites")
-	}
-}
-
-func TestBuildViewWithBorder(t *testing.T) {
-	systemd.ResetStateForTest()
-	systemd.SetProbesForTest(
-		func() string { return "multi-user.target" },
-		func() string { return "basic.target" },
-		func() bool { return false },
-		func() (int, int) { return 2, 5 },
-	)
-
+func TestBuildViewIsDeterministic(t *testing.T) {
+	pendingProbes()
 	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 240, 240))
-
-	// Build without border.
 	systemd.SetPolicy(systemd.Policy{Style: "color-fast-240x240"})
-	viewNoBorder := systemd.BuildView(hints)
-
-	// Build with border.
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-240x240"})
-	viewWithBorder := systemd.BuildView(hints)
-
-	// With border enabled, the border is purely decorative (BorderInset=0) so
-	// content offsets remain the same. The view should still render correctly.
-	if len(viewWithBorder.Items) == 0 && len(viewWithBorder.Sprites) == 0 {
-		t.Fatal("BuildView with border: no items and no sprites")
+	a := systemd.BuildView(hints)
+	b := systemd.BuildView(hints)
+	if len(a.LineOffsets) != len(b.LineOffsets) || a.OffsetY != b.OffsetY {
+		t.Fatal("two builds of the same state laid out differently")
 	}
-
-	// Offsets should be identical since border is decorative only (no layout inset).
-	if len(viewNoBorder.LineOffsets) > 0 && len(viewWithBorder.LineOffsets) > 0 {
-		if viewNoBorder.LineOffsets[0] != viewWithBorder.LineOffsets[0] || viewNoBorder.OffsetY != viewWithBorder.OffsetY {
-			t.Fatal("BuildView with border: offsets should be identical (border is decorative)")
+	for i := range a.LineOffsets {
+		if a.LineOffsets[i] != b.LineOffsets[i] {
+			t.Fatal("two builds of the same state laid out differently")
 		}
-	}
-}
-
-func TestBootFraction(t *testing.T) {
-	// Boot complete → 1.0
-	snap := systemd.Snapshot{BootComplete: true, ActiveTargets: 8, TotalTargets: 8}
-	if f := systemd.BootFraction(snap); f != 1.0 {
-		t.Fatalf("bootFraction(complete)=%f, want 1.0", f)
-	}
-
-	// Midway through with targets.
-	snap = systemd.Snapshot{ActiveTargets: 4, TotalTargets: 8, Loading: "x.target"}
-	f := systemd.BootFraction(snap)
-	if f != 0.5 {
-		t.Fatalf("bootFraction(4/8)=%f, want 0.5", f)
-	}
-
-	// No target data, but loading.
-	snap = systemd.Snapshot{Loading: "basic.target"}
-	f = systemd.BootFraction(snap)
-	if f != 0.5 {
-		t.Fatalf("bootFraction(heuristic loading)=%f, want 0.5", f)
-	}
-
-	// No target data, loaded one.
-	snap = systemd.Snapshot{Loaded: "basic.target", Loading: "network.target"}
-	f = systemd.BootFraction(snap)
-	if f != 0.75 {
-		t.Fatalf("bootFraction(heuristic loaded)=%f, want 0.75", f)
 	}
 }
 

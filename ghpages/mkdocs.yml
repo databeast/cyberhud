@@ -98,8 +98,10 @@ nav:
       - display-modes/index.md
       - Core Modes:
           - Data & Monitoring:
+              - CPU: display-modes/cpu.md
               - Dashboard: display-modes/dashboard.md
               - Gauges: display-modes/gauges.md
+              - Load: display-modes/load.md
               - Storage: display-modes/storage.md
               - System: display-modes/system.md
               - Thermal: display-modes/thermal.md

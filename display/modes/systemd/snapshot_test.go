@@ -162,19 +162,26 @@ func TestSystemdGIFSnapshots(t *testing.T) {
 		source.SetScriptForTest(nil)
 		systemd.SetPolicy(systemd.DefaultPolicy())
 	})
-	const name = "color-fast-240x240"
+	// One style per layout form and per animated panel class: full ladder on
+	// color, grayscale and mono, the focus form on a strip and a narrow
+	// portrait, and the pips-only form on an LED matrix.
+	names := append(append([]string{}, testsnapshot.StandardGIFStyles...),
+		"color-fast-128x32", "mono-fast-32x128", "color-fast-13x9")
 	capture := stageDone[len(stageDone)-1] + source.BootHold - 400*time.Millisecond
-	testsnapshot.RenderGIFSet(t, "systemd", snapshotOutputDir,
-		testsnapshot.SelectGIFStyles(systemd.SystemdRegistryExported.Enumerate(), name),
-		testsnapshot.WithFrameCount(int(capture/testsnapshot.DefaultGIFInterval)),
-		testsnapshot.WithReset(func() {
-			source.ResetStateForTest()
-			source.SetScriptForTest(scriptedBoot)
-		}),
-		testsnapshot.WithPreRender(func() {
-			p := systemd.DefaultPolicy()
-			p.Style = name
-			systemd.SetPolicy(p)
-		}),
-	)
+	for _, s := range testsnapshot.SelectGIFStyles(systemd.SystemdRegistryExported.Enumerate(), names...) {
+		s := s
+		testsnapshot.RenderGIFSet(t, "systemd", snapshotOutputDir,
+			[]testsnapshot.GIFStyle{s},
+			testsnapshot.WithFrameCount(int(capture/testsnapshot.DefaultGIFInterval)),
+			testsnapshot.WithReset(func() {
+				source.ResetStateForTest()
+				source.SetScriptForTest(scriptedBoot)
+			}),
+			testsnapshot.WithPreRender(func() {
+				p := systemd.DefaultPolicy()
+				p.Style = s.Name
+				systemd.SetPolicy(p)
+			}),
+		)
+	}
 }

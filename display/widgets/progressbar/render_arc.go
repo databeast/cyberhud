@@ -13,6 +13,12 @@ import (
 // The arc is inscribed within cfg.Bounds using the smaller dimension as the outer
 // diameter. Thickness and gradient logic are identical to the ring renderer.
 //
+// Only the arc track is painted: filled portion in the foreground, unfilled
+// portion in the background. Pixels outside the track (the corners, the hub,
+// and the sweep's open gap) stay transparent, so a non-black track color does
+// not paint the gauge's whole bounding square and whatever sits beneath the
+// sprite shows through.
+//
 // Horizontal orientation: fill begins from the left endpoint of the sweep.
 // Vertical orientation: fill begins from the bottom endpoint of the sweep, progressing upward.
 func renderArc(cfg Config, geom RenderGeometry) *image.RGBA {
@@ -69,9 +75,8 @@ func renderArc(cfg Config, geom RenderGeometry) *image.RGBA {
 			dy := float64(y) + 0.5 - cy
 			dist := math.Sqrt(dx*dx + dy*dy)
 
-			// Check if pixel is within the annulus.
+			// Outside the annulus → transparent.
 			if dist > outerR || dist < innerR {
-				img.SetRGBA(x, y, bg)
 				continue
 			}
 
@@ -89,8 +94,7 @@ func renderArc(cfg Config, geom RenderGeometry) *image.RGBA {
 
 			// Check if pixel is within the arc sweep.
 			if relAngle > sweepRad {
-				// Outside the arc track → background.
-				img.SetRGBA(x, y, bg)
+				// In the sweep's open gap → transparent.
 				continue
 			}
 

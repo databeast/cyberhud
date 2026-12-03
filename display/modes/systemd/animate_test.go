@@ -111,6 +111,42 @@ func TestAnimatorSweepsReachedRungAndCompletion(t *testing.T) {
 	}
 }
 
+func TestAnimatorEffectsCanBeSwitchedOff(t *testing.T) {
+	var off source.Effects
+	for _, k := range source.EffectKeys {
+		k.Set(&off, false)
+	}
+	var a animator
+	t0 := time.Unix(1000, 0)
+	a.observe(ladderSnap(false, source.StageDone, source.StagePending), t0)
+	t1 := t0.Add(3 * time.Second)
+	snap := ladderSnap(false, source.StageDone, source.StageActive)
+	a.observe(snap, t1)
+	for _, at := range []time.Time{t0, t1.Add(100 * time.Millisecond), t1.Add(400 * time.Millisecond)} {
+		f := a.frameWith(snap, at, frameOpts{Animate: true, Floor: doneFloor, Effects: off})
+		if f.Rows[1].Text != "[>] sysinit" {
+			t.Errorf("decrypt and blink off: row text = %q at %v", f.Rows[1].Text, at.Sub(t0))
+		}
+		for _, r := range f.Rows {
+			if r.Fade != texteffect.Visible || r.Sweep != 0 {
+				t.Errorf("fade and sweep off: row %+v", r)
+			}
+		}
+		if f.Footer.Count != nil || f.Footer.Fade != texteffect.Visible {
+			t.Errorf("odometer and fade off: footer %+v", f.Footer)
+		}
+		if !f.ActiveLit {
+			t.Error("blink off: the active marker must stay lit")
+		}
+	}
+	done := ladderSnap(true, source.StageDone, source.StageDone)
+	a.observe(done, t1.Add(time.Second))
+	f := a.frameWith(done, t1.Add(1500*time.Millisecond), frameOpts{Animate: true, Floor: doneFloor, Effects: off})
+	if f.PanelSweep != 0 || f.Footer.Text != "UP 7.5s" || f.Footer.Count != nil {
+		t.Errorf("completion with effects off: panel sweep %v footer %+v", f.PanelSweep, f.Footer)
+	}
+}
+
 func TestAnimatorChromeExtendsAndRetracts(t *testing.T) {
 	var a animator
 	t0 := time.Unix(1000, 0)

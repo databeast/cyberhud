@@ -24,6 +24,32 @@ type Glyph struct {
 type Font struct {
 	Name   string
 	Glyphs map[rune]Glyph
+	// Ascent is the number of pixel rows from the top of the font's cell to
+	// its baseline: FONT_ASCENT when present, otherwise derived from
+	// FONTBOUNDINGBOX (height + y-offset).
+	Ascent int
+}
+
+// CellRows places g's bitmap rows inside a cell of cellHeight rows whose
+// baseline sits Ascent rows below the top. A glyph's BBX y-offset is the
+// distance from the baseline to its bitmap's bottom row, so its top row lands
+// at Ascent - (YOff + Height). Fonts with tightly cropped glyph bitmaps
+// (cozette) need this to keep x-height letters on the baseline and descenders
+// below it; full-cell fonts (spleen, terminus) resolve to a top of 0 and are
+// unchanged. Rows falling outside the cell are dropped. A font declaring no
+// ascent (Ascent <= 0) keeps each bitmap anchored at the top of the cell.
+func (f *Font) CellRows(g Glyph, cellHeight int) []uint32 {
+	cell := make([]uint32, cellHeight)
+	top := 0
+	if f.Ascent > 0 {
+		top = f.Ascent - (g.YOff + g.Height)
+	}
+	for i, row := range g.Rows {
+		if y := top + i; y >= 0 && y < cellHeight {
+			cell[y] = row
+		}
+	}
+	return cell
 }
 
 // CodepointRange defines an inclusive range of Unicode codepoints to retain.
@@ -75,13 +101,16 @@ func ParseWithConfig(r io.Reader, cfg ParseConfig) (*Font, error) {
 
 	// Parse the rest of the file.
 	var (
-		inChar   bool
-		inBitmap bool
-		glyph    Glyph
-		bbxSet   bool
-		encSet   bool
-		rows     []string
-		fontName string
+		inChar    bool
+		inBitmap  bool
+		glyph     Glyph
+		bbxSet    bool
+		encSet    bool
+		rows      []string
+		fontName  string
+		ascent    int
+		ascentSet bool // FONT_ASCENT seen; it takes precedence over the bbox
+		bboxAsc   int  // ascent derived from FONTBOUNDINGBOX
 	)
 
 	for scanner.Scan() {
@@ -91,6 +120,16 @@ func ParseWithConfig(r io.Reader, cfg ParseConfig) (*Font, error) {
 		if !inChar {
 			if strings.HasPrefix(trimmed, "FONT ") {
 				fontName = strings.TrimPrefix(trimmed, "FONT ")
+			} else if strings.HasPrefix(trimmed, "FONT_ASCENT ") {
+				if v, err := strconv.Atoi(strings.TrimSpace(strings.TrimPrefix(trimmed, "FONT_ASCENT "))); err == nil {
+					ascent, ascentSet = v, true
+				}
+			} else if strings.HasPrefix(trimmed, "FONTBOUNDINGBOX ") {
+				if parts := strings.Fields(trimmed); len(parts) >= 5 {
+					h, _ := strconv.Atoi(parts[2])
+					yo, _ := strconv.Atoi(parts[4])
+					bboxAsc = h + yo
+				}
 			} else if strings.HasPrefix(trimmed, "STARTCHAR") {
 				inChar = true
 				inBitmap = false
@@ -202,6 +241,10 @@ func ParseWithConfig(r io.Reader, cfg ParseConfig) (*Font, error) {
 	}
 
 	font.Name = fontName
+	font.Ascent = bboxAsc
+	if ascentSet {
+		font.Ascent = ascent
+	}
 
 	if len(font.Glyphs) == 0 {
 		return nil, fmt.Errorf("no glyphs found in configured ranges")

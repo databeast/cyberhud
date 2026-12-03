@@ -1,54 +1,78 @@
-// Package displaymode is a canonical skeleton template for building new display
-// modes in the cyberHUD framework. It demonstrates every required integration
-// point without implementing any real rendering logic, giving developers a
-// minimal, compilable starting point they can copy and extend.
+// Package displaymode is the minimal, compilable skeleton for a new cyberHUD
+// display mode. Copy it to start a mode, then grow it toward the canonical
+// complete example, display/modes/systemd, whose doc.go maps every part of the
+// pattern (data, animation, styles, policy, tests) to the file that shows it.
 //
-// Architecture:
+// This skeleton demonstrates every required integration point without any
+// real data:
 //
 //   - Catalog registration: mode and command definitions registered via init()
-//     with typed option metadata, summaries, defaults, and allowed-value lists.
+//     with typed option metadata, summaries, defaults, and allowed-value lists
+//     (displaymode.go).
 //   - Command handling: CLI verb processing with per-key validation, atomic
 //     policy mutation, and formatted query responses via cmdutil.CmdHandler.
 //   - Policy definition and normalization: a thread-safe Policy struct with
-//     field-level normalization and automatic fallback to safe defaults when
-//     invalid values are supplied.
-//   - Data-signature change detection: RenderCacheKey() returns a deterministic
-//     change-detection string so the display runtime can skip unnecessary
-//     re-renders between frames.
-//   - Style interface implementation: 24 per-resolution concrete styles
-//     implementing style.Style[Snapshot] covering all known resolutions,
-//     including 7 degraded monochrome-fallback variants for color-capable
-//     panels, plus one graphics-example style (see below).
-//   - Panel hints and fitness evaluation: panel hints storage with thread-safe
-//     access, and fitness notes generation via the PostApply hook to report
-//     style-panel compatibility at runtime.
-//   - Action handler: Handler struct implementing action.Handler for logical UI
-//     input processing (directional navigation and primary/secondary actions).
+//     field-level normalization and fallback to safe defaults.
+//   - Change detection: RenderCacheKey() returns a deterministic fingerprint so
+//     the display runtime can skip re-renders when nothing changed.
+//   - Panel hints and fitness: panel hints storage with thread-safe access,
+//     and fitness notes reported through the PostApply hook (panel_hints.go).
+//   - Action handler: a Handler implementing action.Handler for logical UI
+//     input (directional navigation and primary/secondary actions).
 //
-// Developers building new display modes should copy this package, replace the
-// stub implementations with real logic, and adjust the style set to match the
-// resolutions their hardware targets.
+// # Styles: one def and one build function per panel
 //
-// # Text vs graphics: the two layout planes
+// Every supported panel is declared in styles_defs.go as its own def (a name,
+// its surface requirements, and Params) with its own build function. That
+// pair is the unit of change: editing one panel touches its def and function
+// and nothing else. A build function can do any of three things:
 //
-// The 24 per-resolution styles here are text-only (they emit ViewData.Items).
-// The moment a mode draws GRAPHICS — a bar, a gauge, an icon — next to text,
-// there is a non-obvious rule that, ignored, produces views that render as an
-// unreadable clump. A ViewData is drawn through TWO independent coordinate
-// systems:
+//  1. Call the shared engine, templateBuild (styles_core.go), and return its
+//     view. Most panels here do this.
+//  2. Call the engine, then add its own calls. buildColorFast800x480 adds
+//     corner brackets on top of the engine's view.
+//  3. Ignore the shared code completely and write its own layout from
+//     scratch. buildColorFast240x240Graphics (style_graphics_example.go)
+//     never touches the engine.
 //
-//   - The TTY / row text plane (ViewData.Items): the renderer owns vertical
-//     placement and flows rows by its own row height. The style does not
-//     control a row's pixel Y.
-//   - The pixel-anchored sprite plane (ViewData.Sprites): absolute coordinates
-//     the style sets exactly.
+// The engine can also be tuned per panel through Params without writing any
+// code: the mono-fast-128x32 def caps its font size with MaxTier.
 //
-// Do NOT mix them by putting a caption in Items and a bar in Sprites and
-// expecting them to line up — the row height the renderer uses and the one the
-// style assumes can differ (notably on panels that report no glyph metrics),
-// and the two planes drift apart. Commit a text+graphics view entirely to the
-// pixel plane: render labels as sprites with the textlabel widget and leave
-// Items empty. The GraphicsExampleStyle (style_graphics_example.go) is the
-// fully-worked, heavily-commented reference for this, including getting real
-// font metrics from the StyleContext and distributing rows to fill the panel.
+// Keep every def's Params and build function even when they only call the
+// engine. They are the hook for changing that one panel later, not dead code.
+//
+// # Rules every style follows
+//
+//   - A style decides only where things go and how big they are. The mode
+//     resolves data (and, for an animated mode, every animated value) into
+//     the Snapshot first; a style never reads a clock and never interprets
+//     data.
+//   - Text is sized DOWN until it fits, never truncated or ellipsized. The
+//     bitmap fonts are ASCII-only, so an ellipsis renders as a missing-glyph
+//     box.
+//   - Layout follows the style-layout recipe (.kiro/skills/style-layout):
+//     ctx.Layout, ctx.Metrics for the tier you emit, LayoutRows once, and the
+//     whole solution returned in ViewData. templateBuild is a short example.
+//   - Behavior follows the panel's capability (ctx.Cap()): slow panels get a
+//     settled frame, 1-bit panels draw in white and carry state with shapes.
+//
+// Conventions in full: display/modes/CODINGSTYLE.md.
+//
+// # Text and graphics together
+//
+// A ViewData is drawn through two planes: the row text plane (Items, laid out
+// by the row solution the style returns) and the pixel sprite plane (Sprites,
+// at absolute coordinates). To put graphics beside text, either place sprites
+// in the exact bands the row solution defines (systemd's rowBands), or commit
+// the whole view to the sprite plane and leave Items empty. The graphics
+// example shows the second; see its file comment for why naive mixing drifts.
+//
+// # Visual effects
+//
+// Shared, stateless effects any mode can use: display/surface/texteffect
+// (decrypt, typewriter, fade with a dither dissolve for 1-bit panels),
+// display/widgets/backdrop (grid, shimmer), display/widgets/greeble
+// (brackets, pips), display/widgets/sweep (scanline) and
+// display/widgets/odometer (rolling digits). systemd shows all of them in use,
+// each behind a policy switch.
 package displaymode

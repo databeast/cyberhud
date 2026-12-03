@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
@@ -227,4 +228,91 @@ func netDetail(n Network) string {
 		return fmt.Sprintf("%d drop", bad)
 	}
 	return "ok"
+}
+
+// ReadCPU returns the current per-core counters from /proc/stat, ordered by
+// core index. Returns an empty CPUState when /proc is unreadable.
+func ReadCPU() CPUState {
+	f, ok := fs()
+	if !ok {
+		return CPUState{}
+	}
+	st, err := f.Stat()
+	if err != nil || len(st.CPU) == 0 {
+		return CPUState{}
+	}
+	ids := make([]int64, 0, len(st.CPU))
+	for id := range st.CPU {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	cores := make([]CoreCounters, len(ids))
+	for i, id := range ids {
+		c := st.CPU[id]
+		cores[i] = CoreCounters{
+			User: c.User, Nice: c.Nice, System: c.System, Idle: c.Idle,
+			IOWait: c.Iowait, IRQ: c.IRQ, SoftIRQ: c.SoftIRQ, Steal: c.Steal,
+		}
+	}
+	return CPUState{PerCore: cores}
+}
+
+// CPUUtilization reads the current counters and returns per-core busy
+// fractions [0,1] since prev, plus the new reading to pass on the next call.
+// The first call (empty prev) returns nil utilization.
+func CPUUtilization(prev CPUState) ([]float64, CPUState) {
+	curr := ReadCPU()
+	if len(curr.PerCore) == 0 {
+		return nil, CPUState{}
+	}
+	return Utilization(prev, curr), curr
+}
+
+// ReadProcesses returns every process's cumulative CPU time plus the
+// machine's total CPU time (all cores, all states) from /proc. Returns an
+// empty ProcessState when /proc is unreadable.
+func ReadProcesses() ProcessState {
+	f, ok := fs()
+	if !ok {
+		return ProcessState{}
+	}
+	st, err := f.Stat()
+	if err != nil {
+		return ProcessState{}
+	}
+	procs, err := f.AllProcs()
+	if err != nil {
+		return ProcessState{}
+	}
+	t := st.CPUTotal
+	state := ProcessState{
+		TotalSeconds: CoreCounters{
+			User: t.User, Nice: t.Nice, System: t.System, Idle: t.Idle,
+			IOWait: t.Iowait, IRQ: t.IRQ, SoftIRQ: t.SoftIRQ, Steal: t.Steal,
+		}.Total(),
+		IdleSeconds: t.Idle + t.Iowait,
+		CoreCount:   len(st.CPU),
+		CPUSeconds:  make(map[int]float64, len(procs)),
+		Names:       make(map[int]string, len(procs)),
+	}
+	for _, p := range procs {
+		ps, err := p.Stat()
+		if err != nil {
+			continue // exited between listing and reading
+		}
+		state.CPUSeconds[p.PID] = ps.CPUTime()
+		state.Names[p.PID] = ps.Comm
+	}
+	return state
+}
+
+// ProcessLoad reads the process table and returns the load since prev (see
+// LoadBetween), plus the new reading to pass on the next call. The first call
+// (empty prev) returns a sample with OK false.
+func ProcessLoad(prev ProcessState) (ProcessSample, ProcessState) {
+	curr := ReadProcesses()
+	if curr.TotalSeconds <= 0 {
+		return ProcessSample{}, ProcessState{}
+	}
+	return LoadBetween(prev, curr), curr
 }

@@ -68,15 +68,24 @@ func init() {
 		Category: "System",
 		Summary:  "Boot progress and target transition diagnostics.",
 		Order:    5,
-		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: systemdRegistry.RegisteredNames()},
-			{Key: "color_accent", Type: "string", Summary: "Boot progress accent color.", Default: "amber", Allowed: source.AllowedAccents},
-		},
+		Options:  catalogOptions(),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "systemd",
 		Summary: "Query or set systemd display options.",
-		Usage:   "systemd [style=<name>] [show_border=<true|false>] [color_accent=<cyan|green|amber|red|white|none>]",
+		Usage:   commandUsage(),
 		Handle:  HandleCommand,
 	})
+}
+
+// catalogOptions is the policy's own option list, with the style option's
+// allowed values filled in from the registry (which the source package cannot see).
+func catalogOptions() []catalog.OptionDefinition {
+	opts := source.DefaultPolicy().Options()
+	for i := range opts {
+		if opts[i].Key == "style" {
+			opts[i].Allowed = systemdRegistry.RegisteredNames()
+		}
+	}
+	return opts
 }

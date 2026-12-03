@@ -5,7 +5,7 @@ import (
 )
 
 // System style declarations for 200x200 panels (square).
-// Variant set: skeleton (adaptiveBuild) + default, compact, cores, top.
+// Variant set: skeleton (adaptiveBuild) + default, compact.
 
 var GrayscaleSlow200x200Style = def{
 	name: "grayscale-slow-200x200",
@@ -24,18 +24,6 @@ var GrayscaleSlow200x200CompactStyle = def{
 	p:    Params{BuildFn: buildCompactStyle},
 }
 
-var GrayscaleSlow200x200CoresStyle = def{
-	name: "grayscale-slow-200x200-cores",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildCoresStyle},
-}
-
-var GrayscaleSlow200x200TopStyle = def{
-	name: "grayscale-slow-200x200-top",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildTopStyle},
-}
-
 var ColorSlow200x200Style = def{
 	name: "color-slow-200x200",
 	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.ColorSlow},
@@ -51,16 +39,4 @@ var ColorSlow200x200CompactStyle = def{
 	name: "color-slow-200x200-compact",
 	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.ColorSlow},
 	p:    Params{BuildFn: buildCompactStyle},
-}
-
-var ColorSlow200x200CoresStyle = def{
-	name: "color-slow-200x200-cores",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildCoresStyle},
-}
-
-var ColorSlow200x200TopStyle = def{
-	name: "color-slow-200x200-top",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildTopStyle},
 }

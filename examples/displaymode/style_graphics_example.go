@@ -13,10 +13,13 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
 )
 
-// GraphicsExampleStyle is the template's worked example of mixing TEXT and
-// GRAPHICS in one view. The other 24 styles in this package are text-only
-// skeletons; this one exists to teach the single most important and least
-// obvious rule about laying out a graphical display mode.
+// ColorFast240x240GraphicsStyle is the template's worked example of a style
+// that IGNORES the shared engine and writes its own layout from scratch. Its
+// build function never calls templateBuild: it draws a small "load wall" of
+// labelled bars entirely by hand. Any style may do this; the shared engine is
+// a default, never a requirement.
+//
+// It also teaches how to mix TEXT and GRAPHICS in one view.
 //
 // # The two layout planes (read this before drawing a bar next to a label)
 //
@@ -46,11 +49,17 @@ import (
 // desyncs into an unreadable clump. No amount of tweaking RowHeights/Tiers
 // fixes it, because it is a PLANE-CATEGORY mismatch, not an arithmetic error.
 //
-// THE RULE: a view that mixes text and graphics should commit ENTIRELY to the
-// pixel plane. Render the labels as sprites too, using the textlabel widget,
-// and leave ViewData.Items empty so the TTY layer is never engaged. Then the
-// label and its bar are positioned by the same arithmetic in the same
-// coordinate system and cannot drift apart. This style does exactly that.
+// THE RULE: either tie the sprites to the row solution, or leave the row plane
+// alone. Two correct ways:
+//
+//   - Solve the rows with LayoutRows, return the whole solution in ViewData
+//     (RowHeights, Spacing, OffsetY, ...), and place each sprite in the band
+//     the renderer will draw its row in: block origin bridge.TTYToPixel(x,
+//     result.OffsetY), stepping by RowHeights[i] + Spacing. The canonical
+//     example does this (display/modes/systemd/styles/ladder.go, rowBands).
+//   - Commit ENTIRELY to the pixel plane: render the labels as sprites too,
+//     with the textlabel widget, and leave ViewData.Items empty so the row
+//     plane is never engaged. This style does that.
 //
 // Two supporting rules this style also demonstrates:
 //   - Get the real font face (ctx.Face) and metrics (ctx.Entry) for the tier;
@@ -59,24 +68,18 @@ import (
 //     FILL a panel with N rows, distribute by availableHeight/N (a per-row
 //     pitch), not by the font's row height — otherwise N small rows float as a
 //     tiny block in a large panel.
-type GraphicsExampleStyle struct{}
-
-func (s GraphicsExampleStyle) Name() string { return "color-fast-240x240-graphics" }
-
-// Requirements: a roomy color panel, where a graphical view makes sense.
-func (s GraphicsExampleStyle) Requirements() style.SurfaceRequirements {
-	return style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast}
+var ColorFast240x240GraphicsStyle = def{
+	name: "color-fast-240x240-graphics",
+	// A roomy color panel, where a graphical view makes sense.
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
+	p:    Params{BuildFn: buildColorFast240x240Graphics},
 }
 
-func (s GraphicsExampleStyle) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(s.Requirements(), hints)
-}
-
-// Build renders a small "load wall" — labelled bars that fill the panel — using
-// only the pixel-anchored sprite plane. Snapshot in this template is empty, so
-// the values below are illustrative demo data; a real mode would read them from
-// its Snapshot.
-func (s GraphicsExampleStyle) Build(snapshot Snapshot, pol Policy, ctx style.StyleContext) style.ViewData {
+// buildColorFast240x240Graphics renders a small "load wall" (labelled bars that
+// fill the panel) using only the pixel-anchored sprite plane, with no shared
+// engine. Snapshot in this template is empty, so the values below are
+// illustrative demo data; a real mode would read them from its Snapshot.
+func buildColorFast240x240Graphics(snapshot Snapshot, pol Policy, ctx style.StyleContext, d def) style.ViewData {
 	// Illustrative demo values (a real mode reads these from its Snapshot).
 	values := []float64{0.62, 0.18, 0.91, 0.07}
 
