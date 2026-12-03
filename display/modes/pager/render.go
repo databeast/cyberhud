@@ -81,7 +81,7 @@ func resolveFrame(sc source.SurfaceClass, layout source.Layout, pol source.Polic
 		}
 		base.Lines = source.PageFrame(page, layout)
 		base.Phase = page.Phase()
-		base.Alpha = page.FadeAlpha()
+		base.Fade = page.Fade()
 		return base
 	}
 
@@ -116,7 +116,7 @@ func buildNoSourceView() style.ViewData {
 }
 
 // RenderCacheKey returns a change-detection key incorporating the buffer
-// sequence, the resolved scroll offset or page phase+alpha, and a policy
+// sequence, the resolved scroll offset or page phase+fade, and a policy
 // fingerprint.
 func renderCacheKey(typer *source.TyperState) uint32 {
 	_, buf, scroll, page := source.ActiveStateSnapshot()
@@ -136,7 +136,7 @@ func renderCacheKey(typer *source.TyperState) uint32 {
 	case scroll != nil:
 		token = itoa(scroll.OffsetPx())
 	case page != nil:
-		token = itoa(int(page.Phase())) + ":" + itoa(int(page.FadeAlpha()*100))
+		token = itoa(int(page.Phase())) + ":" + itoa(int(page.Fade().Opacity()*100))
 	default:
 		token = "0"
 	}

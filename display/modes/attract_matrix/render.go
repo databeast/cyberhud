@@ -9,6 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/attract_matrix/source"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/gradient"
@@ -131,9 +132,9 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	// Add "CYBERHUD" splash at cycle peak.
 	// Splash uses the LARGEST catalog-validated font (spleen/TierFullsize) for dramatic
 	// rendering, NOT the rain column's matrix-code font.
-	if alpha := source.SplashAlpha(s.rain.CycleProgress()); alpha > 0 {
+	if fade := source.SplashFade(s.rain.CycleProgress()); fade < texteffect.Gone {
 		splashFace := source.ResolveSplashFont(ctx)
-		if splash := source.RenderSplash(panelWidth, panelHeight, alpha, splashFace); splash != nil {
+		if splash := source.RenderSplash(panelWidth, panelHeight, fade, ctx.Cap().FadeStyle(), splashFace); splash != nil {
 			compositor.Add(source.NewStaticSprite(splash))
 		}
 	}

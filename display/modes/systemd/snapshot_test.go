@@ -4,8 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/databeast/cyberhud/display/modes/systemd"
+	"github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
 )
@@ -77,14 +79,102 @@ func TestSystemdPNGSnapshots(t *testing.T) {
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() {
 					systemd.SetPolicy(systemd.DefaultPolicy())
+					source.ResetStateForTest()
+					source.SetScriptForTest(midBootScript)
 				}),
 				testsnapshot.WithPreRender(func() {
 					systemd.SetPolicy(p)
 				}),
+				// Long enough for the entrance animation to settle, on a frame where
+				// the active rung's blinking marker is lit.
+				testsnapshot.WithFrameCount(40),
 			)
 
 			// Verify output using the framework's verification helpers.
 			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
 		})
 	}
+	source.SetScriptForTest(nil)
+}
+
+// midBootScript is a boot frozen partway: the first two targets reached, basic
+// activating, the rest pending. Stills show the in-progress state, which is the
+// state the mode exists for, rather than whatever the build host reports.
+func midBootScript(time.Time) source.Sample {
+	return source.Sample{
+		Desired: "multi-user.target",
+		Loading: "basic.target",
+		Stages: []source.StageState{
+			source.StageDone, source.StageDone, source.StageActive,
+			source.StagePending, source.StagePending,
+		},
+		Uptime: 4200 * time.Millisecond,
+	}
+}
+
+// Boot timeline for the animated snapshot, relative to the snapshot clock's
+// start. cyberhud comes up 3.1s after the kernel, with local-fs already reached.
+var (
+	bootUptimeAtStart = 3100 * time.Millisecond
+	// stageDone[i] is when ladder rung i is reached; it is active from the
+	// previous rung's time until then.
+	stageDone = []time.Duration{
+		0,
+		900 * time.Millisecond,
+		2000 * time.Millisecond,
+		3300 * time.Millisecond,
+		4400 * time.Millisecond,
+	}
+)
+
+// scriptedBoot plays the boot timeline against the frame instant.
+func scriptedBoot(now time.Time) source.Sample {
+	at := now.Sub(testsnapshot.FrameClockStart)
+	s := source.Sample{Desired: "multi-user.target", Uptime: bootUptimeAtStart + at}
+	s.Stages = make([]source.StageState, len(stageDone))
+	for i, done := range stageDone {
+		var prev time.Duration
+		if i > 0 {
+			prev = stageDone[i-1]
+		}
+		switch {
+		case at >= done:
+			s.Stages[i] = source.StageDone
+		case at >= prev:
+			s.Stages[i] = source.StageActive
+			s.Loading = []string{"local-fs.target", "sysinit.target", "basic.target", "network.target", "multi-user.target"}[i]
+		}
+	}
+	if last := stageDone[len(stageDone)-1]; at >= last {
+		s.Complete = true
+		s.BootTime = bootUptimeAtStart + last
+	}
+	return s
+}
+
+// TestSystemdGIFSnapshots records a whole scripted boot on the 240x240 ladder:
+// the entrance, each target resolving as it is reached, the live T+ counter,
+// the boot time resolving on completion, and the start of the fade-out at the
+// end of the hold. It stops just before the runtime would hand the region on.
+// It runs after the PNG test, which clears snapshots/.
+func TestSystemdGIFSnapshots(t *testing.T) {
+	t.Cleanup(func() {
+		source.SetScriptForTest(nil)
+		systemd.SetPolicy(systemd.DefaultPolicy())
+	})
+	const name = "color-fast-240x240"
+	capture := stageDone[len(stageDone)-1] + source.BootHold - 400*time.Millisecond
+	testsnapshot.RenderGIFSet(t, "systemd", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(systemd.SystemdRegistryExported.Enumerate(), name),
+		testsnapshot.WithFrameCount(int(capture/testsnapshot.DefaultGIFInterval)),
+		testsnapshot.WithReset(func() {
+			source.ResetStateForTest()
+			source.SetScriptForTest(scriptedBoot)
+		}),
+		testsnapshot.WithPreRender(func() {
+			p := systemd.DefaultPolicy()
+			p.Style = name
+			systemd.SetPolicy(p)
+		}),
+	)
 }

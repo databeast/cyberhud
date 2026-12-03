@@ -60,14 +60,16 @@ func RegisterTickRate(modeID string, p TickRateProvider) {
 // DefaultTickRateResolver is the RenderLoop-layer default implementation of
 // [TickRateResolver]. It queries the global tick rate provider registry to derive
 // tick intervals. For registered modes, it returns the provider's preferred
-// interval clamped to [1ms, 10000ms]. For all other modes, it returns the
-// default 1000ms interval.
+// interval clamped to [1ms, 10000ms], so a provider answering zero or less gets
+// the 1ms floor, not the default. For all other modes, it returns the default
+// 1000ms interval.
 type DefaultTickRateResolver struct{}
 
 // TickInterval returns the appropriate tick duration for the display mode
-// identified by modeID. If a [TickRateProvider] is registered for modeID and
-// returns a value greater than zero, that value is clamped to [1ms, 10000ms]
-// and returned. Otherwise the default interval of 1000ms is returned.
+// identified by modeID. If a [TickRateProvider] is registered for modeID, its
+// value is clamped to [1ms, 10000ms] and returned, whatever it is (zero and
+// negative values become 1ms). Otherwise the default interval of 1000ms is
+// returned.
 func (d *DefaultTickRateResolver) TickInterval(modeID string) time.Duration {
 	providersMu.RLock()
 	p, ok := providers[modeID]

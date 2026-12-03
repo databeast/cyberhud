@@ -33,7 +33,7 @@ SUDO      ?= sudo
 PROFILE   ?=
 DAEMON_FLAGS ?=
 
-.PHONY: all build build-pi install test vet generate clean clean-fonts clean-icons \
+.PHONY: all build build-pi install test mutate vet generate clean clean-fonts clean-icons \
         run run-headless run-profile list-panels \
         install-service install-web-service uninstall service-status \
         prepare-debian deb \
@@ -92,6 +92,20 @@ vet: generate
 
 test: generate
 	go test ./...
+
+# Mutation testing (gremlins, pinned via the go.mod tool directive).
+# Defaults to the core pipeline packages (display modes, panels and wiring excluded).
+# Override with PKG, one or more directories: `make mutate PKG=./display/style`.
+MUTATE_PKGS := ./display/region ./display/coordinator ./display/surface ./display/style \
+               ./display/catalog ./display/regionid ./display/widgets \
+               ./runtime/action ./runtime/console ./runtime/host \
+               ./hardware/driver
+PKG ?= $(MUTATE_PKGS)
+mutate: generate
+	@for p in $(PKG); do \
+		echo "=== gremlins $$p"; \
+		go tool gremlins unleash $$p || exit 1; \
+	done
 
 # --- Install / Uninstall ---
 

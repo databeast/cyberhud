@@ -88,7 +88,11 @@ func (c Catalog) Get(tier Tier) (Entry, bool) {
 
 // Tiers returns all defined tiers in ascending size order.
 func (c Catalog) Tiers() []Tier {
-	return tierOrder
+	// A copy: tierOrder is the package's canonical order and must not be
+	// reachable by callers that sort or edit the result.
+	out := make([]Tier, len(tierOrder))
+	copy(out, tierOrder)
+	return out
 }
 
 // PixelWidth returns the region width used to build this catalog.

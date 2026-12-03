@@ -5,6 +5,7 @@ import (
 	"image/color"
 
 	fonts "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
@@ -17,10 +18,10 @@ const splashPeakThreshold = 0.95 // intensity must be >= this for splash to show
 // splashColor is a saturated matrix green for the label.
 var splashColor = color.RGBA{0, 255, 50, 255}
 
-// renderSplash produces a sprite with the "CYBERHUD" text centered on the panel,
-// with the given alpha (0-255) for fade in/out.
+// RenderSplash produces a sprite with the "CYBERHUD" text centered on the panel,
+// faded by f in the given style (Dissolve for 1-bit panels, Blend otherwise).
 // The face parameter is the catalog-validated font resolved through hints.Face.
-func RenderSplash(panelWidth, panelHeight int, alpha uint8, face fonts.Face) *widgets.Sprite {
+func RenderSplash(panelWidth, panelHeight int, f texteffect.Fade, st texteffect.FadeStyle, face fonts.Face) *widgets.Sprite {
 	if face == nil {
 		return nil
 	}
@@ -40,17 +41,10 @@ func RenderSplash(panelWidth, panelHeight int, alpha uint8, face fonts.Face) *wi
 
 	img := image.NewRGBA(image.Rect(0, 0, panelWidth, panelHeight))
 
-	// Use alpha channel for proper fade via DrawGlyph's alpha blending.
-	fg := color.RGBA{
-		R: splashColor.R,
-		G: splashColor.G,
-		B: splashColor.B,
-		A: alpha,
-	}
-
 	for i, ch := range splashText {
-		fonts.DrawGlyph(img, face, ch, x+i*m.GlyphAdvance, y, fg)
+		fonts.DrawGlyph(img, face, ch, x+i*m.GlyphAdvance, y, splashColor)
 	}
+	texteffect.Apply(img, image.Point{}, f, st)
 
 	return &widgets.Sprite{
 		Image:    img,
@@ -59,24 +53,13 @@ func RenderSplash(panelWidth, panelHeight int, alpha uint8, face fonts.Face) *wi
 	}
 }
 
-// splashAlpha computes the fade alpha for the splash based on cycle intensity.
-// Returns 0 if intensity is below the threshold, otherwise fades in/out
-// smoothly within the peak region.
-func SplashAlpha(intensity float64) uint8 {
+// SplashFade computes the splash's fade from cycle intensity. It is Gone below
+// the threshold; above it the splash fades in as intensity climbs to the peak
+// and fades out symmetrically on the way down.
+func SplashFade(intensity float64) texteffect.Fade {
 	if intensity < splashPeakThreshold {
-		return 0
+		return texteffect.Gone
 	}
-	// Map [threshold, 1.0] to [0, 1] for fade calculation.
-	// Fade in from threshold to 1.0, symmetrically fades out on the way down.
-	t := (intensity - splashPeakThreshold) / (1.0 - splashPeakThreshold)
-	// t goes 0→1 as we approach peak, then 1→0 as we leave.
-	// Use it directly as alpha fraction.
-	alpha := int(t * 255)
-	if alpha > 255 {
-		alpha = 255
-	}
-	if alpha < 0 {
-		alpha = 0
-	}
-	return uint8(alpha)
+	// Map [threshold, 1.0] to [0, 1]: 0 at the threshold, 1 at the peak.
+	return texteffect.FadeFromOpacity((intensity - splashPeakThreshold) / (1.0 - splashPeakThreshold))
 }

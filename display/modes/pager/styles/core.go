@@ -9,7 +9,7 @@ package styles
 // from the constructors in constructors.go.
 //
 // A style only answers "where does this go on screen?". The snapshot it receives
-// is already a settled frame (lines chosen, scroll offset or page phase/alpha
+// is already a settled frame (lines chosen, scroll offset or page phase/fade
 // resolved); nothing here reads a clock or advances animation. Which of the two
 // render strategies applies is carried by snap.IsSlow, so a style never decides
 // it and never mixes the two planes.

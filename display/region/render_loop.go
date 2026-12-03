@@ -191,6 +191,14 @@ func (rl *RenderLoop) initRegionTickers() {
 // for [RenderLoop.Stop] to be called from another goroutine when shutdown is
 // desired.
 func (rl *RenderLoop) Run() {
+	// Step 0: Take ownership of the regions. From here on, mode changes made
+	// through the RegionManager from other goroutines are queued and applied
+	// on this goroutine (see RegionManager.SetMode), so nothing swaps a
+	// region's instance or clears its surface while it is being rendered.
+	rl.rm.acquireForLoop()
+	defer rl.rm.releaseFromLoop()
+	rl.rm.applyPendingModes()
+
 	// Step 1: Initialize per-region tickers before anything else.
 	// Tickers must exist before the first render because renderDueRegions
 	// iterates the ticker slice to decide which regions to draw. Without
@@ -255,9 +263,17 @@ func (rl *RenderLoop) runGlobalTicker() {
 		select {
 		case <-rl.stopCh:
 			return
+		case <-rl.rm.wake:
+			// A mode change was requested: apply it and show it now rather
+			// than at the next tick.
+			rl.rm.applyPendingModes()
+			rl.renderFrame()
+			rl.flush()
+			rl.processInput()
 		case <-ticker.C:
 			frameStart := time.Now()
 
+			rl.rm.applyPendingModes()
 			rl.renderFrame()
 			rl.flush()
 			rl.processInput()
@@ -287,6 +303,10 @@ func (rl *RenderLoop) runPerRegion() {
 			case <-rl.stopCh:
 				timer.Stop()
 				return
+			case <-rl.rm.wake:
+				// A mode change was requested; handle it now, not at the
+				// next deadline (which may be seconds away).
+				timer.Stop()
 			case <-timer.C:
 			}
 		} else {
@@ -300,8 +320,13 @@ func (rl *RenderLoop) runPerRegion() {
 
 		now := time.Now()
 
-		// Re-derive tick intervals for regions whose mode has changed.
+		// Apply requested mode changes, then re-derive tick intervals for
+		// regions whose mode has changed.
+		changed := rl.rm.applyPendingModes()
 		rl.rederiveTickIntervals()
+		// A region that just switched mode renders immediately rather than
+		// waiting out the previous mode's interval.
+		rl.markDue(changed, now)
 
 		// Render only regions whose deadline has elapsed.
 		rl.renderDueRegions(now)
@@ -335,7 +360,10 @@ func (rl *RenderLoop) minSleepDuration() time.Duration {
 }
 
 // renderDueRegions renders only regions whose deadline has elapsed (deadline ≤ now),
-// then advances each rendered region's deadline by its tick interval.
+// then advances each rendered region's deadline by its tick interval. If the
+// advanced deadline is still strictly in the past (the region is more than one
+// interval behind), its schedule resynchronizes to now so the loop does not
+// render it back-to-back to catch up.
 // On render error or panic, the region's deadline is still advanced.
 func (rl *RenderLoop) renderDueRegions(now time.Time) {
 	if rl.renderer == nil {
@@ -351,8 +379,26 @@ func (rl *RenderLoop) renderDueRegions(now time.Time) {
 		// Render this region (safe from panics).
 		rl.safeRender(rt.region)
 
-		// Advance deadline regardless of render success/failure.
+		// Advance deadline regardless of render success/failure. If that still
+		// leaves the region due (a render overran its interval, or the loop
+		// stalled), resynchronize to now rather than rendering back-to-back
+		// to pay off every missed frame.
 		rt.lastFire = rt.lastFire.Add(rt.interval)
+		if rt.lastFire.Add(rt.interval).Before(now) {
+			rt.lastFire = now
+		}
+	}
+}
+
+// markDue makes each of regions due at now, so renderDueRegions draws it this
+// pass.
+func (rl *RenderLoop) markDue(regions []*Region, now time.Time) {
+	for _, r := range regions {
+		for _, rt := range rl.regionTickers {
+			if rt.region == r {
+				rt.lastFire = now.Add(-rt.interval)
+			}
+		}
 	}
 }
 

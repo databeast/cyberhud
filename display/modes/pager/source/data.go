@@ -1,5 +1,7 @@
 package source
 
+import "github.com/databeast/cyberhud/display/surface/texteffect"
+
 // PagerSnapshot is the fully-resolved frame handed to a pager style's Build
 // method. It is the whole interface between the pager's mode logic and its
 // styles.
@@ -27,7 +29,7 @@ type PagerSnapshot struct {
 
 	// IsSlow selects the render strategy this frame was resolved for:
 	//   false → smooth-scroll frame (row plane, uses OffsetY)
-	//   true  → page-transition frame (sprite plane, uses Phase/Alpha)
+	//   true  → page-transition frame (sprite plane, uses Phase/Fade)
 	// It reflects the panel the frame was resolved against, which BuildView
 	// decides from the hardware's refresh class.
 	IsSlow bool
@@ -38,9 +40,9 @@ type PagerSnapshot struct {
 	// fadeIn). Unused by scroll frames.
 	Phase PagePhase
 
-	// Alpha is the page-transition opacity for slow frames, 0.0–1.0. Unused by
-	// scroll frames.
-	Alpha float64
+	// Fade is how faded the page is during a slow-frame page transition. The zero
+	// value is Visible, so scroll frames, which never set it, draw normally.
+	Fade texteffect.Fade
 
 	// OffsetY is the resolved sub-line pixel scroll offset for fast frames. It is
 	// negative to scroll content upward, matching ViewData.OffsetY semantics.

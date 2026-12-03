@@ -15,15 +15,17 @@ import (
 // instance (cursor=0, topRow=0 inherently from fresh construction).
 //
 // It also handles the systemd boot-mode transition: when the current mode is
-// "systemd" and multi-user.target has been reached, it transitions to "dashboard".
+// "systemd", multi-user.target has been reached and the boot hold has elapsed, it
+// transitions to "dashboard".
 //
 // The passive normalization (menu → dashboard for panels without input) is applied
 // before comparison.
 func (rr *RegionRenderer) syncMode(r *region.Region) {
 	currentMode := r.CurrentMode()
 
-	// Boot-mode transition: systemd → dashboard once multi-user is reached.
-	if currentMode == "systemd" && systemdmode.ReachedMultiUser() {
+	// Boot-mode transition: systemd → dashboard once multi-user has been reached
+	// and the completed boot has been shown for systemdmode.BootHold.
+	if currentMode == "systemd" && systemdmode.BootHandoffDue(r.Clock().Now()) {
 		if err := r.SetMode("dashboard"); err != nil {
 			log.Printf("syncMode: boot transition failed for region %q: %v", r.Name(), err)
 		}

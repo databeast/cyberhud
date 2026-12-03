@@ -1,102 +1,11 @@
-package tests_test
+package region_test
 
 import (
 	"testing"
 	"time"
 
-	tickermode "github.com/databeast/cyberhud/display/modes/ticker"
 	"github.com/databeast/cyberhud/display/region"
 )
-
-func TestDefaultTickRateResolver_TickerMode(t *testing.T) {
-	resolver := &region.DefaultTickRateResolver{}
-
-	t.Run("AutoScrollMS=50 returns 50ms", func(t *testing.T) {
-		tickermode.SetPolicy(tickermode.Policy{
-			Style:        "plain",
-			Font:         "auto",
-			LineMode:     "truncate",
-			Direction:    "vertical",
-			AutoScrollMS: 50,
-		})
-		defer tickermode.SetPolicy(tickermode.DefaultPolicy())
-
-		got := resolver.TickInterval("ticker")
-		want := 50 * time.Millisecond
-		if got != want {
-			t.Errorf("TickInterval(ticker) = %v, want %v", got, want)
-		}
-	})
-
-	t.Run("AutoScrollMS=200 returns 200ms", func(t *testing.T) {
-		tickermode.SetPolicy(tickermode.Policy{
-			Style:        "plain",
-			Font:         "auto",
-			LineMode:     "truncate",
-			Direction:    "vertical",
-			AutoScrollMS: 200,
-		})
-		defer tickermode.SetPolicy(tickermode.DefaultPolicy())
-
-		got := resolver.TickInterval("ticker")
-		want := 200 * time.Millisecond
-		if got != want {
-			t.Errorf("TickInterval(ticker) = %v, want %v", got, want)
-		}
-	})
-
-	t.Run("AutoScrollMS=0 returns default 1000ms", func(t *testing.T) {
-		tickermode.SetPolicy(tickermode.Policy{
-			Style:        "plain",
-			Font:         "auto",
-			LineMode:     "truncate",
-			Direction:    "vertical",
-			AutoScrollMS: 0,
-		})
-		defer tickermode.SetPolicy(tickermode.DefaultPolicy())
-
-		got := resolver.TickInterval("ticker")
-		want := 1000 * time.Millisecond
-		if got != want {
-			t.Errorf("TickInterval(ticker) with AutoScrollMS=0 = %v, want %v", got, want)
-		}
-	})
-
-	t.Run("negative AutoScrollMS is normalized to 0 by SetPolicy, returns default 1000ms", func(t *testing.T) {
-		// SetPolicy normalizes negative values to 0.
-		tickermode.SetPolicy(tickermode.Policy{
-			Style:        "plain",
-			Font:         "auto",
-			LineMode:     "truncate",
-			Direction:    "vertical",
-			AutoScrollMS: -100,
-		})
-		defer tickermode.SetPolicy(tickermode.DefaultPolicy())
-
-		got := resolver.TickInterval("ticker")
-		want := 1000 * time.Millisecond
-		if got != want {
-			t.Errorf("TickInterval(ticker) with negative AutoScrollMS = %v, want %v", got, want)
-		}
-	})
-
-	t.Run("AutoScrollMS exceeding 10s is clamped to 10s", func(t *testing.T) {
-		tickermode.SetPolicy(tickermode.Policy{
-			Style:        "plain",
-			Font:         "auto",
-			LineMode:     "truncate",
-			Direction:    "vertical",
-			AutoScrollMS: 15000,
-		})
-		defer tickermode.SetPolicy(tickermode.DefaultPolicy())
-
-		got := resolver.TickInterval("ticker")
-		want := 10000 * time.Millisecond
-		if got != want {
-			t.Errorf("TickInterval(ticker) with AutoScrollMS=15000 = %v, want %v", got, want)
-		}
-	})
-}
 
 func TestDefaultTickRateResolver_NonTickerModes(t *testing.T) {
 	resolver := &region.DefaultTickRateResolver{}

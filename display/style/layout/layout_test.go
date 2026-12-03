@@ -568,11 +568,11 @@ func TestProperty9_Determinism(t *testing.T) {
 // For any valid LayoutBridge, any integer charCount, and any integer advance
 // supplied through a layout.Metrics:
 // - When charCount <= 0, TextPixelWidth(charCount, m) returns 0 for any Metrics.
-// - When charCount > 0 and advance <= 0, TextPixelWidth multiplies straight
-//   through (advance × charCount); there is NO fallback to a default advance.
-//   (The old TextPixelWidthWith fallback-to-GlyphAdvance no longer exists now
-//   that the calculator carries no default metric, so a zero advance yields 0.)
-// - When charCount > 0 and advance > 0, TextPixelWidth returns advance × charCount.
+// - When charCount > 0 and advance <= 0, TextPixelWidth returns 0; there is NO
+//   fallback to a default advance (the calculator carries no default metric).
+// - When charCount > 0 and advance > 0 and the glyph width equals the advance,
+//   TextPixelWidth returns advance × charCount. (A narrower glyph width shortens
+//   the last glyph; see TestTextPixelWidthAgreesWithTextWidth.)
 // - TextPixelWidth with the bridge-derived Metrics equals advance × charCount.
 
 func TestExtProperty1_TextPixelWidth(t *testing.T) {
@@ -634,13 +634,12 @@ func TestExtProperty1_TextPixelWidth(t *testing.T) {
 		// longer exists now that the calculator carries no default metric.
 		if explicitGlyphAdvance <= 0 {
 			gotWith := lb.TextPixelWidth(charCount, explicitM)
-			// The method multiplies straight through: advance * charCount. With a
-			// zero advance this is 0 (the new "no default" behavior); with a
-			// negative advance it is a negative product.
-			expected := explicitGlyphAdvance * charCount
-			if gotWith != expected {
-				t.Fatalf("TextPixelWidth(%d, advance=%d) = %d, want %d (unusable Metrics multiplies through, no fallback)",
-					charCount, explicitGlyphAdvance, gotWith, expected)
+			// An unusable advance measures as zero width, as the method
+			// documents. A negative advance must not produce a negative width,
+			// which would push CenterX past the middle of the region.
+			if gotWith != 0 {
+				t.Fatalf("TextPixelWidth(%d, advance=%d) = %d, want 0 for an unusable Metrics",
+					charCount, explicitGlyphAdvance, gotWith)
 			}
 		}
 

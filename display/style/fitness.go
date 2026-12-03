@@ -57,6 +57,19 @@ func FitnessNotes(s FitnessReporter, hints textlayout.TextHints) []string {
 		notes = append(notes, fmt.Sprintf("note: style requires %s but panel provides %s", reqs.Capability, Capability(hints.Capability)))
 	}
 
+	// Check the PPI range. EvaluateFitness rejects a style on either bound only
+	// when the panel's PPI is known, so the notes apply the same condition.
+	if hints.PPI > 0 {
+		if reqs.MinPPI > 0 && hints.PPI < reqs.MinPPI {
+			notes = append(notes, fmt.Sprintf(
+				"note: style requires at least %.0f PPI but panel is %.0f", reqs.MinPPI, hints.PPI))
+		}
+		if reqs.MaxPPI > 0 && hints.PPI > reqs.MaxPPI {
+			notes = append(notes, fmt.Sprintf(
+				"note: style supports at most %.0f PPI but panel is %.0f", reqs.MaxPPI, hints.PPI))
+		}
+	}
+
 	// Check MinRows text-level constraint.
 	if reqs.MinRows > 0 {
 		smallestRowHeight := 0

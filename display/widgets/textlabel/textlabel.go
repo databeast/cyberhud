@@ -5,6 +5,7 @@ import (
 	"image/color"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
@@ -24,6 +25,12 @@ type Config struct {
 	Font       font.Face       // Bitmap font face for glyph data (nil → fonts.Default())
 	Alignment  Alignment       // Horizontal alignment (default: Left)
 	Foreground color.RGBA      // Text color (zero value → opaque white)
+
+	// Fade erases part of the label per pixel; the zero value leaves it fully
+	// visible. FadeStyle chooses an ordered-dither Dissolve (the default, readable
+	// on 1-bit panels) or a smooth Blend for panels with gray levels.
+	Fade      texteffect.Fade
+	FadeStyle texteffect.FadeStyle
 }
 
 // Render produces a text label bitmap. Returns nil for invalid bounds.
@@ -117,6 +124,8 @@ func Render(cfg Config) *widgets.Sprite {
 			break
 		}
 	}
+
+	texteffect.Apply(img, cfg.Bounds.Min, cfg.Fade, cfg.FadeStyle)
 
 	return &widgets.Sprite{
 		Image:    img,

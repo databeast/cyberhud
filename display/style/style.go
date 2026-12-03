@@ -7,6 +7,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/style/layout"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
@@ -89,6 +90,12 @@ func (r StyleReport) CapGap() int {
 type ViewData struct {
 	Items  []string //row-based text data
 	Colors []color.Color
+
+	// Fades is the per-row fade, parallel to Items. Nil, or a row past the end,
+	// means fully visible: the zero Fade is Visible, so a view that never mentions
+	// fading draws normally. The renderer realises it per pixel: an ordered-dither
+	// dissolve on 1-bit panels, a smooth blend on panels with gray levels.
+	Fades []texteffect.Fade
 
 	// Tiers is per-row tier intent, parallel to Items. Nil defaults to the mode's
 	// configured tier.

@@ -1,4 +1,4 @@
-package tests
+package region_test
 
 import (
 	"errors"

@@ -44,9 +44,8 @@ func NewRegistry[S any, P catalog.ConfigPolicy](styles ...Style[S, P]) *StyleReg
 }
 
 // Lookup returns the Style with the given name, or nil if not found.
-// Matching is case-insensitive and whitespace-trimmed.
-// If the name is not found directly, aliases are checked. A deprecation
-// warning is logged when a legacy alias resolves successfully.
+// Matching is case-insensitive and whitespace-trimmed. Panel-product aliases
+// are not consulted here; see the package-level [Lookup] and [ResolveStyle].
 func (r *StyleRegistry[S, P]) Lookup(name string) Style[S, P] {
 	key := normalizeName(name)
 	if s, ok := r.byName[key]; ok {
@@ -109,11 +108,10 @@ func (r *StyleRegistry[S, P]) RegisteredNames() []string {
 	return names
 }
 
-// Normalize returns the canonical form of a style name (lowercase, trimmed).
-// If the name matches a registered style, returns that style's Name().
-// If the name matches a legacy alias that resolves to a registered style,
-// returns the target style's Name().
-// Otherwise returns the default style's Name().
+// Normalize returns the registered style's Name() for a name that matches it
+// case-insensitively after trimming whitespace. It returns "" when no style
+// matches, so callers can tell an invalid name from a valid one (the zmq mode's
+// policy normalization relies on this).
 func (r *StyleRegistry[S, P]) Normalize(name string) string {
 	key := normalizeName(name)
 	if s, ok := r.byName[key]; ok {
@@ -170,8 +168,16 @@ func RegisterAlias(product, mode, styleName string) {
 // Each map entry maps a display mode ID to a style name.
 // The same validation and normalization rules as RegisterAlias apply to each entry.
 func RegisterAliases(product string, modes map[string]string) {
-	for mode, styleName := range modes {
-		RegisterAlias(product, mode, styleName)
+	// Keys that differ only in case or whitespace normalize to the same alias,
+	// and the first registration wins. Visit them in sorted order so which one
+	// wins does not depend on Go's randomized map iteration.
+	keys := make([]string, 0, len(modes))
+	for mode := range modes {
+		keys = append(keys, mode)
+	}
+	sort.Strings(keys)
+	for _, mode := range keys {
+		RegisterAlias(product, mode, modes[mode])
 	}
 }
 

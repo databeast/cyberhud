@@ -1,6 +1,9 @@
 package catalog
 
-import "sync"
+import (
+	"strings"
+	"sync"
+)
 
 // PolicySnapshotter is implemented by mode packages that support policy persistence.
 // ALL registered modes MUST implement this interface — use StubSnapshotter for
@@ -25,6 +28,7 @@ var (
 
 // RegisterSnapshotter associates a mode ID with its PolicySnapshotter implementation.
 func RegisterSnapshotter(modeID string, s PolicySnapshotter) {
+	modeID = strings.ToLower(strings.TrimSpace(modeID))
 	if modeID == "" || s == nil {
 		return
 	}
@@ -35,6 +39,7 @@ func RegisterSnapshotter(modeID string, s PolicySnapshotter) {
 
 // Snapshotter returns the registered PolicySnapshotter for a mode, or nil.
 func Snapshotter(modeID string) PolicySnapshotter {
+	modeID = strings.ToLower(strings.TrimSpace(modeID))
 	snapshottersMu.RLock()
 	defer snapshottersMu.RUnlock()
 	return snapshotters[modeID]

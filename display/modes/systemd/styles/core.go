@@ -40,6 +40,10 @@ type Params struct {
 	// boot label overlaid on top.
 	Gradient bool
 
+	// Ladder renders the animated boot ladder (snap.Frame): one row per boot
+	// target plus a T+ / boot-time footer.
+	Ladder bool
+
 	// EinkSuppressed applies the e-ink suppression compositor.
 	EinkSuppressed bool
 	// ContentMaxRows uses content height / row height instead of bridge.MaxVisibleRows().
@@ -70,6 +74,9 @@ func (d def) Supports(hints textlayout.TextHints) style.Fitness {
 func (d def) Build(snap source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
 		return d.p.BuildFn(snap, pol, ctx, d)
+	}
+	if d.p.Ladder {
+		return ladderBuild(snap, pol, ctx)
 	}
 	if d.p.Gradient {
 		return gradientBuild(snap, pol, ctx, d)

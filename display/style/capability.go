@@ -1,6 +1,10 @@
 package style
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/databeast/cyberhud/display/surface/texteffect"
+)
 
 // Capability encodes a panel's hardware capability level as a single ordered value.
 // The ordering is: MonoSlow < MonoFast < GrayscaleSlow < GrayscaleFast < ColorSlow < ColorFast
@@ -14,6 +18,26 @@ const (
 	ColorSlow                       // RGB, slow refresh (color e-paper)
 	ColorFast                       // RGB, fast refresh (color TFT)
 )
+
+// Fast reports whether a panel of this capability refreshes fast enough to
+// animate. Slow (e-paper) panels should draw a settled frame.
+func (c Capability) Fast() bool {
+	switch c {
+	case MonoFast, GrayscaleFast, ColorFast:
+		return true
+	}
+	return false
+}
+
+// FadeStyle is how a fade should be realised on a panel of this capability: a
+// 1-bit panel has no mid-level, so it dissolves through an ordered-dither mask;
+// a panel with gray levels or color blends smoothly.
+func (c Capability) FadeStyle() texteffect.FadeStyle {
+	if c <= MonoFast {
+		return texteffect.Dissolve
+	}
+	return texteffect.Blend
+}
 
 // String returns the kebab-case representation of the Capability.
 func (c Capability) String() string {

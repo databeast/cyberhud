@@ -11,6 +11,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/pager/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
 // snapshotOutputDir is the persistent directory where pager snapshot PNGs are
@@ -204,7 +205,7 @@ func pagerHasVisibleContent() bool {
 	case scroll != nil:
 		return scroll.OffsetPx() > 0
 	case page != nil:
-		if page.Phase() != source.PhaseIdle || page.FadeAlpha() < 1.0 {
+		if page.Phase() != source.PhaseIdle || page.Fade() != texteffect.Visible {
 			return false
 		}
 		for _, line := range page.CurrentPage() {

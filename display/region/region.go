@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"log"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/frameclock"
@@ -103,7 +104,6 @@ type Region struct {
 	name         string
 	bounds       image.Rectangle
 	surface      *surface.Surface
-	mode         string
 	controller   string
 	modes        []string
 	textHints    textlayout.TextHints
@@ -115,6 +115,28 @@ type Region struct {
 	instance     ModeInstance // active mode instance; nil before first SetMode
 	modeFactory  ModeFactory  // injected by runtime; nil means legacy (no instance construction)
 	clock        *frameclock.Clock
+
+	// mode is the committed mode ID. It is written only where the instance is
+	// (by SetMode on the render goroutine once a RenderLoop runs) but read from
+	// any goroutine (console status, coordinator queries), hence atomic.
+	mode atomic.Pointer[string]
+
+	// pending is a mode change requested through the RegionManager while a
+	// RenderLoop owns this region, not yet applied. nil means none. See
+	// RegionManager.SetMode for the threading model.
+	pending atomic.Pointer[string]
+}
+
+func (r *Region) storeMode(modeID string) { r.mode.Store(&modeID) }
+
+// targetMode is the mode this region is heading to: a pending request if
+// there is one, otherwise the committed mode. Next/Prev step from here so two
+// quick requests advance twice instead of both stepping from the same mode.
+func (r *Region) targetMode() string {
+	if p := r.pending.Load(); p != nil {
+		return *p
+	}
+	return r.CurrentMode()
 }
 
 // NewRegion creates a Region with the given name, bounds, and surface.
@@ -494,6 +516,7 @@ func (r *Region) SetMode(modeID string) error {
 	// Speed is reset to Normal first. The incoming mode applies its own speed
 	// policy; a mode without one must not inherit the previous mode's
 	// slow-motion or pause.
+	prevSpeed := r.clock.Speed() // restored if activation fails, so the old mode keeps its pace
 	_ = r.clock.SetSpeed(frameclock.Normal)
 	if cr, ok := newInstance.(ClockReceiver); ok {
 		cr.SetRegionClock(r.clock)
@@ -542,6 +565,7 @@ func (r *Region) SetMode(modeID string) error {
 
 	if activateErr != nil {
 		// Activate panicked — discard new instance, retain previous, return error.
+		_ = r.clock.SetSpeed(prevSpeed)
 		return activateErr
 	}
 
@@ -572,15 +596,20 @@ func (r *Region) SetMode(modeID string) error {
 	// This is the single point of state mutation, ensuring that any earlier failure
 	// leaves r.instance and r.mode unchanged.
 	r.instance = newInstance
-	r.mode = modeID
+	r.storeMode(modeID)
 
 	return nil
 }
 
 // CurrentMode returns the Region's active display mode ID as a lowercase string.
-// Returns an empty string if no mode has been set.
+// Returns an empty string if no mode has been set. Safe to call from any
+// goroutine. While a RenderLoop runs, a mode change requested through the
+// RegionManager shows here once the loop has applied it.
 func (r *Region) CurrentMode() string {
-	return r.mode
+	if p := r.mode.Load(); p != nil {
+		return *p
+	}
+	return ""
 }
 
 // Instance returns the active ModeInstance for this Region, or nil if no mode has
@@ -595,7 +624,7 @@ func (r *Region) Instance() ModeInstance {
 // Used by the renderer to keep the Region's mode in sync with the active
 // ModeInstance after SyncMode picks up external mode changes.
 func (r *Region) UpdateMode(modeID string) {
-	r.mode = modeID
+	r.storeMode(modeID)
 }
 
 // HasInputFocus reports whether this Region currently receives input events.

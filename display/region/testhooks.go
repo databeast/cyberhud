@@ -32,7 +32,7 @@ func (rm *RegionManager) TestAppendRegion(r *Region) {
 
 // TestSetMode assigns the region's current mode for external tests.
 func (r *Region) TestSetMode(mode string) {
-	r.mode = mode
+	r.storeMode(mode)
 }
 
 // TestSetInstance assigns the region's active instance for external tests.

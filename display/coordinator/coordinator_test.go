@@ -3,10 +3,8 @@ package coordinator_test
 import (
 	"testing"
 
+	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/coordinator"
-	_ "github.com/databeast/cyberhud/display/modes/clock"
-	_ "github.com/databeast/cyberhud/display/modes/dashboard"
-	_ "github.com/databeast/cyberhud/display/modes/menu"
 	"pgregory.net/rapid"
 )
 
@@ -73,25 +71,31 @@ func TestStateRegionLookup(t *testing.T) {
 }
 
 func TestStateDefinitions(t *testing.T) {
+	// Register the metadata here instead of importing real mode packages for
+	// their init side effects: those pull a large dependency tree into this
+	// test binary, which every gremlins mutant then has to rebuild and link.
+	catalog.Register(catalog.Definition{ID: "coord-test-menu", Title: "Menu"})
+	catalog.Register(catalog.Definition{ID: "coord-test-dashboard", Title: "Dashboard"})
+
 	s := coordinator.NewState(coordinator.Region{
 		Index:      0,
 		Name:       "main",
 		Controller: "st7789",
-		Modes:      []string{"menu", "dashboard", "custom-x"},
-		Default:    "dashboard",
+		Modes:      []string{"coord-test-menu", "coord-test-dashboard", "custom-x"},
+		Default:    "coord-test-dashboard",
 	})
 	defs := s.Definitions()
 	if len(defs) != 1 {
 		t.Fatalf("Definitions() len=%d, want 1", len(defs))
 	}
-	if defs[0].Current != "dashboard" {
-		t.Fatalf("Definitions()[0].Current=%q, want dashboard", defs[0].Current)
+	if defs[0].Current != "coord-test-dashboard" {
+		t.Fatalf("Definitions()[0].Current=%q, want coord-test-dashboard", defs[0].Current)
 	}
 	if len(defs[0].Modes) != 3 {
 		t.Fatalf("Definitions()[0].Modes len=%d, want 3", len(defs[0].Modes))
 	}
 	if defs[0].Modes[0].Title != "Menu" {
-		t.Fatalf("expected built-in title for menu, got %+v", defs[0].Modes[0])
+		t.Fatalf("expected registered title for the first mode, got %+v", defs[0].Modes[0])
 	}
 	if defs[0].Modes[2].Scope != "display mode" {
 		t.Fatalf("expected display mode scope fallback, got %+v", defs[0].Modes[2])

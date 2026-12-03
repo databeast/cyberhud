@@ -1,4 +1,4 @@
-package tests_test
+package region_test
 
 import (
 	"fmt"

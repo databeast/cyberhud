@@ -47,7 +47,7 @@ func Register(def Definition) {
 		def.Category = "General"
 	}
 	def.Summary = strings.TrimSpace(def.Summary)
-	def.Options = append([]OptionDefinition(nil), def.Options...)
+	def.Options = cloneOptions(def.Options)
 
 	definitionsMu.Lock()
 	defer definitionsMu.Unlock()
@@ -60,7 +60,25 @@ func Describe(mode string) (Definition, bool) {
 	definitionsMu.RLock()
 	defer definitionsMu.RUnlock()
 	d, ok := definitions[mode]
+	d.Options = cloneOptions(d.Options)
 	return d, ok
+}
+
+// cloneOptions copies options, including each Allowed list, so that neither the
+// registry's copy nor a caller's copy can be changed through the other. A nil
+// slice stays nil and an empty slice stays empty.
+func cloneOptions(in []OptionDefinition) []OptionDefinition {
+	if in == nil {
+		return nil
+	}
+	out := make([]OptionDefinition, len(in))
+	copy(out, in)
+	for i := range out {
+		if out[i].Allowed != nil {
+			out[i].Allowed = append(make([]string, 0, len(out[i].Allowed)), out[i].Allowed...)
+		}
+	}
+	return out
 }
 
 // Definitions returns all registered definitions ordered by priority then ID.
@@ -69,6 +87,7 @@ func Definitions() []Definition {
 	defer definitionsMu.RUnlock()
 	out := make([]Definition, 0, len(definitions))
 	for _, def := range definitions {
+		def.Options = cloneOptions(def.Options)
 		out = append(out, def)
 	}
 	sort.Slice(out, func(i, j int) bool {

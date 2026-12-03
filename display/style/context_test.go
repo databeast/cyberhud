@@ -1,4 +1,4 @@
-package tests
+package style_test
 
 import (
 	"reflect"

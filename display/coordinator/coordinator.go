@@ -93,12 +93,21 @@ func (s *State) Bind(rm *region.RegionManager) {
 
 // Reset replaces all known regions and mode state.
 // It uses "dashboard" as the fallback mode for regions with no configured modes.
+// Like [State.ResetWithFallback], it also detaches any region manager attached
+// with [State.Bind]; the State then answers from the new snapshot until it is
+// bound again.
 func (s *State) Reset(regions []Region) {
 	s.ResetWithFallback(regions, "dashboard")
 }
 
 // ResetWithFallback replaces all known regions and mode state.
-// fallbackMode is used when a region has zero configured modes.
+// fallbackMode is used when a region has zero configured modes; it is
+// normalized (lowercased, trimmed) like every other mode.
+//
+// ResetWithFallback also detaches any region manager attached with
+// [State.Bind]. The expected order is Reset first, then Bind. Calling Reset on
+// a bound State silently reverts reads and writes to the local snapshot, so
+// callers that reset after binding must call Bind again.
 func (s *State) ResetWithFallback(regions []Region, fallbackMode string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -111,7 +120,8 @@ func (s *State) ResetWithFallback(regions []Region, fallbackMode string) {
 		}
 		modes := normalizeModes(p.Modes)
 		if len(modes) == 0 {
-			modes = []string{fallbackMode}
+			// Normalized like every other stored mode, or Set could never match it.
+			modes = normalizeModes([]string{fallbackMode})
 		}
 		cur := 0
 		if idx := findModeIndex(modes, p.Default); idx >= 0 {

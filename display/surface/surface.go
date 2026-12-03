@@ -6,6 +6,7 @@ import (
 	"image/draw"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
 // Surface wraps an in-memory RGBA buffer with high-level drawing primitives.
@@ -68,9 +69,22 @@ func (s *Surface) DrawRect(rect image.Rectangle, c color.Color) {
 // DrawText writes s starting at pixel (x,y).
 // Uses direct pixel-slice access to avoid per-pixel interface dispatch overhead.
 func (s *Surface) DrawText(x, y int, text string, fg color.Color) {
+	s.drawText(x, y, text, fg, texteffect.Visible, texteffect.Dissolve)
+}
+
+// DrawTextFaded writes text like DrawText, with a fade applied per glyph pixel.
+// Dissolve erases pixels through an ordered-dither mask, so the text stays
+// readable on 1-bit panels; Blend mixes each pixel toward what is already in the
+// framebuffer, which the caller has cleared to the row background.
+func (s *Surface) DrawTextFaded(x, y int, text string, fg color.Color, f texteffect.Fade, st texteffect.FadeStyle) {
+	s.drawText(x, y, text, fg, f, st)
+}
+
+func (s *Surface) drawText(x, y int, text string, fg color.Color, f texteffect.Fade, st texteffect.FadeStyle) {
 	if s.logging {
 		s.drawLog = append(s.drawLog, DrawCall{Type: "text", X: x, Y: y, Text: text, Color: fg})
 	}
+	faded := f.Clamp() != texteffect.Visible
 	bounds := s.fb.Bounds()
 	m := s.fontMetrics()
 	if m.GlyphWidth <= 0 || m.GlyphHeight <= 0 || m.GlyphAdvance <= 0 {
@@ -120,6 +134,20 @@ func (s *Surface) DrawText(x, y int, text string, fg color.Color) {
 					px := x + col
 					if px >= minX && px < maxX {
 						offset := rowOffset + col*4
+						if faded {
+							cov := uint32(texteffect.Coverage(px, py, f, st))
+							if cov == 0 {
+								continue
+							}
+							if cov < 255 {
+								inv := 255 - cov
+								pix[offset] = uint8((uint32(fgR)*cov + uint32(pix[offset])*inv) / 255)
+								pix[offset+1] = uint8((uint32(fgG)*cov + uint32(pix[offset+1])*inv) / 255)
+								pix[offset+2] = uint8((uint32(fgB)*cov + uint32(pix[offset+2])*inv) / 255)
+								pix[offset+3] = uint8((uint32(fgA)*cov + uint32(pix[offset+3])*inv) / 255)
+								continue
+							}
+						}
 						pix[offset] = fgR
 						pix[offset+1] = fgG
 						pix[offset+2] = fgB

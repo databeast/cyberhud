@@ -15,6 +15,7 @@ import (
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/surface/tierselect"
@@ -452,13 +453,33 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, b
 		if v.LineOffsets != nil && absIdx < len(v.LineOffsets) {
 			baseX += int(v.LineOffsets[absIdx]) // TTY → world
 		}
-		surf.DrawText(baseX, textY, item, fg)
+		rr.drawRowText(surf, baseX, textY, item, fg, v, absIdx)
 
 		y += rh
 		if i < len(visible)-1 {
 			y += v.Spacing
 		}
 	}
+}
+
+// drawRowText draws one row's text, applying the view's per-row fade when it has
+// one. Both row paths go through here so a fade means the same thing in a list
+// and in a static block.
+func (rr *RegionRenderer) drawRowText(surf *surface.Surface, x, y int, text string, fg color.Color, v style.ViewData, row int) {
+	if v.Fades != nil && row < len(v.Fades) && v.Fades[row].Clamp() != texteffect.Visible {
+		surf.DrawTextFaded(x, y, text, fg, v.Fades[row], rr.fadeStyle())
+		return
+	}
+	surf.DrawText(x, y, text, fg)
+}
+
+// fadeStyle picks how a fade is realised. A 1-bit panel has no mid-level, so it
+// dissolves through an ordered-dither mask; every other panel blends smoothly.
+func (rr *RegionRenderer) fadeStyle() texteffect.FadeStyle {
+	if rr.monochrome {
+		return texteffect.Dissolve
+	}
+	return texteffect.Blend
 }
 
 // renderStaticItems draws a centered, non-scrolling block of rows.
@@ -485,7 +506,6 @@ func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v style.ViewD
 		y = contentY + int(v.OffsetY) // TTY-block offset → world: add content origin
 	}
 	contentLeft, _ := bridge.ContentOrigin()
-	contentWidth := bridge.AvailableContentWidth()
 
 	for i, item := range visible {
 		if v.FontIDs != nil && i < len(v.FontIDs) {
@@ -499,7 +519,9 @@ func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v style.ViewD
 		if m.GlyphHeight > 0 {
 			textY = y + max(0, (rh-m.GlyphHeight)/2)
 		}
-		surf.DrawRect(image.Rect(contentLeft, y, contentLeft+contentWidth, y+rh), colBackground)
+		// No per-row background fill: the surface was cleared at the top of the
+		// frame, and a static block has no highlight to paint. Filling here would
+		// erase any Z<0 backdrop sprite behind the text in a band per row.
 		baseX := contentLeft
 		if v.LineOffsets != nil && i < len(v.LineOffsets) {
 			baseX += int(v.LineOffsets[i]) // TTY → world
@@ -508,7 +530,7 @@ func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v style.ViewD
 		if v.Colors != nil && i < len(v.Colors) && v.Colors[i] != nil {
 			fg = v.Colors[i]
 		}
-		surf.DrawText(baseX, textY, item, fg)
+		rr.drawRowText(surf, baseX, textY, item, fg, v, i)
 
 		y += rh
 		if i < len(visible)-1 {

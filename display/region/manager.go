@@ -3,8 +3,10 @@ package region
 import (
 	"fmt"
 	"image"
+	"log"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/surface"
@@ -23,6 +25,16 @@ type RegionManager struct {
 	regions       []*Region
 	byName        map[string]*Region // keyed by lowercase name
 	modeValidator func(string) bool  // if nil, all modes are considered valid
+
+	// controlMu serializes mode-change requests (SetMode, Set, Next, Prev) and
+	// the hand-over of regions to a running RenderLoop. See SetMode.
+	controlMu sync.Mutex
+	// loopOwned is true while a RenderLoop is running over these regions.
+	// Guarded by controlMu.
+	loopOwned bool
+	// wake nudges a running RenderLoop to apply pending mode changes now
+	// rather than at its next deadline. Buffered; a send never blocks.
+	wake chan struct{}
 }
 
 // RegionStatus is a read-only snapshot of one region state.
@@ -51,6 +63,7 @@ func NewRegionManager(vd *VirtualDisplay) *RegionManager {
 	return &RegionManager{
 		vd:     vd,
 		byName: make(map[string]*Region),
+		wake:   make(chan struct{}, 1),
 	}
 }
 
@@ -64,6 +77,7 @@ func NewRegionManagerWithScreens(vd *VirtualDisplay, screens []ScreenPosition) *
 		vd:      vd,
 		screens: screens,
 		byName:  make(map[string]*Region),
+		wake:    make(chan struct{}, 1),
 	}
 }
 
@@ -100,7 +114,8 @@ func (rm *RegionManager) Allocate(spec RegionSpec) error {
 
 	// Set default mode if specified.
 	if spec.DefaultMode != "" {
-		r.mode = spec.DefaultMode
+		// Same canonical form SetMode stores, so CurrentMode has one spelling.
+		r.storeMode(strings.ToLower(strings.TrimSpace(spec.DefaultMode)))
 	}
 
 	// First allocated region gets input focus.
@@ -152,7 +167,7 @@ func nextMode(r *Region) (string, error) {
 	if len(modes) == 0 {
 		return "", fmt.Errorf("region %q has no modes", r.Name())
 	}
-	current := strings.ToLower(strings.TrimSpace(r.CurrentMode()))
+	current := strings.ToLower(strings.TrimSpace(r.targetMode()))
 	for i, mode := range modes {
 		if mode == current {
 			return modes[(i+1)%len(modes)], nil
@@ -166,7 +181,7 @@ func prevMode(r *Region) (string, error) {
 	if len(modes) == 0 {
 		return "", fmt.Errorf("region %q has no modes", r.Name())
 	}
-	current := strings.ToLower(strings.TrimSpace(r.CurrentMode()))
+	current := strings.ToLower(strings.TrimSpace(r.targetMode()))
 	for i, mode := range modes {
 		if mode == current {
 			if i == 0 {
@@ -284,8 +299,27 @@ func (rm *RegionManager) VirtualBounds() image.Rectangle {
 // The target parameter is either a zero-based integer index (as a string) or a
 // region name (case-insensitive). The modeID parameter is the display mode
 // identifier to activate. Returns an error if the target cannot be resolved, the
-// mode is not registered (when a modeValidator is configured), or the Region's
-// SetMode fails.
+// mode is not registered (when a modeValidator is configured), or it is outside
+// the region's allowed modes.
+//
+// # Threading
+//
+// SetMode, Set, Next and Prev are the control surface used from other
+// goroutines (the console, the coordinator, ModeSwitch). A Region's instance and
+// surface belong to whoever renders it, so these never swap the instance
+// underneath a running RenderLoop:
+//
+//   - With no RenderLoop running (startup, tests, tools), the change is applied
+//     immediately and a failure to construct or activate the mode is returned.
+//   - While a RenderLoop runs, the change is validated, recorded as pending and
+//     the loop is woken; the loop applies it on its own goroutine before its next
+//     render. The call returns once the request is recorded, so CurrentMode shows
+//     the new mode only after the loop has applied it, and a failure to construct
+//     or activate the mode is logged by the loop instead of returned.
+//
+// Pending requests do not block, so code already running on the render
+// goroutine (a mode advancing its own region, the boot transition) may call
+// these safely.
 func (rm *RegionManager) SetMode(target string, modeID string) error {
 	r, err := rm.resolveTarget(target)
 	if err != nil {
@@ -300,51 +334,109 @@ func (rm *RegionManager) SetMode(target string, modeID string) error {
 		return fmt.Errorf("region %q: display mode %q is not allowed", r.Name(), modeID)
 	}
 
-	return r.SetMode(modeID)
+	rm.controlMu.Lock()
+	defer rm.controlMu.Unlock()
+	return rm.changeModeLocked(r, modeID)
 }
 
-// Set switches a region by index to the named mode and returns the selected mode.
+// changeModeLocked applies modeID now, or records it for the running loop.
+// controlMu must be held.
+func (rm *RegionManager) changeModeLocked(r *Region, modeID string) error {
+	if !rm.loopOwned {
+		return r.SetMode(modeID)
+	}
+	modeID = strings.ToLower(strings.TrimSpace(modeID))
+	r.pending.Store(&modeID)
+	select {
+	case rm.wake <- struct{}{}:
+	default: // a wake-up is already queued
+	}
+	return nil
+}
+
+// Set switches a region by index to the named mode and returns the selected
+// mode. See [RegionManager.SetMode] for when the switch takes effect.
 func (rm *RegionManager) Set(index int, modeID string) (string, error) {
-	r, ok := rm.Region(index)
-	if !ok {
+	if _, ok := rm.Region(index); !ok {
 		return "", fmt.Errorf("region %d is not configured", index)
 	}
 	if err := rm.SetMode(strconv.Itoa(index), modeID); err != nil {
 		return "", err
 	}
-	return r.CurrentMode(), nil
+	return strings.ToLower(strings.TrimSpace(modeID)), nil
 }
 
-// Next advances a region by index to the next allowed mode.
+// Next advances a region by index to the next allowed mode and returns it,
+// stepping from any change still pending so repeated calls keep advancing.
+// See [RegionManager.SetMode] for when the switch takes effect.
 func (rm *RegionManager) Next(index int) (string, error) {
-	r, ok := rm.Region(index)
-	if !ok {
-		return "", fmt.Errorf("region %d is not configured", index)
-	}
-	next, err := nextMode(r)
-	if err != nil {
-		return "", err
-	}
-	if err := r.SetMode(next); err != nil {
-		return "", err
-	}
-	return r.CurrentMode(), nil
+	return rm.step(index, nextMode)
 }
 
-// Prev moves a region by index to the previous allowed mode.
+// Prev moves a region by index to the previous allowed mode and returns it.
+// See [RegionManager.Next].
 func (rm *RegionManager) Prev(index int) (string, error) {
+	return rm.step(index, prevMode)
+}
+
+func (rm *RegionManager) step(index int, pick func(*Region) (string, error)) (string, error) {
 	r, ok := rm.Region(index)
 	if !ok {
 		return "", fmt.Errorf("region %d is not configured", index)
 	}
-	prev, err := prevMode(r)
+	// Choosing the target and recording it must be one step, or two concurrent
+	// calls both step from the same mode.
+	rm.controlMu.Lock()
+	defer rm.controlMu.Unlock()
+	target, err := pick(r)
 	if err != nil {
 		return "", err
 	}
-	if err := r.SetMode(prev); err != nil {
+	if err := rm.changeModeLocked(r, target); err != nil {
 		return "", err
 	}
-	return r.CurrentMode(), nil
+	return target, nil
+}
+
+// acquireForLoop hands the regions to a starting RenderLoop: from now on mode
+// changes are queued for the loop instead of applied by the caller. Taking
+// controlMu waits out any change being applied inline right now.
+func (rm *RegionManager) acquireForLoop() {
+	rm.controlMu.Lock()
+	rm.loopOwned = true
+	rm.controlMu.Unlock()
+}
+
+// releaseFromLoop returns the regions to inline mode changes once the loop has
+// stopped. Requests still pending are left for whoever renders next.
+func (rm *RegionManager) releaseFromLoop() {
+	rm.controlMu.Lock()
+	rm.loopOwned = false
+	rm.controlMu.Unlock()
+}
+
+// applyPendingModes performs every queued mode change. It must run on the
+// render goroutine. It returns the regions whose mode changed, so the loop can
+// render them straight away.
+func (rm *RegionManager) applyPendingModes() []*Region {
+	var changed []*Region
+	for _, r := range rm.regions {
+		p := r.pending.Load()
+		if p == nil {
+			continue
+		}
+		if *p != r.CurrentMode() || r.Instance() == nil {
+			if err := r.SetMode(*p); err != nil {
+				log.Printf("region %q: requested mode %q could not be applied: %v", r.Name(), *p, err)
+			} else {
+				changed = append(changed, r)
+			}
+		}
+		// Clear the request only if no newer one replaced it meanwhile; a newer
+		// one has its own wake-up queued and is applied next pass.
+		r.pending.CompareAndSwap(p, nil)
+	}
+	return changed
 }
 
 // CurrentMode returns the current mode for the region index.
@@ -517,6 +609,11 @@ func (rm *RegionManager) validateName(name string) error {
 	}
 	if len(name) > 64 {
 		return fmt.Errorf("region: name %q exceeds 64 character limit", name)
+	}
+	// resolveTarget reads anything that parses as an integer as an index, so a
+	// region with such a name could never be addressed by it.
+	if _, err := strconv.Atoi(name); err == nil {
+		return fmt.Errorf("region: name %q is numeric and would be ambiguous with a region index", name)
 	}
 	return nil
 }

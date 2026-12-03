@@ -4,13 +4,13 @@ package styles
 //
 // These answer "where does this go on screen?" for an already-resolved frame.
 // Nothing here reads a clock or advances animation state — the PagerSnapshot
-// arrives with its lines, scroll offset, and page phase/alpha already settled.
+// arrives with its lines, scroll offset, and page phase/fade already settled.
 //
 // The pager shows text and nothing else: no border, no decorative chrome. A
 // frame is committed to exactly one plane. Fast (smooth-scroll) frames use the
 // renderer's row plane: Items plus a sub-line OffsetY. Typer uses that plane
 // without an offset and with left-aligned text. Slow (page-transition)
-// frames rasterize the page to a single sprite so the fade alpha can be baked in,
+// frames rasterize the page to a single sprite so the fade can be baked in per pixel,
 // which the row plane cannot express. The two are never emitted together.
 
 import (
@@ -21,6 +21,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
@@ -71,10 +72,10 @@ func placeScroll(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 
 // placePage places a page-transition frame on the sprite plane.
 //
-// The page text is rasterized to one image with the frame's fade alpha baked in,
-// because opacity is a per-pixel property the row plane cannot carry. Output is
-// static: a settled page holds until the next transition, and mid-fade frames are
-// driven by BuildView advancing Alpha, not by the renderer.
+// The page text is rasterized to one image with the frame's fade baked in, so the
+// whole page fades as one piece. Output is static: a settled page holds until the
+// next transition, and mid-fade frames are driven by BuildView advancing Fade,
+// not by the renderer.
 func placePage(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleContext, _ def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(pagerPaddingPct)
@@ -99,8 +100,8 @@ func placePage(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleContex
 }
 
 // renderPageImage rasterizes the resolved page lines into a panel-sized image
-// with the frame's fade alpha applied to the text color. Returns nil when there
-// is nothing to draw.
+// with the frame's fade applied per pixel (a dither dissolve on 1-bit panels, a
+// smooth blend otherwise). Returns nil when there is nothing to draw.
 func renderPageImage(snap source.PagerSnapshot, bridge layout.LayoutCalculator, hints textlayout.TextHints) *image.RGBA {
 	if len(snap.Lines) == 0 {
 		return nil
@@ -125,14 +126,7 @@ func renderPageImage(snap source.PagerSnapshot, bridge layout.LayoutCalculator, 
 		return nil
 	}
 
-	alpha := snap.Alpha
-	if alpha < 0 {
-		alpha = 0
-	}
-	if alpha > 1 {
-		alpha = 1
-	}
-	fg := color.RGBA{R: 255, G: 255, B: 255, A: uint8(alpha * 255)}
+	fg := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 
 	rowMetrics := layout.NewMetrics(metrics.GlyphAdvance, metrics.GlyphWidth, rowHeight, "")
 	contentW := bridge.AvailableContentWidth()
@@ -151,6 +145,7 @@ func renderPageImage(snap source.PagerSnapshot, bridge layout.LayoutCalculator, 
 		}
 		font.DrawText(img, face, snap.Lines[row], origin.X, origin.Y+yOffset, fg, origin.X+contentW)
 	}
+	texteffect.Apply(img, image.Point{}, snap.Fade, style.Capability(hints.Capability).FadeStyle())
 	return img
 }
 

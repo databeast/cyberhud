@@ -103,11 +103,15 @@ func NewMetrics(advance, glyphWidth, rowHeight int, fontID string) Metrics {
 // content width (see Fits) to decide whether a row renders whole, needs a smaller
 // font, or must be dropped — never truncate text to force a fit.
 func (m Metrics) TextWidth(s string) int {
-	if m.advance <= 0 {
-		return 0
-	}
-	n := len([]rune(s))
-	if n <= 0 {
+	return m.widthOfRunes(len([]rune(s)))
+}
+
+// widthOfRunes is the rendered width of n glyphs: the one rule behind TextWidth,
+// TextPixelWidth, CenterX and LayoutRows, so measuring, fitting and centring a
+// row can never disagree about how wide it is. Zero for n <= 0 or an unusable
+// advance. A missing glyph width falls back to the advance.
+func (m Metrics) widthOfRunes(n int) int {
+	if m.advance <= 0 || n <= 0 {
 		return 0
 	}
 	gw := m.glyphWidth
@@ -280,19 +284,19 @@ func (lb LayoutCalculator) ItemsBottomY(itemCount int, m Metrics) int {
 	return lb.contentOriginY + itemCount*m.rowHeight
 }
 
-// TextPixelWidth returns the pixel width of charCount glyphs of the given font.
-// Returns 0 when charCount <= 0 or the Metrics is unusable.
+// TextPixelWidth returns the pixel width of charCount glyphs of the given font,
+// by the same rule as [Metrics.TextWidth]: every glyph but the last steps one
+// Advance, and the last occupies only GlyphWidth. Returns 0 when charCount <= 0
+// or the Metrics is unusable.
 func (lb LayoutCalculator) TextPixelWidth(charCount int, m Metrics) int {
-	if charCount <= 0 {
-		return 0
-	}
-	return m.advance * charCount
+	return m.widthOfRunes(charCount)
 }
 
 // CenterX returns the horizontal offset to center charCount glyphs of the given
-// font within the content width. Result is max(0, (ACW - advance*charCount)/2).
-// Because m comes only from the font the renderer draws with, the centring is
-// guaranteed to match the drawn text.
+// font within the content width. Result is max(0, (ACW - TextPixelWidth)/2),
+// where the width excludes the empty gap after the final glyph, so the ink is
+// centred rather than the advance cells. Because m comes only from the font the
+// renderer draws with, the centring is guaranteed to match the drawn text.
 func (lb LayoutCalculator) CenterX(charCount int, m Metrics) TTYX {
 	offset := (lb.availableContentWidth - lb.TextPixelWidth(charCount, m)) / 2
 	if offset < 0 {
@@ -334,7 +338,8 @@ func (lb LayoutCalculator) CenterBlockY(rowHeights []int, spacing int) TTYY {
 // At least one row is always preserved.
 //
 // For panels with ACH ≤ 135px, inter-row spacing is clamped to [1, 2].
-// For panels with ACH > 135px, spacing is min(8, remainingSpace/(visibleCount+1)).
+// For panels with ACH > 135px, spacing is remainingSpace/(visibleCount+1)
+// clamped to [1, 8].
 // When only one row is visible, spacing is 0.
 // The content block is vertically centered in the available space.
 func (lb LayoutCalculator) FitRows(rowHeights []int) (spacing int, offsetY int, visibleCount int) {
@@ -379,6 +384,11 @@ func (lb LayoutCalculator) FitRows(rowHeights []int) (spacing int, offsetY int, 
 			spacing = calculated
 		} else {
 			calculated := remainingSpace / divisor
+			// The row-dropping loop above already guaranteed 1px between rows
+			// fits, so never let tall panels draw stacked rows touching.
+			if calculated < 1 {
+				calculated = 1
+			}
 			if calculated > 8 {
 				calculated = 8
 			}
@@ -515,23 +525,24 @@ type RowsResult struct {
 
 // LayoutRows computes horizontal centering offsets and row heights for rows
 // that may each have different font metrics (multi-tier layout). It normalizes
-// zero/negative glyph advance and row height values to the bridge defaults,
-// centers each row individually, and delegates vertical fitting to FitRows.
+// a zero or negative glyph advance and row height to 1 so no row has a
+// degenerate size, centers each row's ink individually (see [LayoutCalculator.CenterX]),
+// and delegates vertical fitting to FitRows.
 func (lb LayoutCalculator) LayoutRows(rows []RowInput) RowsResult {
 	offsets := make([]TTYX, len(rows))
 	rowHeights := make([]int, len(rows))
 
 	for i, r := range rows {
-		ga := r.Font.advance
-		if ga <= 0 {
-			ga = 1
+		font := r.Font
+		if font.advance <= 0 {
+			font.advance = 1
 		}
-		rh := r.Font.rowHeight
+		rh := font.rowHeight
 		if rh <= 0 {
 			rh = 1
 		}
 
-		offset := (lb.availableContentWidth - r.TextLen*ga) / 2
+		offset := (lb.availableContentWidth - font.widthOfRunes(r.TextLen)) / 2
 		if offset < 0 {
 			offset = 0
 		}

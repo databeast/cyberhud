@@ -103,9 +103,11 @@ func generateMultiScreenLayout(vd *VirtualDisplay, config PanelActivationConfig)
 	specs := make([]RegionSpec, 0, len(screens))
 	for _, screen := range screens {
 		// Look up the screen's default mode.
-		screenMode := ""
-		if config.ScreenModes != nil {
-			screenMode = config.ScreenModes[screen.Name]
+		// A screen without its own entry uses the panel default, as documented
+		// on PanelActivationConfig.ScreenModes.
+		screenMode := config.DefaultMode
+		if override := config.ScreenModes[screen.Name]; override != "" {
+			screenMode = override
 		}
 
 		// Validate: must be non-empty and registered in AvailModes.

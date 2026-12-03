@@ -47,7 +47,7 @@ var ColorStyle240x135 = def{
 var ColorStyle240x240 = def{
 	name: "color-fast-240x240",
 	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
-	p:    Params{Gradient: true},
+	p:    Params{Ladder: true},
 }
 
 var ColorStyle240x320 = def{

@@ -187,13 +187,14 @@ func TestBuildViewColorGradientStyle(t *testing.T) {
 		func() bool { return false },
 		func() (int, int) { return 4, 8 },
 	)
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-240x240"})
+	// 240x240 renders the boot ladder; 320x240 still carries the gradient.
+	systemd.SetPolicy(systemd.Policy{Style: "color-fast-320x240"})
 
-	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 240, 240))
+	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
 	view := systemd.BuildView(hints)
 
 	if len(view.Items) == 0 && len(view.Sprites) == 0 {
-		t.Fatal("BuildView color-fast-240x240: no items and no sprites")
+		t.Fatal("BuildView color-fast-320x240: no items and no sprites")
 	}
 	// Should have a gradient sprite.
 	hasGradient := false
@@ -204,7 +205,7 @@ func TestBuildViewColorGradientStyle(t *testing.T) {
 		}
 	}
 	if !hasGradient {
-		t.Fatal("BuildView color-fast-240x240: no gradient sprite found")
+		t.Fatal("BuildView color-fast-320x240: no gradient sprite found")
 	}
 }
 
