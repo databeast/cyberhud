@@ -39,18 +39,33 @@ func RegisterCommand(def CommandDefinition) {
 func Command(verb string) (CommandDefinition, bool) {
 	verb = strings.ToLower(strings.TrimSpace(verb))
 	commandsMu.RLock()
-	defer commandsMu.RUnlock()
 	def, ok := commands[verb]
-	return def, ok
+	commandsMu.RUnlock()
+	if ok {
+		return def, true
+	}
+	return generatedCommand(verb)
 }
 
-// Commands returns all registered command definitions ordered by verb.
+// Commands returns all command definitions ordered by verb, including the
+// generated ones for defined modes that registered no command.
 func Commands() []CommandDefinition {
 	commandsMu.RLock()
-	defer commandsMu.RUnlock()
 	out := make([]CommandDefinition, 0, len(commands))
 	for _, def := range commands {
 		out = append(out, def)
+	}
+	commandsMu.RUnlock()
+	for _, id := range IDs() {
+		commandsMu.RLock()
+		_, registered := commands[id]
+		commandsMu.RUnlock()
+		if registered {
+			continue
+		}
+		if def, ok := generatedCommand(id); ok {
+			out = append(out, def)
+		}
 	}
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Verb < out[j].Verb

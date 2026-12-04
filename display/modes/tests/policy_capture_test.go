@@ -5,13 +5,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/wallpaper"
 
 	// Register the three modes migrated onto the uniform cmdutil.CmdHandler
 	// policy path. Their init() funcs register both the command and the
 	// snapshotter required for PolicyStore capture.
 	_ "github.com/databeast/cyberhud/display/modes/gauges"
 	_ "github.com/databeast/cyberhud/display/modes/image"
+	_ "github.com/databeast/cyberhud/display/modes/testwidgets"
 	_ "github.com/databeast/cyberhud/display/modes/ticker"
 )
 
@@ -31,6 +34,14 @@ func TestMigratedModesCapturePolicyOnApply(t *testing.T) {
 		{verb: "image", args: []string{"fit=stretch"}, wantKey: "fit", wantValue: "stretch"},
 		{verb: "ticker", args: []string{"accent=green"}, wantKey: "accent", wantValue: "green"},
 		{verb: "gauges", args: []string{"shape=ring"}, wantKey: "shape", wantValue: "ring"},
+		// The framework's border keys are captured through the same chain,
+		// alongside the mode's own keys.
+		{verb: "ticker", args: []string{"accent=amber", "border=true"}, wantKey: "border", wantValue: "true"},
+		// A mode that registers no command of its own still gets one for the
+		// border keys, and its edits are captured too.
+		{verb: "testwidgets", args: []string{"border_theme=hex"}, wantKey: "border_theme", wantValue: "hex"},
+		// Every decoration rides the same chain: the wallpaper too.
+		{verb: "image", args: []string{"wallpaper=gradient", "border=true"}, wantKey: "wallpaper", wantValue: "gradient"},
 	}
 
 	for _, tc := range cases {
@@ -44,6 +55,12 @@ func TestMigratedModesCapturePolicyOnApply(t *testing.T) {
 			if catalog.Snapshotter(tc.verb) == nil {
 				t.Fatalf("mode %q has no registered snapshotter", tc.verb)
 			}
+
+			// Decoration values are process-wide per mode; leave them as found.
+			t.Cleanup(func() {
+				border.Decoration.Clear(tc.verb)
+				wallpaper.Decoration.Clear(tc.verb)
+			})
 
 			// Install a capture hook mirroring the daemon's PolicyStore wiring.
 			var gotMode string

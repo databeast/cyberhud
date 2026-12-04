@@ -135,13 +135,13 @@ When a mode command is invoked with **zero arguments**, it returns the current p
 OK <mode> key1=value1 key2=value2 ...
 ```
 
-Keys appear in the order they were declared in the mode's `CmdHandler.Keys` slice.
+Keys appear in the order they were declared in the mode's `CmdHandler.Keys` slice, followed by the shared [border frame](../configuration/border-frame.md) and [wallpaper](../configuration/wallpaper.md) keys every mode accepts. A shared key the user has not set reads `auto`.
 
 **Example responses:**
 
 ```
-OK attract_bokeh speed=1 density=0.5 size_variance=0.5 saturation=0.7
-OK clock style=digital show_seconds=false time_format=12h date_format=short timezone=Local show_weekday=true blink_colon=true fgcolor=white show_led=false seconds_bar=none show_daybar=false show_border=false border_color=white
+OK attract_bokeh speed=1 density=0.5 size_variance=0.5 saturation=0.7 border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
+OK clock style=digital show_seconds=false time_format=12h date_format=short timezone=Local show_weekday=true blink_colon=true fgcolor=white show_led=false seconds_bar=none show_daybar=false border=true border_layer=auto border_theme=auto border_color=amber border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
 ```
 
 After successfully applying key=value pairs, the handler also returns this format — showing the updated state.

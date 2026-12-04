@@ -1,15 +1,12 @@
 package styles
 
 import (
-	"image"
-
 	"github.com/databeast/cyberhud/display/modes/ticker/source"
 
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 )
 
 // Bespoke BuildFn for the polished monochrome slow-refresh 800×480 e-ink style.
@@ -22,16 +19,8 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 		return style.ViewData{Items: []string{"(too small)"}}
 	}
 
-	// Step 2 (Borderframe): Theme "sharp", e-ink safe.
-	frameCfg := borderframe.Config{
-		Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-		Theme:  "sharp",
-	}
-	frameSprite := borderframe.Render(frameCfg)
+	// Step 2 (Border): this style's Params.Decor default; the framework draws it.
 	var sprites []widgets.Sprite
-	if frameSprite != nil {
-		sprites = append(sprites, *frameSprite)
-	}
 
 	// Step 3 (Tier resolution): TierNormal for content rows, TierLarge for empty state.
 	normalEntry := ctx.Entry(tiercatalog.TierNormal)

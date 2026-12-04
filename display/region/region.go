@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modes/frameclock"
+	"github.com/databeast/cyberhud/display/frameclock"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"

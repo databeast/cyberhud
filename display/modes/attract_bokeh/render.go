@@ -4,9 +4,9 @@ import (
 	"image"
 	"log"
 
+	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_bokeh/source"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"

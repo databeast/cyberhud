@@ -1,6 +1,9 @@
 package styles
 
-import "github.com/databeast/cyberhud/display/style"
+import (
+	"github.com/databeast/cyberhud/display/border"
+	"github.com/databeast/cyberhud/display/style"
+)
 
 var MonoSlow800x480Style = def{
 	name: "mono-slow-800x480",
@@ -9,7 +12,6 @@ var MonoSlow800x480Style = def{
 		Layout:       layoutPoster,
 		HeaderText:   "STEMMA QT",
 		RowFormatter: defaultDeviceRow,
-		UseBorder:    true,
-		BorderTheme:  "sharp",
+		Decor:       border.On("sharp"),
 	},
 }

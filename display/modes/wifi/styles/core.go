@@ -11,6 +11,8 @@ package styles
 // or set Params.BuildFn for a fully bespoke layout.
 
 import (
+	"github.com/databeast/cyberhud/display/border"
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/wifi/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -32,6 +34,25 @@ type Params struct {
 
 	// BuildFn, when set, replaces the core layout entirely for this style.
 	BuildFn func(data source.WifiData, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
+
+	// Decor is this style's decoration defaults (border frame, wallpaper).
+	// Nil means the layout engine's: the slow e-paper engine is framed, the
+	// fast one is not.
+	Decor decorations.Defaults
+}
+
+// slowEngineDecor is the frame the slow e-paper engine's design includes.
+var slowEngineDecor = border.On("sharp")
+
+// DecorationDefaults implements style.DecorationDefaulter.
+func (d def) DecorationDefaults() decorations.Defaults {
+	if d.p.Decor != nil {
+		return d.p.Decor
+	}
+	if d.p.BuildFn == nil && !d.p.Fast {
+		return slowEngineDecor
+	}
+	return nil
 }
 
 // def is the declaration form of a WiFi style: name + surface requirements +

@@ -38,8 +38,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 		{Name: "show_led", Validate: cmdutil.BoolValidator()},
 		{Name: "seconds_bar", Validate: cmdutil.AllowedValidator(source.AllowedSecondsBar)},
 		{Name: "show_daybar", Validate: cmdutil.BoolValidator()},
-		{Name: "show_border", Validate: cmdutil.BoolValidator()},
-		{Name: "border_color", Validate: cmdutil.AllowedValidator(source.AllowedBorderColors)},
 	},
 	Get: func(key string) string {
 		p := GetPolicy()
@@ -66,10 +64,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 			return p.SecondsBar
 		case "show_daybar":
 			return boolStr(p.ShowDaybar)
-		case "show_border":
-			return boolStr(p.ShowBorder)
-		case "border_color":
-			return p.BorderColor
 		default:
 			return ""
 		}
@@ -115,13 +109,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 			if v, ok := cmdutil.ParseBool(value); ok {
 				policyState.policy.ShowDaybar = v
 			}
-		case "show_border":
-			if v, ok := cmdutil.ParseBool(value); ok {
-				policyState.policy.ShowBorder = v
-				policyState.policy.ShowBorderExplicit = true
-			}
-		case "border_color":
-			policyState.policy.BorderColor = strings.ToLower(strings.TrimSpace(value))
 		}
 	},
 	PostApply: fitnessNotesPostApply,
@@ -151,7 +138,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "clock",
 		Summary: "Query or set clock display options.",
-		Usage:   "clock [style=<name>] [show_seconds=<true|false>] [time_format=<24h|12h>] [date_format=<YYYY-MM-DD|DD-MM-YYYY|MM-DD-YYYY|none>] [timezone=<IANA|local>] [show_weekday=<true|false>] [blink_colon=<true|false>] [show_border=<true|false>] [fgcolor=<cyan|green|amber|red|white|none>] [show_led=<true|false>] [seconds_bar=<none|horizontal|pie>] [show_daybar=<true|false>]",
+		Usage:   "clock [style=<name>] [show_seconds=<true|false>] [time_format=<24h|12h>] [date_format=<YYYY-MM-DD|DD-MM-YYYY|MM-DD-YYYY|none>] [timezone=<IANA|local>] [show_weekday=<true|false>] [blink_colon=<true|false>] [fgcolor=<cyan|green|amber|red|white|none>] [show_led=<true|false>] [seconds_bar=<none|horizontal|pie>] [show_daybar=<true|false>]",
 		Handle:  HandleCommand,
 	})
 }

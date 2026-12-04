@@ -8,6 +8,7 @@ package styles
 // display-specific tuning, or set Params.BuildFn for a fully bespoke layout.
 
 import (
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -29,6 +30,10 @@ const (
 type Params struct {
 	Layout  Layout
 	BuildFn func(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData
+
+	// Decor is this style's decoration defaults (border frame, wallpaper),
+	// layered over the mode's. Nil leaves the mode's defaults in charge.
+	Decor decorations.Defaults
 }
 
 // styleDef is the declaration form of a dashboard style: name + surface requirements
@@ -42,6 +47,9 @@ type styleDef struct {
 var _ style.Style[source.DashboardContent, source.Policy] = styleDef{}
 
 func (d styleDef) Name() string { return d.name }
+
+// DecorationDefaults implements style.DecorationDefaulter.
+func (d styleDef) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
 func (d styleDef) Requirements() style.SurfaceRequirements { return d.reqs }
 

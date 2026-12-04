@@ -21,7 +21,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 		{Name: "fgcolor", Validate: cmdutil.AllowedValidator(source.AllowedFGColors)},
 		{Name: "show_led", Validate: cmdutil.BoolValidator()},
 		{Name: "show_refresh_bar", Validate: cmdutil.BoolValidator()},
-		{Name: "show_border", Validate: cmdutil.BoolValidator()},
 	},
 	Get:       getPolicy,
 	Apply:     applyPolicy,
@@ -53,11 +52,6 @@ func getPolicy(key string) string {
 		return "false"
 	case "show_refresh_bar":
 		if p.ShowRefreshBar {
-			return "true"
-		}
-		return "false"
-	case "show_border":
-		if p.ShowBorder {
 			return "true"
 		}
 		return "false"
@@ -98,10 +92,6 @@ func applyPolicy(key, value string) {
 	case "show_refresh_bar":
 		if v, ok := cmdutil.ParseBool(value); ok {
 			policyState.policy.ShowRefreshBar = v
-		}
-	case "show_border":
-		if v, ok := cmdutil.ParseBool(value); ok {
-			policyState.policy.ShowBorder = v
 		}
 	}
 }

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
+	"github.com/databeast/cyberhud/display/frameclock"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 

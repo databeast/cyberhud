@@ -3,9 +3,6 @@ package borderframe
 import (
 	"image"
 	"image/color"
-	"image/draw"
-
-	"github.com/databeast/cyberhud/display/widgets/icons"
 )
 
 // clampInnerOffset clamps the inner border offset to [1, 8].
@@ -76,29 +73,7 @@ func renderInnerBorder(cfg Config) *image.RGBA {
 	// Determine tile prefix for the inner border.
 	prefix := resolveInnerPrefix(cfg)
 
-	// Tile grid dimensions for the inner frame.
-	innerCols := innerFrameW / tileSize
-	innerRows := innerFrameH / tileSize
-
-	// Draw corner tiles.
-	drawTileAt(img, prefix+"/corner-tl", originX, originY)
-	drawTileAt(img, prefix+"/corner-tr", originX+(innerCols-1)*tileSize, originY)
-	drawTileAt(img, prefix+"/corner-bl", originX, originY+(innerRows-1)*tileSize)
-	drawTileAt(img, prefix+"/corner-br", originX+(innerCols-1)*tileSize, originY+(innerRows-1)*tileSize)
-
-	// Draw horizontal edge tiles (top and bottom rows, excluding corners).
-	for col := 1; col < innerCols-1; col++ {
-		x := originX + col*tileSize
-		drawTileAt(img, prefix+"/h", x, originY)
-		drawTileAt(img, prefix+"/h", x, originY+(innerRows-1)*tileSize)
-	}
-
-	// Draw vertical edge tiles (left and right columns, excluding corners).
-	for row := 1; row < innerRows-1; row++ {
-		y := originY + row*tileSize
-		drawTileAt(img, prefix+"/v", originX, y)
-		drawTileAt(img, prefix+"/v", originX+(innerCols-1)*tileSize, y)
-	}
+	drawBaseTiles(img, prefix, tileGrid{w: innerFrameW, h: innerFrameH}, image.Pt(originX, originY))
 
 	// Apply inner border color tinting.
 	innerColor := effectiveInnerColor(cfg.InnerColor)
@@ -123,16 +98,6 @@ func effectiveInnerColor(c color.RGBA) color.RGBA {
 		return color.RGBA{R: 255, G: 255, B: 255, A: 255}
 	}
 	return c
-}
-
-// drawTileAt composites a named icon tile onto dst at the given (x, y) position.
-// Gracefully skips missing tiles without panicking.
-func drawTileAt(dst *image.RGBA, name string, x, y int) {
-	tile, ok := icons.Get(name)
-	if !ok {
-		return
-	}
-	draw.Draw(dst, image.Rect(x, y, x+tileSize, y+tileSize), tile, image.Point{}, draw.Over)
 }
 
 // applyTintToRect applies foreground color tinting to pixels within the specified

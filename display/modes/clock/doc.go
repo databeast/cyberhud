@@ -9,8 +9,8 @@
 //
 //   - Policy logic (what/when): buildClock owns all widget decisions — which
 //     widgets to include, their theme, color tint, and suppression rules.
-//     It reads Policy fields (ShowBorder, BorderColor, FGColor, ShowLED,
-//     SecondsBar, etc.) and fully configures each widget before dispatching
+//     It reads Policy fields (FGColor, ShowLED, SecondsBar, etc.) and fully
+//     configures each widget before dispatching
 //     to a style. No style function ever inspects policy fields to decide
 //     whether a widget should appear or what color it should be.
 //
@@ -25,19 +25,18 @@
 //
 // # Concrete Example: Border Frame
 //
-// The border frame widget illustrates this pattern clearly:
+// The border frame is the framework's, configured by the border_* keys every
+// mode shares (package display/border). The clock contributes only defaults:
 //
-//  1. buildClock evaluates Policy.ShowBorder and resolves the border color
-//     (via BorderColor/FGColor fallback logic). It configures the border
-//     widget with theme "rounded" and the resolved ColorTint.
-//  2. The style's Build function receives the pre-configured widget and sets
-//     only Bounds to match its rendered content region (e.g., 240×240).
-//  3. buildClock adds the widget to the Compositor via AddIf — the style
-//     never touches the Compositor or checks ShowBorder.
+//  1. Its mode default (borderDefault in policy.go) asks for the rounded theme
+//     in the accent color, and turns the frame on for mono panels.
+//  2. Its styles report the clock's foreground color as ViewData.Accent,
+//     which border_color=accent draws in.
+//  3. The e-ink poster style declares a style default in its Params.Decor:
+//     a sharp frame, on.
 //
-// A new 480×800 style added tomorrow would inherit the full border feature
-// by sizing Bounds to image.Rect(0, 0, 480, 800) — no conditional logic,
-// no color resolution, no Compositor wiring required.
+// A new 480×800 style added tomorrow inherits all of it with no code. A style
+// that wants its content clear of the frame insets by ctx.Border().Inset().
 //
 // # Guidance for New Display Modes and Styles
 //

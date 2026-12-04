@@ -1,7 +1,6 @@
 package styles
 
 import (
-	"image"
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
@@ -9,7 +8,6 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 )
 
 func buildGrayscaleFast128x128(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
@@ -519,19 +517,8 @@ func buildColorStyle320x240(data source.DashboardContent, pol source.Policy, ctx
 func buildMonoSlow800x480Style(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	// Step 2 (Borderframe): render decorative border sprite.
-	frameCfg := borderframe.Config{
-		Bounds: image.Rect(0, 0, ctx.Hints().PixelWidth, ctx.Hints().PixelHeight),
-		Theme:  "sharp",
-		// All animation/glow/gradient fields remain at zero value (e-ink safe).
-	}
-	frameSprite := borderframe.Render(frameCfg)
-
-	// If borderframe returns nil (bounds < 16×16), omit sprite but proceed.
+	// Step 2 (Border): this style's Params.Decor default; the framework draws it.
 	var sprites []widgets.Sprite
-	if frameSprite != nil {
-		sprites = append(sprites, *frameSprite)
-	}
 
 	// Step 4 (Tier resolution): query catalog for per-tier metrics.
 	hugeEntry := ctx.Entry(tiercatalog.TierHuge)

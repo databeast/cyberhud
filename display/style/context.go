@@ -3,11 +3,14 @@ package style
 import (
 	"time"
 
+	"github.com/databeast/cyberhud/display/border"
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/surface/tierselect"
+	"github.com/databeast/cyberhud/display/wallpaper"
 )
 
 // StyleContext is the parameter for Style.Build(). It provides region
@@ -21,6 +24,40 @@ type StyleContext struct {
 	supportsVerticalScroll   bool
 	supportsHorizontalScroll bool
 	frameTime                time.Time
+
+	// Set by ResolveStyle's dispatch: the mode and the selected style's
+	// decoration defaults, which the decoration accessors resolve against.
+	modeID string
+	decor  decorations.Defaults
+}
+
+// Border reports the border frame that will be drawn this frame, as resolved
+// for this mode and style. The border is an overlay; a style that wants its
+// content clear of it insets by Border().Inset() itself. A style not
+// dispatched through ResolveStyle is told there is no border.
+func (ctx StyleContext) Border() border.Settings {
+	if ctx.modeID == "" {
+		return border.Settings{}
+	}
+	return border.Resolve(ctx.modeID, ctx.decor.For(border.Name), decorations.PanelFor(ctx.hints))
+}
+
+// Wallpaper reports the wallpaper that will be drawn beneath this frame, as
+// resolved for this mode and style. A style not dispatched through
+// ResolveStyle is told there is none.
+func (ctx StyleContext) Wallpaper() wallpaper.Settings {
+	if ctx.modeID == "" {
+		return wallpaper.Settings{Type: wallpaper.None}
+	}
+	return wallpaper.Resolve(ctx.modeID, ctx.decor.For(wallpaper.Name), decorations.PanelFor(ctx.hints))
+}
+
+// withDecorations returns a copy of the context resolving decorations for the
+// given mode and style defaults.
+func (ctx StyleContext) withDecorations(modeID string, d decorations.Defaults) StyleContext {
+	ctx.modeID = modeID
+	ctx.decor = d
+	return ctx
 }
 
 // WithFrameTime returns a copy of the context carrying the frame's animation

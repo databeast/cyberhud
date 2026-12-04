@@ -9,14 +9,14 @@ import (
 // Uses perimeterTilePositions to get ordered positions, then revealStartIndex
 // to determine the starting offset. Tiles from startIndex to startIndex+revealedCount
 // (wrapping) are visible; all others are zeroed.
-func applySegmentRevealMask(img *image.RGBA, cols, rows, revealedCount int, origin Corner) {
-	positions := perimeterTilePositions(cols, rows)
+func applySegmentRevealMask(img *image.RGBA, g tileGrid, revealedCount int, origin Corner) {
+	positions := perimeterTilePositions(g)
 	total := len(positions)
 	if total == 0 || revealedCount >= total {
 		return // All visible or no tiles.
 	}
 
-	startIdx := revealStartIndex(cols, rows, origin)
+	startIdx := revealStartIndex(g.cols(), g.rows(), origin)
 
 	// Build set of visible tile indices (wrapping).
 	visible := make([]bool, total)
@@ -52,8 +52,8 @@ func applySegmentRevealMask(img *image.RGBA, cols, rows, revealedCount int, orig
 // applyGradientTint applies per-tile gradient coloring to the border image.
 // For each tile in perimeter order, replaces the RGB of opaque pixels (alpha > 0)
 // with the corresponding gradient color.
-func applyGradientTint(img *image.RGBA, cols, rows int, colors []color.RGBA) {
-	positions := perimeterTilePositions(cols, rows)
+func applyGradientTint(img *image.RGBA, g tileGrid, colors []color.RGBA) {
+	positions := perimeterTilePositions(g)
 	if len(positions) == 0 || len(colors) == 0 {
 		return
 	}
@@ -90,7 +90,9 @@ func applyGradientTint(img *image.RGBA, cols, rows int, colors []color.RGBA) {
 // For pixels within the scan line range (from scanPos - ScanLength to scanPos),
 // adds alpha modulated by a linear gradient (full at leading edge, zero at trailing).
 // Uses perimeterTilePositions to map pixel positions along the perimeter.
-func renderScanLine(img *image.RGBA, cols, rows int, cfg Config, scanPos float64) {
+func renderScanLine(img *image.RGBA, g tileGrid, cfg Config, scanPos float64) {
+	cols, rows := g.cols(), g.rows()
+	right, bottom := g.colX(cols-1), g.rowY(rows-1)
 	// No-op conditions.
 	if cfg.ShowBorder != nil && !*cfg.ShowBorder {
 		return
@@ -114,7 +116,7 @@ func renderScanLine(img *image.RGBA, cols, rows int, cfg Config, scanPos float64
 		scanLength = perimeter
 	}
 
-	positions := perimeterTilePositions(cols, rows)
+	positions := perimeterTilePositions(g)
 	if len(positions) == 0 {
 		return
 	}
@@ -146,22 +148,22 @@ func renderScanLine(img *image.RGBA, cols, rows int, cfg Config, scanPos float64
 				py := pos.Y
 
 				// Determine edge direction for this tile.
-				if pos.Y == 0 && pos.X > 0 && pos.X < (cols-1)*tileSize {
+				if pos.Y == 0 && pos.X > 0 && pos.X < right {
 					// Top edge (left to right): sub-offset is tx.
 					subOffset = tx
 					px = pos.X + tx
 					py = pos.Y + ty
-				} else if pos.X == (cols-1)*tileSize && pos.Y > 0 && pos.Y < (rows-1)*tileSize {
+				} else if pos.X == right && pos.Y > 0 && pos.Y < bottom {
 					// Right edge (top to bottom): sub-offset is ty.
 					subOffset = ty
 					px = pos.X + tx
 					py = pos.Y + ty
-				} else if pos.Y == (rows-1)*tileSize && pos.X > 0 && pos.X < (cols-1)*tileSize {
+				} else if pos.Y == bottom && pos.X > 0 && pos.X < right {
 					// Bottom edge (right to left): sub-offset is (tileSize-1-tx).
 					subOffset = tileSize - 1 - tx
 					px = pos.X + tx
 					py = pos.Y + ty
-				} else if pos.X == 0 && pos.Y > 0 && pos.Y < (rows-1)*tileSize {
+				} else if pos.X == 0 && pos.Y > 0 && pos.Y < bottom {
 					// Left edge (bottom to top): sub-offset is (tileSize-1-ty).
 					subOffset = tileSize - 1 - ty
 					px = pos.X + tx

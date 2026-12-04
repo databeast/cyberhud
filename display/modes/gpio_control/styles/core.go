@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/gpio_control/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -8,6 +9,10 @@ import (
 
 type Params struct {
 	BuildFn func(data source.Data, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
+
+	// Decor is this style's decoration defaults (border frame, wallpaper),
+	// layered over the mode's. Nil leaves the mode's defaults in charge.
+	Decor decorations.Defaults
 }
 
 type def struct {
@@ -19,6 +24,9 @@ type def struct {
 var _ style.Style[source.Data, source.Policy] = def{}
 
 func (d def) Name() string { return d.name }
+
+// DecorationDefaults implements style.DecorationDefaulter.
+func (d def) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
 func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
 

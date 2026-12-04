@@ -5,9 +5,9 @@ import (
 	"image/color"
 	"math"
 
+	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_popsquares/source"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"

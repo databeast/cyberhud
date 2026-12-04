@@ -1,14 +1,12 @@
 package styles
 
 import (
-	"image"
-
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 )
 
 // Clock style declarations for the 800x480 e-ink / large panels.
@@ -43,12 +41,12 @@ var ColorLarge800x480Style = styleDef{
 // MonoSlow800x480Style targets the 800×480 landscape monochrome slow-refresh
 // e-ink panel. Its bespoke poster layout uses TierHuge for the time header and
 // TierSmall for date/weekday secondary rows, with the full 9-step polish
-// pipeline: guard → borderframe → tier resolution → row assembly → adaptive
+// pipeline: guard → border default → tier resolution → row assembly → adaptive
 // fitting → truncation → centering → emit.
 var MonoSlow800x480Style = styleDef{
 	name: "mono-slow-800x480",
 	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: einkPoster800x480},
+	p:    Params{BuildFn: einkPoster800x480, Decor: border.On("sharp")},
 }
 
 func einkPoster800x480(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
@@ -60,16 +58,9 @@ func einkPoster800x480(data source.ClockData, pol source.Policy, ctx style.Style
 		return style.ViewData{Items: []string{"(too small)"}}
 	}
 
-	// Step 2 (Borderframe): render decorative border sprite.
-	frameCfg := borderframe.Config{
-		Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-		Theme:  "sharp",
-	}
-	frameSprite := borderframe.Render(frameCfg)
+	// Step 2 (Border): the poster's frame is this style's border default
+	// (Params.Decor); the framework draws it.
 	var sprites []widgets.Sprite
-	if frameSprite != nil {
-		sprites = append(sprites, *frameSprite)
-	}
 
 	// Step 3 (Tier resolution): TierHuge for header, TierSmall for secondary.
 	hugeEntry := ctx.Entry(tiercatalog.TierHuge)

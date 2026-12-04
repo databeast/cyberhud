@@ -1,6 +1,9 @@
 package styles
 
-import "github.com/databeast/cyberhud/display/style"
+import (
+	"github.com/databeast/cyberhud/display/border"
+	"github.com/databeast/cyberhud/display/style"
+)
 
 // Dashboard style declarations for this resolution family.
 //
@@ -17,7 +20,7 @@ var GrayscaleFast800x480 = styleDef{
 var MonoSlow800x480Style = styleDef{
 	name: "mono-slow-800x480",
 	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMonoSlow800x480Style},
+	p:    Params{BuildFn: buildMonoSlow800x480Style, Decor: border.On("sharp")},
 }
 
 var GrayscaleFast480x800 = styleDef{
@@ -34,13 +37,13 @@ var MonoSlow480x800Style = styleDef{
 var ColorStyle480x800 = styleDef{
 	name: "color-fast-480x800",
 	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorHero},
+	p:    Params{BuildFn: buildColorHero, Decor: border.OnInAccent("sharp")},
 }
 
 var ColorStyle800x480 = styleDef{
 	name: "color-fast-800x480",
 	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorHero},
+	p:    Params{BuildFn: buildColorHero, Decor: border.OnInAccent("sharp")},
 }
 
 var MonoFast480x800Style = styleDef{

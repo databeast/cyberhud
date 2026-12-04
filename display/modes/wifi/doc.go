@@ -8,7 +8,7 @@
 // Architecture:
 //
 //   - Catalog registration: mode and command definitions registered via init()
-//     with typed option metadata (style, show_border, fgcolor, signal_display),
+//     with typed option metadata (style, fgcolor, signal_display),
 //     summaries, defaults, and allowed-value lists.
 //   - Command handling: CLI verb processing with per-key validation, atomic
 //     policy mutation, and formatted query responses via cmdutil.CmdHandler.

@@ -11,7 +11,6 @@ import (
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 	"github.com/databeast/cyberhud/display/widgets/led"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 	"github.com/databeast/cyberhud/display/widgets/sparkline"
@@ -21,42 +20,19 @@ import (
 // and are reconfigured each frame via the Configurable interface before being
 // passed to the Compositor.
 var (
-	clockBorderFrameWidget = borderframe.New(borderframe.Config{Bounds: image.Rect(0, 0, 32, 32), Theme: "rounded"})
 	clockLEDWidget         = led.New(led.Config{State: led.Off, Diameter: 6, Brightness: -1.0, Bounds: image.Rect(0, 0, 6, 6)})
 	clockProgressBarWidget = progressbar.New(progressbar.Config{Bounds: image.Rect(0, 0, 10, 4)})
 	clockSparklineWidget   = sparkline.New(sparkline.Config{Style: sparkline.Bar, Bounds: image.Rect(0, 0, 10, 8)})
 )
 
-// resolveBorderColor resolves the border color configuration to a concrete RGBA value.
-//   - fgColor "none" (mono panel) → opaque white {255, 255, 255, 255} unconditionally
-//   - "auto" → delegate to resolveFGColor(fgColor) (inherits the clock's foreground color)
-//   - "none" → opaque white {255, 255, 255, 255}
-//   - named color → delegate to resolveFGColor(borderColor)
-func resolveBorderColor(borderColor, fgColor string) color.RGBA {
-	// Monochrome panels always get white border tint regardless of borderColor setting.
-	if fgColor == "none" {
-		return color.RGBA{R: 255, G: 255, B: 255, A: 255}
-	}
-	switch borderColor {
-	case "auto":
-		return resolveFGColor(fgColor)
-	case "none":
-		return color.RGBA{255, 255, 255, 255}
-	default:
-		return resolveFGColor(borderColor)
-	}
-}
-
-// appendClockWidgets appends border, LED, progress bar, and sparkline sprites
-// to the ViewData. Called from within each style's Build() method.
+// appendClockWidgets appends LED, progress bar, and sparkline sprites to the
+// ViewData, and reports the clock's foreground color as the border accent.
+// Called from within each style's Build() method. The border frame itself is
+// the framework's (see the clock's border default in package clock).
 //
 // The bridge parameter is the style's self-constructed LayoutBridge — this
 // function does NOT construct its own layout. All positioning uses
 // layout.ContentOrigin() as base.
-//
-// Border logic: showBorder is computed from policy and panel dimensions.
-// Mono auto-enablement: when ShowBorder is false and no explicit user override
-// exists, auto-enable for mono panels (FGColor="none") with dimensions ≥ 16×16.
 //
 // Uses the Compositor pattern with SuppressOnEink rule for LED/progressbar.
 // The sparkline daybar is not suppressed on e-ink (changes at minute granularity).
@@ -64,29 +40,8 @@ func appendClockWidgets(vd *style.ViewData, bridge layout.LayoutCalculator, hint
 	effectiveW := bridge.AvailableContentWidth()
 	effectiveH := bridge.AvailableContentHeight()
 
-	// --- Border decision ---
-	showBorder := p.ShowBorder && hints.PixelWidth >= 16 && hints.PixelHeight >= 16
-
-	// Panel-aware auto-enablement for mono panels: when ShowBorder is false
-	// (from DefaultPolicy) and no explicit user override exists, auto-enable
-	// the border for mono panels (FGColor="none") with dimensions ≥ 16×16.
-	if !showBorder && !isColor && !p.ShowBorderExplicit && hints.PixelWidth >= 16 && hints.PixelHeight >= 16 {
-		showBorder = true
-	}
-
-	if showBorder {
-		// Border bounds are panel-covering (from 0,0 to full panel dimensions).
-		var tint color.RGBA
-		if !isColor {
-			tint = color.RGBA{R: 255, G: 255, B: 255, A: 255}
-		} else {
-			tint = resolveBorderColor(p.BorderColor, p.FGColor)
-		}
-		clockBorderFrameWidget.(widgets.Configurable).Configure(borderframe.Config{
-			Theme:     "rounded",
-			ColorTint: tint,
-			Bounds:    image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-		})
+	if isColor {
+		vd.Accent = resolveFGColor(p.FGColor)
 	}
 
 	// Construct SuppressionContext from bridge geometry.
@@ -99,9 +54,6 @@ func appendClockWidgets(vd *style.ViewData, bridge layout.LayoutCalculator, hint
 
 	// Create Compositor with SuppressOnEink rule.
 	comp := widgets.NewCompositor(ctx, widgets.SuppressOnEink())
-
-	// --- Border frame widget ---
-	comp.AddIf(showBorder, clockBorderFrameWidget)
 
 	// --- LED widget ---
 	showLED := p.ShowLED && !p.ShowSeconds && effectiveW >= 6

@@ -94,6 +94,8 @@ nav:
       - JSON Config Examples: configuration/json-config.md
       - Schema Reference: configuration/schema.md
       - Systemd Integration: configuration/systemd.md
+      - Border Frame: configuration/border-frame.md
+      - Wallpaper: configuration/wallpaper.md
   - Display Modes:
       - display-modes/index.md
       - Core Modes:

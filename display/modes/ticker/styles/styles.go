@@ -1,6 +1,9 @@
 package styles
 
-import "github.com/databeast/cyberhud/display/style"
+import (
+	"github.com/databeast/cyberhud/display/border"
+	"github.com/databeast/cyberhud/display/style"
+)
 
 // Ticker style declarations.
 //
@@ -404,5 +407,5 @@ var TickerColorFast135x240Style = def{
 var MonoSlow800x480Style = def{
 	name: "mono-slow-800x480",
 	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: monoSlow800x480Build},
+	p:    Params{BuildFn: monoSlow800x480Build, Decor: border.On("sharp")},
 }

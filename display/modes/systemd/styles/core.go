@@ -12,6 +12,7 @@ package styles
 // styles_pattern.go has worked examples.
 
 import (
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -44,12 +45,13 @@ type Params struct {
 	// MaxTier caps the font size. Zero means tiercatalog.TierHuge.
 	MaxTier tiercatalog.Tier
 
-	// NoBackdrop drops the drifting grid and shimmer.
-	NoBackdrop bool
-	// NoShimmer drops just the shimmer.
-	NoShimmer bool
 	// NoChrome drops the corner brackets.
 	NoChrome bool
+
+	// Decor is this style's decoration defaults (border frame, wallpaper),
+	// layered over the mode's. Nil leaves the mode's defaults in charge; set
+	// wallpaper.Use(wallpaper.None) to drop the wallpaper from a style.
+	Decor decorations.Defaults
 
 	// BuildFn is the style's own build function and its entry point. Every
 	// shipped style sets one (see the styles_WxH.go files): it calls ladderBuild with
@@ -69,6 +71,9 @@ type def struct {
 var _ style.Style[source.Snapshot, source.Policy] = def{}
 
 func (d def) Name() string { return d.name }
+
+// DecorationDefaults implements style.DecorationDefaulter.
+func (d def) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
 func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
 

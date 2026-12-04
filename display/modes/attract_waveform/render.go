@@ -6,9 +6,9 @@ import (
 	"image/color"
 	"math"
 
+	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_waveform/source"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/modes/attract_waveform/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
@@ -216,7 +216,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	if isEink {
 		sprites := buildEinkSprites(p, panelWidth, panelHeight)
 		return style.ViewData{
-			
+
 			Sprites: sprites,
 		}
 	}

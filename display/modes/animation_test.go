@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modes/frameclock"
+	"github.com/databeast/cyberhud/display/frameclock"
 )
 
 func newTestAnimation() (*Animation, *frameclock.Clock) {

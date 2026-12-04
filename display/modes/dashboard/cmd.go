@@ -55,7 +55,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "dashboard",
 		Summary: "Query or set dashboard mode options",
-		Usage:   "dashboard [style=...] [show_border=true|false] [color_accent=...]",
+		Usage:   "dashboard [style=...] [color_accent=...]",
 		Handle:  func(args []string) string { return cmdHandler.Handle(args) },
 	})
 }

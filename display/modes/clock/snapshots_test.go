@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"pgregory.net/rapid"
@@ -29,9 +30,18 @@ func testPolicy() source.Policy {
 		ShowLED:     true,
 		SecondsBar:  "none",
 		ShowDaybar:  false,
-		ShowBorder:  true,
-		BorderColor: "emerald",
 	}
+}
+
+// setTestBorder gives the snapshots the framed look they always had: the
+// clock's border on, in emerald. resetTestBorder returns it to auto.
+func setTestBorder() {
+	border.Decoration.Set("clock", string(border.KeyEnabled), "true")
+	border.Decoration.Set("clock", string(border.KeyColor), "emerald")
+}
+
+func resetTestBorder() {
+	border.Decoration.Clear("clock")
 }
 
 // categoryFromStyleName derives the testsnapshot.DisplayCategory from a clock
@@ -100,9 +110,11 @@ func TestClockPNGSnapshots(t *testing.T) {
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() {
 					SetPolicy(DefaultPolicy())
+					resetTestBorder()
 				}),
 				testsnapshot.WithPreRender(func() {
 					SetPolicy(p)
+					setTestBorder()
 				}),
 			)
 
@@ -285,12 +297,6 @@ func TestPolicyHelperValues(t *testing.T) {
 	}
 	if p.ShowDaybar != false {
 		t.Errorf("testPolicy().ShowDaybar = %v, want false", p.ShowDaybar)
-	}
-	if p.ShowBorder != true {
-		t.Errorf("testPolicy().ShowBorder = %v, want true", p.ShowBorder)
-	}
-	if p.BorderColor != "emerald" {
-		t.Errorf("testPolicy().BorderColor = %q, want %q", p.BorderColor, "emerald")
 	}
 }
 

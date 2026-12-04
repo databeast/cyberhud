@@ -135,10 +135,8 @@ func (w *borderframeWidget) perimeterPixels() int {
 	if width < 16 || height < 16 {
 		return 0
 	}
-	cols := width / tileSize
-	rows := height / tileSize
-	tiles := 2 * (cols + rows - 2)
-	return tiles * tileSize
+	g := tileGrid{w: width, h: height}
+	return perimeterTileCount(g.cols(), g.rows()) * tileSize
 }
 
 // effectiveScanLength returns the clamped ScanLength value.
@@ -302,9 +300,8 @@ func (w *borderframeWidget) perimeterTileCount() int {
 	if width < 16 || height < 16 {
 		return 0
 	}
-	cols := width / tileSize
-	rows := height / tileSize
-	return 2 * (cols + rows - 2)
+	g := tileGrid{w: width, h: height}
+	return perimeterTileCount(g.cols(), g.rows())
 }
 
 // ---------------------------------------------------------------------------

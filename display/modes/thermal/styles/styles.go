@@ -13,7 +13,6 @@ import (
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 	"github.com/databeast/cyberhud/display/widgets/scaledtextbox"
 	"github.com/databeast/cyberhud/display/widgets/sparkline"
@@ -159,7 +158,6 @@ func buildOverview(snap source.ThermalSnapshot, pol source.Policy, ctx style.Sty
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
 
 	width := bridge.AvailableContentWidth()
-	hasBorder := pol.ShowBorder && hints.PixelWidth >= 16 && hints.PixelHeight >= 16
 	m := ctx.DefaultMetrics()
 	rowHeight := m.RowHeight()
 
@@ -175,17 +173,6 @@ func buildOverview(snap source.ThermalSnapshot, pol source.Policy, ctx style.Sty
 		OffsetY: offsetY,
 	}
 
-	// Add borderframe sprites if applicable (panel-covering).
-	if hasBorder {
-		cfg := borderframe.Config{Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight)}
-		if pol.FGColor == "none" {
-			cfg.ColorTint = color.RGBA{R: 255, G: 255, B: 255, A: 255}
-		}
-		borderSprite := borderframe.Render(cfg)
-		if borderSprite != nil {
-			vd.Sprites = append(vd.Sprites, *borderSprite)
-		}
-	}
 
 	// Derive isColor from policy accent.
 	isColor := pol.FGColor != "none"
@@ -336,7 +323,6 @@ func buildDetail(snap source.ThermalSnapshot, pol source.Policy, ctx style.Style
 	ox, _ := bridge.ContentOrigin()
 	width := bridge.AvailableContentWidth()
 	height := bridge.AvailableContentHeight()
-	hasBorder := pol.ShowBorder && hints.PixelWidth >= 16 && hints.PixelHeight >= 16
 
 	// Find primary zone: highest temp, lowest zone ID on tie.
 	primary := snap.Zones[0]
@@ -363,17 +349,6 @@ func buildDetail(snap source.ThermalSnapshot, pol source.Policy, ctx style.Style
 	// Build Items.
 	vd := style.ViewData{OffsetY: 0, PaddingPct: 5}
 
-	// Add borderframe sprites if applicable (panel-covering).
-	if hasBorder {
-		cfg := borderframe.Config{Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight)}
-		if pol.FGColor == "none" {
-			cfg.ColorTint = color.RGBA{R: 255, G: 255, B: 255, A: 255}
-		}
-		borderSprite := borderframe.Render(cfg)
-		if borderSprite != nil {
-			vd.Sprites = append(vd.Sprites, *borderSprite)
-		}
-	}
 
 	rowHeight := ctx.DefaultMetrics().RowHeight()
 
@@ -546,19 +521,7 @@ func buildGraph(snap source.ThermalSnapshot, pol source.Policy, ctx style.StyleC
 	offsetY := bridge.CenterBlockY(uniformRowHeights(len(zones), rowHeight), 0)
 	vd := style.ViewData{OffsetY: offsetY, PaddingPct: 5}
 
-	hasBorder := pol.ShowBorder && hints.PixelWidth >= 16 && hints.PixelHeight >= 16
 
-	// Add borderframe sprites if applicable (panel-covering).
-	if hasBorder {
-		cfg := borderframe.Config{Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight)}
-		if pol.FGColor == "none" {
-			cfg.ColorTint = color.RGBA{R: 255, G: 255, B: 255, A: 255}
-		}
-		borderSprite := borderframe.Render(cfg)
-		if borderSprite != nil {
-			vd.Sprites = append(vd.Sprites, *borderSprite)
-		}
-	}
 
 	for i, z := range zones {
 		ec := effectiveCritical(z, float64(pol.CritThreshold))
@@ -712,19 +675,7 @@ func buildMinimal(snap source.ThermalSnapshot, pol source.Policy, ctx style.Styl
 	ox, oy := bridge.ContentOrigin()
 	width := bridge.AvailableContentWidth()
 	height := bridge.AvailableContentHeight()
-	hasBorder := pol.ShowBorder && hints.PixelWidth >= 16 && hints.PixelHeight >= 16
 
-	// Add borderframe sprites if applicable (panel-covering).
-	if hasBorder {
-		cfg := borderframe.Config{Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight)}
-		if pol.FGColor == "none" {
-			cfg.ColorTint = color.RGBA{R: 255, G: 255, B: 255, A: 255}
-		}
-		borderSprite := borderframe.Render(cfg)
-		if borderSprite != nil {
-			vd.Sprites = append(vd.Sprites, *borderSprite)
-		}
-	}
 
 	// Compute centering offsets.
 	offsetX := bridge.CenterX(utf8.RuneCountInString(tempText), layout.NewMetrics(glyphAdvance, glyphAdvance, rowHeight, ""))
@@ -789,7 +740,6 @@ func buildMonoOLEDCompact(snap source.ThermalSnapshot, pol source.Policy, ctx st
 	glyphAdvance := m.Advance()
 	maxRows := bridge.MaxVisibleRows(m)
 
-	hasBorder := pol.ShowBorder && hints.PixelWidth >= 16 && hints.PixelHeight >= 16
 
 	// Find primary zone: highest temp, lowest ID on tie.
 	primary := snap.Zones[0]
@@ -812,15 +762,6 @@ func buildMonoOLEDCompact(snap source.ThermalSnapshot, pol source.Policy, ctx st
 
 	vd := style.ViewData{OffsetY: 0, PaddingPct: 5}
 
-	if hasBorder {
-		cfg := borderframe.Config{Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight)}
-		if !isColor {
-			cfg.ColorTint = nativeFG
-		}
-		if s := borderframe.Render(cfg); s != nil {
-			vd.Sprites = append(vd.Sprites, *s)
-		}
-	}
 
 	// Row 0: hottest zone label + current temperature.
 	tempStr := formatTemp(primary.TempC, pol.Unit)
@@ -961,36 +902,33 @@ func colorToRGBA(c color.Color) color.RGBA {
 // values to take precedence over automatic defaults.
 //
 // Panel classification rules:
-//  1. Color panel with width ≥ 240 AND height ≥ 240 → detail + border + thermal accent
-//  2. Color panel with width < 240 OR height < 240  → overview + no border + thermal accent
-//  3. Mono panel with width ≥ 16 AND height ≥ 16    → style by height + border + none accent
-//  4. Mono panel with width < 16 OR height < 16     → style by height + no border + none accent
-//  5. Zero dimensions (width=0 OR height=0)         → DefaultPolicy values (overview, no border, "none" accent)
+//  1. Color panel with width ≥ 240 AND height ≥ 240 → detail + thermal accent
+//  2. Color panel with width < 240 OR height < 240  → overview + thermal accent
+//  3. Mono panel                                     → style by height + none accent
+//  4. Zero dimensions (width=0 OR height=0)          → DefaultPolicy values (overview, "none" accent)
+//
+// The border frame is the framework's border_* keys, not part of this policy.
 //
 // The explicit map keys match CLI option keys: "style",
-// "fgcolor", "show_led", "show_refresh_bar", "show_border".
+// "fgcolor", "show_led", "show_refresh_bar".
 func applyPanelDefaults(p *source.Policy, isColor bool, width, height int, explicit map[string]bool) {
 	// Determine target defaults based on panel classification.
 	var targetStyle string
 	var targetAccent string
-	var targetShowBorder bool
 
 	if width == 0 || height == 0 {
 		// Zero dimensions: use DefaultPolicy values.
 		targetStyle = "overview"
 		targetAccent = "none"
-		targetShowBorder = false
 	} else if isColor {
 		if width >= 240 && height >= 240 {
-			// Color ≥240×240: detail + border + thermal
+			// Color ≥240×240: detail + thermal
 			targetStyle = "detail"
 			targetAccent = "thermal"
-			targetShowBorder = true
 		} else {
-			// Color <240 (either dimension): overview + no border + thermal
+			// Color <240 (either dimension): overview + thermal
 			targetStyle = "overview"
 			targetAccent = "thermal"
-			targetShowBorder = false
 		}
 	} else {
 		// Monochrome panel: accent is always "none".
@@ -1002,12 +940,6 @@ func applyPanelDefaults(p *source.Policy, isColor bool, width, height int, expli
 		} else {
 			targetStyle = "detail"
 		}
-		// Mono panels ≥ 16×16 get border by default.
-		if width >= 16 && height >= 16 {
-			targetShowBorder = true
-		} else {
-			targetShowBorder = false
-		}
 	}
 
 	// Apply defaults only for fields not explicitly set by the user.
@@ -1016,8 +948,5 @@ func applyPanelDefaults(p *source.Policy, isColor bool, width, height int, expli
 	}
 	if !explicit["fgcolor"] {
 		p.FGColor = targetAccent
-	}
-	if !explicit["show_border"] {
-		p.ShowBorder = targetShowBorder
 	}
 }

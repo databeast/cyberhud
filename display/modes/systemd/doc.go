@@ -52,7 +52,7 @@
 // its own build function. Each build function calls the engine
 // first and returns its view; that is the default, not a requirement. A panel
 // can be changed alone in three ways: tune its Params (Form, MaxTier,
-// NoBackdrop, NoShimmer, NoChrome), add its own calls after the engine, or
+// NoChrome, Decor), add its own calls after the engine, or
 // ignore the engine and lay itself out from scratch. styles/core.go defines
 // Params and the def type. registry.go registers every def, and styles.go checks every registered
 // name against the <capability>-<W>x<H> pattern at startup.
@@ -65,7 +65,9 @@
 //   - display/surface/texteffect: Decrypt, Typewriter, Fade with an
 //     ordered-dither Dissolve for 1-bit panels and a Blend otherwise, and
 //     Progress helpers. Row text carries fades through ViewData.Fades.
-//   - display/widgets/backdrop: Grid and Shimmer, drawn beneath the text.
+//   - display/wallpaper: the moving floor beneath the ladder is the
+//     framework's wallpaper (grid-shimmer, the mode's default), built on
+//     display/widgets/backdrop.
 //   - display/widgets/greeble: Brackets and Pips.
 //   - display/widgets/sweep: Scanline, a one-shot pass over an area.
 //   - display/widgets/odometer: rolling digit wheels with real carries.
@@ -75,7 +77,7 @@
 // Panel capability decides behavior, never the style name alone:
 //
 //   - Fast panels animate; slow (e-paper) panels get the settled frame: no
-//     scramble, no fades, no ticking counter, a static backdrop.
+//     scramble, no fades, no ticking counter, a still wallpaper.
 //   - 1-bit panels draw everything white, because an accent color may land
 //     either side of the on threshold. State is carried by the markers
 //     ([ ] [>] [*] [!]) and pip shapes, and fades dissolve through dither.
@@ -84,8 +86,9 @@
 // # Policy
 //
 // style picks a style by name (empty means fitness-based selection).
-// color_accent themes the active stage. decrypt, fade, sweep, odometer, blink,
-// grid, shimmer and brackets switch each effect; all default to on. The
+// color_accent themes the active stage. decrypt, fade, sweep, odometer, blink
+// and brackets switch each effect; all default to on. The moving floor is the
+// shared wallpaper_* keys (wallpaper=none turns it off). The
 // switches are described once, in source.EffectKeys, and the command keys,
 // options metadata, snapshot, fingerprint and restore all iterate it.
 //

@@ -3,15 +3,12 @@
 package host
 
 import (
-	"bufio"
-	"os"
+	"strconv"
 	"strings"
 
+	"github.com/prometheus/procfs"
 	"golang.org/x/sys/unix"
 )
-
-// procMounts is the kernel's list of mounted filesystems.
-const procMounts = "/proc/mounts"
 
 // pseudoFstypes are filesystem types that do not represent real block storage.
 // Mounts reports them only when showAll is set.
@@ -24,41 +21,43 @@ var pseudoFstypes = map[string]bool{
 	"binfmt_misc": true, "efivarfs": true, "nsfs": true,
 }
 
-// Mounts reads /proc/mounts and queries each filesystem with statfs(2), in the
-// order the kernel lists them, attaching each one's volume label if it has one. Pseudo and virtual filesystems (tmpfs, overlay,
-// cgroup, ...) are skipped unless showAll is set, as are repeated mountpoints
-// (bind mounts) and filesystems with no capacity.
+// Mounts reads the mount table (/proc/self/mountinfo, through procfs) and
+// queries each filesystem with statfs(2), in the order the kernel lists them,
+// attaching each one's volume label if it has one. Skipped: pseudo and
+// virtual filesystems (tmpfs, overlay, cgroup, ...) unless showAll is set, a
+// repeated mountpoint, a second mount of a filesystem already listed (a bind
+// mount, of its root or of a subdirectory), and filesystems with no capacity.
 func Mounts(showAll bool) ([]Mount, error) {
-	return mountsFrom(procMounts, showAll)
-}
-
-// mountsFrom is Mounts reading the mount table at path, so tests can supply
-// their own.
-func mountsFrom(path string, showAll bool) ([]Mount, error) {
-	f, err := os.Open(path)
+	f, err := procfs.NewDefaultFS()
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	return mountsFS(f, showAll)
+}
 
-	seen := make(map[string]bool)
+// mountsFS is Mounts against a given proc filesystem, so tests can supply
+// their own mountinfo. procfs rejects the whole table if any line is
+// malformed.
+func mountsFS(f procfs.FS, showAll bool) ([]Mount, error) {
+	infos, err := f.GetMounts()
+	if err != nil {
+		return nil, err
+	}
+
+	// statfs reports per filesystem, so every mount of one device shows the
+	// same space; only the first is kept.
+	seenPoint := make(map[string]bool)
+	seenDev := make(map[DeviceID]bool)
 	labels := volumeLabels()
 	var mounts []Mount
 
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) < 3 {
+	for _, mi := range infos {
+		if !showAll && pseudoFstypes[mi.FSType] {
 			continue
 		}
-		device := unescapeMount(fields[0])
-		mountpoint := unescapeMount(fields[1])
-		fstype := fields[2]
-
-		if !showAll && pseudoFstypes[fstype] {
-			continue
-		}
-		if seen[mountpoint] {
+		mountpoint := unescapeMount(mi.MountPoint)
+		dev, _ := parseMajorMinor(mi.MajorMinorVer)
+		if seenPoint[mountpoint] || seenDev[dev] {
 			continue
 		}
 
@@ -67,18 +66,30 @@ func mountsFrom(path string, showAll bool) ([]Mount, error) {
 			continue
 		}
 		usage.Mountpoint = mountpoint
-		usage.Device = device
-		usage.Fstype = fstype
-		usage.Dev = deviceID(mountpoint)
-		usage.Label = labels[usage.Dev]
+		usage.Device = unescapeMount(mi.Source)
+		usage.Fstype = mi.FSType
+		usage.Dev = dev
+		usage.Label = labels[dev]
 
-		seen[mountpoint] = true
+		seenPoint[mountpoint] = true
+		seenDev[dev] = true
 		mounts = append(mounts, usage)
 	}
-	if err := scanner.Err(); err != nil {
-		return nil, err
-	}
 	return mounts, nil
+}
+
+// parseMajorMinor parses mountinfo's "major:minor" device field.
+func parseMajorMinor(s string) (DeviceID, bool) {
+	maj, min, ok := strings.Cut(s, ":")
+	if !ok {
+		return DeviceID{}, false
+	}
+	a, err1 := strconv.ParseUint(maj, 10, 32)
+	b, err2 := strconv.ParseUint(min, 10, 32)
+	if err1 != nil || err2 != nil {
+		return DeviceID{}, false
+	}
+	return DeviceID{Major: uint32(a), Minor: uint32(b)}, true
 }
 
 // statfsUsage queries statfs(2) for a mountpoint and returns byte totals.
@@ -106,19 +117,9 @@ func statfsUsage(mountpoint string) (Mount, bool) {
 	}, true
 }
 
-// deviceID returns the major:minor of the device holding mountpoint (its
-// st_dev), or zero if it cannot be stat'd.
-func deviceID(mountpoint string) DeviceID {
-	var st unix.Stat_t
-	if err := unix.Stat(mountpoint, &st); err != nil {
-		return DeviceID{}
-	}
-	dev := uint64(st.Dev) // st.Dev is not uint64 on every architecture
-	return DeviceID{Major: unix.Major(dev), Minor: unix.Minor(dev)}
-}
-
-// unescapeMount decodes the octal escapes used in /proc/mounts for spaces (\040),
-// tabs (\011), newlines (\012) and backslashes (\134).
+// unescapeMount decodes the octal escapes the kernel uses in mount tables for
+// spaces (\040), tabs (\011), newlines (\012) and backslashes (\134). procfs
+// does not decode them.
 func unescapeMount(s string) string {
 	if !strings.ContainsRune(s, '\\') {
 		return s

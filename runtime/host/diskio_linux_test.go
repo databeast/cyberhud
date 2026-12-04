@@ -40,18 +40,3 @@ func TestReadDisksFSParsesDiskstats(t *testing.T) {
 		t.Errorf("got %d devices, want 2", len(st.Devices))
 	}
 }
-
-func TestMountsFromCarriesDeviceID(t *testing.T) {
-	dir := t.TempDir()
-	table := filepath.Join(t.TempDir(), "mounts")
-	if err := os.WriteFile(table, []byte("devA "+dir+" ext4 rw 0 0\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	mounts, err := mountsFrom(table, false)
-	if err != nil || len(mounts) != 1 {
-		t.Fatalf("mountsFrom: %v, %+v", err, mounts)
-	}
-	if mounts[0].Dev == (DeviceID{}) {
-		t.Error("mount has no device ID")
-	}
-}

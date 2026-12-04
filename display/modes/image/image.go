@@ -2,6 +2,7 @@
 package image
 
 import (
+	"github.com/databeast/cyberhud/display/decorations"
 	"bytes"
 	"encoding/base64"
 	"fmt"
@@ -12,10 +13,11 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 	"github.com/databeast/cyberhud/runtime/action"
 )
 
@@ -316,11 +318,8 @@ func BuildView(hints textlayout.TextHints) ViewData {
 	p := PolicySnapshot()
 	img, _ := Current()
 
-	borderInset := 0
-	hasBorder := p.Style == StyleBordered && hints.PixelWidth >= 16 && hints.PixelHeight >= 16
-	if hasBorder {
-		borderInset = 8
-	}
+	// The border frame is the framework's; the image keeps clear of it.
+	borderInset := currentBorderInset(hints)
 
 	// Construct SuppressionContext from panel dimensions.
 	ctx := widgets.SuppressionContext{
@@ -328,13 +327,6 @@ func BuildView(hints textlayout.TextHints) ViewData {
 		AvailableHeight: hints.PixelHeight,
 	}
 
-	// Border Compositor: border renders behind content (prepended).
-	borderComp := widgets.NewCompositor(ctx)
-	borderComp.AddIf(hasBorder, borderframe.New(borderframe.Config{
-		Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-	}))
-
-	// Content Compositor: image sprite renders on top of border.
 	contentComp := widgets.NewCompositor(ctx)
 
 	// Compute scaling target dimensions and add the image as a sprite.
@@ -381,9 +373,7 @@ func BuildView(hints textlayout.TextHints) ViewData {
 		}})
 	}
 
-	// Assemble final sprites: border behind, content on top.
-	sprites := borderComp.Sprites()
-	sprites = append(sprites, contentComp.Sprites()...)
+	sprites := contentComp.Sprites()
 
 	// Build items for text display fallback (shown when no image is loaded).
 	info := Info()
@@ -445,11 +435,27 @@ func ScaleToFit(srcW, srcH, targetW, targetH int) ScaledDimensions {
 	return ScaledDimensions{Width: w, Height: h}
 }
 
-// BorderInset returns the pixel inset for the current style (8 if bordered, 0 if default).
+// BorderInset returns the pixel inset the active border frame occupies on the
+// current panel, or 0 when no border is drawn.
 func BorderInset() int {
-	p := PolicySnapshot()
-	if p.Style == StyleBordered {
-		return 8
+	hints, _ := modehints.Current()
+	return currentBorderInset(hints)
+}
+
+// currentBorderInset is the border frame's inset for the image mode on a panel.
+func currentBorderInset(hints textlayout.TextHints) int {
+	return border.Resolve("image", nil, decorations.PanelFor(hints)).Inset()
+}
+
+// borderDefault is the image mode's border frame: the bordered style's sharp
+// frame, off for the default style.
+func borderDefault(decorations.Panel) decorations.Values {
+	if PolicySnapshot().Style != StyleBordered {
+		return nil
 	}
-	return 0
+	return decorations.Values{border.KeyEnabled: "true", border.KeyTheme: "sharp"}
+}
+
+func init() {
+	border.Decoration.RegisterModeDefault("image", borderDefault)
 }

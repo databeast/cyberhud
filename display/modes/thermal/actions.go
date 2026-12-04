@@ -6,7 +6,7 @@ import (
 )
 
 // Handler implements action.Handler for the thermal display mode.
-// Left/Right cycle the display style, Primary toggles the border, and Secondary navigates to the menu.
+// Left/Right cycle the display style, and Secondary navigates to the menu.
 type Handler struct{}
 
 func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {

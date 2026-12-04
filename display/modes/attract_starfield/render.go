@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_starfield/source"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/modes/attract_starfield/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"

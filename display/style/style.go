@@ -6,6 +6,7 @@ import (
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -171,6 +172,18 @@ type ViewData struct {
 
 	Sprites     []widgets.Sprite
 	StyleReport StyleReport // Style resolution metadata; zero value = no style dispatch.
+
+	// Decor is the selected style's decoration defaults (border frame,
+	// wallpaper), set by ResolveStyle's dispatch so the renderer resolves the
+	// decorations exactly as the style was told about them. Styles do not set
+	// it; they declare their defaults in their Params.
+	Decor decorations.Defaults
+
+	// Accent is the color a decoration draws in when its color key is set to
+	// accent (border_color=accent, wallpaper_color=accent). A style sets it to
+	// its resolved accent; the zero value draws white. Each decoration has its
+	// own color key, so decorations share this color only when both ask for it.
+	Accent color.RGBA
 }
 
 // Cursor is a selected row index biased by one so that its zero value means

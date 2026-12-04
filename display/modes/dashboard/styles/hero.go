@@ -25,7 +25,6 @@ import (
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
 	"github.com/databeast/cyberhud/runtime/host"
 )
@@ -49,7 +48,6 @@ type heroField struct {
 // the frame clock for the heartbeat phase, which is a pure function of the
 // current time.
 func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, _ styleDef) style.ViewData {
-	hints := ctx.Hints()
 	bridge := ctx.Layout(4)
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
@@ -64,14 +62,8 @@ func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.S
 
 	var sprites []widgets.Sprite
 
-	// --- Authored space: a border frame hugging the panel edge. ---
-	if frame := borderframe.Render(borderframe.Config{
-		Bounds:    image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-		Theme:     "sharp",
-		ColorTint: accent,
-	}); frame != nil {
-		sprites = append(sprites, *frame)
-	}
+	// --- Authored space: the border frame hugging the panel edge is this
+	// style's Params.Decor default, drawn by the framework in the accent. ---
 
 	// --- Title band: hostname as a large accent heading, with a computer icon
 	// and the live heartbeat dot to its right. ---
@@ -146,8 +138,9 @@ func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.S
 	sprites = append(sprites, placeHealth(ctx, data.Health, gutter, bandTop, bandBottom, (ox+cw)-gutter, accent)...)
 
 	return style.ViewData{
-		PaddingPct: 4,
-		Sprites: sprites,
+		PaddingPct:   4,
+		Sprites:      sprites,
+		Accent: accent,
 		// heartbeat animates
 	}
 }

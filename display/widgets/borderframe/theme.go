@@ -2,6 +2,7 @@ package borderframe
 
 import (
 	"image/color"
+	"sort"
 	"sync"
 	"time"
 )
@@ -37,6 +38,18 @@ func RegisterTheme(name string, theme BorderTheme) {
 	themeMu.Lock()
 	themeRegistry[name] = theme
 	themeMu.Unlock()
+}
+
+// ThemeNames returns the registered theme names, sorted.
+func ThemeNames() []string {
+	themeMu.RLock()
+	names := make([]string, 0, len(themeRegistry))
+	for name := range themeRegistry {
+		names = append(names, name)
+	}
+	themeMu.RUnlock()
+	sort.Strings(names)
+	return names
 }
 
 // LookupTheme returns the BorderTheme registered under name.

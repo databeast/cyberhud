@@ -1,8 +1,10 @@
 package ticker
 
 import (
+	"github.com/databeast/cyberhud/display/decorations"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 	"github.com/databeast/cyberhud/display/modes/ticker/source"
@@ -28,7 +30,6 @@ func (tickerSnapshotter) SnapshotPolicy() map[string]interface{} {
 		"direction":      p.Direction,
 		"auto_scroll_ms": p.AutoScrollMS,
 		"accent":         p.Accent,
-		"show_border":    p.ShowBorder,
 		"show_glow":      p.ShowGlow,
 	}
 }
@@ -73,11 +74,6 @@ func (tickerSnapshotter) RestorePolicy(data map[string]interface{}) error {
 			p.Accent = s
 		}
 	}
-	if v, ok := data["show_border"]; ok {
-		if b, ok := v.(bool); ok {
-			p.ShowBorder = b
-		}
-	}
 	if v, ok := data["show_glow"]; ok {
 		if b, ok := v.(bool); ok {
 			p.ShowGlow = b
@@ -90,6 +86,8 @@ func (tickerSnapshotter) RestorePolicy(data map[string]interface{}) error {
 
 func init() {
 	catalog.RegisterSnapshotter("ticker", tickerSnapshotter{})
+	// The ticker's frame, when turned on, draws in its accent color.
+	border.Decoration.RegisterModeDefault("ticker", decorations.Static(decorations.Values{border.KeyColor: string(decorations.Accent)}))
 }
 
 // PolicySnapshot returns the current ticker policy.

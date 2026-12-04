@@ -10,7 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 )
 
 // isColorFast returns true when the panel supports full-color fast refresh.
@@ -18,25 +17,6 @@ func isColorFast(hints textlayout.TextHints) bool {
 	return hints.Capability == textlayout.CapColorFast
 }
 
-// buildBorderSprites creates a borderframe sprite at the panel bounds,
-// optionally tinted with the accent color on ColorFast panels.
-func buildBorderSprites(hints textlayout.TextHints, effective source.Policy) []widgets.Sprite {
-	suppCtx := widgets.SuppressionContext{
-		AvailableWidth:  hints.PixelWidth,
-		AvailableHeight: hints.PixelHeight,
-	}
-	comp := widgets.NewCompositor(suppCtx)
-
-	cfg := borderframe.Config{
-		Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-	}
-	if isColorFast(hints) {
-		cfg.ColorTint = sharedcolor.ResolveAccent(effective.Accent)
-	}
-
-	comp.AddIf(true, borderframe.New(cfg))
-	return comp.Sprites()
-}
 
 // buildGlowBackground creates a panel-bounds *image.RGBA filled with a linear
 // gradient from the dimmed accent color at the top to black at the bottom.

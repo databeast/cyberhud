@@ -6,9 +6,12 @@ import (
 	"log"
 	"sort"
 	"sync"
+	"time"
 	"unicode/utf8"
 
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/coordinator"
+	"github.com/databeast/cyberhud/display/decorations"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
@@ -19,6 +22,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/surface/tierselect"
+	"github.com/databeast/cyberhud/display/wallpaper"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
@@ -37,6 +41,66 @@ type RegionRenderer struct {
 	// When non-nil, syncMode detects external mode changes (from console commands)
 	// and calls Region.SetMode to activate the new mode instance.
 	modeState *coordinator.State
+
+	// decor holds each region's decoration state across frames.
+	decorMu sync.Mutex
+	decor   map[*region.Region]*regionDecor
+}
+
+// regionDecor is one region's decoration state: the live border frame, and
+// the mode instance and instant it last drew for.
+type regionDecor struct {
+	inst   region.ModeInstance
+	last   time.Time
+	border border.Decorator
+}
+
+// maxDecorStep caps one frame's decoration animation advance, so a stalled
+// frame does not make an animation jump.
+const maxDecorStep = 100 * time.Millisecond
+
+// decorate adds the active mode's decorations to the view's sprites, at their
+// reserved depths: the wallpaper at the very bottom, the border frame above it
+// (background) or above everything (foreground). Each decoration resolves
+// against the style's defaults the view carries (nil for a view built without
+// style dispatch) and the mode's settings and defaults.
+func (rr *RegionRenderer) decorate(r *region.Region, inst region.ModeInstance, v *style.ViewData) {
+	panel := decorations.PanelFor(r.TextHints())
+
+	rr.decorMu.Lock()
+	if rr.decor == nil {
+		rr.decor = map[*region.Region]*regionDecor{}
+	}
+	rd := rr.decor[r]
+	if rd == nil {
+		rd = &regionDecor{}
+		rr.decor[r] = rd
+	}
+	rr.decorMu.Unlock()
+
+	now := r.Clock().Now()
+	if rd.inst != inst {
+		rd.inst = inst
+		rd.last = time.Time{}
+		rd.border.Reset()
+	}
+	var elapsed time.Duration
+	if !rd.last.IsZero() {
+		elapsed = now.Sub(rd.last)
+		if elapsed < 0 {
+			elapsed = 0
+		}
+		if elapsed > maxDecorStep {
+			elapsed = maxDecorStep
+		}
+	}
+	rd.last = now
+
+	b := border.Resolve(inst.ID(), v.Decor.For(border.Name), panel)
+	v.Sprites = border.Place(v.Sprites, rd.border.Sprite(b, panel, v.Accent, elapsed))
+
+	w := wallpaper.Resolve(inst.ID(), v.Decor.For(wallpaper.Name), panel)
+	v.Sprites = wallpaper.Place(v.Sprites, wallpaper.Sprites(w, panel, v.Accent, now))
 }
 
 // RegionRendererOption configures a RegionRenderer at construction time.
@@ -107,6 +171,10 @@ func (rr *RegionRenderer) Render(r *region.Region) error {
 	// the first. The row budget now travels the other way, from the style to the
 	// renderer, as ViewData.VisibleCount.
 	v := inst.BuildView()
+
+	// The framework's decorations (wallpaper, border frame), configured per
+	// mode by the wallpaper_* and border_* keys.
+	rr.decorate(r, inst, &v)
 
 	// Log style selection (deduplicated — only emits on change).
 	displaymodes.LogStyleSelection(r.Name(), inst.ID(), v.StyleReport)

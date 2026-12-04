@@ -130,7 +130,8 @@ Each style automatically selects the best bitmap font for the available panel sp
 | `fgcolor` | string | Foreground color palette for thermal zone visuals on color panels | thermal | thermal, cyan, green, amber, red, white, none |
 | `show_led` | bool | Show LED activity indicator in the top-right corner blinking on each refresh cycle | true | true, false |
 | `show_refresh_bar` | bool | Show refresh progress bar at bottom edge indicating time until next sample | true | true, false |
-| `show_border` | bool | Show decorative border frame around the panel edge for visual separation | false | true, false |
+
+Thermal also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 
 Configure options via the CLI:
 
@@ -273,9 +274,7 @@ The refresh bar is suppressed automatically when the effective content height is
 
 ### Border Frame
 
-An 8px decorative border frame wraps the content area on larger panels (width and height both ≥ 16 pixels), inset by 8 pixels on each side. This reduces the effective content area by 16 pixels in each dimension. On panels smaller than 16×16, the border is suppressed and full panel dimensions are used for content.
-
-Enable the border with `show_border=true`. On large color panels (≥ 240×240), the border defaults to on.
+Thermal's frame is the shared [border frame](../configuration/border-frame.md), off unless you turn it on with `border=true`. The frame is an overlay drawn at the panel edge; thermal's content keeps its normal layout.
 
 ## Font Selection
 
@@ -296,7 +295,6 @@ The thermal mode optimizes space usage automatically:
 - **Vertical centering** — content is centered vertically within the available panel space.
 - **Horizontal centering** — in minimal style, the temperature value is centered both horizontally and vertically.
 - **Adaptive fonts** — the largest available font fitting the panel width is selected on each render cycle.
-- **Border inset** — when `show_border=true`, content is inset by 8 pixels on each side. The border is skipped automatically if the panel is smaller than 16×16 pixels.
 
 ## Panel Compatibility
 
@@ -311,10 +309,9 @@ The thermal mode works on all panels regardless of input controls. It does not r
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — color-mapped temperature (blue→green→red gradient) with animated graph |
 | ColorSlow | Slow-refresh color e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color temperature frame, updates at refresh interval |
 
-On panels with joystick or button inputs, physical controls provide quick access to style and border settings:
+On panels with joystick or button inputs, physical controls provide quick access to styles:
 
 - **Left / Right** — cycle through styles (overview → detail → graph → minimal, wrapping around)
-- **Primary** — toggle the decorative border frame on or off
 - **Secondary** — navigate to the menu
 
 !!! tip

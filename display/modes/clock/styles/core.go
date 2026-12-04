@@ -13,6 +13,7 @@ package styles
 // Full tweak guide: README.md in this directory.
 
 import (
+	"github.com/databeast/cyberhud/display/decorations"
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/modes/clock/source"
@@ -31,8 +32,8 @@ import (
 // padding, and the renderer draws into the content origin implied by it. When the
 // renderer hardcoded zero and a style padded, text drifted by the inset.
 //
-// Zero means the clock uses the full panel; its border frame is drawn as a sprite
-// at the panel edge rather than as a layout inset.
+// Zero means the clock uses the full panel; the framework's border frame is an
+// overlay at the panel edge rather than a layout inset.
 const clockPaddingPct = 0
 
 // Toggle is a tri-state override: Auto defers to the layout's default rule.
@@ -78,6 +79,10 @@ type Params struct {
 
 	// BuildFn, when set, replaces the core layout entirely for this style.
 	BuildFn func(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData
+
+	// Decor is this style's decoration defaults (border frame, wallpaper),
+	// layered over the mode's. Nil leaves the mode's defaults in charge.
+	Decor decorations.Defaults
 }
 
 // styleDef is the declaration form of a clock style: name + surface requirements
@@ -91,6 +96,9 @@ type styleDef struct {
 var _ style.Style[source.ClockData, source.Policy] = styleDef{}
 
 func (d styleDef) Name() string { return d.name }
+
+// DecorationDefaults implements style.DecorationDefaulter.
+func (d styleDef) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
 func (d styleDef) Requirements() style.SurfaceRequirements { return d.reqs }
 

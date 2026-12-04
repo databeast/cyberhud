@@ -5,9 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/systemd"
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/display/wallpaper"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
@@ -202,14 +204,16 @@ func TestEffectSwitchesHideDecoration(t *testing.T) {
 	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
 	p := systemd.DefaultPolicy()
 	p.Style = "color-fast-320x240"
-	for _, key := range []string{"grid", "brackets"} {
-		k, _ := source.LookupEffect(key)
-		k.Set(&p.Effects, false)
-	}
+	k, _ := source.LookupEffect("brackets")
+	k.Set(&p.Effects, false)
 	systemd.SetPolicy(p)
 	labels := spriteLabels(systemd.BuildView(hints).Sprites)
-	if labels["backdrop-grid"] || labels["greeble-brackets"] {
-		t.Fatalf("grid=false brackets=false still drew them: %v", labels)
+	if labels["greeble-brackets"] {
+		t.Fatalf("brackets=false still drew them: %v", labels)
+	}
+	// The moving floor is the framework's wallpaper now, never the mode's own.
+	if labels["backdrop-grid"] || labels["backdrop-shimmer"] {
+		t.Fatalf("systemd drew its own backdrop: %v", labels)
 	}
 }
 
@@ -270,19 +274,42 @@ func TestBuildViewMonoStyle(t *testing.T) {
 	}
 }
 
-func TestBuildViewLargeColorHasBackdropAndChrome(t *testing.T) {
+func TestBuildViewLargeColorHasWallpaperAndChrome(t *testing.T) {
 	pendingProbes()
 	systemd.SetPolicy(systemd.Policy{Style: "color-fast-320x240"})
 
-	view := systemd.BuildView(textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240)))
-	labels := spriteLabels(view.Sprites)
-	for _, want := range []string{"backdrop-grid", "greeble-brackets"} {
-		if !labels[want] {
-			t.Errorf("color-fast-320x240 missing %q sprite; have %v", want, labels)
-		}
+	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
+	hints.Capability = textlayout.CapColorFast // DefaultTextHints is a mono panel
+	view := systemd.BuildView(hints)
+	if labels := spriteLabels(view.Sprites); !labels["greeble-brackets"] {
+		t.Errorf("color-fast-320x240 missing the brackets; have %v", labels)
 	}
 	if !hasItemPrefix(view.Items, "[ ] local-fs") {
 		t.Errorf("color-fast-320x240 should show the full ladder, items=%q", view.Items)
+	}
+	// The floor is the framework's wallpaper, drawn by the renderer from the
+	// mode's default, in the accent the view reports.
+	w := wallpaper.Resolve("systemd", view.Decor.For(wallpaper.Name), decorations.PanelFor(hints))
+	if w.Type != "grid-shimmer" || w.Color != decorations.Accent {
+		t.Errorf("systemd wallpaper = %+v, want grid-shimmer in the accent", w)
+	}
+	if view.Accent.A == 0 {
+		t.Error("the view should report its accent for the wallpaper")
+	}
+}
+
+func TestWallpaperDefaultFollowsThePanel(t *testing.T) {
+	for _, tc := range []struct {
+		panel decorations.Panel
+		want  wallpaper.Type
+	}{
+		{decorations.Panel{Width: 320, Height: 240, Fast: true}, "grid-shimmer"},
+		{decorations.Panel{Width: 128, Height: 64, Mono: true, Fast: true}, "grid"},
+		{decorations.Panel{Width: 160, Height: 40, Fast: true}, wallpaper.None},
+	} {
+		if got := wallpaper.Resolve("systemd", nil, tc.panel).Type; got != tc.want {
+			t.Errorf("%+v: wallpaper %q, want %q", tc.panel, got, tc.want)
+		}
 	}
 }
 

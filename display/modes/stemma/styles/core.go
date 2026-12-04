@@ -1,15 +1,13 @@
 package styles
 
 import (
-	"image"
-
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 )
 
 type layoutKind uint8
@@ -27,9 +25,11 @@ type Params struct {
 	RowFormatter func(*source.Device, int) string
 	BuildFn      func(data source.StemmaSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
 	HeaderText   string
-	BorderTheme  string
 	Layout       layoutKind
-	UseBorder    bool
+
+	// Decor is this style's decoration defaults (border frame, wallpaper),
+	// layered over the mode's. Nil leaves the mode's defaults in charge.
+	Decor decorations.Defaults
 }
 
 type def struct {
@@ -41,6 +41,9 @@ type def struct {
 var _ style.Style[source.StemmaSnapshot, source.Policy] = def{}
 
 func (d def) Name() string { return d.name }
+
+// DecorationDefaults implements style.DecorationDefaulter.
+func (d def) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
 func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
 
@@ -145,16 +148,8 @@ func posterBuild(snapshot source.StemmaSnapshot, ctx style.StyleContext, p Param
 		return style.ViewData{Items: []string{"(too small)"}}
 	}
 
+	// The poster's frame, when it has one, is the style's Params.Decor default.
 	var sprites []widgets.Sprite
-	if p.UseBorder {
-		frameSprite := borderframe.Render(borderframe.Config{
-			Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-			Theme:  p.BorderTheme,
-		})
-		if frameSprite != nil {
-			sprites = append(sprites, *frameSprite)
-		}
-	}
 
 	largeEntry := ctx.Entry(tiercatalog.TierLarge)
 	smallEntry := ctx.Entry(tiercatalog.TierSmall)

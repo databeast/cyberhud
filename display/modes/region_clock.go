@@ -3,7 +3,7 @@ package displaymodes
 import (
 	"sync"
 
-	"github.com/databeast/cyberhud/display/modes/frameclock"
+	"github.com/databeast/cyberhud/display/frameclock"
 )
 
 // RegionClock is embeddable per-instance storage for the hosting Region's

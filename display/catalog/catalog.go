@@ -60,7 +60,9 @@ func Describe(mode string) (Definition, bool) {
 	definitionsMu.RLock()
 	defer definitionsMu.RUnlock()
 	d, ok := definitions[mode]
-	d.Options = cloneOptions(d.Options)
+	if ok {
+		d.Options = withExtensionOptions(d.Options)
+	}
 	return d, ok
 }
 
@@ -87,7 +89,7 @@ func Definitions() []Definition {
 	defer definitionsMu.RUnlock()
 	out := make([]Definition, 0, len(definitions))
 	for _, def := range definitions {
-		def.Options = cloneOptions(def.Options)
+		def.Options = withExtensionOptions(def.Options)
 		out = append(out, def)
 	}
 	sort.Slice(out, func(i, j int) bool {

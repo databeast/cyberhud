@@ -1,15 +1,13 @@
 package styles
 
 import (
-	"image"
-
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/menu/source"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 )
 
+// FramedStyle is the plain menu list inside a border frame. The frame is this
+// style's border default; the framework draws it.
 var FramedStyle = def{
 	name: "framed",
 	reqs: style.SurfaceRequirements{
@@ -21,34 +19,17 @@ var FramedStyle = def{
 		MinRows:         2,
 		MinCharsPerLine: 6,
 	},
-	p: Params{BuildFn: framedBuild},
+	p: Params{BuildFn: framedBuild, Decor: border.On("sharp")},
 }
 
 func framedBuild(snapshot source.MenuSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	hints := ctx.Hints()
-
 	items := snapshot.Items
 	if len(items) == 0 {
 		items = []string{"(no menu items)"}
 	}
 
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 2})
-
-	// Construct SuppressionContext from bridge dimensions.
-	suppCtx := widgets.SuppressionContext{
-		AvailableWidth:  bridge.AvailableContentWidth(),
-		AvailableHeight: bridge.AvailableContentHeight(),
-	}
-	comp := widgets.NewCompositor(suppCtx)
-
-	// Border covers the full panel — use hints for panel-covering bounds.
-	bounds := image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight)
-	comp.Add(borderframe.New(borderframe.Config{Bounds: bounds}))
-
 	return style.ViewData{
 		PaddingPct: 2,
-		Items:   items,
-		Sprites: comp.Sprites(),
-		
+		Items:      items,
 	}
 }

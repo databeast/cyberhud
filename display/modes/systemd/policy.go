@@ -5,7 +5,10 @@ import (
 	"sync"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
+	"github.com/databeast/cyberhud/display/modes/systemd/styles"
+	"github.com/databeast/cyberhud/display/wallpaper"
 )
 
 // systemdSnapshotter implements catalog.PolicySnapshotter for the systemd mode.
@@ -36,8 +39,24 @@ func (systemdSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	return nil
 }
 
+// wallpaperDefault is the boot ladder's moving floor: the grid with the warm
+// shimmer, in the mode's accent. Mono panels get the grid alone (a lone mote
+// beside the small fonts they run reads as part of a glyph), and panels too
+// small to spare the pixels get none.
+func wallpaperDefault(p decorations.Panel) decorations.Values {
+	t := "grid-shimmer"
+	switch {
+	case min(p.Width, p.Height) < styles.TinyPanel:
+		t = string(wallpaper.None)
+	case p.Mono:
+		t = "grid"
+	}
+	return decorations.Values{wallpaper.KeyType: t, wallpaper.KeyColor: string(decorations.Accent)}
+}
+
 func init() {
 	catalog.RegisterSnapshotter("systemd", systemdSnapshotter{})
+	wallpaper.Decoration.RegisterModeDefault("systemd", wallpaperDefault)
 }
 
 var policyState = struct {

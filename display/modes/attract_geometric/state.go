@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_geometric/source"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 )
 
 // firstFrameStep is the animation step taken on the very first frame, before

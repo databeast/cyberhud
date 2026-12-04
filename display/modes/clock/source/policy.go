@@ -13,30 +13,25 @@ var AllowedDateFormats = []string{"YYYY-MM-DD", "DD-MM-YYYY", "MM-DD-YYYY", "non
 // allowedSecondsBar lists the valid seconds_bar policy values.
 var AllowedSecondsBar = []string{"none", "horizontal", "pie"}
 
-// allowedBorderColors lists the valid border_color policy values.
-var AllowedBorderColors = []string{"cyan", "green", "emerald", "amber", "red", "white", "none", "auto"}
-
 // Policy captures all runtime-configurable parameters for the clock mode.
-// All 13 fields are exposed through catalog registration and CLI command handling.
+// Every field is exposed through catalog registration and CLI command handling.
+// The border frame is configured by the framework's border_* keys, not here.
 //
 // Framework pattern demonstrated: policy definition — a typed struct that serves
 // as the single source of truth for mode behavior, referenced by catalog defaults,
 // normalization, CLI handlers, and the rendering pipeline.
 type Policy struct {
-	Style              string // one of 24 registered style names
-	TimeFormat         string // "12h" or "24h"
-	DateFormat         string // "YYYY-MM-DD", "DD-MM-YYYY", "MM-DD-YYYY", or "none"
-	Timezone           string // IANA timezone string or "local"
-	FGColor            string // "cyan", "green", "amber", "red", "white", "none"
-	SecondsBar         string // "none", "horizontal", "pie"
-	BorderColor        string // "cyan", "green", "amber", "red", "white", "none", "auto"
-	ShowSeconds        bool
-	ShowWeekday        bool
-	BlinkColon         bool
-	ShowLED            bool // LED seconds indicator
-	ShowDaybar         bool // Sparkline day-progress bar
-	ShowBorder         bool // Enable rounded border frame
-	ShowBorderExplicit bool // True when user explicitly set show_border (prevents auto-enablement)
+	Style       string // one of 24 registered style names
+	TimeFormat  string // "12h" or "24h"
+	DateFormat  string // "YYYY-MM-DD", "DD-MM-YYYY", "MM-DD-YYYY", or "none"
+	Timezone    string // IANA timezone string or "local"
+	FGColor     string // "cyan", "green", "amber", "red", "white", "none"
+	SecondsBar  string // "none", "horizontal", "pie"
+	ShowSeconds bool
+	ShowWeekday bool
+	BlinkColon  bool
+	ShowLED     bool // LED seconds indicator
+	ShowDaybar  bool // Sparkline day-progress bar
 }
 
 func (p Policy) Options() []catalog.OptionDefinition {
@@ -51,8 +46,6 @@ func (p Policy) Options() []catalog.OptionDefinition {
 		{Key: "show_led", Type: "bool", Summary: "Show LED seconds indicator when seconds digits hidden.", Default: "true", Allowed: []string{"true", "false"}},
 		{Key: "seconds_bar", Type: "string", Summary: "Progress bar style showing seconds within current minute.", Default: "none", Allowed: AllowedSecondsBar},
 		{Key: "show_daybar", Type: "bool", Summary: "Show sparkline bar indicating day progress.", Default: "false", Allowed: []string{"true", "false"}},
-		{Key: "show_border", Type: "bool", Summary: "Show rounded border frame.", Default: "false", Allowed: []string{"true", "false"}},
-		{Key: "border_color", Type: "string", Summary: "Border frame color or auto to inherit fgcolor.", Default: "auto", Allowed: AllowedBorderColors},
 	}
 }
 
@@ -62,20 +55,17 @@ func (p Policy) Options() []catalog.OptionDefinition {
 // default state that catalog registration and normalization reference as the baseline.
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:              "",
-		ShowSeconds:        true,
-		TimeFormat:         "24h",
-		DateFormat:         "YYYY-MM-DD",
-		Timezone:           "local",
-		ShowWeekday:        true,
-		BlinkColon:         false,
-		FGColor:            "cyan",
-		ShowLED:            true,
-		SecondsBar:         "none",
-		ShowDaybar:         false,
-		ShowBorder:         false,
-		ShowBorderExplicit: false,
-		BorderColor:        "auto",
+		Style:       "",
+		ShowSeconds: true,
+		TimeFormat:  "24h",
+		DateFormat:  "YYYY-MM-DD",
+		Timezone:    "local",
+		ShowWeekday: true,
+		BlinkColon:  false,
+		FGColor:     "cyan",
+		ShowLED:     true,
+		SecondsBar:  "none",
+		ShowDaybar:  false,
 	}
 }
 
@@ -96,17 +86,14 @@ func (p Policy) ToMap() map[string]interface{} {
 		"show_led":     p.ShowLED,
 		"seconds_bar":  p.SecondsBar,
 		"show_daybar":  p.ShowDaybar,
-		"show_border":  p.ShowBorder,
-		"border_color": p.BorderColor,
 	}
 }
 
 // policyFingerprint encodes all policy fields into a short deterministic string.
-// All 13 fields are included so that any policy change triggers a redraw.
+// Every field is included so that any policy change triggers a redraw.
 func policyFingerprint(p Policy) string {
-	return fmt.Sprintf("%s|%v|%s|%s|%s|%v|%v|%s|%v|%s|%v|%v|%v|%s",
+	return fmt.Sprintf("%s|%v|%s|%s|%s|%v|%v|%s|%v|%s|%v",
 		p.Style, p.ShowSeconds, p.TimeFormat, p.DateFormat,
 		p.Timezone, p.ShowWeekday, p.BlinkColon,
-		p.FGColor, p.ShowLED, p.SecondsBar, p.ShowDaybar,
-		p.ShowBorder, p.ShowBorderExplicit, p.BorderColor)
+		p.FGColor, p.ShowLED, p.SecondsBar, p.ShowDaybar)
 }

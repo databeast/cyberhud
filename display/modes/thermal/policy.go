@@ -30,7 +30,6 @@ func (thermalSnapshotter) SnapshotPolicy() map[string]interface{} {
 		"refresh_ms":       p.RefreshMS,
 		"warn_threshold":   p.WarnThreshold,
 		"crit_threshold":   p.CritThreshold,
-		"show_border":      p.ShowBorder,
 		"unit":             p.Unit,
 		"fgcolor":          p.FGColor,
 		"show_led":         p.ShowLED,
@@ -66,11 +65,6 @@ func (thermalSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	if v, ok := data["crit_threshold"]; ok {
 		if n, ok := cmdutil.ToInt(v); ok {
 			p.CritThreshold = n
-		}
-	}
-	if v, ok := data["show_border"]; ok {
-		if b, ok := cmdutil.ToBool(v); ok {
-			p.ShowBorder = b
 		}
 	}
 	if v, ok := data["unit"]; ok {

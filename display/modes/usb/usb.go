@@ -418,7 +418,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "usb",
 		Summary: "Inspect and configure USB bench detection policy.",
-		Usage:   "usb [poll_ms=<n>] [hold_unplugged_ms=<n>] [hide_root_hubs=<true|false>] [show_border=<true|false>] [style=<mono-slow-128x64|color-fast-240x320-minimal|...>]",
+		Usage:   "usb [poll_ms=<n>] [hold_unplugged_ms=<n>] [hide_root_hubs=<true|false>] [style=<mono-slow-128x64|color-fast-240x320-minimal|...>]",
 		Handle:  HandleConsoleCommand,
 	})
 }

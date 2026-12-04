@@ -223,8 +223,10 @@ cyberhudctl display ticker font_tier=large accent=green
 Response:
 
 ```
-OK ticker style= font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=green show_border=false show_glow=false
+OK ticker style= font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=green show_glow=false border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
 ```
+
+Every mode also accepts the shared `border_*` and `wallpaper_*` keys; see [Border Frame](ghpages/docs/configuration/border-frame.md) and [Wallpaper](ghpages/docs/configuration/wallpaper.md).
 
 Invalid values return an error with allowed options:
 

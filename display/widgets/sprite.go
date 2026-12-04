@@ -19,5 +19,16 @@ type Sprite struct {
 	// labels decorating a row). Set a negative Z to sink a sprite *beneath* the
 	// text: a full-panel gradient or backdrop is Z:-1 so the text reads on top of
 	// it. 99% of styles never set this, because their elements do not overlap.
+	//
+	// ZWallpaper, ZBackground and ZForeground are reserved for the framework's
+	// decorations (wallpaper, border frame), which must sit beneath or above
+	// everything a style draws. Styles must not use them.
 	Z int
 }
+
+// Reserved depths for framework decorations, at the extremes of the Z range.
+const (
+	ZWallpaper  = -1 << 31       // the very bottom: the wallpaper
+	ZBackground = ZWallpaper + 1 // a background border, above the wallpaper
+	ZForeground = 1<<31 - 1      // above every style sprite and the text plane
+)

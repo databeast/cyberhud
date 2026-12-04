@@ -7,6 +7,7 @@ import (
 )
 
 // Policy captures all runtime-configurable parameters for the thermal mode.
+// The border frame is configured by the framework's border_* keys, not here.
 type Policy struct {
 	Style          string // "overview", "detail", "graph", "minimal"
 	Font           string // "auto" or a registered font ID
@@ -17,7 +18,6 @@ type Policy struct {
 	FGColor        string // "thermal", "cyan", "green", "amber", "red", "white", "none"
 	ShowLED        bool   // LED activity indicator
 	ShowRefreshBar bool   // refresh progress bar
-	ShowBorder     bool   // border frame around panel
 }
 
 // AllowedUnits lists valid temperature display units.
@@ -36,7 +36,6 @@ func (p Policy) Options() []catalog.OptionDefinition {
 		{Key: "fgcolor", Type: "string", Summary: "Foreground color palette.", Default: "thermal", Allowed: AllowedFGColors},
 		{Key: "show_led", Type: "bool", Summary: "Show LED activity indicator.", Default: "true", Allowed: []string{"true", "false"}},
 		{Key: "show_refresh_bar", Type: "bool", Summary: "Show refresh progress bar.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "show_border", Type: "bool", Summary: "Show border frame.", Default: "false", Allowed: []string{"true", "false"}},
 	}
 }
 
@@ -52,14 +51,13 @@ func DefaultPolicy() Policy {
 		FGColor:        "thermal",
 		ShowLED:        true,
 		ShowRefreshBar: true,
-		ShowBorder:     false,
 	}
 }
 
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%d|%d|%d|%s|%s|%v|%v|%v",
+	return fmt.Sprintf("%s|%s|%d|%d|%d|%s|%s|%v|%v",
 		p.Style, p.Font, p.RefreshMS, p.WarnThreshold, p.CritThreshold,
-		p.Unit, p.FGColor, p.ShowLED, p.ShowRefreshBar, p.ShowBorder)
+		p.Unit, p.FGColor, p.ShowLED, p.ShowRefreshBar)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
@@ -73,6 +71,5 @@ func (p Policy) ToMap() map[string]interface{} {
 		"fgcolor":          p.FGColor,
 		"show_led":         p.ShowLED,
 		"show_refresh_bar": p.ShowRefreshBar,
-		"show_border":      p.ShowBorder,
 	}
 }

@@ -26,8 +26,8 @@ func renderCornerAccents(img *image.RGBA, prefix string, cfg Config) {
 		return
 	}
 
-	cols := w / tileSize
-	rows := h / tileSize
+	g := tileGrid{w: w, h: h}
+	right, bottom := g.colX(g.cols()-1), g.rowY(g.rows()-1)
 
 	// Corner positions (same as standard corners).
 	type cornerPos struct {
@@ -37,9 +37,9 @@ func renderCornerAccents(img *image.RGBA, prefix string, cfg Config) {
 
 	corners := [4]cornerPos{
 		{name: prefix + "/accent-tl", x: 0, y: 0},
-		{name: prefix + "/accent-tr", x: (cols - 1) * tileSize, y: 0},
-		{name: prefix + "/accent-bl", x: 0, y: (rows - 1) * tileSize},
-		{name: prefix + "/accent-br", x: (cols - 1) * tileSize, y: (rows - 1) * tileSize},
+		{name: prefix + "/accent-tr", x: right, y: 0},
+		{name: prefix + "/accent-bl", x: 0, y: bottom},
+		{name: prefix + "/accent-br", x: right, y: bottom},
 	}
 
 	for _, c := range corners {
@@ -57,10 +57,11 @@ func renderCornerAccents(img *image.RGBA, prefix string, cfg Config) {
 //
 // The four corner areas are:
 //   - Top-left:     (0, 0) to (8, 8)
-//   - Top-right:    ((cols-1)*8, 0) to (cols*8, 8)
-//   - Bottom-left:  (0, (rows-1)*8) to (8, rows*8)
-//   - Bottom-right: ((cols-1)*8, (rows-1)*8) to (cols*8, rows*8)
-func applyCornerFlashAlpha(img *image.RGBA, cols, rows int, alpha float64) {
+//   - Top-right:    (w-8, 0) to (w, 8)
+//   - Bottom-left:  (0, h-8) to (8, h)
+//   - Bottom-right: (w-8, h-8) to (w, h)
+func applyCornerFlashAlpha(img *image.RGBA, g tileGrid, alpha float64) {
+	right, bottom := g.colX(g.cols()-1), g.rowY(g.rows()-1)
 	if alpha >= 1.0 {
 		return // No modification needed.
 	}
@@ -71,9 +72,9 @@ func applyCornerFlashAlpha(img *image.RGBA, cols, rows int, alpha float64) {
 	// Define the four corner rectangles.
 	corners := [4]image.Rectangle{
 		image.Rect(0, 0, tileSize, tileSize),
-		image.Rect((cols-1)*tileSize, 0, cols*tileSize, tileSize),
-		image.Rect(0, (rows-1)*tileSize, tileSize, rows*tileSize),
-		image.Rect((cols-1)*tileSize, (rows-1)*tileSize, cols*tileSize, rows*tileSize),
+		image.Rect(right, 0, right+tileSize, tileSize),
+		image.Rect(0, bottom, tileSize, bottom+tileSize),
+		image.Rect(right, bottom, right+tileSize, bottom+tileSize),
 	}
 
 	bounds := img.Bounds()

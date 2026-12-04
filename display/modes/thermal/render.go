@@ -101,9 +101,9 @@ func RenderCacheKey(snap source.ThermalSnapshot, blinkTick int, ledTick int, ela
 
 	// Policy fingerprint section: all 10 fields
 	b.WriteByte('|')
-	b.WriteString(fmt.Sprintf("style=%s,font=%s,refresh_ms=%d,warn=%d,crit=%d,unit=%s,accent=%s,led=%v,refresh_bar=%v,border=%v",
+	b.WriteString(fmt.Sprintf("style=%s,font=%s,refresh_ms=%d,warn=%d,crit=%d,unit=%s,accent=%s,led=%v,refresh_bar=%v",
 		pol.Style, pol.Font, pol.RefreshMS, pol.WarnThreshold, pol.CritThreshold, pol.Unit,
-		pol.FGColor, pol.ShowLED, pol.ShowRefreshBar, pol.ShowBorder))
+		pol.FGColor, pol.ShowLED, pol.ShowRefreshBar))
 
 	// Blink token: appended when any zone is critical
 	anyCritical := false

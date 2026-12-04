@@ -20,7 +20,7 @@ The `style` option is set automatically via fitness-based panel matching — the
 
 Visual effects are controlled by policy fields:
 
-- **show_border** — enables a decorative border frame around the content area. Suppressed on panels below 16×16 pixels. On ColorFast panels, the border is tinted with the accent color.
+- **border** — the shared [border frame](../configuration/border-frame.md), turned on with `border=true`. Left on `auto`, the ticker draws it in its accent color on ColorFast panels (`border_color=accent`).
 - **show_glow** — enables an accent-colored glow background with per-line glow sprites. Only active on ColorFast panels.
 
 ## Options
@@ -34,8 +34,9 @@ Visual effects are controlled by policy fields:
 | direction | string | Scroll direction | vertical | vertical, horizontal, none |
 | auto_scroll_ms | int | Milliseconds between auto-scroll advances | 0 | any positive integer |
 | accent | string | Named accent color for border/glow effects | cyan | cyan, green, amber, red, white, none |
-| show_border | bool | Show decorative border frame | false | true, false |
 | show_glow | bool | Show accent-colored glow background (ColorFast only) | false | true, false |
+
+The ticker also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 
 Configure options via the CLI:
 
@@ -91,7 +92,7 @@ cyberhudctl display ticker font_tier=large accent=amber
 Enable auto-scroll every 2 seconds with a border:
 
 ```sh
-cyberhudctl display ticker auto_scroll_ms=2000 show_border=true
+cyberhudctl display ticker auto_scroll_ms=2000 border=true
 ```
 
 Query the current ticker policy:
@@ -134,7 +135,7 @@ Returns the current feed buffer as pretty-printed JSON. See [ticker get response
 cyberhudctl display ticker <key>=<value> [<key>=<value> ...]
 ```
 
-Sets global rendering policy values that apply to all lines unless overridden by a per-line directive. Supported keys: `style`, `font`, `font_tier`, `line_mode`, `direction`, `auto_scroll_ms`, `accent`, `show_border`, `show_glow`.
+Sets global rendering policy values that apply to all lines unless overridden by a per-line directive. Supported keys: `style`, `font`, `font_tier`, `line_mode`, `direction`, `auto_scroll_ms`, `accent`, `show_glow`, and the shared [`border_*` keys](../configuration/border-frame.md).
 
 Multiple keys can be set in a single command:
 
@@ -145,7 +146,7 @@ cyberhudctl display ticker font_tier=large accent=amber
 On success, the response includes all current policy values:
 
 ```
-OK ticker style= font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=amber show_border=false show_glow=false
+OK ticker style= font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=amber show_glow=false border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
 ```
 
 Invalid values return an error without modifying the policy:
@@ -291,7 +292,7 @@ When `style` is empty (the default), the registry evaluates all styles and selec
 
 Visual effects are controlled via Policy fields, independent of the active style:
 
-- **show_border=true** — renders a decorative border frame around the content area. On panels below 16×16 pixels the border is suppressed. On ColorFast panels, the border is tinted with the resolved accent color.
+- **border=true** — draws the shared [border frame](../configuration/border-frame.md) around the panel edge. On ColorFast panels it is tinted with the resolved accent color.
 - **show_glow=true** — renders an accent-colored gradient background with per-line glow sprites. Only active on ColorFast panels (ignored on mono/grayscale).
 
 These effects combine: you can enable both border and glow simultaneously on a ColorFast panel.
@@ -317,7 +318,7 @@ On ColorFast panels, two visual effects are available via policy fields:
 
 - **show_glow=true** — renders a full-panel background sprite filled with an accent-derived gradient. Text lines have per-line glow sprites with non-zero alpha extending beyond glyph bounds, creating a luminous effect. The accent color controls the glow tint, background gradient, and text foreground.
 
-- **show_border=true** — renders an accent-tinted border frame using the compositor pattern with `borderframe` tiles. Border tiles are tinted with the resolved accent RGBA value, creating a cohesive color theme around the ticker content.
+- **border=true** — the shared border frame, tinted with the resolved accent color (the ticker's default `border_color=accent`), creating a cohesive color theme around the ticker content.
 
 Both effects use the `accent` policy field to determine their color palette.
 

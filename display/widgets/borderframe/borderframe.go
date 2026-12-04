@@ -94,9 +94,6 @@ func Render(cfg Config) *widgets.Sprite {
 		return nil
 	}
 
-	cols := w / tileSize
-	rows := h / tileSize
-
 	// Create the composited RGBA image covering the full bounds.
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 
@@ -104,25 +101,7 @@ func Render(cfg Config) *widgets.Sprite {
 	// Precedence: Config.TileSet (if non-empty) > theme.TileSetPrefix > "border"
 	prefix := resolvePrefix(cfg)
 
-	// Draw corner tiles.
-	drawTile(img, prefix+"/corner-tl", 0, 0)
-	drawTile(img, prefix+"/corner-tr", (cols-1)*tileSize, 0)
-	drawTile(img, prefix+"/corner-bl", 0, (rows-1)*tileSize)
-	drawTile(img, prefix+"/corner-br", (cols-1)*tileSize, (rows-1)*tileSize)
-
-	// Draw horizontal edge tiles (top and bottom rows, excluding corners).
-	for col := 1; col < cols-1; col++ {
-		x := col * tileSize
-		drawTile(img, prefix+"/h", x, 0)
-		drawTile(img, prefix+"/h", x, (rows-1)*tileSize)
-	}
-
-	// Draw vertical edge tiles (left and right columns, excluding corners).
-	for row := 1; row < rows-1; row++ {
-		y := row * tileSize
-		drawTile(img, prefix+"/v", 0, y)
-		drawTile(img, prefix+"/v", (cols-1)*tileSize, y)
-	}
+	drawBaseTiles(img, prefix, tileGrid{w: w, h: h}, image.Point{})
 
 	return &widgets.Sprite{
 		Image:    img,
@@ -143,6 +122,31 @@ func resolvePrefix(cfg Config) string {
 	}
 	theme := LookupTheme(cfg.Theme)
 	return theme.TileSetPrefix
+}
+
+// drawBaseTiles draws the four corner tiles and the horizontal and vertical
+// edge tiles of a frame laid out on g, with the grid's top-left at origin.
+func drawBaseTiles(img *image.RGBA, prefix string, g tileGrid, origin image.Point) {
+	cols, rows := g.cols(), g.rows()
+	left, top := origin.X+g.colX(0), origin.Y+g.rowY(0)
+	right, bottom := origin.X+g.colX(cols-1), origin.Y+g.rowY(rows-1)
+
+	// Edges first so the corners sit on top of any edge-tile overlap.
+	for col := 1; col < cols-1; col++ {
+		x := origin.X + g.colX(col)
+		drawTile(img, prefix+"/h", x, top)
+		drawTile(img, prefix+"/h", x, bottom)
+	}
+	for row := 1; row < rows-1; row++ {
+		y := origin.Y + g.rowY(row)
+		drawTile(img, prefix+"/v", left, y)
+		drawTile(img, prefix+"/v", right, y)
+	}
+
+	drawTile(img, prefix+"/corner-tl", left, top)
+	drawTile(img, prefix+"/corner-tr", right, top)
+	drawTile(img, prefix+"/corner-bl", left, bottom)
+	drawTile(img, prefix+"/corner-br", right, bottom)
 }
 
 // drawTile composites a named icon tile onto dst at position (x, y).
@@ -349,39 +353,22 @@ func (w *borderframeWidget) renderSprite(cfg Config) *widgets.Sprite {
 		return w.renderEinkSprite(cfg)
 	}
 
-	cols := width / tileSize
-	rows := height / tileSize
+	grid := tileGrid{w: width, h: height}
 	prefix := resolvePrefix(cfg)
 
 	// --- Step 1: Base tile compositing (corners + edges) ---
 	borderImg := image.NewRGBA(image.Rect(0, 0, width, height))
-	// Draw corners.
-	drawTile(borderImg, prefix+"/corner-tl", 0, 0)
-	drawTile(borderImg, prefix+"/corner-tr", (cols-1)*tileSize, 0)
-	drawTile(borderImg, prefix+"/corner-bl", 0, (rows-1)*tileSize)
-	drawTile(borderImg, prefix+"/corner-br", (cols-1)*tileSize, (rows-1)*tileSize)
-	// Draw horizontal edges.
-	for col := 1; col < cols-1; col++ {
-		x := col * tileSize
-		drawTile(borderImg, prefix+"/h", x, 0)
-		drawTile(borderImg, prefix+"/h", x, (rows-1)*tileSize)
-	}
-	// Draw vertical edges.
-	for row := 1; row < rows-1; row++ {
-		y := row * tileSize
-		drawTile(borderImg, prefix+"/v", 0, y)
-		drawTile(borderImg, prefix+"/v", (cols-1)*tileSize, y)
-	}
+	drawBaseTiles(borderImg, prefix, grid, image.Point{})
 
 	// --- Step 2: Segment reveal masking ---
 	if cfg.SegmentReveal && cfg.RevealSpeed > 0 && !w.anim.revealDone {
-		applySegmentRevealMask(borderImg, cols, rows, w.revealedTileCount(), cfg.RevealOrigin)
+		applySegmentRevealMask(borderImg, grid, w.revealedTileCount(), cfg.RevealOrigin)
 	}
 
 	// --- Step 3: Color tinting or gradient sweep ---
-	gradientColors := computePerimeterGradient(cols, rows, cfg.GradientStops)
+	gradientColors := computePerimeterGradient(grid.cols(), grid.rows(), cfg.GradientStops)
 	if gradientColors != nil {
-		applyGradientTint(borderImg, cols, rows, gradientColors)
+		applyGradientTint(borderImg, grid, gradientColors)
 	} else {
 		applyTint(borderImg, cfg.ColorTint, cfg.Background)
 	}
@@ -392,12 +379,12 @@ func (w *borderframeWidget) renderSprite(cfg Config) *widgets.Sprite {
 	// --- Step 5: Corner flash alpha modulation ---
 	if cfg.CornerFlash && cfg.CornerAccent {
 		alpha := w.cornerFlashAlpha()
-		applyCornerFlashAlpha(borderImg, cols, rows, alpha)
+		applyCornerFlashAlpha(borderImg, grid, alpha)
 	}
 
 	// --- Step 6: Scan line highlight ---
 	if cfg.ScanSpeed > 0 {
-		renderScanLine(borderImg, cols, rows, cfg, w.anim.scanPosition)
+		renderScanLine(borderImg, grid, cfg, w.anim.scanPosition)
 	}
 
 	// --- Step 7: Glow rendering (separate layer, composited BENEATH border) ---

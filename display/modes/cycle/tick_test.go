@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/coordinator"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
+	"github.com/databeast/cyberhud/display/frameclock"
 )
 
 // TestCycleAdvancesOnRegionClock checks the sequencer is driven by the region

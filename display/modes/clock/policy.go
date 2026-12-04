@@ -1,9 +1,11 @@
 package clock
 
 import (
+	"github.com/databeast/cyberhud/display/decorations"
 	"strings"
 	"sync"
 
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 	"github.com/databeast/cyberhud/display/modes/clock/source"
@@ -51,7 +53,6 @@ func normalizePolicy(p source.Policy) source.Policy {
 	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
 	p.FGColor = strings.ToLower(strings.TrimSpace(p.FGColor))
 	p.SecondsBar = strings.ToLower(strings.TrimSpace(p.SecondsBar))
-	p.BorderColor = strings.ToLower(strings.TrimSpace(p.BorderColor))
 
 	if p.Style != "" && clockRegistry.Lookup(p.Style) == nil {
 		p.Style = ""
@@ -67,10 +68,6 @@ func normalizePolicy(p source.Policy) source.Policy {
 
 	if !isAllowed(p.SecondsBar, source.AllowedSecondsBar) {
 		p.SecondsBar = d.SecondsBar
-	}
-
-	if !isAllowed(p.BorderColor, source.AllowedBorderColors) {
-		p.BorderColor = "auto"
 	}
 
 	if strings.TrimSpace(p.Timezone) == "" {
@@ -160,21 +157,25 @@ func (clockSnapshotter) RestorePolicy(data map[string]interface{}) error {
 			p.ShowDaybar = b
 		}
 	}
-	if v, ok := data["show_border"]; ok {
-		if b, ok := cmdutil.ToBool(v); ok {
-			p.ShowBorder = b
-		}
-	}
-	if v, ok := data["border_color"]; ok {
-		if s, ok := v.(string); ok {
-			p.BorderColor = s
-		}
-	}
-
 	SetPolicy(p)
 	return nil
 }
 
+// borderDefault is the clock's border frame: rounded, in the clock's
+// foreground color, and on by default on mono panels, where the frame gives
+// the sparse time display a defined edge.
+func borderDefault(p decorations.Panel) decorations.Values {
+	v := decorations.Values{
+		border.KeyTheme: "rounded",
+		border.KeyColor: string(decorations.Accent),
+	}
+	if p.Mono {
+		v[border.KeyEnabled] = "true"
+	}
+	return v
+}
+
 func init() {
 	catalog.RegisterSnapshotter("clock", clockSnapshotter{})
+	border.Decoration.RegisterModeDefault("clock", borderDefault)
 }

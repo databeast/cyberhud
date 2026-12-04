@@ -42,7 +42,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 			}
 			return ""
 		}},
-		{Name: "show_border", Validate: cmdutil.BoolValidator()},
 		{Name: "show_glow", Validate: cmdutil.BoolValidator()},
 	},
 	PostApply: fitnessNotesPostApply,
@@ -84,8 +83,6 @@ func getPolicyValue(key string) string {
 		return strconv.Itoa(p.AutoScrollMS)
 	case "accent":
 		return p.Accent
-	case "show_border":
-		return strconv.FormatBool(p.ShowBorder)
 	case "show_glow":
 		return strconv.FormatBool(p.ShowGlow)
 	default:
@@ -114,10 +111,6 @@ func applyPolicyValue(key, value string) {
 		}
 	case "accent":
 		p.Accent = value
-	case "show_border":
-		if b, ok := cmdutil.ParseBool(value); ok {
-			p.ShowBorder = b
-		}
 	case "show_glow":
 		if b, ok := cmdutil.ParseBool(value); ok {
 			p.ShowGlow = b
@@ -188,14 +181,13 @@ func init() {
 			{Key: "direction", Type: "string", Summary: "Ticker auto-scroll direction when supported by the panel.", Default: textlayout.TickerDirectionVertical, Allowed: []string{textlayout.TickerDirectionVertical, "horizontal", textlayout.TickerDirectionNone}},
 			{Key: "auto_scroll_ms", Type: "int", Summary: "Milliseconds between automatic ticker advances.", Default: "0"},
 			{Key: "accent", Type: "string", Summary: "Named accent color from the shared palette.", Default: "cyan", Allowed: color.Names()},
-			{Key: "show_border", Type: "bool", Summary: "Show decorative border frame.", Default: "false"},
 			{Key: "show_glow", Type: "bool", Summary: "Show accent-colored glow background (ColorFast panels only).", Default: "false"},
 		},
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "ticker",
 		Summary: "Manage externally supplied ticker text and policy.",
-		Usage:   "ticker set <text> | ticker get | ticker [style=<name>] [font=<auto|font-id>] [font_tier=<auto|small|normal|large|fullsize>] [line_mode=<truncate|clip>] [direction=<vertical|horizontal|none>] [auto_scroll_ms=<n>] [accent=<name>] [show_border=<true|false>] [show_glow=<true|false>]",
+		Usage:   "ticker set <text> | ticker get | ticker [style=<name>] [font=<auto|font-id>] [font_tier=<auto|small|normal|large|fullsize>] [line_mode=<truncate|clip>] [direction=<vertical|horizontal|none>] [auto_scroll_ms=<n>] [accent=<name>] [show_glow=<true|false>]",
 		Handle:  HandleConsoleCommand,
 	})
 }

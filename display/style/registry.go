@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
@@ -267,7 +268,48 @@ func AliasesForProduct(product string) []AliasEntry {
 	return entries
 }
 
+//
+// The returned style is wrapped so its Build sees the mode's resolved
+// decorations (StyleContext.Border, StyleContext.Wallpaper), and the resulting
+// ViewData records the style's decoration defaults for the renderer. Name,
+// Requirements, and Supports are the selected style's own.
 func ResolveStyle[S any, P catalog.ConfigPolicy](
+	registry *StyleRegistry[S, P],
+	hints textlayout.TextHints,
+	modeID string,
+	configuredStyle string,
+) (Style[S, P], string) {
+	s, reason := resolveStyle(registry, hints, modeID, configuredStyle)
+	return decorationAware[S, P]{Style: s, modeID: modeID}, reason
+}
+
+// decorationAware dispatches Build with the decorations resolved for the mode
+// and the selected style.
+type decorationAware[S any, P catalog.ConfigPolicy] struct {
+	Style[S, P]
+	modeID string
+}
+
+// DecorationDefaulter is implemented by a style whose design includes
+// decorations (a border frame, a wallpaper). Its defaults sit between the
+// mode's defaults and the user's explicit settings. Style declarations carry
+// them as a Params.Decor field.
+type DecorationDefaulter interface {
+	DecorationDefaults() decorations.Defaults
+}
+
+func (b decorationAware[S, P]) Build(snapshot S, pol P, ctx StyleContext) ViewData {
+	var d decorations.Defaults
+	if dd, ok := b.Style.(DecorationDefaulter); ok {
+		d = dd.DecorationDefaults()
+	}
+	vd := b.Style.Build(snapshot, pol, ctx.withDecorations(b.modeID, d))
+	vd.Decor = d
+	return vd
+}
+
+// resolveStyle selects a style: configured, then alias, then fitness.
+func resolveStyle[S any, P catalog.ConfigPolicy](
 	registry *StyleRegistry[S, P],
 	hints textlayout.TextHints,
 	modeID string,

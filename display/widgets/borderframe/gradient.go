@@ -41,16 +41,20 @@ func perimeterTileCount(cols, rows int) int {
 //   - bottom edge tiles (right to left)
 //   - bottom-left corner
 //   - left edge tiles (bottom to top)
-func perimeterTilePositions(cols, rows int) []image.Point {
+func perimeterTilePositions(g tileGrid) []image.Point {
+	cols, rows := g.cols(), g.rows()
 	total := perimeterTileCount(cols, rows)
 	if total == 0 {
 		return nil
 	}
 
+	left, top := g.colX(0), g.rowY(0)
+	right, bottom := g.colX(cols-1), g.rowY(rows-1)
+
 	positions := make([]image.Point, 0, total)
 
 	// Top-left corner.
-	positions = append(positions, image.Pt(0, 0))
+	positions = append(positions, image.Pt(left, top))
 
 	if cols == 1 && rows == 1 {
 		return positions
@@ -59,7 +63,7 @@ func perimeterTilePositions(cols, rows int) []image.Point {
 	// Handle degenerate single-column case.
 	if cols == 1 {
 		for row := 1; row < rows; row++ {
-			positions = append(positions, image.Pt(0, row*tileSize))
+			positions = append(positions, image.Pt(left, g.rowY(row)))
 		}
 		return positions
 	}
@@ -67,38 +71,38 @@ func perimeterTilePositions(cols, rows int) []image.Point {
 	// Handle degenerate single-row case.
 	if rows == 1 {
 		for col := 1; col < cols; col++ {
-			positions = append(positions, image.Pt(col*tileSize, 0))
+			positions = append(positions, image.Pt(g.colX(col), top))
 		}
 		return positions
 	}
 
 	// Top edge tiles (left to right, excluding corners).
 	for col := 1; col < cols-1; col++ {
-		positions = append(positions, image.Pt(col*tileSize, 0))
+		positions = append(positions, image.Pt(g.colX(col), top))
 	}
 
 	// Top-right corner.
-	positions = append(positions, image.Pt((cols-1)*tileSize, 0))
+	positions = append(positions, image.Pt(right, top))
 
 	// Right edge tiles (top to bottom, excluding corners).
 	for row := 1; row < rows-1; row++ {
-		positions = append(positions, image.Pt((cols-1)*tileSize, row*tileSize))
+		positions = append(positions, image.Pt(right, g.rowY(row)))
 	}
 
 	// Bottom-right corner.
-	positions = append(positions, image.Pt((cols-1)*tileSize, (rows-1)*tileSize))
+	positions = append(positions, image.Pt(right, bottom))
 
 	// Bottom edge tiles (right to left, excluding corners).
 	for col := cols - 2; col >= 1; col-- {
-		positions = append(positions, image.Pt(col*tileSize, (rows-1)*tileSize))
+		positions = append(positions, image.Pt(g.colX(col), bottom))
 	}
 
 	// Bottom-left corner.
-	positions = append(positions, image.Pt(0, (rows-1)*tileSize))
+	positions = append(positions, image.Pt(left, bottom))
 
 	// Left edge tiles (bottom to top, excluding corners).
 	for row := rows - 2; row >= 1; row-- {
-		positions = append(positions, image.Pt(0, row*tileSize))
+		positions = append(positions, image.Pt(left, g.rowY(row)))
 	}
 
 	return positions

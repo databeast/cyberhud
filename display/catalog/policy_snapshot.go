@@ -37,10 +37,24 @@ func RegisterSnapshotter(modeID string, s PolicySnapshotter) {
 	snapshotters[modeID] = s
 }
 
-// Snapshotter returns the registered PolicySnapshotter for a mode, or nil.
+// Snapshotter returns the PolicySnapshotter for a mode, or nil for an unknown
+// mode. When policy extensions are registered, the result also snapshots and
+// restores their values; a defined mode without a snapshotter of its own then
+// gets one covering only the extensions.
 func Snapshotter(modeID string) PolicySnapshotter {
 	modeID = strings.ToLower(strings.TrimSpace(modeID))
 	snapshottersMu.RLock()
-	defer snapshottersMu.RUnlock()
-	return snapshotters[modeID]
+	s := snapshotters[modeID]
+	snapshottersMu.RUnlock()
+
+	if len(policyExtensions()) == 0 {
+		return s
+	}
+	if s == nil {
+		if !isDefined(modeID) {
+			return nil
+		}
+		s = StubSnapshotter{}
+	}
+	return extendedSnapshotter{modeID: modeID, inner: s}
 }

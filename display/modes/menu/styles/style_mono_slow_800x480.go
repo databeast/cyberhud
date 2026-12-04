@@ -1,20 +1,18 @@
 package styles
 
 import (
-	"image"
-
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/menu/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 )
 
 var MonoSlow800x480Style = def{
 	name: "mono-slow-800x480",
 	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: monoSlow800x480Build},
+	p:    Params{BuildFn: monoSlow800x480Build, Decor: border.On("sharp")},
 }
 
 func monoSlow800x480Build(snap source.MenuSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
@@ -26,16 +24,8 @@ func monoSlow800x480Build(snap source.MenuSnapshot, pol source.Policy, ctx style
 		return style.ViewData{Items: []string{"(too small)"}}
 	}
 
-	// Step 2: Borderframe
-	frameCfg := borderframe.Config{
-		Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-		Theme:  "sharp",
-	}
-	frameSprite := borderframe.Render(frameCfg)
+	// Step 2: Border — this style's Params.Decor default; the framework draws it.
 	var sprites []widgets.Sprite
-	if frameSprite != nil {
-		sprites = append(sprites, *frameSprite)
-	}
 
 	// Step 3: Tier resolution
 	largeEntry := ctx.Entry(tiercatalog.TierLarge)

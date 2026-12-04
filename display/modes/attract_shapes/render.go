@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_shapes/source"
-	"github.com/databeast/cyberhud/display/modes/frameclock"
 	"github.com/databeast/cyberhud/display/modes/attract_shapes/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/region/modehints"
@@ -53,7 +53,7 @@ func (s *State) BuildView() style.ViewData {
 	if isEink {
 		sprites := styles.BuildEinkSprites(p, panelWidth, panelHeight)
 		return style.ViewData{
-			
+
 			Sprites: sprites,
 		}
 	}

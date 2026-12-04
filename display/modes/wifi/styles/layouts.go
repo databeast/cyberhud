@@ -8,7 +8,6 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/borderframe"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 )
 
@@ -41,17 +40,9 @@ func buildSlowWifi(data source.WifiData, pol source.Policy, ctx style.StyleConte
 		return style.ViewData{Items: []string{"(too small)"}, PaddingPct: paddingPct}
 	}
 
-	hints := ctx.Hints()
-
-	// Border: e-ink safe "sharp" theme (no glow/gradient/animation).
+	// Border: the slow engine's sharp frame is its border default (see
+	// def.DecorationDefaults); the framework draws it.
 	var sprites []widgets.Sprite
-	frame := borderframe.Render(borderframe.Config{
-		Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
-		Theme:  "sharp",
-	})
-	if frame != nil {
-		sprites = append(sprites, *frame)
-	}
 
 	// Accent: color-slow panels honor the policy FGColor; mono/grayscale slow
 	// panels render monochrome (white), so quality coloring collapses to white

@@ -13,7 +13,6 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/backdrop"
 	"github.com/databeast/cyberhud/display/widgets/greeble"
 	"github.com/databeast/cyberhud/display/widgets/odometer"
 	"github.com/databeast/cyberhud/display/widgets/sweep"
@@ -31,21 +30,17 @@ const (
 	footerShortWidth = 5
 )
 
-// tinyPanel is the shorter-side size below which the backdrop and brackets are
-// dropped: there is no room for decoration around the content.
-const tinyPanel = 48
+// TinyPanel is the shorter-side size below which the brackets (and, through
+// the mode's wallpaper default, the wallpaper) are dropped: there is no room
+// for decoration around the content.
+const TinyPanel = 48
 
-// shimmerMinRow is the smallest row height a 1-bit panel shows the shimmer at.
-// At smaller fonts a lone mote is the size of a glyph stroke and reads as one.
-const shimmerMinRow = 12
 
 var (
 	ladderDone      = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
 	ladderPending   = color.RGBA{0x60, 0x60, 0x60, 0xFF}
 	ladderFailed    = color.RGBA{0xFF, 0x30, 0x30, 0xFF}
 	sweepColor      = color.RGBA{0xFF, 0xF0, 0xDC, 0xA0}
-	shimmerColor    = color.RGBA{0xFF, 0xE6, 0xC8, 0x90}
-	gridIntensity   = uint8(46)
 	bracketDimRatio = 3 // brackets are accent * 3/4
 )
 
@@ -115,24 +110,15 @@ func ladderBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext
 	}
 	vd.PaddingPct = ladderPaddingPct
 
-	// Decoration: backdrop beneath, brackets around, sweeps over. None of it on
-	// a panel too small to spare the pixels.
+	// Decoration: brackets around, sweeps over. The moving floor beneath is the
+	// framework's wallpaper (the systemd mode default), drawn in this accent.
+	// No brackets on a panel too small to spare the pixels.
+	vd.Accent = accent
 	h := ctx.Hints()
-	if min(h.PixelWidth, h.PixelHeight) >= tinyPanel {
-		rowH := 0
-		if ok {
-			rowH = ctx.Entry(pl.tier).RowHeight
+	if min(h.PixelWidth, h.PixelHeight) >= TinyPanel {
+		if pol.Effects.Brackets() && !p.NoChrome {
+			vd.Sprites = append(ladderChrome(ctx, accent, f.ChromeRetract), vd.Sprites...)
 		}
-		var deco []widgets.Sprite
-		// Each decoration needs both the policy switch and the style's consent.
-		fx := pol.Effects
-		grid := fx.Grid() && !p.NoBackdrop
-		shimmer := fx.Shimmer() && !p.NoBackdrop && !p.NoShimmer && shimmerAllowed(ctx, rowH)
-		deco = append(deco, ladderBackdrop(ctx, accent, grid, shimmer)...)
-		if fx.Brackets() && !p.NoChrome {
-			deco = append(deco, ladderChrome(ctx, accent, f.ChromeRetract)...)
-		}
-		vd.Sprites = append(deco, vd.Sprites...)
 	}
 	style.GuardEmptyItems(&vd)
 	return vd
@@ -468,19 +454,6 @@ func frameTime(ctx style.StyleContext) time.Time {
 	return ctx.FrameTime()
 }
 
-// shimmerAllowed reports whether the shimmer suits the panel: never on a slow
-// panel (a frozen noise field reads as dirt), and on 1-bit panels only at
-// fonts large enough that a mote cannot pass for part of a glyph.
-func shimmerAllowed(ctx style.StyleContext, rowH int) bool {
-	if !ctx.Cap().Fast() {
-		return false
-	}
-	if ctx.Cap().FadeStyle() == texteffect.Dissolve && rowH < shimmerMinRow {
-		return false
-	}
-	return true
-}
-
 // pendingColor is the color of rungs not yet reached: gray where the panel has
 // gray levels, white on 1-bit panels where gray text vanishes (the "[ ]"
 // marker tells them apart there).
@@ -489,47 +462,6 @@ func pendingColor(ctx style.StyleContext) color.RGBA {
 		return ladderDone
 	}
 	return ladderPending
-}
-
-// ladderBackdrop is the faint moving floor behind the ladder: a grid in the
-// accent color drifting slowly down and right, and a sparse warm shimmer, each
-// drawn only when enabled. Both sit beneath the text (Z: -1). A slow panel
-// gets the settled frame.
-func ladderBackdrop(ctx style.StyleContext, accent color.RGBA, grid, shimmer bool) []widgets.Sprite {
-	h := ctx.Hints()
-	bounds := image.Rect(0, 0, h.PixelWidth, h.PixelHeight)
-	at := frameTime(ctx)
-	dissolve := ctx.Cap().FadeStyle() == texteffect.Dissolve
-
-	gridColor := decoColor(ctx, accent)
-	gridColor.A = gridIntensity
-	var out []widgets.Sprite
-	if grid {
-		if g := backdrop.Grid(backdrop.GridConfig{
-			Bounds:   bounds,
-			Spacing:  20,
-			DriftX:   3,
-			DriftY:   5,
-			Color:    gridColor,
-			Dissolve: dissolve,
-		}, at); g != nil {
-			out = append(out, *g)
-		}
-	}
-	if !shimmer {
-		return out
-	}
-	if s := backdrop.Shimmer(backdrop.ShimmerConfig{
-		Bounds:   bounds,
-		Cell:     7,
-		Density:  0.3,
-		Color:    shimmerColor,
-		Dissolve: dissolve,
-		Seed:     0x5157,
-	}, at); s != nil {
-		out = append(out, *s)
-	}
-	return out
 }
 
 // ladderChrome is the corner brackets framing the panel, in a dimmed accent,

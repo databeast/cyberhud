@@ -33,8 +33,8 @@ The daemon automatically selects a style based on your panel's resolution and ca
 | show_led | bool | Show LED seconds indicator when seconds digits are hidden | true | true, false |
 | seconds_bar | string | Progress bar style showing seconds within current minute | none | none, horizontal, pie |
 | show_daybar | bool | Show sparkline bar indicating day progress | false | true, false |
-| show_border | bool | Show rounded decorative border frame around the panel edge | false | true, false |
-| border_color | string | Border frame color on color panels, or auto to inherit the active fgcolor | auto | cyan, green, emerald, amber, red, white, none, auto |
+
+The clock also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 
 Configure options via the CLI:
 
@@ -138,7 +138,7 @@ When `blink_colon` is enabled, the colon separators in the time string alternate
 
 ## Border Frame
 
-When `show_border` is enabled, an 8-pixel decorative tile border is drawn around the panel edge. Content is inset by 8 pixels on each side to avoid overlap. The border is identical across all styles and requires a panel of at least 16×16 pixels — smaller panels skip the border automatically.
+The clock's frame is the shared [border frame](../configuration/border-frame.md). Left on `auto`, the clock draws a rounded frame in its `fgcolor` (`border_color=accent`) and turns it on for monochrome panels; the 800×480 e-ink poster style draws a sharp frame. Turn it on everywhere with `border=true`, or off with `border=false`.
 
 ## Foreground Color
 

@@ -21,6 +21,29 @@ type KeyDef struct {
 	Validate KeyValidator
 }
 
+// KeySet is a group of keys every CmdHandler accepts in addition to its own,
+// with values stored per verb (mode ID) by the set's owner. It is how a
+// framework feature such as the border frame gets identical keys on every mode
+// without each mode declaring them.
+type KeySet struct {
+	// Keys returns the set's keys in display order.
+	Keys func() []KeyDef
+	// Get returns the current value of key for verb.
+	Get func(verb, key string) string
+	// Apply sets key to value for verb. Called only after validation passes.
+	Apply func(verb, key, value string)
+}
+
+var universalKeySets []KeySet
+
+// RegisterKeySet adds a key set to every CmdHandler. Call it from init.
+func RegisterKeySet(ks KeySet) {
+	if ks.Keys == nil || ks.Get == nil || ks.Apply == nil {
+		return
+	}
+	universalKeySets = append(universalKeySets, ks)
+}
+
 // OnApplied is an optional package-level callback invoked after any CmdHandler
 // successfully applies key=value pairs. It receives the handler's Verb (mode ID).
 // The catalog package uses this to trigger PolicyStore updates centrally.
@@ -70,8 +93,9 @@ func (h *CmdHandler) Handle(args []string) string {
 	}
 
 	// Validate all pairs before applying any.
-	for _, p := range pairs {
-		def, ok := h.findKey(p.key)
+	owners := make([]*KeySet, len(pairs))
+	for i, p := range pairs {
+		def, owner, ok := h.findKey(p.key)
 		if !ok {
 			return fmt.Sprintf("ERR unknown key %s", p.key)
 		}
@@ -80,11 +104,18 @@ func (h *CmdHandler) Handle(args []string) string {
 				return fmt.Sprintf("ERR %s: %s", p.key, reason)
 			}
 		}
+		owners[i] = owner
 	}
 
 	// All valid — apply atomically.
-	for _, p := range pairs {
-		h.Apply(p.key, p.val)
+	for i, p := range pairs {
+		if owners[i] != nil {
+			owners[i].Apply(h.Verb, strings.ToLower(p.key), p.val)
+			continue
+		}
+		if h.Apply != nil {
+			h.Apply(p.key, p.val)
+		}
 	}
 
 	resp := h.queryResponse()
@@ -117,20 +148,52 @@ func (h *CmdHandler) queryResponse() string {
 		b.WriteByte(' ')
 		b.WriteString(k.Name)
 		b.WriteByte('=')
-		b.WriteString(h.Get(k.Name))
+		if h.Get != nil {
+			b.WriteString(h.Get(k.Name))
+		}
+	}
+	for i := range universalKeySets {
+		ks := &universalKeySets[i]
+		for _, k := range ks.Keys() {
+			b.WriteByte(' ')
+			b.WriteString(k.Name)
+			b.WriteByte('=')
+			b.WriteString(ks.Get(h.Verb, k.Name))
+		}
 	}
 	return b.String()
 }
 
-// findKey looks up a KeyDef by name (case-insensitive).
-func (h *CmdHandler) findKey(name string) (KeyDef, bool) {
+// findKey looks up a KeyDef by name (case-insensitive). Universal key sets are
+// searched first, so a mode cannot shadow a framework key; the owner is nil
+// for the handler's own keys.
+func (h *CmdHandler) findKey(name string) (KeyDef, *KeySet, bool) {
 	lower := strings.ToLower(name)
-	for _, k := range h.Keys {
-		if strings.ToLower(k.Name) == lower {
-			return k, true
+	for i := range universalKeySets {
+		ks := &universalKeySets[i]
+		for _, k := range ks.Keys() {
+			if strings.ToLower(k.Name) == lower {
+				return k, ks, true
+			}
 		}
 	}
-	return KeyDef{}, false
+	for _, k := range h.Keys {
+		if strings.ToLower(k.Name) == lower {
+			return k, nil, true
+		}
+	}
+	return KeyDef{}, nil, false
+}
+
+// UniversalKeys returns the names of every key all handlers accept.
+func UniversalKeys() []string {
+	var out []string
+	for _, ks := range universalKeySets {
+		for _, k := range ks.Keys() {
+			out = append(out, k.Name)
+		}
+	}
+	return out
 }
 
 // AllowedValidator returns a KeyValidator that accepts only values present in the

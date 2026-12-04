@@ -71,7 +71,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "thermal",
 		Summary: "Query or set thermal display options.",
-		Usage:   "thermal [style=<color-fast-320x240-overview|mono-slow-128x64|...>] [font=<auto|font-id>] [refresh_ms=<ms>] [warn_threshold=<°C>] [crit_threshold=<°C>] [show_border=<true|false>] [unit=<C|F>] [fgcolor=<thermal|cyan|green|amber|red|white|none>] [show_led=<true|false>] [show_refresh_bar=<true|false>]",
+		Usage:   "thermal [style=<color-fast-320x240-overview|mono-slow-128x64|...>] [font=<auto|font-id>] [refresh_ms=<ms>] [warn_threshold=<°C>] [crit_threshold=<°C>] [unit=<C|F>] [fgcolor=<thermal|cyan|green|amber|red|white|none>] [show_led=<true|false>] [show_refresh_bar=<true|false>]",
 		Handle:  HandleCommand,
 	})
 }

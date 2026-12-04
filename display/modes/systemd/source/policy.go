@@ -20,8 +20,6 @@ type Effects struct {
 	NoSweep    bool
 	NoOdometer bool
 	NoBlink    bool
-	NoGrid     bool
-	NoShimmer  bool
 	NoBrackets bool
 }
 
@@ -39,12 +37,6 @@ func (e Effects) Odometer() bool { return !e.NoOdometer }
 
 // Blink: the active rung's marker and pip blink.
 func (e Effects) Blink() bool { return !e.NoBlink }
-
-// Grid: the drifting grid backdrop.
-func (e Effects) Grid() bool { return !e.NoGrid }
-
-// Shimmer: the twinkling noise backdrop.
-func (e Effects) Shimmer() bool { return !e.NoShimmer }
 
 // Brackets: the corner brackets.
 func (e Effects) Brackets() bool { return !e.NoBrackets }
@@ -88,10 +80,6 @@ var EffectKeys = []EffectKey{
 		func(e *Effects) *bool { return &e.NoOdometer }},
 	{catalog.OptionDefinition{Key: "blink", Type: "bool", Summary: "Blink the active stage's marker and pip.", Default: "true", Allowed: boolAllowed},
 		func(e *Effects) *bool { return &e.NoBlink }},
-	{catalog.OptionDefinition{Key: "grid", Type: "bool", Summary: "Drifting grid backdrop.", Default: "true", Allowed: boolAllowed},
-		func(e *Effects) *bool { return &e.NoGrid }},
-	{catalog.OptionDefinition{Key: "shimmer", Type: "bool", Summary: "Twinkling noise backdrop.", Default: "true", Allowed: boolAllowed},
-		func(e *Effects) *bool { return &e.NoShimmer }},
 	{catalog.OptionDefinition{Key: "brackets", Type: "bool", Summary: "Corner brackets framing the panel.", Default: "true", Allowed: boolAllowed},
 		func(e *Effects) *bool { return &e.NoBrackets }},
 }

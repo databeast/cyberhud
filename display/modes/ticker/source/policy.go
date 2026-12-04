@@ -18,7 +18,6 @@ type Policy struct {
 	Direction    string
 	AutoScrollMS int
 	Accent       string
-	ShowBorder   bool
 	ShowGlow     bool
 }
 
@@ -32,7 +31,6 @@ func DefaultPolicy() Policy {
 		Direction:    textlayout.TickerDirectionVertical,
 		AutoScrollMS: 0,
 		Accent:       "cyan",
-		ShowBorder:   false,
 		ShowGlow:     false,
 	}
 }
@@ -45,13 +43,12 @@ func (p Policy) Options() []catalog.OptionDefinition {
 		{Key: "direction", Type: "string", Summary: "Ticker auto-scroll direction when supported by the panel.", Default: textlayout.TickerDirectionVertical, Allowed: []string{textlayout.TickerDirectionVertical, "horizontal", textlayout.TickerDirectionNone}},
 		{Key: "auto_scroll_ms", Type: "int", Summary: "Milliseconds between automatic ticker advances.", Default: "0"},
 		{Key: "accent", Type: "string", Summary: "Named accent color from the shared palette.", Default: "cyan", Allowed: color.Names()},
-		{Key: "show_border", Type: "bool", Summary: "Show decorative border frame.", Default: "false"},
 		{Key: "show_glow", Type: "bool", Summary: "Show accent-colored glow background (ColorFast panels only).", Default: "false"},
 	}
 }
 
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%s|%s|%s|%d|%s|%v|%v", p.Style, p.Font, p.FontTier, p.LineMode, p.Direction, p.AutoScrollMS, p.Accent, p.ShowBorder, p.ShowGlow)
+	return fmt.Sprintf("%s|%s|%s|%s|%s|%d|%s|%v", p.Style, p.Font, p.FontTier, p.LineMode, p.Direction, p.AutoScrollMS, p.Accent, p.ShowGlow)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
@@ -63,7 +60,6 @@ func (p Policy) ToMap() map[string]interface{} {
 		"direction":      p.Direction,
 		"auto_scroll_ms": p.AutoScrollMS,
 		"accent":         p.Accent,
-		"show_border":    p.ShowBorder,
 		"show_glow":      p.ShowGlow,
 	}
 }

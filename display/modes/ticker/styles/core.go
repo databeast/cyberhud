@@ -8,6 +8,9 @@ package styles
 // the escape hatch for bespoke layouts.
 
 import (
+	"github.com/databeast/cyberhud/display/decorations"
+	"image/color"
+
 	"github.com/databeast/cyberhud/display/modes/ticker/source"
 	"github.com/databeast/cyberhud/display/style"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
@@ -25,6 +28,10 @@ type Params struct {
 
 	// BuildFn, when set, replaces the shared layout entirely for this style.
 	BuildFn func(source.TickerSnapshot, source.Policy, style.StyleContext, def) style.ViewData
+
+	// Decor is this style's decoration defaults (border frame, wallpaper),
+	// layered over the mode's. Nil leaves the mode's defaults in charge.
+	Decor decorations.Defaults
 }
 
 // def is the declaration form of a ticker style: name + surface requirements +
@@ -38,6 +45,9 @@ type def struct {
 var _ style.Style[source.TickerSnapshot, source.Policy] = def{}
 
 func (d def) Name() string { return d.name }
+
+// DecorationDefaults implements style.DecorationDefaulter.
+func (d def) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
 func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
 
@@ -60,12 +70,6 @@ func fastBuild(snapshot source.TickerSnapshot, pol source.Policy, ctx style.Styl
 	borderInset := 0
 	effective := source.EffectivePolicy(pol, hints)
 
-	// --- Conditional border ---
-	var borderSprites []widgets.Sprite
-	if pol.ShowBorder && hints.PixelWidth >= 16 && hints.PixelHeight >= 16 {
-		borderSprites = buildBorderSprites(hints, effective)
-	}
-
 	var formatted []source.FormattedLine
 	if effective.Direction == "horizontal" && effective.AutoScrollMS > 0 {
 		formatted = formatNonScrollingLines(snapshot.Directives, hints, pol, borderInset)
@@ -84,17 +88,26 @@ func fastBuild(snapshot source.TickerSnapshot, pol source.Policy, ctx style.Styl
 		glowSprites = append(glowSprites, buildGlowSprites(formatted, hints, offsetY, accent)...)
 	}
 
-	allSprites := make([]widgets.Sprite, 0, len(borderSprites)+len(glowSprites)+len(snapshot.StripSprites))
-	allSprites = append(allSprites, borderSprites...)
+	allSprites := make([]widgets.Sprite, 0, len(glowSprites)+len(snapshot.StripSprites))
 	allSprites = append(allSprites, glowSprites...)
 	allSprites = append(allSprites, snapshot.StripSprites...)
 
 	return style.ViewData{
-		Items:   items,
-		Tiers:   tiers,
-		Sprites: allSprites,
-		OffsetY: offsetY,
+		Items:        items,
+		Tiers:        tiers,
+		Sprites:      allSprites,
+		OffsetY:      offsetY,
+		Accent: borderAccent(hints, effective),
 	}
+}
+
+// borderAccent is the color the ticker's border draws in: the accent on color
+// fast panels, white (the zero value) elsewhere.
+func borderAccent(hints textlayout.TextHints, effective source.Policy) color.RGBA {
+	if !isColorFast(hints) {
+		return color.RGBA{}
+	}
+	return sharedcolor.ResolveAccent(effective.Accent)
 }
 
 func slowBuild(snapshot source.TickerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
@@ -103,22 +116,15 @@ func slowBuild(snapshot source.TickerSnapshot, pol source.Policy, ctx style.Styl
 	effective := source.EffectivePolicy(pol, hints)
 	effective.AutoScrollMS = 0
 
-	// --- Conditional border ---
-	var borderSprites []widgets.Sprite
-	if pol.ShowBorder && hints.PixelWidth >= 16 && hints.PixelHeight >= 16 {
-		borderSprites = buildBorderSprites(hints, effective)
-	}
-
 	formatted := PartitionScroll(snapshot.Directives, hints, effective, borderInset, 0)
 	items, tiers := itemsAndTiers(formatted)
 	offsetY := source.ComputeOffsetY(formatted, hints, effective)
 
 	return style.ViewData{
-		Items:   items,
-		Tiers:   tiers,
-		Sprites: borderSprites,
-		OffsetY: offsetY,
-		
+		Items:        items,
+		Tiers:        tiers,
+		OffsetY:      offsetY,
+		Accent: borderAccent(hints, effective),
 	}
 }
 

@@ -1,15 +1,18 @@
 // Package backdrop renders full-area decorative backgrounds for display modes:
-// a slowly drifting grid and a sparse twinkling noise shimmer.
+// a slowly drifting grid, a sparse twinkling noise shimmer, and a color
+// gradient.
 //
 // Each backdrop is a pure function of its config and a frame instant. Nothing is
 // cached and nothing reads a clock; the caller passes the frame time it got from
 // StyleContext.FrameTime. Passing the zero time gives the settled frame, which is
-// what a slow (e-paper) panel should draw.
+// what a slow (e-paper) panel should draw. The grid drifts, the shimmer
+// twinkles, and the gradient can breathe (pulse its intensity).
 //
 // Backdrops are meant to sit beneath text: put the returned sprite at Z: -1.
 // They are faint by design. On panels with gray levels intensity is carried by
 // alpha; on 1-bit panels (Dissolve set) a faint mid-level would vanish, so lines
-// become sparse dots and motes are either fully on or off.
+// become sparse dots, motes are either fully on or off, and a gradient becomes an
+// ordered dither whose dot density follows its brightness.
 package backdrop
 
 import (

@@ -40,11 +40,11 @@ The `style` option controls the visual presentation:
 | `sweep` | bool | Scanline pass when a stage is reached and when boot completes | true | true, false |
 | `odometer` | bool | Roll the T+ counter and boot time on digit wheels | true | true, false |
 | `blink` | bool | Blink the active stage's marker and pip | true | true, false |
-| `grid` | bool | Drifting grid backdrop | true | true, false |
-| `shimmer` | bool | Twinkling noise backdrop | true | true, false |
 | `brackets` | bool | Corner brackets framing the panel | true | true, false |
 
 Every effect is on by default. Slow-refresh (e-paper) panels never animate, whatever these say; they show the settled frame.
+
+The moving floor beneath the ladder is the shared [wallpaper](../configuration/wallpaper.md): systemd defaults to `wallpaper=grid-shimmer` in its accent (just the grid on monochrome panels, none on panels under 48 pixels). Systemd also accepts the shared [border frame](../configuration/border-frame.md) keys.
 
 Configure options via the CLI:
 
@@ -54,10 +54,10 @@ cyberhudctl display systemd <key>=<value> [<key>=<value> ...]
 
 ## CLI Examples
 
-Calm the screen down: keep the ladder, drop the moving backdrop:
+Calm the screen down: keep the ladder, drop the moving floor:
 
 ```sh
-cyberhudctl display systemd grid=false shimmer=false
+cyberhudctl display systemd wallpaper=none
 ```
 
 Plain text, no animation at all:
@@ -97,7 +97,7 @@ Target counts are read from `systemctl list-units --type=target --all --no-legen
 
 ## Border Frame
 
-When `show_border` is enabled, an 8-pixel decorative tile border is drawn around the panel edge. Content is inset by 8 pixels on each side. Panels smaller than 16×16 pixels skip the border automatically.
+Systemd accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md). It draws no frame unless you turn one on, for example with `border=true`.
 
 ## Layout Behavior
 
