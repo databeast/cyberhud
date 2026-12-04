@@ -1,6 +1,6 @@
 // Package host provides stateless reads of the machine this service runs on:
-// uptime, hostname, IP addresses, CPU load, memory pressure, thermal, and
-// network error counters. Every function returns a current value with no
+// uptime, hostname, IP addresses, CPU load, memory pressure, thermal, mounted
+// filesystem usage, and network error counters. Every function returns a current value with no
 // retained state and no background goroutine — modes that need sampling over
 // time build their own sampler on top of these reads.
 //

@@ -51,9 +51,11 @@ func (i *instance) BuildView() style.ViewData {
 }
 
 func (i *instance) RenderCacheKey() uint32 {
-	snap := source.CurrentSnapshot()
-	hints, _ := i.Hints()
-	return renderCacheKey(snap, hints.PixelWidth, hints.PixelHeight)
+	hints, ok := i.Hints()
+	if !ok {
+		hints, _ = modehints.Current()
+	}
+	return renderCacheKey(source.CurrentSnapshot(), hints)
 }
 
 func init() {
@@ -63,12 +65,12 @@ func init() {
 		Category: "System",
 		Summary:  "Filesystem usage per mount with capacity bars and low-space alerts.",
 		Order:    55,
-		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: allowedStyleNames()}),
+		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: storageRegistry.RegisteredNames()}),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "storage",
 		Summary: "Query or set storage display options.",
-		Usage:   "storage [style=<mono-fast-128x64-bars|color-fast-240x240-focus|...>] [font=<auto|font-id>] [refresh_ms=<ms>] [unit=<auto|si|iec>] [show_all=<true|false>]",
+		Usage:   "storage [style=<mono-fast-128x64-bars|color-fast-240x240-focus|...>] [font=<auto|font-id>] [refresh_ms=<ms>] [unit=<auto|si|iec>] [show_all=<true|false>] [focus_mount=<mountpoint>]",
 		Handle:  HandleCommand,
 	})
 }

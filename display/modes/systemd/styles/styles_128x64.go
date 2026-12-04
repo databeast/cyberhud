@@ -1,0 +1,116 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/modes/systemd/source"
+	"github.com/databeast/cyberhud/display/style"
+)
+
+// Systemd style declarations for 128x64 panels.
+
+var MonoSlow128x64Style = def{
+	name: "mono-slow-128x64",
+	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoSlow},
+	p:    Params{BuildFn: buildMonoSlow128x64},
+}
+
+// buildMonoSlow128x64 builds the mono-slow-128x64 style, 128x64, for
+// a 1-bit e-paper panel with slow refresh: the settled frame, white-only, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the file comment for examples.
+func buildMonoSlow128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var MonoStyle128x64 = def{
+	name: "mono-fast-128x64",
+	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast},
+	p:    Params{BuildFn: buildMonoFast128x64},
+}
+
+// buildMonoFast128x64 builds the mono-fast-128x64 style, 128x64, for
+// a 1-bit panel with fast refresh (OLED): full animation, white-only, dithered fades.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the file comment for examples.
+func buildMonoFast128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleSlow128x64Style = def{
+	name: "grayscale-slow-128x64",
+	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.GrayscaleSlow},
+	p:    Params{BuildFn: buildGrayscaleSlow128x64},
+}
+
+// buildGrayscaleSlow128x64 builds the grayscale-slow-128x64 style, 128x64, for
+// a grayscale e-paper panel with slow refresh: the settled frame, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the file comment for examples.
+func buildGrayscaleSlow128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleFast128x64Style = def{
+	name: "grayscale-fast-128x64",
+	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.GrayscaleFast},
+	p:    Params{BuildFn: buildGrayscaleFast128x64},
+}
+
+// buildGrayscaleFast128x64 builds the grayscale-fast-128x64 style, 128x64, for
+// a grayscale panel with fast refresh: full animation, decoration in gray.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the file comment for examples.
+func buildGrayscaleFast128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorSlow128x64Style = def{
+	name: "color-slow-128x64",
+	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.ColorSlow},
+	p:    Params{BuildFn: buildColorSlow128x64},
+}
+
+// buildColorSlow128x64 builds the color-slow-128x64 style, 128x64, for
+// a color e-paper panel with slow refresh: the settled frame, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the file comment for examples.
+func buildColorSlow128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorFast128x64Style = def{
+	name: "color-fast-128x64",
+	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.ColorFast},
+	p:    Params{BuildFn: buildColorFast128x64},
+}
+
+// buildColorFast128x64 builds the color-fast-128x64 style, 128x64, for
+// a color panel with fast refresh (TFT or color OLED): full animation and decoration.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the file comment for examples.
+func buildColorFast128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}

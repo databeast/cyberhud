@@ -14,8 +14,8 @@ around it.
 
 ## Where layout code lives
 
-Every panel has its own declaration and build function
-(`display/modes/systemd/styles/styles_defs.go`). The function may call a shared
+Every panel has its own declaration and build function, grouped one file per
+resolution (e.g. `display/modes/systemd/styles/styles_240x240.go`). The function may call a shared
 engine and return its view, call the engine and then add its own sprites or
 rows, or skip the shared code entirely and lay the panel out from scratch.
 This recipe applies to all three; the shared engine is just the most common

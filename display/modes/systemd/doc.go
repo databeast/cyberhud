@@ -47,13 +47,15 @@
 // pips, current stage, footer), or the pips alone on panels too small for
 // text. Text is never cut and never ellipsized.
 //
-// styles/styles_defs.go declares every supported panel as its own def with its
-// own Params and its own build function. Each build function calls the engine
+// Each supported resolution has its own file, styles/styles_<W>x<H>.go,
+// declaring every panel at that size as its own def with its own Params and
+// its own build function. Each build function calls the engine
 // first and returns its view; that is the default, not a requirement. A panel
 // can be changed alone in three ways: tune its Params (Form, MaxTier,
 // NoBackdrop, NoShimmer, NoChrome), add its own calls after the engine, or
 // ignore the engine and lay itself out from scratch. styles/core.go defines
-// Params and the def type. styles.go registers every def.
+// Params and the def type. registry.go registers every def, and styles.go checks every registered
+// name against the <capability>-<W>x<H> pattern at startup.
 //
 // # Shared building blocks
 //

@@ -4,12 +4,14 @@ package displaymode
 //
 // This is the same shape as the canonical example, display/modes/systemd:
 // every supported panel is a def (name + surface requirements + Params) with
-// its own build function (styles_defs.go). Each build function may
+// its own build function, grouped one file per resolution (styles_WxH.go).
+// Each build function may
 //
 //  1. call the shared engine, templateBuild, and return its view (the default),
 //  2. call the engine and then add its own calls (see buildColorFast800x480),
 //  3. ignore the shared code entirely and write its own layout from scratch
-//     (see buildColorFast240x240Graphics in style_graphics_example.go).
+//     (see buildColorFast240x240Graphics, which calls loadWallBuild in
+//     style_graphics_example.go).
 //
 // Params also carries knobs that tune the engine for one panel without any
 // code. Keep every def's Params and build function even when they only call
@@ -33,7 +35,7 @@ type Params struct {
 	MaxTier tiercatalog.Tier
 
 	// BuildFn is the style's own build function and its entry point. Every
-	// def in styles_defs.go sets one.
+	// def in the styles_WxH.go files sets one.
 	BuildFn func(snap Snapshot, pol Policy, ctx style.StyleContext, d def) style.ViewData
 }
 

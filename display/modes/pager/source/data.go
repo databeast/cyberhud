@@ -33,8 +33,10 @@ type PagerSnapshot struct {
 	// It reflects the panel the frame was resolved against, which BuildView
 	// decides from the hardware's refresh class.
 	IsSlow bool
-	// IsTyper selects left-aligned typewriter placement on fast surfaces.
-	IsTyper bool
+
+	// Presentation is the fast-surface animation this frame was resolved for,
+	// taken from the resolved style's sub-style. Unused by slow frames.
+	Presentation Presentation
 
 	// Phase is the page-transition phase for slow frames (idle | fadeOut |
 	// fadeIn). Unused by scroll frames.
@@ -55,6 +57,22 @@ type PagerSnapshot struct {
 	RowHeight      int
 	VisibleColumns int
 }
+
+// Presentation is how a pager sub-style animates text on a fast surface. Each
+// sub-style declares one; the mode installs the matching animation state and
+// resolves frames for it. Slow surfaces always use page transitions.
+type Presentation int
+
+const (
+	// PresentScroll scrolls whole lines upward, pixel by pixel (the zero value,
+	// used by the plain styles).
+	PresentScroll Presentation = iota
+	// PresentTyper reveals text character by character, left-aligned.
+	PresentTyper
+	// PresentSmooth scrolls with a sub-pixel position and eased speed changes,
+	// drawn on the sprite plane so the top and bottom edges fade.
+	PresentSmooth
+)
 
 // Layout holds the computed visible dimensions for text rendering.
 // It is derived from the resolved font metrics and the panel's pixel area.

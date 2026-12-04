@@ -54,6 +54,9 @@ func (storageSnapshotter) RestorePolicy(data map[string]interface{}) error {
 			p.ShowAll = b
 		}
 	}
+	if s, ok := data["focus_mount"].(string); ok {
+		p.FocusMount = s
+	}
 
 	SetPolicy(p)
 	return nil

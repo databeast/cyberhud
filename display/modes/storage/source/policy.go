@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/surface/textfmt"
 )
 
 // Policy captures all runtime-configurable parameters for the storage mode.
@@ -14,14 +15,13 @@ type Policy struct {
 	RefreshMS int    // sampling interval in milliseconds [500, 120000]
 	Unit      string // "auto", "si" (1000-based) or "iec" (1024-based)
 	ShowAll   bool   // include pseudo/overlay filesystems (tmpfs, overlay, ...)
+	// FocusMount is the mountpoint the focus view shows; empty means the
+	// first mount (see StorageSnapshot.Focus).
+	FocusMount string
 }
 
-// AllowedUnits lists valid capacity-unit display modes.
-//
-//	"auto" — size the unit per value (B/KB/MB/GB/TB), 1024-based
-//	"si"   — 1000-based units (KB = 1000 bytes)
-//	"iec"  — 1024-based units (KiB = 1024 bytes)
-var AllowedUnits = []string{"auto", "si", "iec"}
+// AllowedUnits lists valid capacity-unit display modes (see textfmt.ByteUnit).
+var AllowedUnits = textfmt.ByteUnitNames()
 
 // DefaultRefreshMS is the default sampling interval. Storage changes slowly, so
 // the default is deliberately relaxed relative to CPU/thermal modes.
@@ -45,22 +45,24 @@ func (p Policy) Options() []catalog.OptionDefinition {
 		{Key: "refresh_ms", Type: "int", Summary: "Sampling interval in milliseconds.", Default: "5000"},
 		{Key: "unit", Type: "string", Summary: "Capacity unit style.", Default: "auto", Allowed: AllowedUnits},
 		{Key: "show_all", Type: "bool", Summary: "Include pseudo/virtual filesystems (tmpfs, overlay).", Default: "false", Allowed: []string{"true", "false"}},
+		{Key: "focus_mount", Type: "string", Summary: "Mountpoint shown by the focus view (empty for the first mount).", Default: ""},
 	}
 }
 
 // Fingerprint encodes all policy fields into a deterministic string.
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%d|%s|%v", p.Style, p.Font, p.RefreshMS, p.Unit, p.ShowAll)
+	return fmt.Sprintf("%s|%s|%d|%s|%v|%s", p.Style, p.Font, p.RefreshMS, p.Unit, p.ShowAll, p.FocusMount)
 }
 
 // ToMap returns the policy as a JSON-serializable map using snake_case keys.
 func (p Policy) ToMap() map[string]interface{} {
 	return map[string]interface{}{
-		"style":      p.Style,
-		"font":       p.Font,
-		"refresh_ms": p.RefreshMS,
-		"unit":       p.Unit,
-		"show_all":   p.ShowAll,
+		"style":       p.Style,
+		"font":        p.Font,
+		"refresh_ms":  p.RefreshMS,
+		"unit":        p.Unit,
+		"show_all":    p.ShowAll,
+		"focus_mount": p.FocusMount,
 	}
 }
 
@@ -82,6 +84,11 @@ func NormalizePolicy(p Policy) Policy {
 		p.Unit = d.Unit
 	}
 
+	p.FocusMount = strings.TrimSpace(p.FocusMount)
+	if !ValidFocusMount(p.FocusMount) {
+		p.FocusMount = d.FocusMount
+	}
+
 	return p
 }
 
@@ -98,6 +105,12 @@ func ClampRefreshMS(ms int) int {
 		ms = 120000
 	}
 	return ms
+}
+
+// ValidFocusMount reports whether v is usable as focus_mount: empty, or an
+// absolute path.
+func ValidFocusMount(v string) bool {
+	return v == "" || strings.HasPrefix(v, "/")
 }
 
 func isAllowed(value string, allowed []string) bool {

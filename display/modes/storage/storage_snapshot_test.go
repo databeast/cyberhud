@@ -10,6 +10,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/storage"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // snapshotOutputDir is the persistent directory where storage snapshot PNGs are written.
@@ -22,7 +23,9 @@ func testStorageSnapshot() storage.StorageSnapshot {
 	return storage.StorageSnapshot{
 		Mounts: []storage.MountUsage{
 			{Mountpoint: "/", Device: "/dev/mmcblk0p2", Fstype: "ext4",
-				TotalBytes: 58 * gib, UsedBytes: 54 * gib, FreeBytes: 4 * gib},
+				TotalBytes: 58 * gib, UsedBytes: 54 * gib, FreeBytes: 4 * gib,
+				Read: 1258291, Write: 16777216, RatesKnown: true,
+				ReadHistory: testRateHistory(1_000_000, 0), WriteHistory: testRateHistory(6_000_000, 2)},
 			{Mountpoint: "/boot", Device: "/dev/mmcblk0p1", Fstype: "vfat",
 				TotalBytes: 256 * gib / 1024, UsedBytes: 160 * gib / 1024, FreeBytes: 96 * gib / 1024},
 			{Mountpoint: "/mnt/data", Device: "/dev/sda1", Fstype: "ext4",
@@ -30,6 +33,20 @@ func testStorageSnapshot() storage.StorageSnapshot {
 		},
 		Timestamp: time.Date(2024, 1, 15, 14, 30, 5, 0, time.UTC),
 	}
+}
+
+// testRateHistory returns a deterministic minute of rate samples: a slow
+// wave around base with periodic bursts, phase-shifted by phase.
+func testRateHistory(base float64, phase int) []host.BytesPerSecond {
+	out := make([]host.BytesPerSecond, 60)
+	for i := range out {
+		v := base * (1 + 0.5*float64((i+phase)%10)/10)
+		if (i+phase)%17 == 0 {
+			v *= 3
+		}
+		out[i] = host.BytesPerSecond(v)
+	}
+	return out
 }
 
 func categoryFromStyle(name string, reqs style.SurfaceRequirements) testsnapshot.DisplayCategory {

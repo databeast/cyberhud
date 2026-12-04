@@ -1,6 +1,6 @@
 # Storage
 
-The storage mode shows how full the host's filesystems are, at a glance. Each mounted volume is a row with its mountpoint, a compact used/total summary, a usage percentage, and a progress bar whose fill and color encode disk pressure — green when there's room, amber as it fills, red when a volume is nearly full. It works on any panel size, collapsing to a single-volume focus readout on the smallest displays.
+The storage mode shows how full the host's filesystems are, at a glance. Each mounted volume is shown by name (its volume label, or its absolute mountpoint if it has none) with its usage percentage and a usage bar, at the largest font the panel fits. Color appears only when a volume needs attention: amber from 85% full, ramping to red at 95%.
 
 ## Quick Start
 
@@ -14,17 +14,19 @@ On Linux the storage mode enumerates the mounted filesystems listed in `/proc/mo
 
 Pseudo and virtual filesystems — `tmpfs`, `overlay`, `cgroup`, `proc`, `sysfs`, and similar — are hidden by default so the view shows real block storage. Set `show_all=true` to include them.
 
-Mounts are ordered most-used-first, with the root filesystem always promoted to the top. On a short panel where not every row fits, this keeps the fullest (most urgent) volumes visible and drops the least-used ones. A green→amber→red heat ramp colors each row and its bar on color-capable panels, so a nearly-full disk reads as alarming red while a roomy one stays green. On monochrome and grayscale panels, color cannot carry that meaning, so the bar's fill level conveys the magnitude instead.
+Mounts are ordered with the root filesystem first, then most-used first. On a panel where not every volume fits, this keeps the fullest (most urgent) volumes visible and drops the least-used ones. On color panels a volume below 85% full is drawn plain; from 85% it turns amber, ramping to red at 95%. On monochrome and grayscale panels, color cannot carry that meaning, so the bar's fill level conveys the magnitude instead.
+
+Read and write rates come from `/proc/diskstats`, which needs no special privileges. They are sampled every second, independent of `refresh_ms`, and each volume keeps one minute of history while the mode is active.
 
 On non-Linux hosts the mode reports no filesystems and renders a placeholder.
 
 ## Styles
 
-Each style targets a specific panel form factor (resolution and display capability) and comes in two variants, plus an adaptive skeleton the daemon auto-selects when no style is configured:
+Each style targets a specific panel form factor (resolution and display capability) and comes in three forms:
 
-- **`<capability>-<WxH>` (skeleton)** — adaptive layout that picks bars or focus based on panel size. This is what fitness scoring selects for an unconfigured panel.
-- **`<capability>-<WxH>-bars`** — the multi-mount view: one row per filesystem with a usage-colored progress bar filling the trailing width.
-- **`<capability>-<WxH>-focus`** — a single-filesystem readout of the most-used volume (mountpoint, percentage, free space, full-width bar), intended for space-constrained panels.
+- **`<capability>-<WxH>`** — the plain style the daemon auto-selects when no style is configured. It shows the focus view on panels narrower than 96 or shorter than 48 pixels, and the bars view everywhere else.
+- **`<capability>-<WxH>-bars`** — the multi-mount view: each volume's name, usage percentage and usage bar, on one line per volume where the panel is wide enough and two lines per volume where it is not.
+- **`<capability>-<WxH>-focus`** — a single-volume view of the mount chosen with `focus_mount`: its read and write rates, each with a graph of the last minute, then its usage percentage and bar, and its free and total space.
 
 Style names follow the pattern `<capability-prefix>-<width>x<height>[-<variant>]`, for example `color-fast-240x240-bars` or `mono-fast-128x64-focus`. When no explicit style is configured, the daemon auto-selects the best style for the detected panel using fitness scoring: each registered style declares the resolution and capability it supports, and the highest-scoring style for the current panel wins, with registration-order tie-breaking. A bare resolution requirement means a larger panel in the same capability class still resolves sensibly.
 
@@ -42,6 +44,7 @@ Each style automatically selects the best bitmap font for the available panel sp
 | `refresh_ms` | int | Sampling interval in milliseconds controlling how often filesystems are polled | 5000 | 500–120000 |
 | `unit` | string | Capacity unit style for byte values | auto | auto, si, iec |
 | `show_all` | bool | Include pseudo/virtual filesystems (tmpfs, overlay, ...) | false | true, false |
+| `focus_mount` | string | Mountpoint shown by the focus view | (first mount) | empty, or an absolute mountpoint (e.g. `/`, `/mnt/data`) |
 
 Configure options via the CLI:
 
@@ -96,7 +99,7 @@ cyberhudctl display storage
 This returns all key=value pairs reflecting the active configuration, for example:
 
 ```
-OK storage style= font=auto refresh_ms=5000 unit=auto show_all=false
+OK storage style= font=auto refresh_ms=5000 unit=auto show_all=false focus_mount=
 ```
 
 ## Capacity Units

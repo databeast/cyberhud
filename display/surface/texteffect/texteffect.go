@@ -167,6 +167,45 @@ func Coverage(x, y int, f Fade, st FadeStyle) uint8 {
 	return 0
 }
 
+// ApplyEdges fades the top and bottom bands of img in place: the first top
+// rows and the last bottom rows ramp linearly from invisible at the edge to
+// fully visible inward, and the middle is left untouched. origin is where img's
+// top-left sits on the panel, as for Apply. A band of zero or less is skipped.
+func ApplyEdges(img *image.RGBA, origin image.Point, top, bottom int, st FadeStyle) {
+	if img == nil {
+		return
+	}
+	b := img.Bounds()
+	h := b.Dy()
+	for y := 0; y < h; y++ {
+		op := 1.0
+		if top > 0 && y < top {
+			op = math.Min(op, (float64(y)+0.5)/float64(top))
+		}
+		if bottom > 0 && y >= h-bottom {
+			op = math.Min(op, (float64(h-1-y)+0.5)/float64(bottom))
+		}
+		if op >= 1 {
+			continue
+		}
+		f := FadeFromOpacity(op)
+		py := b.Min.Y + y
+		for x := b.Min.X; x < b.Max.X; x++ {
+			i := img.PixOffset(x, py)
+			if img.Pix[i+3] == 0 {
+				continue
+			}
+			c := uint32(Coverage(origin.X+x-b.Min.X, origin.Y+y, f, st))
+			if c == 255 {
+				continue
+			}
+			for k := 0; k < 4; k++ {
+				img.Pix[i+k] = uint8(uint32(img.Pix[i+k]) * c / 255)
+			}
+		}
+	}
+}
+
 // Apply fades img in place. origin is where img's top-left sits on the panel, so
 // the dither mask lines up with the panel and a dissolving sprite and dissolving
 // row text of the same fade use the same pixel pattern.

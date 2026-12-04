@@ -6,37 +6,35 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// usageColor maps a fill fraction in [0,1] to a green→amber→red heat ramp — the
-// storage mode's signature encoding: cool green for plenty of room, amber as the
-// filesystem fills, urgent red near capacity. This lets a glance across the
-// mounts read disk pressure by color alone.
+// Usage thresholds, as fractions of capacity. Below usageWarn a filesystem
+// is healthy and carries no color; from usageWarn it turns amber, ramping to
+// red at usageCritical. 85% is the common production warning level.
+const (
+	usageWarn     = 0.85
+	usageCritical = 0.95
+)
+
+var (
+	usagePlain = color.RGBA{R: 255, G: 255, B: 255, A: 255}
+	usageAmber = color.RGBA{R: 230, G: 170, B: 0, A: 255}
+	usageRed   = color.RGBA{R: 230, G: 40, B: 30, A: 255}
+)
+
+// usageColor maps a fill fraction in [0,1] to the color its row and bar are
+// drawn in. Color marks only a filesystem that needs attention: plain below
+// usageWarn, amber from usageWarn ramping to red at usageCritical, red above.
 //
-// isColor gates the encoding: on color-capable panels the full ramp is used; on
-// grayscale/mono panels color cannot carry meaning, so a single bright
-// foreground is returned and the bar's fill level carries the magnitude.
+// isColor gates the encoding: grayscale and mono panels cannot carry meaning
+// in hue, so they always get the plain foreground and the bar's fill level
+// carries the magnitude.
 func usageColor(fill float64, isColor bool) color.RGBA {
-	if fill < 0 {
-		fill = 0
+	if !isColor || fill < usageWarn {
+		return usagePlain
 	}
-	if fill > 1 {
-		fill = 1
+	if fill >= usageCritical {
+		return usageRed
 	}
-	if !isColor {
-		return color.RGBA{R: 255, G: 255, B: 255, A: 255}
-	}
-	// Piecewise green→amber→red, with red reserved for the last stretch so a
-	// nearly-full disk reads as alarming:
-	//   0.00 → green (0,200,0)
-	//   0.80 → amber (230,170,0)
-	//   1.00 → red   (230,40,30)
-	switch {
-	case fill <= 0.80:
-		t := fill / 0.80
-		return lerpRGBA(color.RGBA{0, 200, 0, 255}, color.RGBA{230, 170, 0, 255}, t)
-	default:
-		t := (fill - 0.80) / 0.20
-		return lerpRGBA(color.RGBA{230, 170, 0, 255}, color.RGBA{230, 40, 30, 255}, t)
-	}
+	return lerpRGBA(usageAmber, usageRed, (fill-usageWarn)/(usageCritical-usageWarn))
 }
 
 // lerpRGBA linearly interpolates between two colors at t in [0,1].

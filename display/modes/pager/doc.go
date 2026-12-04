@@ -4,9 +4,13 @@
 //
 // The mode adapts its presentation strategy to the display hardware:
 //
-//   - Fast displays (OLED, TFT): smooth pixel-by-pixel upward scrolling at
+//   - Fast displays (OLED, TFT): the resolved style's sub-style picks the
+//     animation. Plain styles (<capability>-<W>x<H>) scroll pixel by pixel at
 //     approximately 30 fps, with velocity adaptation when buffered lines exceed
-//     visible capacity.
+//     visible capacity. The -typer sub-styles reveal text character by
+//     character at type_speed. The -smooth sub-styles scroll with a sub-pixel
+//     position and eased speed changes, fading text in and out at the top and
+//     bottom edges.
 //   - Slow displays (e-ink): full-page transitions using fade-out/fade-in
 //     animation timed to a reading cadence derived from visible row count and a
 //     configurable per-line reading time.

@@ -1,14 +1,19 @@
 package pager
 
 import (
-	"github.com/databeast/cyberhud/display/modes/pager/source"
-	"github.com/databeast/cyberhud/display/modes/pager/styles"
-	"github.com/databeast/cyberhud/display/style"
+	"fmt"
+	"regexp"
 )
 
-// pagerRegistry is the per-mode StyleRegistry for the pager display mode. The
-// style set is generated programmatically in the styles subpackage (a dimension
-// table per capability class run through shared constructors) and handed here
-// via styles.All, in capability order — MonoSlow → MonoFast → GrayscaleSlow →
-// GrayscaleFast → ColorSlow → ColorFast, which also defines fitness tie-breaking.
-var pagerRegistry = style.NewRegistry[source.PagerSnapshot, source.Policy](styles.All()...)
+// styleNamePattern is the regex every registered pager style name must match:
+// <capability>-<WxH>, optionally followed by a sub-style suffix. Style names are user-visible (policy values, panel
+// aliases), so a typo is caught at startup rather than shipped.
+var styleNamePattern = regexp.MustCompile(`^(mono-fast-|mono-slow-|grayscale-fast-|grayscale-slow-|color-fast-|color-slow-)\d+x\d+(-typer|-smooth)?$`)
+
+func init() {
+	for _, s := range pagerRegistry.Enumerate() {
+		if !styleNamePattern.MatchString(s.Name()) {
+			panic(fmt.Sprintf("pager: invalid style name %q does not match expected pattern %s", s.Name(), styleNamePattern.String()))
+		}
+	}
+}

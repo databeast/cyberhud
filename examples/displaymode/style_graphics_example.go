@@ -13,9 +13,10 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
 )
 
-// ColorFast240x240GraphicsStyle is the template's worked example of a style
-// that IGNORES the shared engine and writes its own layout from scratch. Its
-// build function never calls templateBuild: it draws a small "load wall" of
+// loadWallBuild is the template's worked example of a style layout that
+// IGNORES the shared engine and is written from scratch. The
+// color-fast-240x240-graphics def (styles_240x240.go) calls it instead of
+// templateBuild: it draws a small "load wall" of
 // labelled bars entirely by hand. Any style may do this; the shared engine is
 // a default, never a requirement.
 //
@@ -68,18 +69,12 @@ import (
 //     FILL a panel with N rows, distribute by availableHeight/N (a per-row
 //     pitch), not by the font's row height — otherwise N small rows float as a
 //     tiny block in a large panel.
-var ColorFast240x240GraphicsStyle = def{
-	name: "color-fast-240x240-graphics",
-	// A roomy color panel, where a graphical view makes sense.
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast240x240Graphics},
-}
-
-// buildColorFast240x240Graphics renders a small "load wall" (labelled bars that
+//
+// It renders a small "load wall" (labelled bars that
 // fill the panel) using only the pixel-anchored sprite plane, with no shared
 // engine. Snapshot in this template is empty, so the values below are
 // illustrative demo data; a real mode would read them from its Snapshot.
-func buildColorFast240x240Graphics(snapshot Snapshot, pol Policy, ctx style.StyleContext, d def) style.ViewData {
+func loadWallBuild(snapshot Snapshot, pol Policy, ctx style.StyleContext) style.ViewData {
 	// Illustrative demo values (a real mode reads these from its Snapshot).
 	values := []float64{0.62, 0.18, 0.91, 0.07}
 

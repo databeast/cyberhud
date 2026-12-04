@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/pager/source"
+	"github.com/databeast/cyberhud/display/modes/pager/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -18,12 +19,12 @@ import (
 // and thermal. The resolved style only places the frame; it sees no clock, no
 // animation state, no buffer.
 //
-// elapsed is the time since the previous pass, capped for smooth scrolling.
-// It is threaded in from the instance, which holds the per-frame clock, so this
-// function stays a pure translation of (policy, hints, elapsed) into a frame.
-func buildView(hints textlayout.TextHints, elapsed time.Duration, typer *source.TyperState) style.ViewData {
-	pol := GetPolicy()
-
+// The style s is resolved by the instance before this call, because its
+// sub-style decides which animation state the instance installs. elapsed is the
+// time since the previous pass, capped for scrolling. Both are threaded in from
+// the instance, so this function stays a pure translation of (policy, hints,
+// style, elapsed) into a frame.
+func buildView(hints textlayout.TextHints, pol source.Policy, s style.Style[source.PagerSnapshot, source.Policy], reason string, elapsed time.Duration, anim instanceAnim) style.ViewData {
 	// No source configured → neutral status, no style dispatch.
 	if pol.Source == "" {
 		return buildNoSourceView()
@@ -32,7 +33,9 @@ func buildView(hints textlayout.TextHints, elapsed time.Duration, typer *source.
 	ctx := style.NewStyleContext(hints)
 	layout := source.ComputeLayout(ctx)
 	sc := source.ClassifySurface(hints)
-	if !sc.IsSlow() && typer != nil && layout.GlyphAdvance > 0 && layout.RowHeight > 0 {
+	// The typer and smooth sub-styles lay text out inside the padded content
+	// area, so their window is measured against it rather than the full panel.
+	if !sc.IsSlow() && (anim.typer != nil || anim.smooth != nil) && layout.GlyphAdvance > 0 && layout.RowHeight > 0 {
 		bridge := ctx.Layout(source.PagerPaddingPct)
 		layout.VisibleColumns = bridge.AvailableContentWidth() / layout.GlyphAdvance
 		layout.VisibleRows = bridge.AvailableContentHeight() / layout.RowHeight
@@ -40,14 +43,20 @@ func buildView(hints textlayout.TextHints, elapsed time.Duration, typer *source.
 
 	// Resolve this pass's frame: advance the active animation and select the
 	// visible lines. The snapshot that comes back is fully settled.
-	snap := resolveFrame(sc, layout, pol, elapsed, typer)
+	snap := resolveFrame(sc, layout, pol, elapsed, anim)
+	snap.Presentation = styles.PresentationOf(s)
 
-	// Registry-based dispatch: configured → alias → fitness. The style places
-	// the frame; which plane it commits to follows from snap.IsSlow.
-	s, reason := style.ResolveStyle(pagerRegistry, hints, "pager", pol.Style)
+	// The style places the frame; which plane it commits to follows from
+	// snap.IsSlow.
 	vd := s.Build(snap, pol, ctx)
 	vd.StyleReport = style.ReportFor(s, reason, hints)
 	return vd
+}
+
+// resolveStyle picks the pager style for a panel through the registry:
+// configured → alias → fitness.
+func resolveStyle(hints textlayout.TextHints, pol source.Policy) (style.Style[source.PagerSnapshot, source.Policy], string) {
+	return style.ResolveStyle(pagerRegistry, hints, "pager", pol.Style)
 }
 
 // resolveFrame advances the active scroll or page animation by elapsed and
@@ -55,7 +64,7 @@ func buildView(hints textlayout.TextHints, elapsed time.Duration, typer *source.
 // the backlog then advances the pixel offset; the page path ticks the fade state
 // machine. Both select and truncate the visible lines against the layout so the
 // style receives a ready-to-place window.
-func resolveFrame(sc source.SurfaceClass, layout source.Layout, pol source.Policy, elapsed time.Duration, typer *source.TyperState) source.PagerSnapshot {
+func resolveFrame(sc source.SurfaceClass, layout source.Layout, pol source.Policy, elapsed time.Duration, anim instanceAnim) source.PagerSnapshot {
 	base := source.PagerSnapshot{
 		Policy:         pol,
 		IsSlow:         sc.IsSlow(),
@@ -85,11 +94,18 @@ func resolveFrame(sc source.SurfaceClass, layout source.Layout, pol source.Polic
 		return base
 	}
 
-	if typer != nil {
+	if typer := anim.typer; typer != nil {
 		lines, breaks, partial, firstLine := buf.SnapshotForTyper()
 		typer.Advance(elapsed, pol.TypeSpeed, lines, breaks, partial, firstLine, layout.VisibleRows, layout.VisibleColumns)
-		base.IsTyper = true
 		base.Lines = typer.Frame(layout.VisibleRows)
+		return base
+	}
+
+	if smooth := anim.smooth; smooth != nil {
+		lines := buf.Snapshot()
+		smooth.SetTarget(len(lines), layout.VisibleRows, pol.ScrollSpeed)
+		smooth.Advance(elapsed.Seconds())
+		base.Lines, base.OffsetY = source.SmoothFrame(smooth, lines, layout)
 		return base
 	}
 
@@ -107,6 +123,14 @@ func resolveFrame(sc source.SurfaceClass, layout source.Layout, pol source.Polic
 	return base
 }
 
+// instanceAnim is the animation state the mode instance owns (as opposed to
+// the scroll/page state held in source), passed to the render path. At most
+// one field is set, matching the resolved sub-style.
+type instanceAnim struct {
+	typer  *source.TyperState
+	smooth *source.SmoothScrollState
+}
+
 // buildNoSourceView is the neutral status shown when no data source is set.
 func buildNoSourceView() style.ViewData {
 	return style.ViewData{
@@ -118,7 +142,7 @@ func buildNoSourceView() style.ViewData {
 // RenderCacheKey returns a change-detection key incorporating the buffer
 // sequence, the resolved scroll offset or page phase+fade, and a policy
 // fingerprint.
-func renderCacheKey(typer *source.TyperState) uint32 {
+func renderCacheKey(anim instanceAnim) uint32 {
 	_, buf, scroll, page := source.ActiveStateSnapshot()
 
 	pol := GetPolicy()
@@ -131,8 +155,10 @@ func renderCacheKey(typer *source.TyperState) uint32 {
 
 	var token string
 	switch {
-	case typer != nil:
-		return region.CalcRegionCacheKey("pager", seq, typer.Revision(), fp)
+	case anim.typer != nil:
+		return region.CalcRegionCacheKey("pager", seq, anim.typer.Revision(), fp)
+	case anim.smooth != nil:
+		token = "s" + itoa(anim.smooth.OffsetPx())
 	case scroll != nil:
 		token = itoa(scroll.OffsetPx())
 	case page != nil:

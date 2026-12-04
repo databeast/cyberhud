@@ -100,9 +100,16 @@ func ScrollFrame(scroll *ScrollState, lines []string, layout Layout) (visible []
 		return nil, 0
 	}
 
-	scroll.mu.Lock()
-	offsetPx := scroll.offsetPx
-	scroll.mu.Unlock()
+	return scrollWindow(scroll.OffsetPx(), lines, layout)
+}
+
+// scrollWindow selects the lines visible at a pixel scroll offset, truncated to
+// the column budget, and returns them with the negative sub-line offset. Shared
+// by the plain and smooth scrollers, which differ only in how the offset moves.
+func scrollWindow(offsetPx int, lines []string, layout Layout) (visible []string, offsetY int) {
+	if layout.RowHeight <= 0 || layout.VisibleRows <= 0 || len(lines) == 0 {
+		return nil, 0
+	}
 
 	// Full lines scrolled past, and the sub-line offset within the top line.
 	linesScrolled := offsetPx / layout.RowHeight

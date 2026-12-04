@@ -16,14 +16,11 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 	pol := GetPolicy()
 	snap := source.CurrentSnapshot()
 
-	// If no sample has landed yet, try one synchronously (the loop primes the
-	// first sample on activation, but tooling/test contexts may not have run it).
+	// Rendering never samples: Activate primes the first sample and the loop
+	// keeps it fresh. Until one lands (or on a platform with no filesystems to
+	// report) there is nothing to show but a placeholder.
 	if len(snap.Mounts) == 0 {
-		if fresh, ok := source.SampleActive(pol.ShowAll); ok {
-			snap = fresh
-		} else {
-			return style.ViewData{Items: []string{"Scanning..."}}
-		}
+		return style.ViewData{Items: []string{"Scanning..."}}
 	}
 
 	// Registry-based dispatch: configured → alias → fitness.
@@ -40,21 +37,32 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 }
 
 // renderCacheKey returns a change-detection signature combining the mount usage
-// values and a policy fingerprint, plus the instance pixel dimensions so two
-// panels of different sizes produce distinct keys.
-func renderCacheKey(snap source.StorageSnapshot, pixelWidth, pixelHeight int) uint32 {
+// values, a policy fingerprint, and the panel dimensions so two panels of
+// different sizes produce distinct keys. Transfer rates change every second,
+// so they are included only when the style resolved for this panel shows them;
+// a style that does not is not redrawn on every rate tick.
+func renderCacheKey(snap source.StorageSnapshot, hints textlayout.TextHints) uint32 {
 	pol := GetPolicy()
-
+	s, _ := style.ResolveStyle(storageRegistry, hints, "storage", pol.Style)
+	rates := showsRates(s)
 	var b strings.Builder
 	for i, m := range snap.Mounts {
 		if i > 0 {
 			b.WriteByte(';')
 		}
 		b.WriteString(fmt.Sprintf("%s:%d/%d", m.Mountpoint, m.UsedBytes, m.TotalBytes))
+		if rates {
+			b.WriteString(fmt.Sprintf(":%.0f/%.0f", m.Read, m.Write))
+		}
 	}
 	b.WriteByte('|')
 	b.WriteString(pol.Fingerprint())
-	b.WriteString(fmt.Sprintf("|%dx%d", pixelWidth, pixelHeight))
-
+	b.WriteString(fmt.Sprintf("|%dx%d", hints.PixelWidth, hints.PixelHeight))
 	return region.CalcRegionCacheKey(b.String())
+}
+
+// showsRates reports whether a style declares that it shows transfer rates.
+func showsRates(s style.Style[source.StorageSnapshot, source.Policy]) bool {
+	r, ok := s.(interface{ UsesRates() bool })
+	return ok && r.UsesRates()
 }

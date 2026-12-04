@@ -2,13 +2,14 @@ package styles
 
 // Core assembly for systemd styles.
 //
-// Every per-resolution style in this package is declared as a def value in
-// styles_defs.go: a name, the surface requirements it targets, and a Params
-// block, together with its own build function (Params.BuildFn). Each build
-// function calls one adaptive engine, ladderBuild (ladder.go), which picks the
-// richest layout form that fits the panel. Tune a panel through its Params, add
-// calls after the engine in its build function, or replace the engine call
-// there with a bespoke layout. styles_defs.go opens with worked examples.
+// Every per-resolution style in this package is declared in that resolution's
+// file, styles_<W>x<H>.go, as a def value: a name, the surface
+// requirements it targets, and a Params block, together with its own build
+// function (Params.BuildFn). Each build function calls one adaptive engine,
+// ladderBuild (ladder.go), which picks the richest layout form that fits the
+// panel. Tune a panel through its Params, add calls after the engine in its
+// build function, or replace the engine call there with a bespoke layout.
+// styles_pattern.go has worked examples.
 
 import (
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
@@ -51,7 +52,7 @@ type Params struct {
 	NoChrome bool
 
 	// BuildFn is the style's own build function and its entry point. Every
-	// shipped style sets one (see styles_defs.go): it calls ladderBuild with
+	// shipped style sets one (see the styles_WxH.go files): it calls ladderBuild with
 	// these Params first, then may add its own calls to the view, or it may
 	// skip the engine and lay the panel out by hand.
 	BuildFn func(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData

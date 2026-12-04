@@ -22,8 +22,9 @@
 //
 // # Styles: one def and one build function per panel
 //
-// Every supported panel is declared in styles_defs.go as its own def (a name,
-// its surface requirements, and Params) with its own build function. That
+// Every supported panel is declared in its resolution's file,
+// styles_<W>x<H>.go, as its own def (a name, its surface requirements, and
+// Params) with its own build function. That
 // pair is the unit of change: editing one panel touches its def and function
 // and nothing else. A build function can do any of three things:
 //
@@ -32,8 +33,8 @@
 //  2. Call the engine, then add its own calls. buildColorFast800x480 adds
 //     corner brackets on top of the engine's view.
 //  3. Ignore the shared code completely and write its own layout from
-//     scratch. buildColorFast240x240Graphics (style_graphics_example.go)
-//     never touches the engine.
+//     scratch. buildColorFast240x240Graphics (styles_240x240.go) calls
+//     loadWallBuild (style_graphics_example.go) and never touches the engine.
 //
 // The engine can also be tuned per panel through Params without writing any
 // code: the mono-fast-128x32 def caps its font size with MaxTier.

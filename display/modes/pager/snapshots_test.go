@@ -148,6 +148,10 @@ func TestPagerPNGSnapshots(t *testing.T) {
 					// its first settled page. Driving line_time_ms to its
 					// minimum pins cadence at the 3000ms floor for every panel.
 					pol.LineTimeMS = 1
+					// Pin the style under capture. Fitness alone resolves a
+					// panel to its plain style, so a sub-style (e.g. -typer)
+					// would otherwise be rendered as its plain sibling.
+					pol.Style = s.Name()
 					SetPolicy(pol)
 
 					_, buf, _, _ := source.ActiveStateSnapshot()
@@ -222,23 +226,53 @@ func pagerHasVisibleContent() bool {
 // TestPagerGIFSnapshots records the smooth-scroll path on each fast-refresh
 // class, fed the same deterministic buffer content as the PNG test. The page
 // transition path belongs to slow panels, which are not animated.
+//
+// Each standard GIF style is recorded plain (scroll) and as its -typer and
+// -smooth sub-styles, and every -smooth sub-style is recorded on its own panel. Every capture pins its own style in policy, so each runs as its
+// own GIF set: fitness alone would resolve a sub-style to its plain sibling.
 func TestPagerGIFSnapshots(t *testing.T) {
 	t.Cleanup(func() { SetPolicy(DefaultPolicy()) })
-	testsnapshot.RenderGIFSet(t, "pager", snapshotOutputDir,
-		testsnapshot.SelectGIFStyles(pagerRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
-		testsnapshot.WithReset(func() { SetPolicy(DefaultPolicy()) }),
-		testsnapshot.WithPreRender(func() {
-			pol := DefaultPolicy()
-			// As in the PNG test: a source that never ingests, so the buffer
-			// holds only this test's content.
-			pol.Source = filepath.Join(os.TempDir(), "cyberhud-pager-snapshot-absent")
-			pol.MaxLines = 200
-			SetPolicy(pol)
 
-			_, buf, _, _ := source.ActiveStateSnapshot()
-			if buf != nil {
-				buf.Ingest(sampleLines(120))
-			}
-		}),
-	)
+	names := make([]string, 0, 3*len(testsnapshot.StandardGIFStyles))
+	seen := map[string]bool{}
+	add := func(n string) {
+		if !seen[n] {
+			seen[n] = true
+			names = append(names, n)
+		}
+	}
+	for _, n := range testsnapshot.StandardGIFStyles {
+		add(n)
+		add(n + "-typer")
+		add(n + "-smooth")
+	}
+	// The smooth sub-style is the pager's showcase animation: record it on
+	// every fast panel, not just the standard sample.
+	for _, s := range pagerRegistry.Enumerate() {
+		if strings.HasSuffix(s.Name(), "-smooth") {
+			add(s.Name())
+		}
+	}
+
+	for _, gs := range testsnapshot.SelectGIFStyles(pagerRegistry.Enumerate(), names...) {
+		gs := gs
+		testsnapshot.RenderGIFSet(t, "pager", snapshotOutputDir,
+			[]testsnapshot.GIFStyle{gs},
+			testsnapshot.WithReset(func() { SetPolicy(DefaultPolicy()) }),
+			testsnapshot.WithPreRender(func() {
+				pol := DefaultPolicy()
+				// As in the PNG test: a source that never ingests, so the
+				// buffer holds only this test's content.
+				pol.Source = filepath.Join(os.TempDir(), "cyberhud-pager-snapshot-absent")
+				pol.MaxLines = 200
+				pol.Style = gs.Name
+				SetPolicy(pol)
+
+				_, buf, _, _ := source.ActiveStateSnapshot()
+				if buf != nil {
+					buf.Ingest(sampleLines(120))
+				}
+			}),
+		)
+	}
 }

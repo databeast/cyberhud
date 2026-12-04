@@ -6,6 +6,7 @@ import (
 	"github.com/databeast/cyberhud/display/catalog"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/pager/source"
+	"github.com/databeast/cyberhud/display/modes/pager/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -39,10 +40,11 @@ type instance struct {
 	displaymodes.PanelHints
 	displaymodes.RegionClock
 
-	lastSurface source.SurfaceClass
-	lastMode    string
-	lastTick    time.Time
-	typer       *source.TyperState
+	lastSurface      source.SurfaceClass
+	lastPresentation source.Presentation
+	lastTick         time.Time
+	typer            *source.TyperState
+	smooth           *source.SmoothScrollState
 }
 
 func newInstance() displaymodes.ModeInstance {
@@ -62,12 +64,14 @@ func (i *instance) Activate() {
 
 	hints, _ := i.Hints()
 	sc := source.ClassifySurface(hints)
+	s, _ := resolveStyle(hints, pol)
+	pres := styles.PresentationOf(s)
 	i.lastSurface = sc
-	i.lastMode = pol.Mode
+	i.lastPresentation = pres
 	i.lastTick = time.Time{}
 
 	source.SetActiveReader(reader, buf)
-	i.installStrategy(sc, hints, pol)
+	i.installStrategy(sc, pres, hints, pol)
 
 	if pol.Source != "" {
 		reader.Start(pol, buf)
@@ -93,47 +97,63 @@ func (i *instance) BuildView() style.ViewData {
 		return style.ViewData{Items: []string{"[pager] no panel hints available"}}
 	}
 
-	// Swap animation strategy if the panel's classification changed since the
-	// last pass, without discarding buffered content.
-	sc := source.ClassifySurface(hints)
+	// Resolve the style first: its sub-style decides which animation runs.
 	pol := GetPolicy()
-	if sc != i.lastSurface || (!sc.IsSlow() && pol.Mode != i.lastMode) {
+	s, reason := resolveStyle(hints, pol)
+	pres := styles.PresentationOf(s)
+
+	// Swap animation strategy if the panel's classification or the resolved
+	// sub-style changed since the last pass, without discarding buffered
+	// content.
+	sc := source.ClassifySurface(hints)
+	if sc != i.lastSurface || (!sc.IsSlow() && pres != i.lastPresentation) {
 		i.lastSurface = sc
-		i.lastMode = pol.Mode
-		i.installStrategy(sc, hints, pol)
+		i.lastPresentation = pres
+		i.installStrategy(sc, pres, hints, pol)
 	}
 
 	// Slow pages and typer need real elapsed time for their configured rates.
-	// Smooth scrolling remains capped to avoid jumping after a long pause.
+	// Scrolling remains capped to avoid jumping after a long pause.
 	var elapsed time.Duration
 	now := i.Clock().Now()
 	if !i.lastTick.IsZero() {
 		elapsed = now.Sub(i.lastTick)
-		if !sc.IsSlow() && pol.Mode == "scroll" && elapsed > maxTickElapsed {
+		if !sc.IsSlow() && pres != source.PresentTyper && elapsed > maxTickElapsed {
 			elapsed = maxTickElapsed
 		}
 	}
 	i.lastTick = now
 
-	return buildView(hints, elapsed, i.typer)
+	return buildView(hints, pol, s, reason, elapsed, i.anim())
 }
 
 func (i *instance) RenderCacheKey() uint32 {
-	return renderCacheKey(i.typer)
+	return renderCacheKey(i.anim())
 }
 
-// installStrategy sets up the animation state for a surface class, clearing the
-// other strategy's state. The shared buffer is left intact — only the animation
+// anim bundles the instance-owned animation state for the render path.
+func (i *instance) anim() instanceAnim {
+	return instanceAnim{typer: i.typer, smooth: i.smooth}
+}
+
+// installStrategy sets up the animation state for a surface class and, on fast
+// surfaces, the resolved sub-style's presentation, clearing the other
+// strategies' state. The shared buffer is left intact — only the animation
 // changes.
-func (i *instance) installStrategy(sc source.SurfaceClass, hints textlayout.TextHints, pol source.Policy) {
+func (i *instance) installStrategy(sc source.SurfaceClass, pres source.Presentation, hints textlayout.TextHints, pol source.Policy) {
 	i.typer = nil
+	i.smooth = nil
 	switch sc {
 	case source.SurfaceFast:
 		source.SetActivePage(nil)
-		if pol.Mode == "typer" {
+		switch pres {
+		case source.PresentTyper:
 			source.SetActiveScroll(nil)
 			i.typer = source.NewTyperState()
-		} else {
+		case source.PresentSmooth:
+			source.SetActiveScroll(nil)
+			i.smooth = source.NewSmoothScrollState()
+		default:
 			source.SetActiveScroll(source.NewScrollState(pol.ScrollSpeed))
 		}
 		region.RegisterTickRate("pager", tickProvider{})

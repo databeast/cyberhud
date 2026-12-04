@@ -53,7 +53,8 @@ type def struct {
 	p    Params
 }
 
-// styles_defs.go: one declaration and one function per panel.
+// styles_240x240.go: one file per resolution, one declaration and one
+// function per panel at that size.
 var ColorStyle240x240 = def{
 	name: "color-fast-240x240",
 	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
@@ -104,8 +105,12 @@ later; they are not dead code.
 
 - `styles/core.go`: `Params`, the `def` type, and its `style.Style` methods
 - `styles/<engine>.go`: the shared engine (systemd: `ladder.go`)
-- `styles/styles_defs.go`: every declaration with its build function
-- `styles.go` (mode package): `style.NewRegistry[...]` listing every def
+- `styles/styles_<W>x<H>.go`: one file per resolution, holding every
+  declaration and build function for that size, so a change to one panel
+  touches one small file (e.g. `styles_240x240.go`)
+- `registry.go` (mode package): `style.NewRegistry[...]` listing every def
+- `styles.go` (mode package): the style-name regex and the `init` check that
+  panics at startup if a registered name does not match it
 
 ## Who decides what
 

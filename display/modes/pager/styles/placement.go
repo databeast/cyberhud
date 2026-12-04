@@ -11,7 +11,9 @@ package styles
 // renderer's row plane: Items plus a sub-line OffsetY. Typer uses that plane
 // without an offset and with left-aligned text. Slow (page-transition)
 // frames rasterize the page to a single sprite so the fade can be baked in per pixel,
-// which the row plane cannot express. The two are never emitted together.
+// which the row plane cannot express. The -smooth sub-style likewise rasterizes
+// its scrolling window to a sprite so its top and bottom edges can fade. The two
+// planes are never emitted together.
 
 import (
 	"image"
@@ -54,7 +56,7 @@ func placeScroll(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 	offsets := make([]style.TTYX, len(lines))
 	tiers := make([]tiercatalog.Tier, len(lines))
 	for i, line := range lines {
-		if !snap.IsTyper {
+		if snap.Presentation != source.PresentTyper {
 			offsets[i] = bridge.CenterX(runeLen(line), m)
 		}
 		tiers[i] = tiercatalog.TierNormal
@@ -67,6 +69,72 @@ func placeScroll(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 		OffsetY:     style.TTYY(snap.OffsetY), // pager scroll offset is TTY-block space
 		PaddingPct:  pagerPaddingPct,
 		
+	}
+}
+
+// placeSmooth places a smooth-scroll frame on the sprite plane.
+//
+// The visible window is rasterized into one content-area image at the frame's
+// sub-line offset, lines centred, then its top and bottom bands are faded so
+// text dissolves in and out at the edges (dithered on 1-bit panels, blended
+// otherwise). The row plane cannot express a per-pixel fade, so this sub-style
+// commits the whole frame to the sprite plane.
+func placeSmooth(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleContext, _ def) style.ViewData {
+	hints := ctx.Hints()
+	bridge := ctx.Layout(pagerPaddingPct)
+	contentW, contentH := bridge.AvailableContentWidth(), bridge.AvailableContentHeight()
+	if contentW <= 0 || contentH <= 0 {
+		return tooSmallView()
+	}
+	if len(snap.Lines) == 0 {
+		return centeredEmptyView(ctx, bridge, false)
+	}
+
+	face := resolvePageFace(snap.RowHeight)
+	if face == nil {
+		return tooSmallView()
+	}
+	metrics := face.Metrics()
+	rowHeight := snap.RowHeight
+	if rowHeight <= 0 {
+		rowHeight = metrics.RowHeight
+	}
+	if rowHeight <= 0 {
+		return tooSmallView()
+	}
+	yOffset := 0
+	if rowHeight > metrics.GlyphHeight {
+		yOffset = (rowHeight - metrics.GlyphHeight) / 2
+	}
+
+	fg := color.RGBA{R: 255, G: 255, B: 255, A: 255}
+	img := image.NewRGBA(image.Rect(0, 0, contentW, contentH))
+	for row, line := range snap.Lines {
+		y := row*rowHeight + snap.OffsetY + yOffset
+		if y >= contentH {
+			break
+		}
+		x := (contentW - runeLen(line)*metrics.GlyphAdvance) / 2
+		if x < 0 {
+			x = 0
+		}
+		font.DrawText(img, face, line, x, y, fg, contentW)
+	}
+
+	origin := bridge.CellToPixel(0, 0, layout.NewMetrics(metrics.GlyphAdvance, metrics.GlyphWidth, rowHeight, ""))
+	band := rowHeight
+	if band > contentH/4 {
+		band = contentH / 4
+	}
+	texteffect.ApplyEdges(img, origin, band, band, style.Capability(hints.Capability).FadeStyle())
+
+	return style.ViewData{
+		PaddingPct: pagerPaddingPct,
+		Sprites: []widgets.Sprite{{
+			Image:    img,
+			Position: origin,
+			Label:    "pager-smooth",
+		}},
 	}
 }
 

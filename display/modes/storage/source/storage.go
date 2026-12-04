@@ -5,6 +5,8 @@ import (
 	"sort"
 	"sync"
 	"time"
+
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // Sampler abstracts filesystem-usage collection, enabling mock implementations
@@ -12,11 +14,14 @@ import (
 type Sampler interface {
 	// Sample returns the current usage of all monitored filesystems. The showAll
 	// flag requests inclusion of pseudo/virtual filesystems (tmpfs, overlay, ...).
+	// Rates are not part of it; the loop adds them.
 	Sample(showAll bool) (StorageSnapshot, error)
+	// ReadDisks returns the block devices' cumulative transfer counters.
+	ReadDisks() host.DiskState
 }
 
-// NewSampler returns the platform-appropriate Sampler. On Linux it reads
-// /proc/mounts and statfs(2); on other platforms it returns an empty snapshot.
+// NewSampler returns the production Sampler, which reads the host's mounted
+// filesystems through runtime/host (empty on platforms host cannot read).
 func NewSampler() Sampler { return newSampler() }
 
 // sortMounts orders mounts most-used-first (descending Percent), breaking ties by
@@ -43,8 +48,7 @@ func sortMounts(mounts []MountUsage) {
 // loopState holds the lifecycle state for the background sampling goroutine.
 var loopState struct {
 	sync.Mutex
-	stopCh  chan struct{}
-	sampler Sampler
+	stopCh chan struct{}
 }
 
 // Activate starts the background sampling loop using the default platform sampler.
@@ -65,11 +69,12 @@ func ActivateWith(sampler Sampler, refreshMS func() int, showAll func() bool) {
 	}
 
 	// Sample once synchronously so data is available on the activating tick.
-	doSample(sampler, readShowAll(showAll))
+	l := &loop{sampler: sampler, rates: newRateTracker()}
+	l.sampleUsage(readShowAll(showAll))
+	l.sampleRates()
 
-	loopState.sampler = sampler
 	loopState.stopCh = make(chan struct{})
-	go samplingLoop(sampler, loopState.stopCh, refreshMS, showAll)
+	go l.run(loopState.stopCh, refreshMS, showAll)
 }
 
 // Deactivate stops the background sampling loop. It is idempotent.
@@ -77,7 +82,6 @@ func Deactivate() {
 	loopState.Lock()
 	ch := loopState.stopCh
 	loopState.stopCh = nil
-	loopState.sampler = nil
 	loopState.Unlock()
 
 	if ch != nil {
@@ -85,43 +89,54 @@ func Deactivate() {
 	}
 }
 
-// SampleActive samples synchronously using the active sampler, updating the
-// stored snapshot. Returns (snapshot, true) on success. Used to fill the first
-// render tick when the loop has not yet produced data.
-func SampleActive(showAll bool) (StorageSnapshot, bool) {
-	loopState.Lock()
-	sampler := loopState.sampler
-	loopState.Unlock()
-	if sampler == nil {
-		return StorageSnapshot{}, false
-	}
-	snap, err := sampler.Sample(showAll)
-	if err != nil || len(snap.Mounts) == 0 {
-		return StorageSnapshot{}, false
-	}
-	UpdateSnapshot(snap)
-	return snap, true
+// loop is one activation's sampling state. Usage (statfs on every mount) is
+// read every refresh_ms; block-device counters every RateIntervalMS. Each read
+// republishes the snapshot: the latest usage with the latest rates applied.
+// Only the loop's goroutine touches it after activation.
+type loop struct {
+	sampler Sampler
+	rates   *rateTracker
+	usage   StorageSnapshot
 }
 
-func samplingLoop(sampler Sampler, stopCh <-chan struct{}, refreshMSFunc func() int, showAllFunc func() bool) {
+func (l *loop) run(stopCh <-chan struct{}, refreshMSFunc func() int, showAllFunc func() bool) {
 	refreshMS := ClampRefreshMS(readRefresh(refreshMSFunc))
-	ticker := time.NewTicker(time.Duration(refreshMS) * time.Millisecond)
-	defer ticker.Stop()
+	usageTick := time.NewTicker(time.Duration(refreshMS) * time.Millisecond)
+	defer usageTick.Stop()
+	rateTick := time.NewTicker(RateIntervalMS * time.Millisecond)
+	defer rateTick.Stop()
 
 	for {
 		select {
 		case <-stopCh:
 			return
-		case <-ticker.C:
-			doSample(sampler, readShowAll(showAllFunc))
+		case <-rateTick.C:
+			l.sampleRates()
+		case <-usageTick.C:
+			l.sampleUsage(readShowAll(showAllFunc))
 
 			newRefreshMS := ClampRefreshMS(readRefresh(refreshMSFunc))
 			if newRefreshMS != refreshMS {
 				refreshMS = newRefreshMS
-				ticker.Reset(time.Duration(refreshMS) * time.Millisecond)
+				usageTick.Reset(time.Duration(refreshMS) * time.Millisecond)
 			}
 		}
 	}
+}
+
+func (l *loop) sampleUsage(showAll bool) {
+	snap, err := l.sampler.Sample(showAll)
+	if err != nil {
+		log.Printf("storage: Sample() error: %v", err)
+		return
+	}
+	l.usage = snap
+	UpdateSnapshot(l.rates.apply(l.usage))
+}
+
+func (l *loop) sampleRates() {
+	l.rates.observe(l.sampler.ReadDisks())
+	UpdateSnapshot(l.rates.apply(l.usage))
 }
 
 func readRefresh(f func() int) int {
@@ -136,15 +151,6 @@ func readShowAll(f func() bool) bool {
 		return false
 	}
 	return f()
-}
-
-func doSample(sampler Sampler, showAll bool) {
-	snap, err := sampler.Sample(showAll)
-	if err != nil {
-		log.Printf("storage: Sample() error: %v", err)
-		return
-	}
-	UpdateSnapshot(snap)
 }
 
 // ── Snapshot state ──────────────────────────────────────────────────────────
