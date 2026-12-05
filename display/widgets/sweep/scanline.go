@@ -65,18 +65,8 @@ func Scanline(cfg ScanlineConfig, p texteffect.Progress) *widgets.Sprite {
 	if vertical {
 		length = h
 	}
-	th := cfg.Thickness
-	if th <= 0 {
-		th = 2
-	}
-	trail := cfg.Trail
-	if trail <= 0 {
-		trail = max(4, length/4)
-	}
-
-	// The head's leading edge travels from 0 to length+trail+th, so at p=1 the
-	// whole trail has left the area.
-	front := int(float64(p)*float64(length+trail+th)) - th
+	th, trail := cfg.metrics(length)
+	front := headFront(p, length, th, trail)
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	head := color.RGBA{cfg.Color.R, cfg.Color.G, cfg.Color.B, 0xFF}
 
@@ -120,4 +110,40 @@ func Scanline(cfg ScanlineConfig, p texteffect.Progress) *widgets.Sprite {
 		}
 	}
 	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "sweep-scanline"}
+}
+
+// Travelled is how far the head's leading edge has moved into the swept area
+// at progress p, in pixels along the direction of travel, from 0 (not entered)
+// to the full length (the head has left). It is the exact line Scanline draws
+// the head at, so a caller that reveals or erases content behind the beam
+// stays locked to it.
+func Travelled(cfg ScanlineConfig, p texteffect.Progress) int {
+	length := cfg.Bounds.Dx()
+	if cfg.Direction == Down || cfg.Direction == Up {
+		length = cfg.Bounds.Dy()
+	}
+	if length < 1 {
+		return 0
+	}
+	th, trail := cfg.metrics(length)
+	return min(max(headFront(p.Clamp(), length, th, trail)+th, 0), length)
+}
+
+// metrics resolves the head thickness and trail length for a travel length.
+func (cfg ScanlineConfig) metrics(length int) (th, trail int) {
+	th = cfg.Thickness
+	if th <= 0 {
+		th = 2
+	}
+	trail = cfg.Trail
+	if trail <= 0 {
+		trail = max(4, length/4)
+	}
+	return th, trail
+}
+
+// headFront is the head's leading edge offset at progress p. It travels from
+// -th to length+trail, so at p=1 the whole trail has left the area.
+func headFront(p texteffect.Progress, length, th, trail int) int {
+	return int(float64(p)*float64(length+trail+th)) - th
 }

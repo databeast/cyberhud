@@ -20,9 +20,12 @@ func EmitFace(w io.Writer, ttfReader io.Reader, entries []IconEntry, pkg string,
 	}
 
 	// Rasterize TTF glyphs.
+	// Material Symbols draws every icon inside the em square above the
+	// baseline, so the em maps onto the cell (see ttf.BaselineEmBottom).
 	font, err := ttf.Parse(ttfReader, ttf.ParseConfig{
 		Ranges:       ranges,
 		TargetHeight: targetHeight,
+		Baseline:     ttf.BaselineEmBottom,
 	})
 	if err != nil {
 		return fmt.Errorf("parsing TTF: %w", err)

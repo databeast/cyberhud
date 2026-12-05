@@ -148,9 +148,9 @@ func toFahrenheit(celsius float64) float64 {
 func formatTemp(celsius float64, unit string) string {
 	if unit == "F" {
 		f := toFahrenheit(celsius)
-		return fmt.Sprintf("%.1f°F", f)
+		return fmt.Sprintf("%.1fF", f)
 	}
-	return fmt.Sprintf("%.1f°C", celsius)
+	return fmt.Sprintf("%.1fC", celsius)
 }
 
 // severity returns the severity level for a temperature reading:

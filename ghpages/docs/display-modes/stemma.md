@@ -18,8 +18,8 @@ The data source is the Linux I2C subsystem accessed via direct bus reads on the 
 
 The `style` option controls the visual presentation:
 
-- **list** (default) — displays each detected device as a separate row with a presence icon, bus assignment, hex address, and device name. Rows are color-coded green (present) or red (absent). The number of visible rows adapts to the panel's available vertical space.
-- **compact** — shows a single summary line with the count of present devices out of total detected (e.g., "3/5 present"). Useful for narrow panels or when a quick glance is all you need.
+- **Device list** (the default, every panel style such as `mono-slow-128x64`) — displays each detected device as a separate row with a presence icon, bus assignment, hex address, and device name. Rows are color-coded green (present) or red (absent). The number of visible rows adapts to the panel's available vertical space.
+- **Compact variants** (`<panel>-compact`, on the 128x32 and 128x64 panels) — show a single summary line with the count of present devices out of total detected (e.g., "3/5 present"). Useful for narrow panels or when a quick glance is all you need.
 
 !!! tip
     Use this mode to verify hardware connections before switching to a mode that depends on a specific I2C peripheral.
@@ -28,7 +28,7 @@ The `style` option controls the visual presentation:
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| style | string | Visual layout or explicit profile name | list | list, compact, and the registered profile matrix |
+| style | string | Visual presentation style | | registered style name |
 
 Configure options via the CLI:
 
@@ -38,9 +38,9 @@ cyberhudctl display stemma style=<value>
 
 ### Style Variants
 
-- **list** — displays each detected device as a separate row with a presence icon, bus assignment, hex address, and device name. Rows are color-coded green (present) or red (absent). The number of visible rows adapts to the panel's available vertical space.
-- **compact** — shows a single summary line with the count of present devices out of total detected (e.g. `3/5 present`). Useful for narrow panels or when a quick glance is all you need.
-- **profile variants** — the registry also exposes explicit panel profiles across mono, grayscale, and color families so the mode resolves like the other display modes instead of relying on one generic layout.
+- **Device list** (every panel style such as `mono-slow-128x64`) — displays each detected device as a separate row with a presence icon, bus assignment, hex address, and device name. Rows are color-coded green (present) or red (absent). The number of visible rows adapts to the panel's available vertical space.
+- **Compact variants** (`<panel>-compact`, on the 128x32 and 128x64 panels) — show a single summary line with the count of present devices out of total detected (e.g. `3/5 present`). Useful for narrow panels or when a quick glance is all you need.
+- **Panel styles** — every supported panel has its own style, named `<capability>-<W>x<H>` (for example `mono-slow-128x64` or `color-fast-240x240`). Leave `style` empty and the mode picks the one that fits the panel.
 
 ## CLI Examples
 
@@ -59,13 +59,13 @@ cyberhudctl display stemma
 Switch to compact summary layout:
 
 ```sh
-cyberhudctl display stemma style=compact
+cyberhudctl display stemma style=mono-slow-128x64-compact
 ```
 
 Switch back to the full device list:
 
 ```sh
-cyberhudctl display stemma style=list
+cyberhudctl display stemma style=mono-slow-128x64
 ```
 
 ## Panel Compatibility

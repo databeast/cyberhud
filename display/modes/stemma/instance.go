@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/databeast/cyberhud/display/catalog"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/region"
@@ -19,44 +20,32 @@ func init() {
 }
 
 // instance implements displaymodes.ModeInstance for the stemma mode.
-// It holds a scanner reference obtained from the package-level singleton at
-// construction time. If the scanner is nil (no I2C hardware available),
-// BuildView gracefully returns valid ViewData with zero data items.
+//
+// The I2C scanner is shared by every region showing the mode (see
+// source.Acquire): an instance holds it from Activate to Deactivate and the
+// last one to leave stops it. If the host has no I2C hardware the scanner
+// simply finds nothing, and BuildView returns valid ViewData with no rows.
 type instance struct {
-	scanner         *source.Scanner // fetched from package-level singleton; may be nil
-	scannerBuses    []string
-	scannerInterval time.Duration
+	scanner *source.Scanner // held between Activate and Deactivate; nil otherwise
 }
 
 func newInstance() displaymodes.ModeInstance {
-	buses, interval := source.GetScannerConfig()
-	return &instance{
-		scannerBuses:    buses,
-		scannerInterval: interval,
-	}
+	return &instance{}
 }
 
 func (i *instance) ID() string { return "stemma" }
 
 func (i *instance) Activate() {
-	if s := source.GlobalScanner(); s != nil {
-		i.scanner = s
-		return
+	if i.scanner == nil {
+		i.scanner = source.Acquire()
 	}
-
-	// Create and start scanner with configured bus names and interval.
-	s := source.New(i.scannerBuses, i.scannerInterval)
-	s.Start()
-	i.scanner = s
-	source.SetGlobalScanner(s)
 }
 
 func (i *instance) Deactivate() {
 	if i.scanner != nil {
-		i.scanner.Stop()
 		i.scanner = nil
+		source.Release()
 	}
-	source.SetGlobalScanner(nil)
 }
 
 func (i *instance) ActionHandler() action.Handler { return Handler{} }
@@ -72,8 +61,8 @@ func (i *instance) RenderCacheKey() uint32 {
 	return region.CalcRegionCacheKey(signatureDevices(i.devices()))
 }
 
-// devices returns the current device list from the scanner.
-// Returns nil if the scanner is nil (graceful degradation — no panic).
+// devices returns the current device list from the scanner, or nil while the
+// instance holds none.
 func (i *instance) devices() []*source.Device {
 	if i.scanner == nil {
 		return nil
@@ -81,8 +70,8 @@ func (i *instance) devices() []*source.Device {
 	return i.scanner.Devices()
 }
 
-// signatureDevices builds a data-change signature string from stemma device states.
-// The format encodes presence, bus, and address for each device.
+// signatureDevices builds a data-change signature string from stemma device
+// states. The format encodes presence, bus, and address for each device.
 func signatureDevices(devs []*source.Device) string {
 	if len(devs) == 0 {
 		return "dev:none"
@@ -104,7 +93,40 @@ func signatureDevices(devs []*source.Device) string {
 	return b.String()
 }
 
-// SetScannerConfig stores I2C scanner configuration for future stemma instances.
+// SetScannerConfig stores the I2C bus names and scan interval the shared
+// scanner starts with. The daemon calls it once, before any region shows the
+// mode.
 func SetScannerConfig(buses []string, interval time.Duration) {
 	source.SetScannerConfig(buses, interval)
+}
+
+func init() {
+	catalog.Register(catalog.Definition{
+		ID:       "stemma",
+		Title:    "STEMMA",
+		Category: "Data",
+		Scope:    "any",
+		Summary:  "Detected STEMMA QT / QWIIC device list or compact device summary.",
+		Order:    30,
+		Options:  catalogOptions(),
+	})
+	catalog.RegisterCommand(catalog.CommandDefinition{
+		Verb:    "stemma",
+		Summary: "Query or set STEMMA display options.",
+		Usage:   "stemma [style=<registered-style>]",
+		Handle:  HandleCommand,
+	})
+}
+
+// catalogOptions is the policy's own option list, with the style option's
+// allowed values filled in from the registry (which the source package cannot
+// see).
+func catalogOptions() []catalog.OptionDefinition {
+	opts := source.DefaultPolicy().Options()
+	for i := range opts {
+		if opts[i].Key == "style" {
+			opts[i].Allowed = stemmaRegistry.RegisteredNames()
+		}
+	}
+	return opts
 }

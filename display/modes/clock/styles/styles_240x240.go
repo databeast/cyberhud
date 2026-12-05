@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/style"
 )
 
@@ -36,4 +37,26 @@ var ColorMedium240x240Style = styleDef{
 	name: "color-fast-240x240",
 	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
 	p:    Params{Fast: true, Color: true},
+}
+
+// ColorFast240x240OdometerStyle is the 240x240 clock on odometer wheels.
+var ColorFast240x240OdometerStyle = styleDef{
+	name: "color-fast-240x240-odometer",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
+	p:    Params{Fast: true, Color: true, Cadence: OdometerCadence, BuildFn: buildColorFast240x240Odometer},
+}
+
+func buildColorFast240x240Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(data, pol, ctx, d)
+}
+
+// GrayscaleFast240x240OdometerStyle is the 240x240 clock on odometer wheels.
+var GrayscaleFast240x240OdometerStyle = styleDef{
+	name: "grayscale-fast-240x240-odometer",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.GrayscaleFast},
+	p:    Params{Fast: true, Cadence: OdometerCadence, BuildFn: buildGrayscaleFast240x240Odometer},
+}
+
+func buildGrayscaleFast240x240Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(data, pol, ctx, d)
 }

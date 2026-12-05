@@ -274,7 +274,7 @@ func Main() {
 	// policy snapshot is automatically captured in the PolicyStore.
 	catalog.OnPolicyChange = policyStore.Set
 
-	consoleServer := console.New(*socketPath, source.GlobalScanner, gpioManager, func() string {
+	consoleServer := console.New(*socketPath, source.Current, gpioManager, func() string {
 		return panels.BuildPinReport(profile)
 	}, modeState, runtimeConfigJSON, policyStore, *configPath)
 	if err := consoleServer.Start(); err != nil {

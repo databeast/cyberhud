@@ -1,6 +1,7 @@
 package style
 
 import (
+	"image"
 	"time"
 
 	"github.com/databeast/cyberhud/display/border"
@@ -216,6 +217,47 @@ func (ctx StyleContext) Face(family string, tier tiercatalog.Tier) font.Face {
 		Tier:   tier,
 	})
 	return face
+}
+
+// FitFace returns the largest face of family that renders text whole inside a
+// box of the given pixel size, or nil when even the smallest does not fit.
+//
+// It is for text a style rasterizes into a sprite of its own size (a label on
+// an LED, a hero name, a badge). Such text is not bound by the region's font
+// catalog, whose every tier must fit LegibilityMinChars characters across the
+// whole panel: a four-letter label in a 46px circle on an 80px panel can use a
+// far larger face than that floor allows. FitFace builds a catalog for the box
+// itself, with the minimum character count set to the text's length, so the
+// face comes from the same tier and family selection the rest of the display
+// uses, sized for where the text actually goes.
+func (ctx StyleContext) FitFace(family, text string, box image.Point) font.Face {
+	runes := []rune(text)
+	if len(runes) == 0 || box.X <= 0 || box.Y <= 0 {
+		return nil
+	}
+	cat, err := tiercatalog.Build(tiercatalog.Params{
+		PixelWidth:  box.X,
+		PixelHeight: box.Y,
+		MinChars:    len(runes),
+	})
+	if err != nil {
+		return nil // nothing registered fits this many characters in the box
+	}
+	tiers := cat.Tiers() // ascending
+	for i := len(tiers) - 1; i >= 0; i-- {
+		face, _ := tierselect.TrySelect(cat, tierselect.Request{Family: family, Tier: tiers[i]})
+		if face == nil {
+			continue
+		}
+		m := face.Metrics()
+		if m.GlyphAdvance <= 0 || m.GlyphHeight > box.Y {
+			continue
+		}
+		if (len(runes)-1)*m.GlyphAdvance+m.GlyphWidth <= box.X {
+			return face
+		}
+	}
+	return nil
 }
 
 // Cap returns the panel's hardware capability level.

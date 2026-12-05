@@ -300,12 +300,12 @@ func TestPolicyHelperValues(t *testing.T) {
 	}
 }
 
-// TestStyleCountGuard verifies that the clock registry contains exactly 114 styles,
+// TestStyleCountGuard verifies that the clock registry contains exactly 125 styles,
 // ensuring the test suite's count guard assertion remains valid.
 
 func TestStyleCountGuard(t *testing.T) {
 	styles := clockRegistry.Enumerate()
-	if len(styles) != 114 {
-		t.Fatalf("clockRegistry.Enumerate() returned %d styles, want 114", len(styles))
+	if len(styles) != 125 {
+		t.Fatalf("clockRegistry.Enumerate() returned %d styles, want 125", len(styles))
 	}
 }

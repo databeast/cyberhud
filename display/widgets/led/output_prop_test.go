@@ -12,7 +12,8 @@ import (
 // any valid Config with Diameter ≥ 3, the returned Sprite SHALL have Image pixel
 // dimensions equal to (Diameter + 2 × effectiveGlowRadius) in both width and height
 // when glow is enabled, or Diameter × Diameter when glow is disabled. Position SHALL
-// equal Bounds.Min.
+// equal Bounds.Min less the effective glow radius on each axis, so the body sits
+// at Bounds.Min.
 
 func TestProperty4_OutputDimensionsMatchDiameterAndGlowConfiguration(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
@@ -71,9 +72,11 @@ func TestProperty4_OutputDimensionsMatchDiameterAndGlowConfiguration(t *testing.
 				actualHeight, expectedSize, diameter, glowEnabled, glowRadius, expectedGlowRadius)
 		}
 
-		// Check position equals Bounds.Min
-		if result.Position != cfg.Bounds.Min {
-			t.Fatalf("position mismatch: got %v, want %v", result.Position, cfg.Bounds.Min)
+		// The body sits at Bounds.Min, so the sprite starts one glow radius
+		// up and left of it.
+		wantPos := cfg.Bounds.Min.Sub(image.Pt(expectedGlowRadius, expectedGlowRadius))
+		if result.Position != wantPos {
+			t.Fatalf("position mismatch: got %v, want %v", result.Position, wantPos)
 		}
 	})
 }

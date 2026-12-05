@@ -171,3 +171,25 @@ func einkPoster800x480(data source.ClockData, pol source.Policy, ctx style.Style
 		Sprites:     sprites,
 	}
 }
+
+// ColorFast800x480OdometerStyle is the 800x480 clock on odometer wheels.
+var ColorFast800x480OdometerStyle = styleDef{
+	name: "color-fast-800x480-odometer",
+	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorFast},
+	p:    Params{Fast: true, Color: true, Cadence: OdometerCadence, BuildFn: buildColorFast800x480Odometer},
+}
+
+func buildColorFast800x480Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(data, pol, ctx, d)
+}
+
+// GrayscaleFast800x480OdometerStyle is the 800x480 clock on odometer wheels.
+var GrayscaleFast800x480OdometerStyle = styleDef{
+	name: "grayscale-fast-800x480-odometer",
+	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleFast},
+	p:    Params{Fast: true, Cadence: OdometerCadence, BuildFn: buildGrayscaleFast800x480Odometer},
+}
+
+func buildGrayscaleFast800x480Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(data, pol, ctx, d)
+}

@@ -44,11 +44,8 @@ func buildPortraitSparkStyle(snapshot source.ThermalSnapshot, pol source.Policy,
 		perZoneWidth = 1
 	}
 
-	vd := style.ViewData{
-		PaddingPct: 5,
-		Items:  []string{"thermal"},
-		Colors: []color.Color{color.RGBA{R: 255, G: 255, B: 255, A: 255}},
-	}
+	// Sprite-only view: no text rows.
+	vd := style.ViewData{PaddingPct: 5}
 
 	for i, z := range zones {
 		ec := effectiveCritical(z, float64(pol.CritThreshold))

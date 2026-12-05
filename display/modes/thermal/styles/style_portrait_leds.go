@@ -9,6 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/widgets/led"
+	"github.com/databeast/cyberhud/display/widgets/textlabel"
 )
 
 // buildPortraitLEDsStyle renders a vertical column of LED indicators, one per thermal
@@ -43,11 +44,9 @@ func buildPortraitLEDsStyle(snapshot source.ThermalSnapshot, pol source.Policy, 
 		perLEDSpacing = 1
 	}
 
-	vd := style.ViewData{
-		PaddingPct: 5,
-		Items:  []string{"thermal"},
-		Colors: []color.Color{color.RGBA{R: 255, G: 255, B: 255, A: 255}},
-	}
+	// Sprite-only view: no text rows.
+	vd := style.ViewData{PaddingPct: 5}
+	names := source.ShortNames(zones)
 
 	for i, z := range zones {
 		ec := effectiveCritical(z, float64(pol.CritThreshold))
@@ -82,10 +81,30 @@ func buildPortraitLEDsStyle(snapshot source.ThermalSnapshot, pol source.Policy, 
 			ledResult.Label = fmt.Sprintf("portrait-led-zone-%d", i)
 			vd.Sprites = append(vd.Sprites, *ledResult)
 		}
+
+		// Zone name, centered on the LED in dark text so it reads against
+		// any lit severity color.
+		body := image.Rect(ledX, ledY, ledX+diameter, ledY+diameter)
+		// The name gets 80% of the LED's width and half its height.
+		if face := ctx.FitFace("spleen", names[i], image.Pt(diameter*8/10, diameter/2)); face != nil {
+			if label := textlabel.Render(textlabel.Config{
+				Text:       names[i],
+				Bounds:     body,
+				Font:       face,
+				Alignment:  textlabel.Center,
+				Foreground: ledNameColor,
+			}); label != nil {
+				label.Label = fmt.Sprintf("portrait-led-name-%d", i)
+				vd.Sprites = append(vd.Sprites, *label)
+			}
+		}
 	}
 
 	return vd
 }
+
+// ledNameColor is the zone name drawn on a lit LED.
+var ledNameColor = color.RGBA{R: 0, G: 0, B: 0, A: 255}
 
 func portraitLEDDiameter(width, slotSpacing int) int {
 	maxBodyWidth := width

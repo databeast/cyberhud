@@ -51,7 +51,6 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 	onFinal func(panel *pngpanel.PNGPanel, fb *image.RGBA),
 ) {
 	t.Helper()
-	prevScanner := stemmapkg.GlobalScanner()
 
 	// 1. Create PNGPanel with configured dimensions and color mode.
 	panel := createPanel(t, cfg)
@@ -120,8 +119,8 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 	}
 
 	if cfg.scanner != nil {
-		stemmapkg.SetGlobalScanner(cfg.scanner)
-		defer stemmapkg.SetGlobalScanner(prevScanner)
+		restoreScanner := stemmapkg.SetScannerForTest(cfg.scanner)
+		defer restoreScanner()
 	}
 
 	// 6. Set the active mode on the region.

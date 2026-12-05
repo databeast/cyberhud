@@ -1,0 +1,116 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/modes/qrcode/source"
+	"github.com/databeast/cyberhud/display/style"
+)
+
+// QR code style declarations for 240x135 panels.
+
+var MonoSlow240x135Style = def{
+	name: "mono-slow-240x135",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.MonoSlow},
+	p:    Params{BuildFn: buildMonoSlow240x135},
+}
+
+// buildMonoSlow240x135 builds the mono-slow-240x135 style, 240x135, for
+// a 1-bit e-paper panel with slow refresh.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildMonoSlow240x135(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var MonoFast240x135Style = def{
+	name: "mono-fast-240x135",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.MonoFast},
+	p:    Params{BuildFn: buildMonoFast240x135},
+}
+
+// buildMonoFast240x135 builds the mono-fast-240x135 style, 240x135, for
+// a 1-bit panel with fast refresh (OLED).
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildMonoFast240x135(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleSlow240x135Style = def{
+	name: "grayscale-slow-240x135",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.GrayscaleSlow},
+	p:    Params{BuildFn: buildGrayscaleSlow240x135},
+}
+
+// buildGrayscaleSlow240x135 builds the grayscale-slow-240x135 style, 240x135, for
+// a grayscale e-paper panel with slow refresh.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildGrayscaleSlow240x135(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleFast240x135Style = def{
+	name: "grayscale-fast-240x135",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.GrayscaleFast},
+	p:    Params{BuildFn: buildGrayscaleFast240x135},
+}
+
+// buildGrayscaleFast240x135 builds the grayscale-fast-240x135 style, 240x135, for
+// a grayscale panel with fast refresh.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildGrayscaleFast240x135(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorSlow240x135Style = def{
+	name: "color-slow-240x135",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.ColorSlow},
+	p:    Params{BuildFn: buildColorSlow240x135},
+}
+
+// buildColorSlow240x135 builds the color-slow-240x135 style, 240x135, for
+// a color e-paper panel with slow refresh.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildColorSlow240x135(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorFast240x135Style = def{
+	name: "color-fast-240x135",
+	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.ColorFast},
+	p:    Params{BuildFn: buildColorFast240x135},
+}
+
+// buildColorFast240x135 builds the color-fast-240x135 style, 240x135, for
+// a color panel with fast refresh (TFT or color OLED).
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildColorFast240x135(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, pol, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}

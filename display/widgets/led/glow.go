@@ -57,13 +57,9 @@ func applyGlow(img *image.RGBA, cfg Config, glowRadius int, effectiveBrightness 
 					alpha = 255
 				}
 
-				c := color.RGBA{
-					R: glowBase.R,
-					G: glowBase.G,
-					B: glowBase.B,
-					A: uint8(alpha),
-				}
-				img.SetRGBA(px, py, c)
+				// image.RGBA is alpha-premultiplied: a full-strength color at a
+				// low alpha is out of range and wraps when composited.
+				img.SetRGBA(px, py, premultiply(glowBase, uint8(alpha)))
 			}
 		}
 	}

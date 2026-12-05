@@ -27,6 +27,7 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [load](load.md) | Load | Processes straining the system right now, and why |
 | [menu](menu.md) | Menu | Interactive on-display navigation menu |
 | [pager](pager.md) | Pager | Tails a data source and presents text with smooth scrolling or page transitions |
+| [qrcode](qrcode.md) | QR Code | Labelled QR codes for WiFi, links, contacts and this device, cycled in turn |
 | [serial](serial.md) | Serial Monitor | Live serial communication monitor with scrolling text |
 | [stemma](stemma.md) | STEMMA | Lists detected I2C STEMMA QT/QWIIC devices |
 | [system](system.md) | System | Host identity: hostname, OS, uptime, and network addresses |

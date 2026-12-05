@@ -16,5 +16,6 @@ Each attract mode runs independently of system data feeds and requires no networ
 | [attract_particles](attract_particles.md) | Particles | Drifting firefly-like particles with independent motion and color cycling |
 | [attract_plasma](attract_plasma.md) | Plasma | Lava-lamp-style plasma blobs with morphing sine patterns and gradient palette |
 | [attract_shapes](attract_shapes.md) | Shapes | Pulsing and rotating geometric polygons in dynamic arrangement |
+| [attract_slogans](attract_slogans.md) | Slogans | Retro-futurist slogans over a synthwave horizon, with CRT, glitch and neon effects |
 | [attract_starfield](attract_starfield.md) | Starfield | Perspective depth starfield with stars emanating from central vanishing point |
 | [attract_waveform](attract_waveform.md) | Waveform | Oscilloscope-style waveform traces with morphing wave shapes |

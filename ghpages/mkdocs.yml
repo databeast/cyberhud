@@ -118,6 +118,7 @@ nav:
               - Clock: display-modes/clock.md
               - Image: display-modes/image.md
               - Pager: display-modes/pager.md
+              - QR Code: display-modes/qrcode.md
               - Schedule: display-modes/schedule.md
               - Serial: display-modes/serial.md
               - Ticker: display-modes/ticker.md
@@ -136,6 +137,7 @@ nav:
           - Plasma: display-modes/attract_plasma.md
           - Pop Squares: display-modes/attract_popsquares.md
           - Shapes: display-modes/attract_shapes.md
+          - Slogans: display-modes/attract_slogans.md
           - Starfield: display-modes/attract_starfield.md
           - Waveform: display-modes/attract_waveform.md
       - Utility Modes:

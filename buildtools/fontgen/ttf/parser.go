@@ -18,10 +18,28 @@ type CodepointRange struct {
 	High rune // Inclusive upper bound
 }
 
+// Baseline chooses where the glyph baseline sits in each TargetHeight-tall
+// rasterized cell.
+type Baseline int
+
+const (
+	// BaselineAscent puts the baseline at the font's ascent below the top of
+	// the cell: the text-font layout, where glyphs sit on a shared baseline
+	// with room above for ascenders.
+	BaselineAscent Baseline = iota
+	// BaselineEmBottom puts the baseline at the bottom of the cell, so the
+	// em square above the baseline maps exactly onto the cell. Icon fonts
+	// such as Material Symbols draw each icon inside that em square; their
+	// ascent is larger than the em, so BaselineAscent would push every icon
+	// down and clip its bottom rows.
+	BaselineEmBottom
+)
+
 // ParseConfig controls TTF rasterization parameters.
 type ParseConfig struct {
 	Ranges       []CodepointRange // Codepoint ranges to extract
 	TargetHeight int              // Target glyph height in pixels (used as ppem)
+	Baseline     Baseline         // Baseline placement; the zero value is BaselineAscent
 }
 
 // GlyphData holds the rasterized bitmap for a single glyph.
@@ -91,7 +109,7 @@ func Parse(r io.Reader, cfg ParseConfig) (*Font, error) {
 
 	for _, cr := range cfg.Ranges {
 		for cp := cr.Low; cp <= cr.High; cp++ {
-			gd := rasterizeGlyph(face, cp, cfg.TargetHeight)
+			gd := rasterizeGlyph(face, cp, cfg.TargetHeight, cfg.Baseline)
 			if gd == nil {
 				continue
 			}
@@ -120,7 +138,7 @@ func Parse(r io.Reader, cfg ParseConfig) (*Font, error) {
 // rasterizeGlyph renders a single glyph onto a temporary image and converts
 // it to a uint32 bitmask array. Returns nil if the glyph is not present in
 // the font or has no visible pixels.
-func rasterizeGlyph(face font.Face, cp rune, targetHeight int) *GlyphData {
+func rasterizeGlyph(face font.Face, cp rune, targetHeight int, baseline Baseline) *GlyphData {
 	// Check if glyph exists by getting its advance width.
 	advance, ok := face.GlyphAdvance(cp)
 	if !ok {
@@ -162,17 +180,18 @@ func rasterizeGlyph(face font.Face, cp rune, targetHeight int) *GlyphData {
 	// Create an RGBA image for drawing (font.Drawer works with draw.Image).
 	rgba := image.NewRGBA(image.Rect(0, 0, imgWidth, imgHeight))
 
-	// Determine baseline position.
-	// The ascent tells us where the baseline sits from the top.
-	metrics := face.Metrics()
-	ascent := int(math.Ceil(fixedToFloat(metrics.Ascent)))
+	// Determine baseline position, measured from the top of the cell.
+	baselineY := targetHeight // BaselineEmBottom: the em square fills the cell
+	if baseline == BaselineAscent {
+		baselineY = int(math.Ceil(fixedToFloat(face.Metrics().Ascent)))
+	}
 
 	// Draw the glyph using font.Drawer.
 	drawer := &font.Drawer{
 		Dst:  rgba,
 		Src:  image.White,
 		Face: face,
-		Dot:  fixed.Point26_6{X: 0, Y: fixed.I(ascent)},
+		Dot:  fixed.Point26_6{X: 0, Y: fixed.I(baselineY)},
 	}
 	drawer.DrawString(string(cp))
 

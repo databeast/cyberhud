@@ -34,6 +34,7 @@ var clockRegistry = func() *style.StyleRegistry[source.ClockData, source.Policy]
 		// MonoFast — existing mono (5) + 400x240 skeleton
 		styles.MonoSmall128x32Style,
 		styles.MonoSmall128x64Style,
+		styles.MonoFast128x64OdometerStyle,
 		styles.MonoSmall128x128Style,
 		styles.MonoSmall32x128Style,
 		styles.MonoSmall64x128Style,
@@ -81,13 +82,18 @@ var clockRegistry = func() *style.StyleRegistry[source.ClockData, source.Policy]
 		styles.GrayscaleFast160x80Style,
 		styles.GrayscaleFast160x128Style,
 		styles.GrayscaleFast240x135Style,
+		styles.GrayscaleFast240x135OdometerStyle,
 		styles.GrayscaleFast240x240Style,
+		styles.GrayscaleFast240x240OdometerStyle,
 		styles.GrayscaleFast240x320Style,
 		styles.GrayscaleFast320x240Style,
+		styles.GrayscaleFast320x240OdometerStyle,
 		styles.GrayscaleFast320x480Style,
 		styles.GrayscaleFast480x320Style,
+		styles.GrayscaleFast480x320OdometerStyle,
 		styles.GrayscaleFast480x800Style,
 		styles.GrayscaleFast800x480Style,
+		styles.GrayscaleFast800x480OdometerStyle,
 
 		// ColorSlow — all skeletons (29)
 		styles.ColorSlow32x128Style,
@@ -129,13 +135,18 @@ var clockRegistry = func() *style.StyleRegistry[source.ClockData, source.Policy]
 		styles.ColorSmall160x80Style,
 		styles.ColorSmall160x128Style,
 		styles.ColorMedium240x135Style,
+		styles.ColorFast240x135OdometerStyle,
 		styles.ColorMedium240x240Style,
+		styles.ColorFast240x240OdometerStyle,
 		styles.ColorMedium240x320Style,
 		styles.ColorMedium320x240Style,
+		styles.ColorFast320x240OdometerStyle,
 		styles.ColorLarge320x480Style,
 		styles.ColorLarge480x320Style,
+		styles.ColorFast480x320OdometerStyle,
 		styles.ColorLarge480x800Style,
 		styles.ColorLarge800x480Style,
+		styles.ColorFast800x480OdometerStyle,
 	)
 
 	return r

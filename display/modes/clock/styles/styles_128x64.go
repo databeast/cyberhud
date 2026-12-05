@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/style"
 )
 
@@ -55,4 +56,15 @@ var ColorSlow128x64Style = styleDef{
 var ColorSlow64x128Style = styleDef{
 	name: "color-slow-64x128",
 	reqs: style.SurfaceRequirements{MinWidth: 64, MinHeight: 128, Capability: style.ColorSlow},
+}
+
+// MonoFast128x64OdometerStyle is the 128x64 clock on odometer wheels.
+var MonoFast128x64OdometerStyle = styleDef{
+	name: "mono-fast-128x64-odometer",
+	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast},
+	p:    Params{Cadence: OdometerCadence, BuildFn: buildMonoFast128x64Odometer},
+}
+
+func buildMonoFast128x64Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(data, pol, ctx, d)
 }

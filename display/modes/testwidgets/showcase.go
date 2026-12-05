@@ -116,7 +116,7 @@ func otherWidgetEntries() []entry {
 					State:       led.On,
 					Brightness:  -1.0,
 					Diameter:    18,
-					Bounds:      image.Rect(0, 0, 18, 18),
+					Bounds:      image.Rect(4, 4, 22, 22), // body inset by the glow radius
 					Foreground:  color.RGBA{0x22, 0xFF, 0x66, 0xFF},
 					GlowEnabled: true,
 					GlowRadius:  4,

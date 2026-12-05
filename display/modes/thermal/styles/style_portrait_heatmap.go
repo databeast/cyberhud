@@ -7,6 +7,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
+	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets/gradient"
 )
 
@@ -51,21 +52,15 @@ func buildPortraitHeatmapStyle(snapshot source.ThermalSnapshot, pol source.Polic
 		}
 	}
 
-	// Render hottest temperature as centered text overlay.
+	// Hottest temperature as a centered text overlay, in the largest font
+	// that fits.
 	tempText := formatTemp(hottest.TempC, pol.Unit)
 	vd.Items = append(vd.Items, tempText)
 	vd.Colors = append(vd.Colors, color.RGBA{R: 255, G: 255, B: 255, A: 255})
 
-	// Center the text vertically and horizontally using bridge methods.
-	m := ctx.DefaultMetrics()
-	offsetX := bridge.CenterX(len(tempText), m)
-	height := bridge.AvailableContentHeight()
-	offsetY := (height - m.RowHeight()) / 2
-	if offsetY < 0 {
-		offsetY = 0
-	}
-	vd.LineOffsets = []layout.TTYX{offsetX}
-	vd.OffsetY = layout.TTYY(offsetY)
+	block := fitTextBlock(ctx, bridge, vd.Items, 0, tiercatalog.TierHuge, blockCentered)
+	block.apply(&vd)
+	vd.LineOffsets = []layout.TTYX{block.centerX(tempText)}
 
 	return vd
 }

@@ -38,6 +38,20 @@
 // A new 480×800 style added tomorrow inherits all of it with no code. A style
 // that wants its content clear of the frame insets by ctx.Border().Inset().
 //
+// # Sub-style: odometer
+//
+// Fast panels from 240 px wide (and mono-fast-128x64) also register an
+// "-odometer" variant of their style, for example "color-fast-320x240-odometer".
+// It draws the time on rolling digit wheels (display/widgets/odometer): seconds
+// turn in the last quarter of each second, and minutes and hours roll when they
+// carry. It is selected only by naming it in the style option, never by panel
+// fitness.
+//
+// The variant declares Params.Cadence, which does two things: the mode's tick
+// provider (cadence.go) speeds the region up to that interval, and
+// RenderCacheKey adds a sub-second step while the wheels turn, so frames where
+// nothing moves are still skipped.
+//
 // # Guidance for New Display Modes and Styles
 //
 // Developers building new display modes or adding styles should follow this

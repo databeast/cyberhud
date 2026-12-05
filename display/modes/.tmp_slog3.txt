@@ -1,0 +1,2 @@
+ls: cannot access 'display/modes/attract_slogans': No such file or directory
+done

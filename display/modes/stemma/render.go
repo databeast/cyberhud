@@ -8,21 +8,22 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// BuildView constructs a full style.ViewData for the Stemma mode, using the current policy
-// and the provided TextHints for adaptive layout.
-// The getIcon parameter resolves icon names to images (typically icons.Get).
-// The warnings parameter carries hardware pin notices; when non-empty the first
-// warning is prepended to the Hint with a "WARN: " prefix.
+// BuildView constructs a full style.ViewData for the Stemma mode, using the
+// current policy and the provided TextHints for adaptive layout.
+//
+// The devices are first resolved into a source.Snapshot (row text, colors,
+// status icons, counts); the style then only places it. getIcon resolves icon
+// names to images (typically icons.Get). The warnings parameter carries
+// hardware pin notices; when non-empty the first warning is prepended to the
+// Items with a "WARN: " prefix.
 //
 // Dispatch is performed through the stemmaRegistry: lookup the active style
-// by name, fall back to the default style if unregistered, and invoke Build.
+// by name, fall back to fitness if unregistered, and invoke Build.
 func BuildView(devs []*source.Device, hints textlayout.TextHints, getIcon func(name string) (image.Image, bool), warnings []string) style.ViewData {
 	pol := GetPolicy()
+	snap := source.NewSnapshot(devs, hints.Capability, getIcon)
 
-	// Build the snapshot for Style.Build consumption.
-	snap := source.StemmaSnapshot{Devices: devs, GetIcon: getIcon}
-
-	// Registry-based dispatch: configured → alias → fitness.
+	// Registry-based dispatch: configured -> alias -> fitness.
 	s, reason := style.ResolveStyle(stemmaRegistry, hints, "stemma", pol.Style)
 
 	// Construct StyleContext boundary and invoke the style's Build method.

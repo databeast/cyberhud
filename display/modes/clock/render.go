@@ -1,9 +1,11 @@
 package clock
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/clock/source"
+	"github.com/databeast/cyberhud/display/modes/clock/styles"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 
@@ -59,13 +61,19 @@ func RenderCacheKey(now time.Time) uint32 {
 	p := GetPolicy()
 	t := source.ApplyTimezone(now, p.Timezone)
 
-	needsSecondPrecision := p.ShowSeconds || p.BlinkColon || p.ShowLED || p.SecondsBar != "none"
+	cadence := activeCadence()
+	needsSecondPrecision := p.ShowSeconds || p.BlinkColon || p.ShowLED || p.SecondsBar != "none" || cadence > 0
 
 	var timeComponent string
 	if needsSecondPrecision {
 		timeComponent = t.Format("20060102150405")
 	} else {
 		timeComponent = t.Format("200601021504")
+	}
+	// An animated style also changes between seconds, but only while its
+	// wheels turn: outside that window every frame is the same.
+	if step, rolling := styles.Rolling(t, cadence); rolling {
+		timeComponent += fmt.Sprintf(".%d", step)
 	}
 
 	return region.CalcRegionCacheKey(timeComponent)

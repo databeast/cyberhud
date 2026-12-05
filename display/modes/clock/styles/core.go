@@ -13,6 +13,7 @@ package styles
 // Full tweak guide: README.md in this directory.
 
 import (
+	"time"
 	"github.com/databeast/cyberhud/display/decorations"
 	"image/color"
 
@@ -79,6 +80,10 @@ type Params struct {
 
 	// BuildFn, when set, replaces the core layout entirely for this style.
 	BuildFn func(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData
+
+	// Cadence is the render interval for styles that animate between whole
+	// seconds (the odometer's rolling wheels). Zero renders once per second.
+	Cadence time.Duration
 
 	// Decor is this style's decoration defaults (border frame, wallpaper),
 	// layered over the mode's. Nil leaves the mode's defaults in charge.

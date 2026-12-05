@@ -316,10 +316,11 @@ func TestProperty9_GlowOpacityLinearFalloffAndBrightnessModulation(t *testing.T)
 						px, py, c.A, int(expectedAlpha), dist, falloff, brightness, diameter, glowRadius)
 				}
 
-				// Verify RGB matches glow base color
-				if c.R != fg.R || c.G != fg.G || c.B != fg.B {
-					t.Fatalf("glow pixel at (%d,%d) has RGB=(%d,%d,%d), expected=(%d,%d,%d)",
-						px, py, c.R, c.G, c.B, fg.R, fg.G, fg.B)
+				// Verify RGB is the glow base color premultiplied by the pixel's
+				// alpha, as image.RGBA stores it.
+				if want := premultiply(fg, c.A); c.R != want.R || c.G != want.G || c.B != want.B {
+					t.Fatalf("glow pixel at (%d,%d) has RGB=(%d,%d,%d), expected=(%d,%d,%d) (base %v at alpha %d)",
+						px, py, c.R, c.G, c.B, want.R, want.G, want.B, fg, c.A)
 				}
 
 				verified++

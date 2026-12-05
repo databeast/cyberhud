@@ -1,15 +1,8 @@
-// Package stemma scans the I2C bus(es) exposed by the Adafruit Cyberdeck HAT
-// (STEMMA QT / QWIIC connectors) and maintains a live inventory of attached
-// devices.
-//
-// The Adafruit Cyberdeck HAT routes the Raspberry Pi's primary I2C bus (bus 1,
-// GPIO2/SDA and GPIO3/SCL) through two JST SH 4-pin STEMMA QT / QWIIC
-// connectors.  A second I2C bus (bus 3, routed through GPIO header pins) may
-// also be available depending on the operating system configuration.
 package source
 
 import (
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -27,6 +20,14 @@ type Device struct {
 
 // Scanner polls one or more I2C buses for STEMMA QT / QWIIC devices and
 // maintains an up-to-date device list.
+//
+// The Adafruit Cyberdeck HAT routes the Raspberry Pi's primary I2C bus (bus 1,
+// GPIO2/SDA and GPIO3/SCL) through two JST SH 4-pin STEMMA QT / QWIIC
+// connectors. A second I2C bus (bus 3, routed through GPIO header pins) may
+// also be available depending on the operating system configuration.
+//
+// There is only ever one running Scanner per process: see Acquire in
+// shared_scanner.go, which hands the same one to every region showing the mode.
 type Scanner struct {
 	busNames []string
 	interval time.Duration
@@ -71,15 +72,22 @@ func (s *Scanner) Stop() {
 	s.wg.Wait()
 }
 
-// Devices returns a snapshot of all currently known devices.
+// Devices returns a snapshot of all currently known devices, ordered by bus
+// and then address so that the list is stable from one call to the next.
 func (s *Scanner) Devices() []*Device {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
 	out := make([]*Device, 0, len(s.devices))
 	for _, d := range s.devices {
 		cp := *d
 		out = append(out, &cp)
 	}
+	s.mu.RUnlock()
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Bus != out[j].Bus {
+			return out[i].Bus < out[j].Bus
+		}
+		return out[i].Addr < out[j].Addr
+	})
 	return out
 }
 
@@ -119,6 +127,9 @@ func (s *Scanner) scanAll() {
 	}
 }
 
+// scanBus probes every address on one bus, then publishes the result in a
+// single step so a reader never sees a half-finished scan with every device
+// momentarily absent.
 func (s *Scanner) scanBus(busName string) {
 	bus, err := i2creg.Open(busName)
 	if err != nil {
@@ -127,36 +138,38 @@ func (s *Scanner) scanBus(busName string) {
 	}
 	defer bus.Close()
 
-	// Mark all existing entries for this bus as absent; we'll update below.
-	s.mu.Lock()
-	for _, d := range s.devices {
-		if d.Bus == busName {
-			d.Present = false
-		}
-	}
-	s.mu.Unlock()
-
+	var found []uint16
 	for addr := uint16(0x03); addr <= 0x77; addr++ {
-		if s.probeAddr(bus, busName, addr) {
-			s.markPresent(busName, addr)
+		if probeAddr(bus, addr) {
+			found = append(found, addr)
 		}
 	}
+	s.commit(busName, found)
 }
 
-// probeAddr attempts a zero-length read to addr; returns true if ACKed.
-func (s *Scanner) probeAddr(bus i2c.Bus, busName string, addr uint16) bool {
+// probeAddr attempts a one-byte read from addr; returns true if ACKed.
+func probeAddr(bus i2c.Bus, addr uint16) bool {
 	dev := &i2c.Dev{Bus: bus, Addr: addr}
 	err := dev.Tx(nil, make([]byte, 1))
 	return err == nil
 }
 
-func (s *Scanner) markPresent(busName string, addr uint16) {
-	key := fmt.Sprintf("%s:0x%02X", busName, addr)
+// commit records the addresses found on one bus: every device on that bus is
+// marked absent, then each found address is marked present (and added if new).
+func (s *Scanner) commit(busName string, found []uint16) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if d, ok := s.devices[key]; ok {
-		d.Present = true
-	} else {
+	for _, d := range s.devices {
+		if d.Bus == busName {
+			d.Present = false
+		}
+	}
+	for _, addr := range found {
+		key := fmt.Sprintf("%s:0x%02X", busName, addr)
+		if d, ok := s.devices[key]; ok {
+			d.Present = true
+			continue
+		}
 		s.devices[key] = &Device{
 			Bus:     busName,
 			Addr:    addr,

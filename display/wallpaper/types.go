@@ -23,6 +23,11 @@ const (
 	shimmerSeed   = 0x5157
 	gradientAlpha = 0x50
 	breathePeriod = 6 * time.Second
+	// The horizon is a scene, not a texture, so it is drawn stronger than the
+	// grid; its floor rolls about one row a second.
+	horizonGridAlpha = 0x80
+	horizonSunAlpha  = 0x88
+	horizonSpeed     = 0.8
 )
 
 const shimmerDensity = 0.3
@@ -31,10 +36,15 @@ const shimmerDensity = 0.3
 // the motes read as light against a grid drawn in the wallpaper color.
 var warmWhite = color.RGBA{0xFF, 0xE6, 0xC8, 0xFF}
 
+// sunGold is the crown of the horizon's sun; it shades down to the wallpaper
+// color at the horizon.
+var sunGold = color.RGBA{0xFF, 0xD8, 0x60, 0xFF}
+
 func init() {
 	RegisterType("grid", gridLayer)
 	RegisterType("shimmer", shimmerLayer(nil))
 	RegisterType("gradient", gradientLayer)
+	RegisterType("horizon", horizonLayer)
 	// Virtual types: several renders under one name.
 	RegisterType("grid-shimmer", gridLayer, shimmerLayer(&warmWhite))
 }
@@ -70,6 +80,23 @@ func gridLayer(f Frame) *widgets.Sprite {
 		Color:    withAlpha(f.Color, scaled(gridAlpha, f)),
 		Dissolve: f.Dissolve,
 	}, f.At)
+}
+
+// horizonLayer is the retro-futurist horizon: a rolling perspective floor in
+// the wallpaper color under a striped sun shading from gold to it. Mono panels
+// get the floor alone: a dithered disc behind text reads as noise.
+func horizonLayer(f Frame) *widgets.Sprite {
+	cfg := backdrop.HorizonConfig{
+		Bounds:   bounds(f),
+		Grid:     withAlpha(f.Color, scaled(horizonGridAlpha, f)),
+		Speed:    horizonSpeed,
+		Dissolve: f.Dissolve,
+	}
+	if !f.Panel.Mono {
+		cfg.SunTop = withAlpha(sunGold, scaled(horizonSunAlpha, f))
+		cfg.SunBottom = withAlpha(f.Color, scaled(horizonSunAlpha, f))
+	}
+	return backdrop.Horizon(cfg, f.At)
 }
 
 // shimmerLayer is the twinkling motes, in fixed (when non-nil) or the

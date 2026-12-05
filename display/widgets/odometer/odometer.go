@@ -40,14 +40,25 @@ type Config struct {
 	// BlankLeading draws leading zero wheels as blank instead of "0". A blank
 	// wheel still rolls its "1" in when the count carries into it.
 	BlankLeading bool
+	// Wrap, when above zero, makes the count roll over instead of growing: a
+	// value reaching Wrap turns every wheel to the figures of WrapTo. A clock's
+	// seconds use Wrap 60, so 59 rolls to 00 rather than to 60. Wrap is in the
+	// readout's own units (whole numbers for Decimals 0).
+	Wrap float64
+	// WrapTo is the value the count restarts from at Wrap (zero by default). A
+	// 12-hour clock's hours use Wrap 13 and WrapTo 1, so 12 rolls to 1.
+	WrapTo float64
 }
 
 // wheel is one character position of the readout.
 type wheel struct {
 	static rune    // non-zero for a fixed character (prefix, point, suffix)
 	digit  int     // figure currently showing
+	next   int     // figure the wheel rolls to
 	roll   float64 // 0..1 progress toward the next figure
 	blank  bool    // leading zero drawn blank
+	// nextBlank is true when the figure rolled to is a blank leading zero.
+	nextBlank bool
 }
 
 // Render draws value on the wheels. Negative values are drawn as zero: an
@@ -94,8 +105,8 @@ func Render(cfg Config, value float64) *widgets.Sprite {
 			if !wh.blank {
 				font.DrawGlyph(band, face, rune('0'+wh.digit), x, top-off, fg)
 			}
-			if off > 0 {
-				font.DrawGlyph(band, face, rune('0'+(wh.digit+1)%10), x, top-off+m.GlyphHeight, fg)
+			if off > 0 && !wh.nextBlank {
+				font.DrawGlyph(band, face, rune('0'+wh.next), x, top-off+m.GlyphHeight, fg)
 			}
 		}
 		x += m.GlyphAdvance
@@ -122,9 +133,10 @@ func Text(cfg Config, value float64) string {
 
 // layoutWheels resolves every character position for value.
 //
-// The lowest wheel turns continuously with the value. Each higher wheel stays
-// put until the wheels below it read all nines, then rolls in step with the
-// lowest wheel's final tenth of a turn: the carry.
+// The lowest wheel turns continuously with the value. A higher wheel stays put
+// until the count's next whole step changes its figure (every wheel below it
+// reading nine, or a Wrap rolling it back to zero), then rolls in step with the
+// lowest wheel: the carry.
 func layoutWheels(cfg Config, v float64) []wheel {
 	dec := max(0, cfg.Decimals)
 	unit := math.Pow(10, -float64(dec)) // value of one step of the lowest wheel
@@ -143,6 +155,13 @@ func layoutWheels(cfg Config, v float64) []wheel {
 		wheels = append(wheels, wheel{static: r})
 	}
 	lowFrac := steps - math.Floor(steps)
+	// The whole step the count rolls to, after any wrap.
+	nextSteps := math.Floor(steps) + 1
+	if cfg.Wrap > 0 {
+		if wrapAt := math.Round(cfg.Wrap / unit); nextSteps >= wrapAt {
+			nextSteps = nextSteps - wrapAt + math.Round(cfg.WrapTo/unit)
+		}
+	}
 	for i := 0; i < places; i++ {
 		k := places - 1 - i // place index above the lowest wheel
 		if i == intDigits {
@@ -150,17 +169,18 @@ func layoutWheels(cfg Config, v float64) []wheel {
 		}
 		scale := math.Pow(10, float64(k))
 		digit := int(math.Mod(math.Floor(steps/scale), 10))
+		next := int(math.Mod(math.Floor(nextSteps/scale), 10))
 		roll := lowFrac
-		if k > 0 {
-			// Carry: only while every lower wheel reads 9.
-			below := math.Mod(math.Floor(steps), scale)
-			if below != scale-1 {
-				roll = 0
-			}
+		if next == digit {
+			// Carry: a wheel turns only when its figure changes.
+			roll = 0
 		}
-		wh := wheel{digit: digit, roll: roll}
+		wh := wheel{digit: digit, next: next, roll: roll}
 		if cfg.BlankLeading && i < intDigits-1 && digit == 0 && math.Floor(steps/(scale*10)) == 0 {
 			wh.blank = true
+		}
+		if cfg.BlankLeading && i < intDigits-1 && next == 0 && math.Floor(nextSteps/(scale*10)) == 0 {
+			wh.nextBlank = true
 		}
 		wheels = append(wheels, wh)
 	}

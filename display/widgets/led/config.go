@@ -95,7 +95,7 @@ type Config struct {
 
 	// Geometry
 	Diameter int             // Outer LED dimension in pixels (3–64)
-	Bounds   image.Rectangle // Only Bounds.Min used for position
+	Bounds   image.Rectangle // Only Bounds.Min is used: the top-left of the LED body; glow spills outward around it
 
 	// Colors
 	Foreground   color.RGBA // LED fill color (zero → opaque green)

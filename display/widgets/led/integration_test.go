@@ -77,9 +77,10 @@ func TestFullPipelineIntegration(t *testing.T) {
 			bounds.Dx(), bounds.Dy(), expectedSize, expectedSize)
 	}
 
-	// --- Verify position ---
-	if result.Position.X != 10 || result.Position.Y != 20 {
-		t.Fatalf("position: got (%d, %d), want (10, 20)",
+	// --- Verify position: the body sits at Bounds.Min, so the sprite (body
+	// plus glow) starts one glow radius up and left of it ---
+	if result.Position.X != 10-5 || result.Position.Y != 20-5 {
+		t.Fatalf("position: got (%d, %d), want (5, 15)",
 			result.Position.X, result.Position.Y)
 	}
 
@@ -198,24 +199,14 @@ func TestFullPipelineIntegration(t *testing.T) {
 	// At 25% phase, pulse brightness = 0.3 + (1-0.3)*(1-cos(2π*0.25))/2
 	// = 0.3 + 0.7*(1-cos(π/2))/2 = 0.3 + 0.7*(1-0)/2 = 0.3 + 0.35 = 0.65
 	// Shine alpha = floor(255 * 0.65) = 165
-	// The pixel should be white-ish with some alpha.
+	// The shine is composited over the body, so the pixel is opaque and every
+	// channel carries at least the shine's own contribution (165 of 255).
 	if sa == 0 {
 		t.Error("expected shine pixel at (17,17) to be non-transparent")
 	}
-	// Verify it's a white tone (RGB channels should be near-equal and bright)
-	if sr>>8 != 255 || sg>>8 != 255 || sb>>8 != 255 {
-		// The shine should be white with alpha; verify RGB are high.
-		// Note: img.At returns pre-multiplied, so we need to check un-premultiplied.
-		if sa > 0 {
-			// Un-premultiply: actual_R = R * 0xFFFF / A
-			actualR := sr * 0xFFFF / sa
-			actualG := sg * 0xFFFF / sa
-			actualB := sb * 0xFFFF / sa
-			if actualR < 0xF000 || actualG < 0xF000 || actualB < 0xF000 {
-				t.Errorf("shine pixel at (17,17) expected white-ish (high RGB), got RGBA16(%d,%d,%d,%d)",
-					sr, sg, sb, sa)
-			}
-		}
+	if sr>>8 < 160 || sg>>8 < 160 || sb>>8 < 160 {
+		t.Errorf("shine pixel at (17,17) expected highlighted (every channel >= 160), got RGBA16(%d,%d,%d,%d)",
+			sr, sg, sb, sa)
 	}
 
 	// --- Verify label ---
@@ -339,9 +330,9 @@ func TestFullPipelineDiamondAllEffects(t *testing.T) {
 			bounds.Dx(), bounds.Dy(), expectedSize, expectedSize)
 	}
 
-	// Position should match Bounds.Min
-	if result.Position.X != 5 || result.Position.Y != 5 {
-		t.Fatalf("position: got (%d,%d), want (5,5)",
+	// The body sits at Bounds.Min; the sprite starts one glow radius up and left.
+	if result.Position.X != 5-4 || result.Position.Y != 5-4 {
+		t.Fatalf("position: got (%d,%d), want (1,1)",
 			result.Position.X, result.Position.Y)
 	}
 }

@@ -2,6 +2,7 @@ package tests_test
 
 import (
 	"image"
+	"image/color"
 	"strings"
 	"testing"
 
@@ -10,7 +11,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// --- From: scanner_test.go ---
+// --- Scanner ---
 
 func TestScannerNew_defaults(t *testing.T) {
 	s := source.New(nil, 0)
@@ -42,9 +43,35 @@ func TestDeviceKey(t *testing.T) {
 	_ = s.Devices()
 }
 
-// --- From: stemma_test.go ---
+func TestScannerDevices_stableOrder(t *testing.T) {
+	s := source.NewTestScanner(
+		&source.Device{Bus: "/dev/i2c-3", Addr: 0x10},
+		&source.Device{Bus: "/dev/i2c-1", Addr: 0x76},
+		&source.Device{Bus: "/dev/i2c-1", Addr: 0x3C},
+		&source.Device{Bus: "/dev/i2c-3", Addr: 0x08},
+	)
+	want := []struct {
+		bus  string
+		addr uint16
+	}{
+		{"/dev/i2c-1", 0x3C}, {"/dev/i2c-1", 0x76}, {"/dev/i2c-3", 0x08}, {"/dev/i2c-3", 0x10},
+	}
+	for round := 0; round < 20; round++ {
+		devs := s.Devices()
+		if len(devs) != len(want) {
+			t.Fatalf("Devices() len=%d, want %d", len(devs), len(want))
+		}
+		for i, w := range want {
+			if devs[i].Bus != w.bus || devs[i].Addr != w.addr {
+				t.Fatalf("round %d: Devices()[%d] = %s 0x%02X, want %s 0x%02X", round, i, devs[i].Bus, devs[i].Addr, w.bus, w.addr)
+			}
+		}
+	}
+}
 
-// fakeIcon returns a 1x1 image for testing icon resolution.
+// --- Rows ---
+
+// fakeIcon returns an 8x8 image for the status icons.
 func fakeIcon(name string) (image.Image, bool) {
 	switch name {
 	case "check", "error":
@@ -54,44 +81,88 @@ func fakeIcon(name string) (image.Image, bool) {
 	}
 }
 
-func TestBuildItems(t *testing.T) {
+func TestNewSnapshot_rows(t *testing.T) {
 	devs := []*source.Device{
 		{Bus: "/dev/i2c-1", Addr: 0x76, Name: "BME280", Present: true},
 		{Bus: "/dev/i2c-3", Addr: 0x3C, Name: "OLED", Present: false},
 	}
-	items := stemma.BuildItems(devs)
-	if len(items) != 2 {
-		t.Fatalf("BuildItems() len=%d, want 2", len(items))
+	snap := source.NewSnapshot(devs, textlayout.CapColorFast, fakeIcon)
+	if len(snap.Rows) != 2 || snap.Total != 2 || snap.Present != 1 {
+		t.Fatalf("snapshot rows=%d total=%d present=%d, want 2/2/1", len(snap.Rows), snap.Total, snap.Present)
 	}
-	if !strings.Contains(items[0], "/dev/i2c-1") || !strings.Contains(items[1], "/dev/i2c-3") {
-		t.Fatalf("BuildItems() rows missing bus data: %v", items)
+	if got := snap.Summary(); got != "1/2 present" {
+		t.Fatalf("Summary() = %q, want \"1/2 present\"", got)
+	}
+	r0, r1 := snap.Rows[0], snap.Rows[1]
+	if len(r0.Candidates) == 0 || !strings.Contains(r0.Candidates[0], "/dev/i2c-1") || !strings.Contains(r1.Candidates[0], "/dev/i2c-3") {
+		t.Fatalf("full candidates missing bus data: %v / %v", r0.Candidates, r1.Candidates)
+	}
+	// The first three candidates shed detail in order: bus, then address.
+	for i := 1; i < 3; i++ {
+		if len(r0.Candidates[i]) >= len(r0.Candidates[i-1]) {
+			t.Fatalf("candidates are not in descending detail: %v", r0.Candidates)
+		}
+	}
+	// The row text must be drawable: the panel fonts are ASCII-only.
+	for _, r := range snap.Rows {
+		for _, s := range append([]string{r.Mark}, r.Candidates...) {
+			for _, ch := range s {
+				if ch > 0x7E {
+					t.Fatalf("row text %q has non-ASCII rune %q, which the bitmap fonts draw as a box", s, ch)
+				}
+			}
+		}
+	}
+	if r0.Color != stemma.ColorPresent || r1.Color != stemma.ColorAbsent {
+		t.Fatalf("row colors = %v / %v, want present / absent", r0.Color, r1.Color)
+	}
+	if r0.Icon == nil || r1.Icon == nil || r0.Label == "" {
+		t.Fatalf("icons / labels not resolved: %+v %+v", r0, r1)
 	}
 }
 
-func TestBuildItems_empty(t *testing.T) {
-	items := stemma.BuildItems(nil)
-	if len(items) != 1 || items[0] != "(no devices found)" {
-		t.Fatalf("BuildItems(nil) = %v, want [(no devices found)]", items)
+func TestNewSnapshot_noIconResolver(t *testing.T) {
+	snap := source.NewSnapshot([]*source.Device{{Addr: 0x76, Name: "BME280", Present: true}}, textlayout.CapColorFast, nil)
+	if snap.HasIcons || snap.Rows[0].Icon != nil {
+		t.Fatalf("snapshot without a resolver has icons: %+v", snap)
 	}
 }
 
-func TestBuildColors(t *testing.T) {
-	devs := []*source.Device{{Present: true}, {Present: false}}
-	cols := stemma.BuildColors(devs, stemma.ColorPresent, stemma.ColorAbsent)
-	if len(cols) != 2 {
-		t.Fatalf("BuildColors() len=%d, want 2", len(cols))
-	}
-	if cols[0] != stemma.ColorPresent || cols[1] != stemma.ColorAbsent {
-		t.Fatalf("BuildColors() unexpected values: %v", cols)
+func TestNewSnapshot_empty(t *testing.T) {
+	snap := source.NewSnapshot(nil, textlayout.CapColorFast, fakeIcon)
+	if len(snap.Rows) != 0 || snap.Total != 0 || snap.Present != 0 {
+		t.Fatalf("empty snapshot = %+v", snap)
 	}
 }
 
-func TestBuildColors_empty(t *testing.T) {
-	cols := stemma.BuildColors(nil, stemma.ColorPresent, stemma.ColorAbsent)
-	if cols != nil {
-		t.Fatalf("BuildColors(nil) = %v, want nil", cols)
+// A 1-bit panel turns any color under luminance 128 black, so row text in the
+// color palette's green or red would vanish there. Mono rows must be bright
+// enough to survive that threshold, whatever their presence.
+func TestPaletteFor_visibleOnEveryPanel(t *testing.T) {
+	lum := func(c color.Color) uint32 {
+		r, g, b, _ := c.RGBA()
+		return (299*(r>>8) + 587*(g>>8) + 114*(b>>8)) / 1000
+	}
+	for _, c := range []int{textlayout.CapMonoSlow, textlayout.CapMonoFast} {
+		p := source.PaletteFor(c)
+		if lum(p.Active) < 128 || lum(p.Inactive) < 128 {
+			t.Errorf("capability %d: palette luminance %d / %d is under the 1-bit threshold of 128", c, lum(p.Active), lum(p.Inactive))
+		}
+	}
+	for _, c := range []int{textlayout.CapGrayscaleSlow, textlayout.CapGrayscaleFast} {
+		p := source.PaletteFor(c)
+		if lum(p.Active) <= lum(p.Inactive) {
+			t.Errorf("capability %d: present (%d) is not brighter than absent (%d)", c, lum(p.Active), lum(p.Inactive))
+		}
+	}
+	for _, c := range []int{textlayout.CapColorSlow, textlayout.CapColorFast} {
+		if p := source.PaletteFor(c); p.Active != stemma.ColorPresent || p.Inactive != stemma.ColorAbsent {
+			t.Errorf("capability %d: palette is not the color palette", c)
+		}
 	}
 }
+
+// --- Policy and command ---
 
 func TestPolicy_default(t *testing.T) {
 	stemma.SetPolicy(stemma.DefaultPolicy())
@@ -107,6 +178,19 @@ func TestPolicy_normalization(t *testing.T) {
 	if p.Style != "" {
 		t.Fatalf("SetPolicy invalid style -> Style=%q, want \"\"", p.Style)
 	}
+}
+
+func TestPolicy_restoreRoundTrip(t *testing.T) {
+	stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64-compact"})
+	saved := stemma.GetPolicy().ToMap()
+	stemma.SetPolicy(stemma.DefaultPolicy())
+	if err := stemma.RestorePolicyForTest(saved); err != nil {
+		t.Fatalf("RestorePolicy: %v", err)
+	}
+	if got := stemma.GetPolicy().Style; got != "mono-slow-128x64-compact" {
+		t.Fatalf("restored Style = %q", got)
+	}
+	stemma.SetPolicy(stemma.DefaultPolicy())
 }
 
 func TestHandleCommand_query(t *testing.T) {
@@ -155,48 +239,7 @@ func TestHandleCommand_unknown_key(t *testing.T) {
 	}
 }
 
-func TestBuildSprites(t *testing.T) {
-	devs := []*source.Device{
-		{Addr: 0x76, Name: "BME280", Present: true},
-		{Addr: 0x3C, Name: "OLED", Present: false},
-	}
-	sprites := stemma.BuildSprites(devs, 10, fakeIcon)
-	if len(sprites) != 2 {
-		t.Fatalf("BuildSprites() len=%d, want 2", len(sprites))
-	}
-	// First device present -> check icon at column 0.
-	if sprites[0].Label == "" {
-		t.Errorf("sprites[0].Label is empty, want non-empty")
-	}
-	if sprites[0].Position.X != 0 {
-		t.Errorf("sprites[0].Position.X = %d, want 0", sprites[0].Position.X)
-	}
-	if sprites[0].Position.Y != 0 {
-		t.Errorf("sprites[0].Position.Y = %d, want 0", sprites[0].Position.Y)
-	}
-	// Second device absent -> error icon at row 1.
-	if sprites[1].Label == "" {
-		t.Errorf("sprites[1].Label is empty, want non-empty")
-	}
-	if sprites[1].Position.Y != 10 {
-		t.Errorf("sprites[1].Position.Y = %d, want 10", sprites[1].Position.Y)
-	}
-}
-
-func TestBuildSprites_empty(t *testing.T) {
-	sprites := stemma.BuildSprites(nil, 10, fakeIcon)
-	if sprites != nil {
-		t.Fatalf("BuildSprites(nil) = %v, want nil", sprites)
-	}
-}
-
-func TestBuildSprites_noIconResolver(t *testing.T) {
-	devs := []*source.Device{{Addr: 0x76, Name: "BME280", Present: true}}
-	sprites := stemma.BuildSprites(devs, 10, nil)
-	if len(sprites) != 0 {
-		t.Fatalf("BuildSprites with nil getIcon = %d sprites, want 0", len(sprites))
-	}
-}
+// --- Views ---
 
 func TestBuildView_noDevices(t *testing.T) {
 	stemma.SetPolicy(stemma.DefaultPolicy())
@@ -220,7 +263,8 @@ func TestBuildView_noDevices(t *testing.T) {
 }
 
 func TestBuildView_compact(t *testing.T) {
-	stemma.SetPolicy(stemma.Policy{Style: "compact"})
+	stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64-compact"})
+	defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 	devs := []*source.Device{
 		{Addr: 0x76, Name: "BME280", Present: true},
@@ -249,7 +293,8 @@ func TestBuildView_compact(t *testing.T) {
 }
 
 func TestBuildView_list(t *testing.T) {
-	stemma.SetPolicy(stemma.Policy{Style: "list"})
+	stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64"})
+	defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 	devs := []*source.Device{
 		{Addr: 0x76, Name: "BME280", Present: true},
@@ -262,6 +307,7 @@ func TestBuildView_list(t *testing.T) {
 		RowHeight:    10,
 		GlyphWidth:   5,
 		GlyphHeight:  7,
+		Capability:   textlayout.CapColorFast,
 	}
 	result := stemma.BuildView(devs, hints, fakeIcon, nil)
 	if len(result.Items) != 2 {
@@ -284,7 +330,8 @@ func TestBuildView_list(t *testing.T) {
 }
 
 func TestBuildView_list_truncation(t *testing.T) {
-	stemma.SetPolicy(stemma.Policy{Style: "list"})
+	stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64"})
+	defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 	devs := []*source.Device{
 		{Addr: 0x76, Name: "A very long device name that exceeds normal width", Present: true},
@@ -302,10 +349,13 @@ func TestBuildView_list_truncation(t *testing.T) {
 	if len(result.Items) != 1 {
 		t.Fatalf("BuildView truncation Items len=%d, want 1", len(result.Items))
 	}
-	// MaxCharsPerRow = 48/6 = 8. Icon width = ceil(8/6) = 2 glyph cells.
-	// Name width = 8 - 2 = 6 chars.
-	maxLen := 6
-	if len([]rune(result.Items[0])) > maxLen {
-		t.Errorf("BuildView truncation Items[0] len=%d runes, want <= %d", len([]rune(result.Items[0])), maxLen)
+	// 48px at 6px per glyph is 8 characters, 2 of them the icon cell. A name
+	// that cannot fit is shortened to its first word, never ellipsized.
+	got := result.Items[0]
+	if len([]rune(got)) > 8 {
+		t.Errorf("BuildView narrow row %q is %d runes, want <= 8", got, len([]rune(got)))
+	}
+	if strings.Contains(got, "...") || strings.ContainsRune(got, '\u2026') {
+		t.Errorf("BuildView narrow row %q is ellipsized", got)
 	}
 }

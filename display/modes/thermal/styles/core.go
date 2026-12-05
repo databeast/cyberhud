@@ -1,5 +1,14 @@
 package styles
 
+// Core assembly for thermal styles.
+//
+// Every per-resolution style in this package is declared in that resolution's
+// file, styles_<W>x<H>.go, as a def value: a name, the surface requirements it
+// targets, and a Params block, together with its own build function
+// (Params.BuildFn). Each build function calls one layout engine, the
+// style_<layout>.go file that matches the style's variant. styles_pattern.go
+// has the full pattern and worked examples.
+
 import (
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/style"
@@ -8,7 +17,10 @@ import (
 
 // Params holds the hand-tweakable knobs for a single thermal style.
 type Params struct {
-	// BuildFn replaces the core layout entirely for bespoke thermal layouts.
+	// BuildFn is the style's own build function and its entry point. Every
+	// shipped style sets one (see the styles_WxH.go files): it calls a layout
+	// engine, then may add its own calls to the view, or it may skip the
+	// engine and lay the panel out by hand.
 	BuildFn func(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
 }
 
@@ -30,39 +42,11 @@ func (d def) Supports(hints textlayout.TextHints) style.Fitness {
 	return style.EvaluateFitness(d.reqs, hints)
 }
 
+// Build runs the style's own build function. A def declared without one (not
+// the case for any shipped style) still renders, through the overview layout.
 func (d def) Build(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
 		return d.p.BuildFn(snapshot, pol, ctx, d)
 	}
-	return adaptiveBuild(snapshot, pol, ctx, d)
-}
-
-// adaptiveBuild is the fallback layout for skeleton styles with nil BuildFn.
-// It selects the best core layout based on panel dimensions:
-//   - Panels ≥ 240px in both dimensions: buildOverview (multi-zone dashboard)
-//   - Panels ≥ 128px wide and < 240px tall or wide: buildMonoOLEDCompact (compact dashboard)
-//   - Very small panels (< 128px wide): buildMinimal (single temperature)
-func adaptiveBuild(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
-	}
-
-	hints := ctx.Hints()
-	w := hints.PixelWidth
-	h := hints.PixelHeight
-
-	var result style.ViewData
-	switch {
-	case w >= 240 && h >= 240:
-		result = buildOverview(snapshot, pol, ctx)
-	case w >= 128:
-		result = buildMonoOLEDCompact(snapshot, pol, ctx)
-	default:
-		result = buildMinimal(snapshot, pol, ctx)
-	}
-
-	if len(result.Items) == 0 || allEmptyItems(result.Items) {
-		result.Items = []string{"thermal"}
-	}
-	return result
+	return buildOverviewStyle(snapshot, pol, ctx, d)
 }

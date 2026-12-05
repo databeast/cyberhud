@@ -18,6 +18,7 @@ var attractModeIDs = []string{
 	"attract_bokeh",
 	"attract_matrix",
 	"attract_shapes",
+	"attract_slogans",
 }
 
 // TestAttractModesCatalogPresence verifies all seven attract mode IDs are present

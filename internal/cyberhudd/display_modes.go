@@ -18,6 +18,7 @@ import (
 	_ "github.com/databeast/cyberhud/display/modes/attract_plasma"
 	_ "github.com/databeast/cyberhud/display/modes/attract_popsquares"
 	_ "github.com/databeast/cyberhud/display/modes/attract_shapes"
+	_ "github.com/databeast/cyberhud/display/modes/attract_slogans"
 	_ "github.com/databeast/cyberhud/display/modes/attract_starfield"
 	_ "github.com/databeast/cyberhud/display/modes/attract_waveform"
 	_ "github.com/databeast/cyberhud/display/modes/clock"
@@ -30,6 +31,7 @@ import (
 	_ "github.com/databeast/cyberhud/display/modes/load"
 	_ "github.com/databeast/cyberhud/display/modes/menu"
 	_ "github.com/databeast/cyberhud/display/modes/pager"
+	_ "github.com/databeast/cyberhud/display/modes/qrcode"
 	_ "github.com/databeast/cyberhud/display/modes/schedule"
 	_ "github.com/databeast/cyberhud/display/modes/serial"
 	_ "github.com/databeast/cyberhud/display/modes/stemma"
@@ -75,6 +77,7 @@ var expectedModeIDs = []string{
 	"attract_matrix",
 	"zmq",
 	"wifi",
+	"qrcode",
 	"attract_waveform",
 	"attract_particles",
 	"attract_plasma",
@@ -85,6 +88,7 @@ var expectedModeIDs = []string{
 	"attract_shapes",
 	"attract_geometric",
 	"attract_hacking",
+	"attract_slogans",
 }
 
 // validateModeRegistrations asserts that all 27 expected mode IDs are registered

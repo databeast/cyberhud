@@ -168,24 +168,25 @@ func TestProperty26_ShineOpacityModulatedByBrightness(t *testing.T) {
 		dotCx := cx - offsetX
 		dotCy := cy - offsetY
 
-		// Find a shine pixel at or near the dot center.
-		// The dot center itself should be a shine pixel.
+		// The shine is white at expectedAlpha composited over the body, so the
+		// dot center must equal the body pixel (rendered without shine) with
+		// premultiplied white blended over it.
+		noShine := cfg
+		noShine.ShineStyle = ShineNone
+		bodyPixel := Render(noShine).Image.(*image.RGBA).RGBAAt(dotCx, dotCy)
+		want := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		want.SetRGBA(0, 0, bodyPixel)
+		blendOver(want, 0, 0, premultiply(color.RGBA{R: 255, G: 255, B: 255, A: 255}, expectedAlpha))
+		wantPixel := want.RGBAAt(0, 0)
+
 		shinePixel := img.RGBAAt(dotCx, dotCy)
-
-		// Verify it's a shine pixel (white with the computed alpha)
-		if shinePixel.R != 255 || shinePixel.G != 255 || shinePixel.B != 255 {
-			t.Fatalf("expected shine pixel at dot center (%d,%d) to be white (255,255,255,*), got RGBA(%d,%d,%d,%d) "+
-				"[diameter=%d, brightness=%.3f, shineOpacity=%d]",
+		if shinePixel != wantPixel {
+			t.Fatalf("shine pixel at dot center (%d,%d) = RGBA(%d,%d,%d,%d), want RGBA(%d,%d,%d,%d) "+
+				"(white at alpha %d = floor(%d × %.3f) over body RGBA(%d,%d,%d,%d)) [diameter=%d, shineOpacity=%d]",
 				dotCx, dotCy, shinePixel.R, shinePixel.G, shinePixel.B, shinePixel.A,
-				diameter, brightness, shineOpacity)
-		}
-
-		if shinePixel.A != expectedAlpha {
-			t.Fatalf("shine pixel at (%d,%d) has alpha %d, expected %d "+
-				"(resolvedOpacity=%d × brightness=%.3f = %.3f → floor=%d) "+
-				"[diameter=%d, shineOpacity=%d]",
-				dotCx, dotCy, shinePixel.A, expectedAlpha,
-				resolvedOpacity, brightness, float64(resolvedOpacity)*brightness, expectedAlpha,
+				wantPixel.R, wantPixel.G, wantPixel.B, wantPixel.A,
+				expectedAlpha, resolvedOpacity, brightness,
+				bodyPixel.R, bodyPixel.G, bodyPixel.B, bodyPixel.A,
 				diameter, shineOpacity)
 		}
 	})

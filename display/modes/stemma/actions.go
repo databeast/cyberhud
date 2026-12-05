@@ -10,7 +10,7 @@ func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Res
 }
 
 // HandleAction processes an action for the STEMMA list mode.
-// cursor is the current selection index; itemCount is len(BuildItems(...)).
+// cursor is the current selection index; itemCount is the number of rows shown.
 func HandleAction(a action.Action, cursor, itemCount int) action.Result {
 	switch a {
 	case action.Primary:

@@ -3,41 +3,46 @@ package stemma_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/stemma"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
-	"github.com/databeast/cyberhud/display/modes/stemma/tests"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 )
 
 // snapshotOutputDir is the persistent directory where stemma snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-// defaultTestWidth is the standard test width used for stemma styles
-// (which have unconstrained dimensions). 128px is a common OLED panel width.
-const defaultTestWidth = 128
-
-// defaultTestHeight is the standard test height used for stemma styles.
-const defaultTestHeight = 128
+// categoryFromStyleName derives the testsnapshot.DisplayCategory from a
+// style's capability prefix, so each style is rendered on the kind of panel it
+// is declared for.
+func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
+	switch {
+	case strings.HasPrefix(name, "mono-"):
+		return testsnapshot.CategoryMono
+	case strings.HasPrefix(name, "grayscale-slow-"):
+		return testsnapshot.CategoryGrayscaleSlow
+	case strings.HasPrefix(name, "grayscale-fast-"):
+		return testsnapshot.CategoryGrayscale
+	case strings.HasPrefix(name, "color-slow-"):
+		return testsnapshot.CategoryColorSlow
+	default:
+		return testsnapshot.CategoryColor
+	}
+}
 
 // TestStemmaPNGSnapshots enumerates all registered stemma styles and generates
 // a snapshot PNG for each through the full production pipeline via the
-// snapshottest framework.
+// testsnapshot framework.
 //
-// The snapshots feed a fake scanner into the production pipeline so each style
-// renders realistic bus/address/state content instead of the empty placeholder.
-// A fixed 128x128 test frame keeps the output deterministic while still
-// exercising the profile matrix.
-//
-
+// Each style is rendered at its own declared resolution and on a panel of its
+// own capability (1-bit, grayscale or color), fed by a test scanner holding a
+// fixed set of devices, so the PNG shows what that panel shows.
 func TestStemmaPNGSnapshots(t *testing.T) {
-	styles := tests.StemmaRegistryEnumerate()
-	if len(styles) == 0 {
-		t.Fatal("stemmaRegistry contains zero styles")
-	}
-	if len(styles) < 108 {
-		t.Fatalf("expected 108+ stemma styles, got %d", len(styles))
+	styles := stemma.StemmaRegistryEnumerate()
+	if len(styles) < 116 {
+		t.Fatalf("expected 116+ stemma styles, got %d", len(styles))
 	}
 
 	// Ensure the output directory exists and is clean.
@@ -51,10 +56,11 @@ func TestStemmaPNGSnapshots(t *testing.T) {
 	for _, s := range styles {
 		s := s
 		t.Run(s.Name(), func(t *testing.T) {
+			reqs := s.Requirements()
+
 			// Build a policy that targets the current style.
 			p := stemma.DefaultPolicy()
 			p.Style = s.Name()
-
 			scanner := source.NewTestScanner(
 				&source.Device{Bus: "/dev/i2c-1", Addr: 0x3C, Name: "SSD1306 OLED display (128x64)", Present: true},
 				&source.Device{Bus: "/dev/i2c-1", Addr: 0x76, Name: "BME280/BMP280 env sensor", Present: true},
@@ -62,12 +68,11 @@ func TestStemmaPNGSnapshots(t *testing.T) {
 				&source.Device{Bus: "/dev/i2c-3", Addr: 0x29, Name: "TSL2591 light sensor", Present: true},
 				&source.Device{Bus: "/dev/i2c-6", Addr: 0x68, Name: "MPU6050 motion sensor", Present: true},
 			)
-
 			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithDimensions(defaultTestWidth, defaultTestHeight),
+				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
 				testsnapshot.WithMode("stemma"),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithDisplayCategory(testsnapshot.CategoryMono),
+				testsnapshot.WithDisplayCategory(categoryFromStyleName(s.Name())),
 				testsnapshot.WithScanner(scanner),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithPreRender(func() {
@@ -75,7 +80,7 @@ func TestStemmaPNGSnapshots(t *testing.T) {
 				}),
 			)
 
-			testsnapshot.VerifyAll(t, pngPath, defaultTestWidth, defaultTestHeight)
+			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
 		})
 	}
 }

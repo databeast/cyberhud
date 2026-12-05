@@ -4,12 +4,13 @@ go 1.27.0
 
 require (
 	github.com/arran4/golang-ical v0.3.8
+	github.com/boombuler/barcode v1.1.1
 	github.com/fogleman/gg v1.3.0
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/go-zeromq/zmq4 v0.17.0
 	github.com/mdlayher/wifi v0.10.0
 	github.com/prometheus/procfs v0.23.0
-	github.com/srwiley/oksvg v0.0.0-20261130192221-7226c6c68bde
+	github.com/srwiley/oksvg v0.0.0-20261204053036-e6ca1013a512
 	github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592
 	github.com/tarm/serial v0.0.0-20180830185346-98f6abe2eb07
 	golang.org/x/image v0.48.0

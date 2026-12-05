@@ -13,6 +13,7 @@ A mode shows one wallpaper type at a time.
 | `shimmer` | Sparse motes twinkling in and out. Fast-refresh panels only. |
 | `gradient` | A soft color gradient that slowly breathes (dims and returns). |
 | `grid-shimmer` | The grid with a warm shimmer over it: the systemd mode's floor. |
+| `horizon` | A synthwave horizon: a perspective grid floor rolling toward the viewer under a striped sun shading from gold to the wallpaper color. Mono panels get the floor without the sun. The slogans mode's backdrop. |
 
 `grid-shimmer` is a *virtual* type: several renders combined under one name. New virtual types can be added the same way.
 
@@ -20,7 +21,7 @@ A mode shows one wallpaper type at a time.
 
 | Key | Type | Description | Default | Values |
 |-----|------|-------------|---------|--------|
-| wallpaper | string | Wallpaper type, or `none`. | auto | none, grid, grid-shimmer, gradient, shimmer, auto |
+| wallpaper | string | Wallpaper type, or `none`. | auto | none, grid, grid-shimmer, gradient, horizon, shimmer, auto |
 | wallpaper_color | string | Wallpaper color from the shared palette, or `accent` to use the display mode's accent color. | auto | amber, cyan, emerald, green, red, white, accent, auto |
 | wallpaper_intensity | int | Strength, as a percent of the type's tuned intensity (100 = as designed). | auto | 0–300, auto |
 | wallpaper_gradient | string | Two to eight comma-separated colors for the `gradient` type, or `none` to fade `wallpaper_color` out. | auto | none, or e.g. `amber,red` |

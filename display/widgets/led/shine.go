@@ -25,7 +25,8 @@ func applyShine(img *image.RGBA, cfg Config, bodyRect image.Rectangle, effective
 		return
 	}
 
-	shineColor := color.RGBA{R: 255, G: 255, B: 255, A: alpha}
+	// White at the given alpha, premultiplied as image.RGBA requires.
+	shineColor := premultiply(color.RGBA{R: 255, G: 255, B: 255, A: 255}, alpha)
 
 	bodyRadius := bodyRect.Dx() / 2
 
@@ -67,7 +68,7 @@ func drawShineDot(img *image.RGBA, bodyRect image.Rectangle, bodyRadius int, shi
 			dx := float64(px) + 0.5 - (float64(dotCx) + 0.5)
 			dy := float64(py) + 0.5 - (float64(dotCy) + 0.5)
 			if math.Sqrt(dx*dx+dy*dy) <= r {
-				img.SetRGBA(px, py, shineColor)
+				blendOver(img, px, py, shineColor)
 			}
 		}
 	}
@@ -119,7 +120,7 @@ func drawShineCrescent(img *image.RGBA, bodyRect image.Rectangle, bodyRadius int
 				continue
 			}
 
-			img.SetRGBA(px, py, shineColor)
+			blendOver(img, px, py, shineColor)
 		}
 	}
 }

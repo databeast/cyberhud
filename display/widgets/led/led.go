@@ -34,6 +34,11 @@ func Render(cfg Config) *widgets.Sprite {
 }
 
 // renderSingle renders a single LED indicator and returns a positioned Sprite.
+//
+// cfg.Bounds.Min is the top-left of the LED body. Glow spills outward around
+// the body, so with glow enabled the sprite's image is larger than Diameter and
+// its Position sits up and left of Bounds.Min by the glow radius; the body
+// lands exactly where the caller put it.
 func renderSingle(cfg Config, effectiveBrightness float64) *widgets.Sprite {
 	// --- Compute output image dimensions ---
 	glowRadius := 0
@@ -84,7 +89,7 @@ func renderSingle(cfg Config, effectiveBrightness float64) *widgets.Sprite {
 
 	return &widgets.Sprite{
 		Image:    img,
-		Position: cfg.Bounds.Min,
+		Position: cfg.Bounds.Min.Sub(image.Pt(glowRadius, glowRadius)),
 		Label:    label,
 	}
 }

@@ -261,16 +261,18 @@ type Sampler interface {
 // LinuxSampler implements Sampler by reading from the Linux sysfs thermal
 // interface under /sys/class/thermal/thermal_zone*.
 type LinuxSampler struct {
-	baseDir string // defaults to /sys/class/thermal
+	baseDir string            // defaults to /sys/class/thermal
+	fans    func() []host.Fan // fan reader; nil reads no fans
 }
 
-// NewLinuxSampler returns a LinuxSampler reading from the default sysfs path.
+// NewLinuxSampler returns a LinuxSampler reading zones from the default sysfs
+// path and fans through host.Fans.
 func NewLinuxSampler() *LinuxSampler {
-	return &LinuxSampler{baseDir: "/sys/class/thermal"}
+	return &LinuxSampler{baseDir: "/sys/class/thermal", fans: host.Fans}
 }
 
-// NewLinuxSamplerAt returns a LinuxSampler reading from the specified base
-// directory. This is useful for testing with a mock sysfs tree.
+// NewLinuxSamplerAt returns a LinuxSampler reading zones from the specified
+// base directory, and no fans. This is useful for testing with a mock sysfs tree.
 func NewLinuxSamplerAt(baseDir string) *LinuxSampler {
 	return &LinuxSampler{baseDir: baseDir}
 }
@@ -298,8 +300,14 @@ func (s *LinuxSampler) Sample() (ThermalSnapshot, error) {
 		return zones[i].ZoneID < zones[j].ZoneID
 	})
 
+	var fans []host.Fan
+	if s.fans != nil {
+		fans = s.fans()
+	}
+
 	return ThermalSnapshot{
 		Zones:     zones,
+		Fans:      fans,
 		Timestamp: host.Now(),
 	}, nil
 }

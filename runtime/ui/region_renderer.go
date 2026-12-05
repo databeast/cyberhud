@@ -459,8 +459,8 @@ func (rr *RegionRenderer) maxVisible(surf *surface.Surface) int {
 // visible count, so every one of those values was being discarded and those views
 // rendered left-aligned with overlapping or gapped rows.
 //
-// OffsetY is treated as it is in the static path — an absolute top for the block
-// when non-zero. For a list that scrolls, a style will normally leave it zero.
+// OffsetY is treated as it is in the static path: the block's top, measured from
+// the content origin. For a list that scrolls, a style will normally leave it zero.
 func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, bridge layout.LayoutCalculator) {
 	items := v.Items
 	cursor, topRow := v.Cursor.Row(), v.TopRow
@@ -482,10 +482,7 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, b
 	}
 
 	_, contentY := bridge.ContentOrigin()
-	y := surf.Bounds().Min.Y
-	if v.OffsetY > 0 {
-		y = contentY + int(v.OffsetY) // TTY-block offset → world: add content origin
-	}
+	y := contentY + int(v.OffsetY) // TTY-block offset → world: add content origin
 
 	for i, item := range visible {
 		absIdx := start + i
@@ -564,15 +561,12 @@ func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v style.ViewD
 	}
 	m := surf.FontMetrics()
 
-	// When OffsetY is provided (non-zero), it is relative to the content origin
-	// (the same reference frame as bridge.CenterBlockY and the style's layout
-	// arithmetic). Add the content's top inset so the block stays aligned within
-	// the panel instead of drifting upward and clipping its first row.
+	// OffsetY is relative to the content origin (the same reference frame as
+	// bridge.CenterBlockY and the style's layout arithmetic), including when it
+	// is zero: a zero offset puts the block at the top of the content area, not
+	// the top of the surface.
 	_, contentY := bridge.ContentOrigin()
-	y := surf.Bounds().Min.Y
-	if v.OffsetY > 0 {
-		y = contentY + int(v.OffsetY) // TTY-block offset → world: add content origin
-	}
+	y := contentY + int(v.OffsetY) // TTY-block offset → world: add content origin
 	contentLeft, _ := bridge.ContentOrigin()
 
 	for i, item := range visible {

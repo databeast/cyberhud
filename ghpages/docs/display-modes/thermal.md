@@ -34,13 +34,13 @@ Each style targets a specific panel form factor (resolution and display capabili
 
 - **color-fast-240x320-avg-thermo** — average thermometer display showing the mean temperature across all zones as a single vertical bar. Targets ColorFast 240×320 portrait panels.
 
-- **mono-slow-128x64** — compact monochrome layout for small OLEDs. Targets MonoSlow 128×64 panels. High-contrast text rendering with zone labels and temperatures.
+- **mono-slow-128x64-compact** — compact monochrome layout for small OLEDs: the hottest zone, its history sparkline and range, then secondary zones. Targets MonoSlow 128×64 panels. High-contrast text rendering with zone labels and temperatures.
 
-- **mono-fast-128x128** — detailed monochrome layout with more vertical space for additional zone rows. Targets MonoFast 128×128 panels.
+- **mono-fast-128x128-detail** — detailed monochrome layout with more vertical space for additional zone rows. Targets MonoFast 128×128 panels.
 
-- **grayscale-slow-296x128** — overview layout for e-ink displays. Targets GrayscaleSlow 296×128 panels. Static temperature frame that updates at the configured refresh interval.
+- **grayscale-slow-296x128-overview** — overview layout for e-ink displays. Targets GrayscaleSlow 296×128 panels. Static temperature frame that updates at the configured refresh interval.
 
-- **grayscale-fast-400x300** — overview layout for grayscale displays with room for multiple zones and history. Targets GrayscaleFast 400×300 panels.
+- **grayscale-fast-400x300-overview** — overview layout for grayscale displays with room for multiple zones and history. Targets GrayscaleFast 400×300 panels.
 
 When no explicit style is configured, the daemon first uses the panel's thermal style alias if one is registered. Otherwise, it selects the best style using fitness scoring. Each registered style declares the resolution and capability it supports; the style with the highest fitness score for the current panel is selected, with registration-order tie-breaking (first registered wins).
 
@@ -121,7 +121,7 @@ Each style automatically selects the best bitmap font for the available panel sp
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| `style` | string | Visual presentation style controlling the thermal data layout and detail level | (auto-selected) | color-fast-320x240-overview, color-fast-320x240-timegraph, color-fast-240x320-thermometer, color-fast-240x320-spark, color-fast-240x320-heatmap, color-fast-240x320-leds, color-fast-240x320-avg-thermo, mono-slow-128x64, mono-fast-128x128, grayscale-slow-296x128, grayscale-fast-400x300 |
+| `style` | string | Visual presentation style controlling the thermal data layout and detail level | (auto-selected) | color-fast-320x240-overview, color-fast-320x240-timegraph, color-fast-240x320-thermometer, color-fast-240x320-spark, color-fast-240x320-heatmap, color-fast-240x320-leds, color-fast-240x320-avg-thermo, mono-slow-128x64-compact, mono-fast-128x128-detail, grayscale-slow-296x128-overview, grayscale-fast-400x300-overview |
 | `font` | string | Font selection (auto or a registered font ID) | auto | any valid string (auto or a registered font ID) |
 | `refresh_ms` | int | Sampling interval in milliseconds controlling how often thermal zones are polled | 2000 | 500–120000 |
 | `warn_threshold` | int | Warning temperature threshold in °C; must be strictly less than `crit_threshold` (rejected if not) | 70 | 0 or above (must be < crit_threshold) |
@@ -162,7 +162,7 @@ cyberhudctl display thermal style=color-fast-320x240-timegraph
 Use the monochrome style for a 128×64 OLED:
 
 ```sh
-cyberhudctl display thermal style=mono-slow-128x64
+cyberhudctl display thermal style=mono-slow-128x64-compact
 ```
 
 Select a portrait thermometer layout for a 240×320 color panel:

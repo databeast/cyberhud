@@ -1,10 +1,5 @@
 package source
 
-import (
-	"sync"
-	"time"
-)
-
 // knownDeviceName returns a human-readable name for well-known STEMMA QT /
 // QWIIC I2C device addresses.  Returns "unknown" for unrecognised addresses.
 func knownDeviceName(addr uint16) string {
@@ -29,7 +24,7 @@ var knownDevices = map[uint16]string{
 	0x29: "TSL2561/VL53L0X/APDS9960",
 	0x38: "VEML6070 UV sensor",
 	0x39: "APDS9960/TSL2561 light sensor",
-	0x3C: "SSD1306 OLED display (128×64)",
+	0x3C: "SSD1306 OLED display (128x64)",
 	0x3D: "SSD1306 OLED display (alt)",
 	0x40: "INA219 power monitor",
 	0x41: "INA219 power monitor (alt)",
@@ -61,31 +56,4 @@ var knownDevices = map[uint16]string{
 	// ── Misc ─────────────────────────────────────────────────────────────────
 	0x50: "24CXX EEPROM",
 	0x57: "MAX17048 fuel gauge",
-}
-
-// scannerConfig holds the package-level scanner configuration provided by
-// daemon init (cmd/cyberhudd) via SetScannerConfig. These values are copied
-// into each instance at construction time so that Activate() can create a
-// scanner with the correct parameters.
-var scannerConfig struct {
-	sync.RWMutex
-	buses    []string
-	interval time.Duration
-}
-
-// SetScannerConfig stores I2C bus names and scan interval at the package level.
-// Call this from daemon init (cmd/cyberhudd) before any mode instances are
-// constructed, so that Activate() can create a scanner with correct parameters.
-func SetScannerConfig(buses []string, interval time.Duration) {
-	scannerConfig.Lock()
-	defer scannerConfig.Unlock()
-	scannerConfig.buses = buses
-	scannerConfig.interval = interval
-}
-
-// getScannerConfig returns the current package-level scanner configuration.
-func GetScannerConfig() ([]string, time.Duration) {
-	scannerConfig.RLock()
-	defer scannerConfig.RUnlock()
-	return scannerConfig.buses, scannerConfig.interval
 }
