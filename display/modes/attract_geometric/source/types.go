@@ -1,5 +1,7 @@
 package source
 
+import "image"
+
 // HSLColor represents a color in HSL space (hue 0-360, saturation 0-100, lightness 0-100).
 type HSLColor struct {
 	H float64
@@ -58,7 +60,10 @@ type FragmentState struct {
 	LastSpawnedText string
 }
 
-// GeometricFrame is the mode-specific snapshot type for style dispatch.
+// GeometricFrame is the mode-specific snapshot a style receives: the policy in
+// force and the fully rendered frame for the panel. The mode owns the
+// simulation and the pixels; the style only places the frame on the panel.
 type GeometricFrame struct {
 	Policy Policy
+	Image  *image.RGBA
 }

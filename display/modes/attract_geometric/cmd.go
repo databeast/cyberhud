@@ -43,25 +43,21 @@ func getPolicy(key string) string {
 
 // applyPolicy updates a single policy key with its validated value.
 func applyPolicy(key, value string) {
+	f, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+	if err != nil {
+		return
+	}
 	policyState.Lock()
 	defer policyState.Unlock()
 	switch key {
 	case "speed":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.Speed = f
-		}
+		policyState.policy.Speed = f
 	case "density":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.Density = f
-		}
+		policyState.policy.Density = f
 	case "glow_intensity":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.GlowIntensity = f
-		}
+		policyState.policy.GlowIntensity = f
 	case "fragment_rate":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.FragmentRate = f
-		}
+		policyState.policy.FragmentRate = f
 	}
 	policyState.policy = source.NormalizePolicy(policyState.policy)
 }
@@ -78,12 +74,7 @@ func init() {
 		Category: "Attract",
 		Summary:  "Rotating semi-transparent rectangles with sinusoidal fades and drifting pseudocode fragments.",
 		Order:    200,
-		Options: []catalog.OptionDefinition{
-			{Key: "speed", Type: "float", Summary: "Animation speed multiplier.", Default: "1.0", Allowed: []string{}},
-			{Key: "density", Type: "float", Summary: "Cluster count scaling from 0.1 to 1.0.", Default: "0.5", Allowed: []string{}},
-			{Key: "glow_intensity", Type: "float", Summary: "Glow effect strength from 0.0 to 1.0.", Default: "1.0", Allowed: []string{}},
-			{Key: "fragment_rate", Type: "float", Summary: "Pseudocode fragment spawn rate from 0.0 to 2.0.", Default: "1.0", Allowed: []string{}},
-		},
+		Options:  source.Policy{}.Options(),
 	})
 
 	catalog.RegisterCommand(catalog.CommandDefinition{

@@ -11,41 +11,25 @@ type geometricSnapshotter struct{}
 // SnapshotPolicy returns the current geometric policy as a JSON-serializable map
 // using snake_case keys matching the protocol wire format.
 func (geometricSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"speed":          p.Speed,
-		"density":        p.Density,
-		"glow_intensity": p.GlowIntensity,
-		"fragment_rate":  p.FragmentRate,
-	}
+	return GetPolicy().ToMap()
 }
 
 // RestorePolicy applies policy values from a JSON map, running them through
 // the same normalization as SetPolicy. Keys use the protocol wire format.
 func (geometricSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
-
-	if v, ok := data["speed"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.Speed = f
+	for key, field := range map[string]*float64{
+		"speed":          &p.Speed,
+		"density":        &p.Density,
+		"glow_intensity": &p.GlowIntensity,
+		"fragment_rate":  &p.FragmentRate,
+	} {
+		if v, ok := data[key]; ok {
+			if f, ok := cmdutil.ToFloat64(v); ok {
+				*field = f
+			}
 		}
 	}
-	if v, ok := data["density"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.Density = f
-		}
-	}
-	if v, ok := data["glow_intensity"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.GlowIntensity = f
-		}
-	}
-	if v, ok := data["fragment_rate"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.FragmentRate = f
-		}
-	}
-
 	SetPolicy(p)
 	return nil
 }

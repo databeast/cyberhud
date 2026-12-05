@@ -2,12 +2,44 @@ package source
 
 import (
 	"image"
-	"image/color"
 	"math"
+
+	"github.com/databeast/cyberhud/display/surface/texteffect"
+)
+
+// The rasterizer below reproduces what the website's Canvas 2D calls do
+// (website/src/animations/geometric/renderer.ts):
+//
+//   - renderSquare: ctx.strokeRect with lineWidth 2 and a translucent hsla()
+//     colour, rotated about the rectangle's centre. The stroke is antialiased,
+//     with fractional pixel coverage on its edges.
+//   - renderGlowLayer: the same stroke in a lighter colour with
+//     shadowBlur = MIN_GLOW_SPREAD_PX*2. The canvas spec blurs the drawn
+//     shape's alpha with a Gaussian of sigma = shadowBlur/2, multiplies it by
+//     the shadow colour's alpha, and paints it beneath the shape.
+//
+// The image is premultiplied RGBA, as image.RGBA requires, composited with the
+// Porter-Duff "over" operator exactly as a canvas does.
+
+const (
+	// strokeWidth is the canvas lineWidth used for every outline.
+	strokeWidth = 2.0
+	// glowBlurPx is the canvas shadowBlur for the glow layer.
+	glowBlurPx = MinGlowSpreadPx * 2
+	// aaGrid is the per-axis supersampling grid for edge pixels.
+	aaGrid = 4
 )
 
 // RenderFrame renders the geometric frame for the given clusters and fragments.
-func RenderFrame(clusters []ClusterConfig, fragments []ActiveFragment, time float64, panelW, panelH int, scaleFactor, glowIntensity float64) *image.RGBA {
+//
+// fade is how the panel realises partial opacity. Blend panels (color and
+// grayscale) get the website's look: translucent antialiased outlines and a
+// glow. Dissolve panels (1-bit) have no mid-levels, so a translucent green
+// outline would never light a pixel; there every outline is drawn white and
+// crisp, and its opacity dissolves it through the shared ordered-dither mask,
+// so outlines still materialise and fade out on their own cycles. Glow and
+// fragments are not drawn on 1-bit panels.
+func RenderFrame(clusters []ClusterConfig, fragments []ActiveFragment, time float64, panelW, panelH int, glowIntensity float64, fade texteffect.FadeStyle) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, panelW, panelH))
 
 	type rectData struct {
@@ -54,6 +86,13 @@ func RenderFrame(clusters []ClusterConfig, fragments []ActiveFragment, time floa
 		}
 	}
 
+	if fade == texteffect.Dissolve {
+		for _, rd := range allRects {
+			renderSquareMono(img, rd.absX, rd.absY, rd.sq, rd.opacity)
+		}
+		return img
+	}
+
 	for _, gc := range glowCandidates {
 		renderGlow(img, gc.absX, gc.absY, gc.sq, gc.opacity, glowIntensity)
 	}
@@ -78,59 +117,51 @@ func RenderFrame(clusters []ClusterConfig, fragments []ActiveFragment, time floa
 	return img
 }
 
-func alphaBlend(dst, src color.RGBA) color.RGBA {
-	if src.A == 0 {
-		return dst
+// over composites the straight-alpha colour (r, g, b in 0..255) at alpha a
+// (0..1) onto the premultiplied pixel at (x, y), clipped to the image.
+func over(img *image.RGBA, x, y int, r, g, b, a float64) {
+	if a <= 0 || !(image.Point{X: x, Y: y}).In(img.Rect) {
+		return
 	}
-	if src.A == 255 {
-		return src
+	if a > 1 {
+		a = 1
 	}
-
-	srcA := uint32(src.A)
-	invA := 255 - srcA
-
-	outR := (uint32(src.R)*255 + uint32(dst.R)*invA) / 255
-	outG := (uint32(src.G)*255 + uint32(dst.G)*invA) / 255
-	outB := (uint32(src.B)*255 + uint32(dst.B)*invA) / 255
-	outA := srcA + uint32(dst.A)*invA/255
-
-	return color.RGBA{R: uint8(outR), G: uint8(outG), B: uint8(outB), A: uint8(outA)}
+	off := img.PixOffset(x, y)
+	inv := 1 - a
+	img.Pix[off+0] = clampByte(r*a + float64(img.Pix[off+0])*inv)
+	img.Pix[off+1] = clampByte(g*a + float64(img.Pix[off+1])*inv)
+	img.Pix[off+2] = clampByte(b*a + float64(img.Pix[off+2])*inv)
+	img.Pix[off+3] = clampByte(255*a + float64(img.Pix[off+3])*inv)
 }
 
-func hslToRGBA(c HSLColor, alpha float64) color.RGBA {
+func clampByte(v float64) uint8 {
+	v = math.Round(v)
+	if v < 0 {
+		return 0
+	}
+	if v > 255 {
+		return 255
+	}
+	return uint8(v)
+}
+
+// hslToRGB converts a colour (hue 0-360, saturation and lightness 0-100) to
+// straight RGB in 0..255.
+func hslToRGB(c HSLColor) (r, g, b float64) {
 	h := c.H / 360.0
 	s := c.S / 100.0
 	l := c.L / 100.0
-
-	var r, g, b float64
 	if s == 0 {
-		r, g, b = l, l, l
+		return l * 255, l * 255, l * 255
+	}
+	var q float64
+	if l < 0.5 {
+		q = l * (1 + s)
 	} else {
-		var q float64
-		if l < 0.5 {
-			q = l * (1 + s)
-		} else {
-			q = l + s - l*s
-		}
-		p := 2*l - q
-		r = hueToRGB(p, q, h+1.0/3.0)
-		g = hueToRGB(p, q, h)
-		b = hueToRGB(p, q, h-1.0/3.0)
+		q = l + s - l*s
 	}
-
-	if alpha < 0 {
-		alpha = 0
-	}
-	if alpha > 1 {
-		alpha = 1
-	}
-
-	return color.RGBA{
-		R: uint8(math.Round(r * 255)),
-		G: uint8(math.Round(g * 255)),
-		B: uint8(math.Round(b * 255)),
-		A: uint8(math.Round(alpha * 255)),
-	}
+	p := 2*l - q
+	return hueToRGB(p, q, h+1.0/3.0) * 255, hueToRGB(p, q, h) * 255, hueToRGB(p, q, h-1.0/3.0) * 255
 }
 
 func hueToRGB(p, q, t float64) float64 {
@@ -152,94 +183,218 @@ func hueToRGB(p, q, t float64) float64 {
 	return p
 }
 
+// strokeRect is a rotated rectangle outline: the canvas strokeRect(-w/2, -h/2,
+// w, h) after translate(cx, cy) and rotate(rotation), stroked strokeWidth wide.
+type strokeRect struct {
+	cx, cy     float64
+	hw, hh     float64 // half width and height of the path
+	cos, sin   float64
+	outerHW    float64 // path edge plus half the stroke
+	outerHH    float64
+	innerHW    float64 // path edge minus half the stroke
+	innerHH    float64
+	boundHalfX float64 // axis-aligned extent of the outer rectangle
+	boundHalfY float64
+}
+
+func newStrokeRect(cx, cy float64, sq SquareConfig) strokeRect {
+	w := sq.Size * sq.Aspect
+	h := sq.Size
+	rad := sq.Rotation * math.Pi / 180
+	g := strokeRect{
+		cx: cx, cy: cy,
+		hw: w / 2, hh: h / 2,
+		cos: math.Cos(rad), sin: math.Sin(rad),
+	}
+	g.outerHW = g.hw + strokeWidth/2
+	g.outerHH = g.hh + strokeWidth/2
+	g.innerHW = g.hw - strokeWidth/2
+	g.innerHH = g.hh - strokeWidth/2
+	g.boundHalfX = g.outerHW*math.Abs(g.cos) + g.outerHH*math.Abs(g.sin)
+	g.boundHalfY = g.outerHW*math.Abs(g.sin) + g.outerHH*math.Abs(g.cos)
+	return g
+}
+
+// local maps a point on the canvas into the rectangle's own frame.
+func (g strokeRect) local(px, py float64) (float64, float64) {
+	dx, dy := px-g.cx, py-g.cy
+	return dx*g.cos + dy*g.sin, -dx*g.sin + dy*g.cos
+}
+
+// inStroke reports whether a local point lies on the stroked outline.
+func (g strokeRect) inStroke(lx, ly float64) bool {
+	ax, ay := math.Abs(lx), math.Abs(ly)
+	if ax > g.outerHW || ay > g.outerHH {
+		return false
+	}
+	return !(ax < g.innerHW && ay < g.innerHH)
+}
+
+// bounds is the pixel rectangle the outline can touch.
+func (g strokeRect) bounds() image.Rectangle {
+	return image.Rect(
+		int(math.Floor(g.cx-g.boundHalfX)), int(math.Floor(g.cy-g.boundHalfY)),
+		int(math.Ceil(g.cx+g.boundHalfX)), int(math.Ceil(g.cy+g.boundHalfY)),
+	)
+}
+
+// coverage returns the fraction of pixel (x, y) the outline covers. Pixels
+// clearly inside the hollow or outside the stroke return without sampling;
+// edge pixels are supersampled on an aaGrid x aaGrid grid.
+func (g strokeRect) coverage(x, y int) float64 {
+	const half = 0.7072 // half a pixel diagonal
+	lx, ly := g.local(float64(x)+0.5, float64(y)+0.5)
+	ax, ay := math.Abs(lx), math.Abs(ly)
+	if ax > g.outerHW+half || ay > g.outerHH+half {
+		return 0
+	}
+	if ax < g.innerHW-half && ay < g.innerHH-half {
+		return 0
+	}
+	hit := 0
+	for j := 0; j < aaGrid; j++ {
+		for i := 0; i < aaGrid; i++ {
+			sx := float64(x) + (float64(i)+0.5)/aaGrid
+			sy := float64(y) + (float64(j)+0.5)/aaGrid
+			if g.inStroke(g.local(sx, sy)) {
+				hit++
+			}
+		}
+	}
+	return float64(hit) / (aaGrid * aaGrid)
+}
+
+// renderSquare strokes one rectangle outline, as the website's renderSquare.
 func renderSquare(img *image.RGBA, absX, absY float64, sq SquareConfig, opacity float64) {
 	if opacity <= 0 {
 		return
 	}
-
-	w := sq.Size * sq.Aspect
-	h := sq.Size
-	halfW := w / 2
-	halfH := h / 2
-	rad := sq.Rotation * math.Pi / 180
-	cosR := math.Cos(rad)
-	sinR := math.Sin(rad)
-
-	corners := [4][2]float64{
-		{absX + (-halfW)*cosR - (-halfH)*sinR, absY + (-halfW)*sinR + (-halfH)*cosR},
-		{absX + (halfW)*cosR - (-halfH)*sinR, absY + (halfW)*sinR + (-halfH)*cosR},
-		{absX + (halfW)*cosR - (halfH)*sinR, absY + (halfW)*sinR + (halfH)*cosR},
-		{absX + (-halfW)*cosR - (halfH)*sinR, absY + (-halfW)*sinR + (halfH)*cosR},
-	}
-
-	c := hslToRGBA(sq.Color, opacity)
-	for i := 0; i < 4; i++ {
-		j := (i + 1) % 4
-		drawLine(img, corners[i][0], corners[i][1], corners[j][0], corners[j][1], c, 2)
-	}
-}
-
-func drawLine(img *image.RGBA, x0, y0, x1, y1 float64, c color.RGBA, strokeWidth int) {
-	dx := x1 - x0
-	dy := y1 - y0
-	length := math.Sqrt(dx*dx + dy*dy)
-	if length < 0.5 {
-		return
-	}
-
-	steps := int(math.Ceil(length))
-	for i := 0; i <= steps; i++ {
-		t := float64(i) / float64(steps)
-		px := int(math.Round(x0 + t*dx))
-		py := int(math.Round(y0 + t*dy))
-		half := strokeWidth / 2
-		for ox := -half; ox < strokeWidth-half; ox++ {
-			for oy := -half; oy < strokeWidth-half; oy++ {
-				setBlendedPixel(img, px+ox, py+oy, c)
+	g := newStrokeRect(absX, absY, sq)
+	r, gr, b := hslToRGB(sq.Color)
+	area := g.bounds().Intersect(img.Rect)
+	for y := area.Min.Y; y < area.Max.Y; y++ {
+		for x := area.Min.X; x < area.Max.X; x++ {
+			if c := g.coverage(x, y); c > 0 {
+				over(img, x, y, r, gr, b, c*opacity)
 			}
 		}
 	}
 }
 
-func setBlendedPixel(img *image.RGBA, x, y int, c color.RGBA) {
-	bounds := img.Bounds()
-	if x < bounds.Min.X || x >= bounds.Max.X || y < bounds.Min.Y || y >= bounds.Max.Y {
+// renderSquareMono strokes one outline for a 1-bit panel: white, crisp (a pixel
+// is on when the stroke covers at least half of it), and dissolved by its
+// opacity. Opacity is measured against PeakOpacityMax, so the brightest
+// outline the website ever draws is solid on a 1-bit panel and fainter ones
+// are proportionally sparser.
+func renderSquareMono(img *image.RGBA, absX, absY float64, sq SquareConfig, opacity float64) {
+	if opacity <= 0 {
 		return
 	}
-	off := img.PixOffset(x, y)
-	dst := color.RGBA{R: img.Pix[off], G: img.Pix[off+1], B: img.Pix[off+2], A: img.Pix[off+3]}
-	blended := alphaBlend(dst, c)
-	img.Pix[off] = blended.R
-	img.Pix[off+1] = blended.G
-	img.Pix[off+2] = blended.B
-	img.Pix[off+3] = blended.A
+	f := texteffect.FadeFromOpacity(opacity / PeakOpacityMax)
+	g := newStrokeRect(absX, absY, sq)
+	area := g.bounds().Intersect(img.Rect)
+	for y := area.Min.Y; y < area.Max.Y; y++ {
+		for x := area.Min.X; x < area.Max.X; x++ {
+			if g.coverage(x, y) < 0.5 || texteffect.Coverage(x, y, f, texteffect.Dissolve) == 0 {
+				continue
+			}
+			over(img, x, y, 255, 255, 255, 1)
+		}
+	}
 }
 
+// renderGlow paints the glow layer of the website's renderGlowLayer: the
+// outline in the lighter glow colour, with a Gaussian shadow of the same
+// colour beneath it. glowIntensity scales both layers' alpha.
 func renderGlow(img *image.RGBA, absX, absY float64, sq SquareConfig, opacity, glowIntensity float64) {
 	if glowIntensity <= 0 || opacity <= 0 {
 		return
 	}
-	glowColor := hslToRGBA(ComputeGlowColor(sq.Color), opacity*0.4*glowIntensity)
-	halfW := sq.Size * sq.Aspect / 2
-	halfH := sq.Size / 2
-	minX := int(math.Floor(absX - halfW - 4))
-	maxX := int(math.Ceil(absX + halfW + 4))
-	minY := int(math.Floor(absY - halfH - 4))
-	maxY := int(math.Ceil(absY + halfH + 4))
-	for y := minY; y <= maxY; y++ {
-		for x := minX; x <= maxX; x++ {
-			dx := math.Abs(float64(x)-absX) / (halfW + 4)
-			dy := math.Abs(float64(y)-absY) / (halfH + 4)
-			dist := math.Max(dx, dy)
-			if dist > 1 {
-				continue
+	g := newStrokeRect(absX, absY, sq)
+	r, gr, b := hslToRGB(ComputeGlowColor(sq.Color))
+	alpha := opacity * glowIntensity
+
+	// The shadow source is the outline drawn at its own alpha, so the shadow's
+	// alpha is that alpha times the shadow colour's alpha (alpha squared).
+	sigma := glowBlurPx / 2.0
+	radius := int(math.Ceil(3 * sigma))
+	box := g.bounds().Inset(-radius)
+	w, h := box.Dx(), box.Dy()
+	mask := make([]float32, w*h)
+	shape := g.bounds()
+	for y := shape.Min.Y; y < shape.Max.Y; y++ {
+		for x := shape.Min.X; x < shape.Max.X; x++ {
+			if c := g.coverage(x, y); c > 0 {
+				mask[(y-box.Min.Y)*w+(x-box.Min.X)] = float32(c * alpha)
 			}
-			a := uint8(float64(glowColor.A) * (1 - dist))
-			setBlendedPixel(img, x, y, color.RGBA{R: glowColor.R, G: glowColor.G, B: glowColor.B, A: a})
+		}
+	}
+	gaussianBlur(mask, w, h, sigma)
+
+	visible := box.Intersect(img.Rect)
+	for y := visible.Min.Y; y < visible.Max.Y; y++ {
+		for x := visible.Min.X; x < visible.Max.X; x++ {
+			if m := float64(mask[(y-box.Min.Y)*w+(x-box.Min.X)]); m > 0 {
+				over(img, x, y, r, gr, b, m*alpha)
+			}
+		}
+	}
+
+	area := shape.Intersect(img.Rect)
+	for y := area.Min.Y; y < area.Max.Y; y++ {
+		for x := area.Min.X; x < area.Max.X; x++ {
+			if c := g.coverage(x, y); c > 0 {
+				over(img, x, y, r, gr, b, c*alpha)
+			}
 		}
 	}
 }
 
+// gaussianBlur blurs a w x h single-channel buffer in place with a separable
+// Gaussian of the given sigma, treating everything outside the buffer as zero.
+func gaussianBlur(buf []float32, w, h int, sigma float64) {
+	radius := int(math.Ceil(3 * sigma))
+	kernel := make([]float32, 2*radius+1)
+	var sum float64
+	for i := range kernel {
+		d := float64(i - radius)
+		v := math.Exp(-d * d / (2 * sigma * sigma))
+		kernel[i] = float32(v)
+		sum += v
+	}
+	for i := range kernel {
+		kernel[i] = float32(float64(kernel[i]) / sum)
+	}
+
+	tmp := make([]float32, len(buf))
+	for y := 0; y < h; y++ {
+		row := buf[y*w : (y+1)*w]
+		out := tmp[y*w : (y+1)*w]
+		for x := 0; x < w; x++ {
+			var acc float32
+			for k := -radius; k <= radius; k++ {
+				if sx := x + k; sx >= 0 && sx < w {
+					acc += row[sx] * kernel[k+radius]
+				}
+			}
+			out[x] = acc
+		}
+	}
+	for x := 0; x < w; x++ {
+		for y := 0; y < h; y++ {
+			var acc float32
+			for k := -radius; k <= radius; k++ {
+				if sy := y + k; sy >= 0 && sy < h {
+					acc += tmp[sy*w+x] * kernel[k+radius]
+				}
+			}
+			buf[y*w+x] = acc
+		}
+	}
+}
+
+// renderFragmentText marks where a pseudocode fragment sits. It is still an
+// outline placeholder, not real text.
 func renderFragmentText(img *image.RGBA, f ActiveFragment, opacity float64) {
 	if opacity <= 0 {
 		return
@@ -248,11 +403,11 @@ func renderFragmentText(img *image.RGBA, f ActiveFragment, opacity float64) {
 	h := int(math.Max(8, f.FontSize*0.9))
 	x0 := int(math.Round(f.X))
 	y0 := int(math.Round(f.Y))
-	col := hslToRGBA(f.Color, opacity)
+	r, g, b := hslToRGB(f.Color)
 	for y := y0; y < y0+h; y++ {
 		for x := x0; x < x0+w; x++ {
 			if x == x0 || x == x0+w-1 || y == y0 || y == y0+h-1 {
-				setBlendedPixel(img, x, y, col)
+				over(img, x, y, r, g, b, opacity)
 			}
 		}
 	}

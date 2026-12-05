@@ -5,87 +5,98 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 	"github.com/databeast/cyberhud/display/modes/attract_hacking/source"
 )
 
+// cmdHandler is the shared CmdHandler for the mode's command verb.
 var cmdHandler = &cmdutil.CmdHandler{
-	Verb: "attract_hacking",
-	Keys: []cmdutil.KeyDef{
-		{Name: "speed", Validate: cmdutil.FloatRangeValidator(0.1, 3.0)},
-		{Name: "density", Validate: cmdutil.FloatRangeValidator(0.1, 1.0)},
-		{Name: "glitch", Validate: cmdutil.FloatRangeValidator(0.0, 1.0)},
-		{Name: "intensity", Validate: cmdutil.FloatRangeValidator(0.1, 1.0)},
-		{Name: "pulse", Validate: cmdutil.FloatRangeValidator(0.1, 1.5)},
-	},
-	Get:   getPolicyValue,
-	Apply: applyPolicyValue,
-}
-
-func getPolicyValue(key string) string {
-	p := GetPolicy()
-	switch key {
-	case "speed":
-		return fmt.Sprintf("%g", p.Speed)
-	case "density":
-		return fmt.Sprintf("%g", p.Density)
-	case "glitch":
-		return fmt.Sprintf("%g", p.Glitch)
-	case "intensity":
-		return fmt.Sprintf("%g", p.Intensity)
-	case "pulse":
-		return fmt.Sprintf("%g", p.Pulse)
-	default:
+	Verb:      modeID,
+	Keys:      commandKeys(),
+	PostApply: fitnessNotesPostApply,
+	Get: func(key string) string {
+		p := GetPolicy()
+		switch key {
+		case "style":
+			if p.Style == "" {
+				return source.AutoStyle
+			}
+			return p.Style
+		case "flavor":
+			return p.Flavor
+		case "dwell":
+			return strconv.Itoa(p.Dwell)
+		}
+		if k, ok := source.LookupEffect(key); ok {
+			return strconv.FormatBool(k.Get(p.Effects))
+		}
 		return ""
-	}
+	},
+	Apply: func(key, value string) {
+		policyState.Lock()
+		defer policyState.Unlock()
+		v := strings.ToLower(strings.TrimSpace(value))
+		switch key {
+		case "style":
+			if v == source.AutoStyle {
+				v = ""
+			}
+			policyState.policy.Style = v
+			return
+		case "flavor":
+			policyState.policy.Flavor = v
+			return
+		case "dwell":
+			if n, err := strconv.Atoi(v); err == nil {
+				policyState.policy.Dwell = clampDwell(n)
+			}
+			return
+		}
+		if k, ok := source.LookupEffect(key); ok {
+			if on, ok := cmdutil.ParseBool(v); ok {
+				k.Set(&policyState.policy.Effects, on)
+			}
+		}
+	},
 }
 
-func applyPolicyValue(key, value string) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	switch key {
-	case "speed":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.Speed = f
-		}
-	case "density":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.Density = f
-		}
-	case "glitch":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.Glitch = f
-		}
-	case "intensity":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.Intensity = f
-		}
-	case "pulse":
-		if f, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err == nil {
-			policyState.policy.Pulse = f
-		}
+// commandKeys is the validated key set: style, flavor, dwell, and one bool per
+// effect switch in source.EffectKeys.
+func commandKeys() []cmdutil.KeyDef {
+	keys := []cmdutil.KeyDef{
+		{Name: "style", Validate: cmdutil.AllowedValidator(styleValues())},
+		{Name: "flavor", Validate: cmdutil.AllowedValidator(source.AllowedFlavors)},
+		{Name: "dwell", Validate: dwellValidator},
 	}
-	policyState.policy = normalizePolicy(policyState.policy)
+	for _, k := range source.EffectKeys {
+		keys = append(keys, cmdutil.KeyDef{Name: k.Key(), Validate: cmdutil.BoolValidator()})
+	}
+	return keys
 }
 
+// dwellValidator accepts whole seconds from MinDwell to MaxDwell.
+func dwellValidator(value string) string {
+	if reason := cmdutil.IntValidator(source.MinDwell)(value); reason != "" {
+		return reason
+	}
+	if n, _ := strconv.Atoi(strings.TrimSpace(value)); n > source.MaxDwell {
+		return fmt.Sprintf("must be <= %d", source.MaxDwell)
+	}
+	return ""
+}
+
+// commandUsage is the usage line, generated from the same key set.
+func commandUsage() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s [style=<auto|name>] [flavor=<%s>] [dwell=<%d-%d>]",
+		modeID, strings.Join(source.AllowedFlavors, "|"), source.MinDwell, source.MaxDwell)
+	for _, k := range source.EffectKeys {
+		b.WriteString(" [" + k.Key() + "=<true|false>]")
+	}
+	return b.String()
+}
+
+// HandleCommand is the catalog command handler for the mode's verb.
 func HandleCommand(args []string) string {
 	return cmdHandler.Handle(args)
-}
-
-func init() {
-	catalog.Register(catalog.Definition{
-		ID:       "attract_hacking",
-		Title:    "Hacking",
-		Category: "Attract",
-		Summary:  "Cinematic cyberpunk terminal intrusion sequence with neon overlays and fake-system logs.",
-		Order:    220,
-		Options:  source.Policy{}.Options(),
-	})
-	catalog.RegisterCommand(catalog.CommandDefinition{
-		Verb:    "attract_hacking",
-		Summary: "Query or set hacking display options.",
-		Usage:   "attract_hacking [speed=<0.1-3.0>] [density=<0.1-1.0>] [glitch=<0.0-1.0>] [intensity=<0.1-1.0>] [pulse=<0.1-1.5>]",
-		Handle:  HandleCommand,
-	})
 }

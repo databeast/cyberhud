@@ -7,9 +7,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/attract_geometric/source"
 	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/display/widgets"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
 // slowFrameCache caches one instance's static frame for slow-refresh panels.
@@ -19,45 +17,28 @@ type slowFrameCache struct {
 	fingerprint string
 	panelW      int
 	panelH      int
+	fade        texteffect.FadeStyle
 }
 
-// BuildSlowView produces a static frozen frame for slow-refresh panels.
+// slowImage produces the static frozen frame for slow-refresh panels.
 // It renders one frame at time=0 with all clusters at fadeInFactor=1.0,
 // omits all pseudocode text fragments, and returns that single frame.
 // The cached frame is only re-rendered when the policy fingerprint or
 // panel dimensions change.
-func (s *State) BuildSlowView(hints textlayout.TextHints) style.ViewData {
-	slowRefreshState := &s.slow
-	panelWidth := hints.PixelWidth
-	panelHeight := hints.PixelHeight
-
-	if panelWidth == 0 || panelHeight == 0 {
-		panelWidth = 240
-		panelHeight = 240
-	}
-
-	policy := tunePolicyForUltraLowRes(GetPolicy(), panelWidth, panelHeight)
+func (s *State) slowImage(panelWidth, panelHeight int, policy source.Policy, fade texteffect.FadeStyle) *image.RGBA {
+	cache := &s.slow
 	fp := policy.Fingerprint()
 
-	slowRefreshState.Lock()
-	defer slowRefreshState.Unlock()
+	cache.Lock()
+	defer cache.Unlock()
 
 	// Return cached frame if policy and panel dimensions haven't changed.
-	if slowRefreshState.img != nil &&
-		slowRefreshState.fingerprint == fp &&
-		slowRefreshState.panelW == panelWidth &&
-		slowRefreshState.panelH == panelHeight {
-		return style.ViewData{
-			
-			Sprites: []widgets.Sprite{
-				{
-					Image:    slowRefreshState.img,
-					Position: image.Point{},
-					Bounds:   image.Rect(0, 0, panelWidth, panelHeight),
-					Label:    "geometric-static",
-				},
-			},
-		}
+	if cache.img != nil &&
+		cache.fingerprint == fp &&
+		cache.panelW == panelWidth &&
+		cache.panelH == panelHeight &&
+		cache.fade == fade {
+		return cache.img
 	}
 
 	// Generate clusters deterministically for the static frame.
@@ -73,28 +54,15 @@ func (s *State) BuildSlowView(hints textlayout.TextHints) style.ViewData {
 		clusters[i].SpawnTime = -clusters[i].FadeInDuration
 	}
 
-	scaleFactor := computeScaleFactor(panelWidth, panelHeight)
-
 	// Render at time=0 with no fragments (nil).
-	img := source.RenderFrame(clusters, nil, 0, panelWidth, panelHeight, scaleFactor, policy.GlowIntensity)
+	img := source.RenderFrame(clusters, nil, 0, panelWidth, panelHeight, policy.GlowIntensity, fade)
 
-	// Cache the result.
-	slowRefreshState.img = img
-	slowRefreshState.fingerprint = fp
-	slowRefreshState.panelW = panelWidth
-	slowRefreshState.panelH = panelHeight
-
-	return style.ViewData{
-		
-		Sprites: []widgets.Sprite{
-			{
-				Image:    img,
-				Position: image.Point{},
-				Bounds:   image.Rect(0, 0, panelWidth, panelHeight),
-				Label:    "geometric-static",
-			},
-		},
-	}
+	cache.img = img
+	cache.fade = fade
+	cache.fingerprint = fp
+	cache.panelW = panelWidth
+	cache.panelH = panelHeight
+	return img
 }
 
 // SlowRenderCacheKey returns a cache key that only changes on policy fingerprint change.

@@ -8,20 +8,23 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
 )
 
 var snapshotOutputDir = filepath.Join("snapshots")
 
 func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
 	switch {
-	case strings.HasPrefix(name, "color-slow-"), strings.HasPrefix(name, "color-"):
+	case strings.HasPrefix(name, "color-slow-"):
+		return testsnapshot.CategoryColorSlow
+	case strings.HasPrefix(name, "color-"):
 		return testsnapshot.CategoryColor
 	case strings.HasPrefix(name, "mono-slow-"):
 		return testsnapshot.CategoryEink
 	case strings.HasPrefix(name, "mono-"):
 		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-slow-"), strings.HasPrefix(name, "grayscale-fast-"):
+	case strings.HasPrefix(name, "grayscale-slow-"):
+		return testsnapshot.CategoryGrayscaleSlow
+	case strings.HasPrefix(name, "grayscale-fast-"):
 		return testsnapshot.CategoryGrayscale
 	default:
 		return testsnapshot.CategoryColor
@@ -52,8 +55,11 @@ func TestGeometricPNGSnapshots(t *testing.T) {
 				t.Skip("skipping: style has unconstrained dimensions")
 			}
 
-			frameCount := 5
-			if reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow {
+			// Fast panels start empty and fade their clusters in, so run the
+			// animation as long as the GIFs do (3s) and capture the last
+			// frame. Slow panels render their settled frame immediately.
+			frameCount := int(3 * time.Second / testsnapshot.DefaultGIFInterval)
+			if !reqs.Capability.Fast() {
 				frameCount = 1
 			}
 
@@ -64,7 +70,7 @@ func TestGeometricPNGSnapshots(t *testing.T) {
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithFrameInterval(16*time.Millisecond),
+				testsnapshot.WithFrameInterval(testsnapshot.DefaultGIFInterval),
 				testsnapshot.WithPreRender(func() {
 					SetPolicy(DefaultPolicy())
 				}),

@@ -11,7 +11,7 @@ Each attract mode runs independently of system data feeds and requires no networ
 | [attract_bokeh](attract_bokeh.md) | Bokeh | Soft out-of-focus light circles drifting with radial gradients |
 | [attract_cube](attract_cube.md) | Cube | A translucent tumbling cube with configurable accent color |
 | [attract_geometric](attract_geometric.md) | Geometric | Pulsing and rotating geometric patterns with neon edges |
-| [attract_hacking](attract_hacking.md) | Hacking | Dramatic cyberpunk intrusion sequence with faux terminal output |
+| [attract_hacking](attract_hacking.md) | Hacking | Random cyberpunk and Hollywood hacking scenes: tape decks, cracked passwords, node maps, neon skylines |
 | [attract_matrix](attract_matrix.md) | Matrix | Cascading character rain effect inspired by the Matrix |
 | [attract_particles](attract_particles.md) | Particles | Drifting firefly-like particles with independent motion and color cycling |
 | [attract_plasma](attract_plasma.md) | Plasma | Lava-lamp-style plasma blobs with morphing sine patterns and gradient palette |

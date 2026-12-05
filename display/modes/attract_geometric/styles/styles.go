@@ -2,11 +2,11 @@ package styles
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/attract_geometric/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/display/widgets"
 )
 
 // Compile-time interface compliance checks.
@@ -45,8 +45,8 @@ func (s GeometricColorFastStyle) Supports(hints textlayout.TextHints) style.Fitn
 	return style.EvaluateFitness(s.Requirements(), hints)
 }
 
-func (s GeometricColorFastStyle) Build(_ source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{}
+func (s GeometricColorFastStyle) Build(snap source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
+	return place(snap)
 }
 
 // ─── MonoFast ─────────────────────────────────────────────────────────────────
@@ -75,8 +75,8 @@ func (s GeometricMonoFastStyle) Supports(hints textlayout.TextHints) style.Fitne
 	return style.EvaluateFitness(s.Requirements(), hints)
 }
 
-func (s GeometricMonoFastStyle) Build(_ source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{}
+func (s GeometricMonoFastStyle) Build(snap source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
+	return place(snap)
 }
 
 // ─── MonoSlow ─────────────────────────────────────────────────────────────────
@@ -105,8 +105,8 @@ func (s GeometricMonoSlowStyle) Supports(hints textlayout.TextHints) style.Fitne
 	return style.EvaluateFitness(s.Requirements(), hints)
 }
 
-func (s GeometricMonoSlowStyle) Build(_ source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{}
+func (s GeometricMonoSlowStyle) Build(snap source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
+	return place(snap)
 }
 
 // ─── GrayscaleFast ────────────────────────────────────────────────────────────
@@ -135,8 +135,8 @@ func (s GeometricGrayscaleFastStyle) Supports(hints textlayout.TextHints) style.
 	return style.EvaluateFitness(s.Requirements(), hints)
 }
 
-func (s GeometricGrayscaleFastStyle) Build(_ source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{}
+func (s GeometricGrayscaleFastStyle) Build(snap source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
+	return place(snap)
 }
 
 // ─── GrayscaleSlow ────────────────────────────────────────────────────────────
@@ -165,8 +165,8 @@ func (s GeometricGrayscaleSlowStyle) Supports(hints textlayout.TextHints) style.
 	return style.EvaluateFitness(s.Requirements(), hints)
 }
 
-func (s GeometricGrayscaleSlowStyle) Build(_ source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{}
+func (s GeometricGrayscaleSlowStyle) Build(snap source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
+	return place(snap)
 }
 
 // ─── ColorSlow ────────────────────────────────────────────────────────────────
@@ -195,8 +195,8 @@ func (s GeometricColorSlowStyle) Supports(hints textlayout.TextHints) style.Fitn
 	return style.EvaluateFitness(s.Requirements(), hints)
 }
 
-func (s GeometricColorSlowStyle) Build(_ source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{}
+func (s GeometricColorSlowStyle) Build(snap source.GeometricFrame, _ source.Policy, _ style.StyleContext) style.ViewData {
+	return place(snap)
 }
 
 // Registry returns the mode's style registry.
@@ -313,15 +313,25 @@ var geometricRegistry = func() *style.StyleRegistry[source.GeometricFrame, sourc
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+// place is every style's whole job: put the mode's rendered frame on the
+// panel. The frame is already panel-sized, so it is placed 1:1 at the origin.
+// The mode owns the simulation and the pixels; a style decides only where they
+// go.
+func place(snap source.GeometricFrame) style.ViewData {
+	if snap.Image == nil {
+		return style.ViewData{Items: []string{"geometric: no frame"}}
+	}
+	return style.ViewData{
+		Sprites: []widgets.Sprite{{
+			Image:  snap.Image,
+			Bounds: snap.Image.Bounds(),
+			Label:  "geometric-frame",
+		}},
+	}
+}
+
 // resolveBestStyleName returns the name of the best-fit style for the given hints.
 func resolveBestStyleName(hints textlayout.TextHints) string {
 	s, _ := style.ResolveStyle(geometricRegistry, hints, "attract_geometric", "")
 	return s.Name()
-}
-
-// isSlowRefresh returns true when the best-fit style for the given hints
-// is a slow-refresh variant (e-paper / e-ink).
-func isSlowRefresh(hints textlayout.TextHints) bool {
-	name := resolveBestStyleName(hints)
-	return strings.Contains(name, "-slow-")
 }
