@@ -10,6 +10,11 @@ export interface VersionEntry {
  */
 export const versionHistory: VersionEntry[] = [
     {
+        version: "0.8",
+        date: "December 2026",
+        summary: "Core code complete, screeneffects engine implemented, celebrating with a ridiculous number of new thematic attract modes",
+    },
+    {
         version: "0.2.1",
         date: "November 2026",
         summary: "Adds additional display modes and display panel profiles.",
