@@ -42,8 +42,10 @@ func TestCatalogDescribe(t *testing.T) {
 func TestHandleCommandQuery(t *testing.T) {
 	SetPolicy(DefaultPolicy())
 	result := HandleCommand(nil)
+	// The mode's own keys come first; cmdutil appends the framework's universal
+	// keys (wallpaper/border) after them, which this mode does not own.
 	want := "OK displaymode style=mono-fast-128x32"
-	if result != want {
+	if result != want && !strings.HasPrefix(result, want+" ") {
 		t.Fatalf("HandleCommand(nil)=%q, want %q", result, want)
 	}
 }

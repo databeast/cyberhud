@@ -20,7 +20,7 @@ export const siteConfig: SiteConfig = {
         "CyberHUD turns SPI/I2C displays from Adafruit, Waveshare, Elecrow and more into working screens with no code — dashboards, monitors, and more on Linux GPIO.",
     ogImage: "/images/og-preview.png?v=2",
     links: {
-        install: "https://databeast.github.io/cyberhud/installation/",
+        install: "https://databeast.github.io/cyberhud/getting-started/setup/",
         github: "https://github.com/databeast/cyberhud",
         docs: "https://databeast.github.io/cyberhud",
     },

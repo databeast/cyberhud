@@ -12,13 +12,13 @@ The project Makefile provides the following targets:
 
 | Target | Description |
 |--------|-------------|
-| `build` | Compiles `cyberhudd` (daemon) and `cyberhudctl` (CLI) binaries for the host platform after running code generation |
-| `build-pi` | Cross-compiles both binaries for Raspberry Pi (linux/arm64) after running code generation |
+| `build` | Compiles `cyberhudd` (daemon), `cyberhudctl` (CLI), and `cyberhudweb` (web control UI) for the host platform after running code generation |
+| `build-pi` | Cross-compiles all three binaries for Raspberry Pi (linux/arm64) after running code generation |
 | `generate` | Runs code generation for fonts and icons (downloads Material Symbols assets if not cached, then runs `go generate`) |
 | `test` | Runs `go test ./...` across all packages after code generation |
 | `vet` | Runs `go vet ./...` across all packages after code generation |
-| `install` | Builds then installs both binaries to `$(DESTDIR)/usr/bin/` with mode 755 |
-| `deb` | Builds an arm64 Debian package using `dpkg-buildpackage` and copies the `.deb` to `dist/` |
+| `install` | Builds then installs all three binaries to `$(DESTDIR)/usr/bin/` with mode 755 |
+| `deb` | Builds a Debian package using `dpkg-buildpackage` and copies the `.deb` to `dist/`. Defaults to arm64; set `ARCH=amd64` for x86-64 |
 | `clean` | Removes compiled binaries, generated font/icon source files, caches, and the `dist/` directory |
 | `run` | Builds then runs the daemon with sudo (supports `DAEMON_FLAGS` for extra arguments) |
 | `run-headless` | Builds then runs the daemon with `-nodisplay` (supply a panel via `DAEMON_FLAGS`, e.g. `DAEMON_FLAGS="-panel waveshare-1.3hat"`) |
@@ -27,7 +27,7 @@ The project Makefile provides the following targets:
 
 ### Debian Packaging (`.github/workflows/deb.yml`)
 
-Builds an arm64 `.deb` package and optionally publishes it as a GitHub release asset.
+Builds arm64 and amd64 `.deb` packages and, on tagged builds, publishes them as GitHub release assets.
 
 **Triggers:**
 
@@ -36,23 +36,23 @@ Builds an arm64 `.deb` package and optionally publishes it as a GitHub release a
 - Pull requests (all branches)
 - Manual dispatch (with optional version override)
 
-**Architecture:** arm64
+**Architectures:** arm64 and amd64, built as separate matrix jobs (one architecture failing does not cancel the other)
 
-**Build steps:**
+**Build steps (per architecture):**
 
 1. Check out repository
 2. Set up Go (version from `go.mod`)
-3. Derive package version from tag, manual input, or run number
-4. Install Debian packaging dependencies (`debhelper`, `dpkg-dev`, `fakeroot`)
+3. Derive package version from manual input, tag (without the leading `v`), or `0.1.0-dev.<run number>`
+4. Install Debian packaging dependencies (`debhelper`, `dpkg-dev`, `fakeroot`; plus `crossbuild-essential-arm64` for arm64)
 5. Run code generation (`make generate`)
 6. Run tests (`go test ./...`)
-7. Build arm64 Debian package (`make deb`)
+7. Build the Debian package (`make deb ARCH=<arch>`)
 8. Upload `.deb` as artifact
 
 **Outputs:**
 
-- Artifact: `cyberhud-deb-arm64` containing the `.deb` file
-- On tagged builds (`v*`): the `.deb` is uploaded to the corresponding GitHub Release with auto-generated release notes
+- Artifacts: `cyberhud-deb-arm64` and `cyberhud-deb-amd64`, each containing that architecture's `.deb`
+- On tagged builds (`v*`): a release job collects both `.deb` files and publishes them to the corresponding [GitHub Release](https://github.com/databeast/cyberhud/releases) with auto-generated release notes
 
 ---
 

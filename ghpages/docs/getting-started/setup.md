@@ -27,30 +27,48 @@ Reboot after making changes:
 sudo reboot
 ```
 
-## Step 3: Build and Install
+## Step 3: Install
+
+### From a Release Package (recommended)
+
+Prebuilt Debian packages for `arm64` (Raspberry Pi) and `amd64` are published on the
+[GitHub Releases page](https://github.com/databeast/cyberhud/releases). Check which one
+your system needs:
+
+```sh
+dpkg --print-architecture
+```
+
+Download the matching `cyberhud_<version>-1_<arch>.deb` from the latest release and install it:
+
+```sh
+sudo apt install ./cyberhud_<version>-1_arm64.deb
+```
+
+The package installs `cyberhudd`, `cyberhudctl`, and `cyberhudweb` to `/usr/bin` and
+enables the `cyberhudd` service. The service needs a panel configured before it can
+start; see [Systemd Integration](../configuration/systemd.md).
 
 ### From Source
 
+Building from source needs a Go toolchain:
+
 ```sh
 cd /path/to/cyberhud
+make generate
 go build -o cyberhudd ./cmd/cyberhudd
 go build -o cyberhudctl ./cmd/cyberhudctl
 ```
 
-### From Debian Package
-
-```sh
-sudo apt install ./dist/cyberhud_0.1.0-1_arm64.deb
-```
-
-The installed service needs a panel configured before it can start; see [Systemd Integration](../configuration/systemd.md).
+Source builds leave the binaries in the current directory, so run them as `./cyberhudd`
+and `./cyberhudctl` in the commands below.
 
 ## Step 4: First Run
 
 Start the daemon with your panel, for example the Waveshare 1.3-inch HAT:
 
 ```sh
-sudo ./cyberhudd -panel waveshare-1.3hat
+sudo cyberhudd -panel waveshare-1.3hat
 ```
 
 The daemon will:
@@ -84,7 +102,7 @@ The daemon will:
 Specify your panel from [Hardware Identification](hardware.md):
 
 ```sh
-sudo ./cyberhudd -panel waveshare-2.2
+sudo cyberhudd -panel waveshare-2.2
 ```
 
 ### Using a JSON Config File
@@ -105,7 +123,7 @@ Create `/etc/cyberhudd.json` (see [JSON Config Examples](../configuration/json-c
 Then run:
 
 ```sh
-sudo ./cyberhudd -config /etc/cyberhudd.json
+sudo cyberhudd -config /etc/cyberhudd.json
 ```
 
 ## Daemon Control
@@ -113,25 +131,25 @@ sudo ./cyberhudd -config /etc/cyberhudd.json
 ### Start the daemon manually
 
 ```sh
-sudo ./cyberhudd -panel waveshare-1.3hat
+sudo cyberhudd -panel waveshare-1.3hat
 ```
 
 ### Start with a specific panel
 
 ```sh
-sudo ./cyberhudd -panel waveshare-2.2
+sudo cyberhudd -panel waveshare-2.2
 ```
 
 ### Use a JSON config file
 
 ```sh
-sudo ./cyberhudd -config /etc/cyberhudd.json
+sudo cyberhudd -config /etc/cyberhudd.json
 ```
 
 ### Run in headless mode (no display)
 
 ```sh
-sudo ./cyberhudd -nodisplay -panel waveshare-1.3hat
+sudo cyberhudd -nodisplay -panel waveshare-1.3hat
 ```
 
 ### View daemon logs

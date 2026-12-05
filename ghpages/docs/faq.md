@@ -28,16 +28,18 @@ See the [Display Modes Index](display-modes/index.md) for a complete listing of 
 
 ## How do I update CyberHUD?
 
+If you installed a release package, download the newer `.deb` for your architecture from
+the [GitHub Releases page](https://github.com/databeast/cyberhud/releases) and install it
+over the old one:
+
+```sh
+sudo apt install ./cyberhud_<version>-1_arm64.deb
+```
+
 For source builds, pull the latest code and rebuild:
 
 ```sh
-cd /path/to/cyberhud && go build ./cmd/...
-```
-
-For Debian packages, install the updated `.deb` from the releases:
-
-```sh
-sudo apt install ./dist/cyberhud_*.deb
+cd /path/to/cyberhud && git pull && make generate && go build ./cmd/...
 ```
 
 ## How do I report bugs or request features?
