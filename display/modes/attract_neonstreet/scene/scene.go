@@ -23,8 +23,6 @@ var Scene = kit.Scene{
 	Draw:   drawNeonStreet,
 }
 
-var signNames = []string{"RAMEN", "HOTEL", "BAR 24", "NOODLE", "CYBER", "DOCTOR", "NEO-MART", "PAWN", "CLINIC", "ARCADE"}
-
 func drawNeonStreet(c *kit.Canvas) {
 	pal := c.Pal
 	th := max(1, c.U)
@@ -40,6 +38,7 @@ func drawNeonStreet(c *kit.Canvas) {
 	kit.Fill(c.Back, image.Rect(0, ground, c.W, c.H), c.Mix(pal.BG, pal.Dim, 0.14))
 	kit.Fill(c.Back, image.Rect(0, ground, c.W, ground+th), pal.Dim)
 
+	street := streetFor(c)
 	signCols := []color.RGBA{pal.Mid, pal.Accent, pal.Warn}
 	for i := 0; i < 4; i++ {
 		col := signCols[i%len(signCols)]
@@ -51,7 +50,7 @@ func drawNeonStreet(c *kit.Canvas) {
 
 		kit.Box(c.Fore, image.Rect(x, y, x+sw, y+sh), th*2, lit)
 		if !c.Small() {
-			name := signNames[(i*3+c.Pick(len(signNames), 123, 124))%len(signNames)]
+			name := street[i]
 			t := kit.TypeForCols(len(name), sw-th*6, max(8, sh-th*6))
 			kit.TextC(c.Fore, t, name, x+sw/2, y+(sh-t.H())/2, lit)
 		}

@@ -29,6 +29,7 @@ const (
 
 func drawFlyThrough(c *kit.Canvas) {
 	pal := c.Pal
+	words := flyFor(c)
 	cx, cy := c.W/2, c.H/2
 	speed := 1.7
 	pos := c.T * speed
@@ -92,7 +93,7 @@ func drawFlyThrough(c *kit.Canvas) {
 			}
 			if !c.Small() && half > float64(c.H)/10 && half < float64(c.H) {
 				t := kit.TypeAtMost(max(8, int(half)/5))
-				kit.TextC(c.Fore, t, "FIREWALL", ox, oy-t.H()/2, pal.Hi)
+				kit.TextC(c.Fore, t, words.gate, ox, oy-t.H()/2, pal.Hi)
 			}
 			if z < 1.0 {
 				flash = math.Max(flash, 1-z)
@@ -110,8 +111,8 @@ func drawFlyThrough(c *kit.Canvas) {
 		rad := int(k * float64(c.W+c.H))
 		kit.Disc(c.Fore, cx, cy, rad, c.Tint(pal.Hi, 0.9))
 		if !c.Small() && k > 0.4 {
-			big := kit.TypeForCols(12, c.W*80/100, max(8, c.H*12/100))
-			kit.TextC(c.Fore, big, "CORE REACHED", cx, cy-big.H()/2, pal.BG)
+			big := kit.TypeForCols(len(words.core), c.W*80/100, max(8, c.H*12/100))
+			kit.TextC(c.Fore, big, words.core, cx, cy-big.H()/2, pal.BG)
 		}
 		return
 	}
@@ -121,7 +122,7 @@ func drawFlyThrough(c *kit.Canvas) {
 	}
 	t := c.Type(7)
 	foot := c.H - t.H() - c.H/30
-	kit.Text(c.Fore, t, fmt.Sprintf("FIREWALLS %d/%d", min(5, base/gateEvery), 5), c.W/24, foot, pal.Accent)
-	d := fmt.Sprintf("DEPTH 0x%s", kit.Hex(uint32(pos*1000), 4))
+	kit.Text(c.Fore, t, fmt.Sprintf("%s %d/%d", words.counter, min(5, base/gateEvery), 5), c.W/24, foot, pal.Accent)
+	d := fmt.Sprintf("%s 0x%s", words.depth, kit.Hex(uint32(pos*1000), 4))
 	kit.Text(c.Fore, t, d, c.W-c.W/24-t.Width(len(d)), foot, pal.Mid)
 }

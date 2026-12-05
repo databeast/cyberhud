@@ -24,6 +24,7 @@ var Scene = kit.Scene{
 
 func drawDroneHUD(c *kit.Canvas) {
 	pal := c.Pal
+	words := droneFor(c)
 	th := max(1, c.U)
 
 	// Ground contours rolling by beneath the camera.
@@ -60,7 +61,7 @@ func drawDroneHUD(c *kit.Canvas) {
 		kit.Box(c.Fore, r, th, col)
 		if !c.Small() {
 			t := c.Type(5)
-			kit.Text(c.Fore, t, fmt.Sprintf("T-%02d", i+1), r.Min.X, r.Min.Y-t.H()-th, col)
+			kit.Text(c.Fore, t, fmt.Sprintf("%s%02d", words.tag, i+1), r.Min.X, r.Min.Y-t.H()-th, col)
 		}
 	}
 
@@ -89,14 +90,14 @@ func drawDroneHUD(c *kit.Canvas) {
 	drawLadder(c, t, c.W*93/100, 38, "SPD")
 
 	foot := c.H - t.H() - c.H/40
-	kit.Text(c.Fore, t, fmt.Sprintf("BAT %d%%", 87-int(c.P*9)), c.W*12/100, foot, pal.Mid)
+	kit.Text(c.Fore, t, fmt.Sprintf("%s %d%%", words.battery, 87-int(c.P*9)), c.W*12/100, foot, pal.Mid)
 	if kit.Blink(c.T, 1.0) {
 		kit.Text(c.Fore, t, "REC", c.W*80/100-t.Width(3), foot, pal.Warn)
 	}
-	msg := fmt.Sprintf("TRACKING %d", len(targets))
+	msg := fmt.Sprintf("%s %d", words.tracking, len(targets))
 	col := pal.Accent
 	if locked {
-		msg, col = "TARGET LOCKED", pal.Warn
+		msg, col = words.locked, pal.Warn
 		if !kit.Blink(c.T, 0.5) {
 			return
 		}

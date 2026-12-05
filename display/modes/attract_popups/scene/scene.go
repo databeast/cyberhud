@@ -23,20 +23,6 @@ var Scene = kit.Scene{
 	Draw:   drawPopups,
 }
 
-type popup struct{ title, body string }
-
-var popupList = []popup{
-	{"WARNING", "FIREWALL BREACHED"},
-	{"ALERT", "INTRUDER DETECTED"},
-	{"TRACE", "3 HOPS REMAINING"},
-	{"UPLOAD", "DOWNLOADING 99%"},
-	{"SYSTEM", "ROOT ACCESS: ON"},
-	{"ERROR", "0xDEADBEEF"},
-	{"CAUTION", "ICE DETECTED"},
-	{"SECURITY", "LOCKDOWN INITIATED"},
-	{"CRITICAL", "MAINFRAME EXPOSED"},
-}
-
 // popupsEnd is how far through the run the windows stop and the banner takes over.
 const popupsEnd = 0.84
 
@@ -49,14 +35,15 @@ func drawPopups(c *kit.Canvas) {
 	if c.Small() {
 		ww, wh = c.W*60/100, c.H*30/100
 	}
+	words := wordsFor(c)
 	shown := 0
-	for i := range popupList {
+	for i := range words.windows {
 		if c.P >= 0.05+float64(i)*0.08 {
 			shown = i + 1
 		}
 	}
 	if c.P >= popupsEnd {
-		drawBanner(c)
+		drawBanner(c, words.banner)
 		return
 	}
 	heads := []color.RGBA{pal.Warn, pal.Accent, pal.Mid}
@@ -75,9 +62,9 @@ func drawPopups(c *kit.Canvas) {
 		t := kit.TypeAtMost(max(8, wh/5))
 		bar := t.H() + max(2, c.U*2)
 		kit.Fill(c.Fore, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+bar), hc)
-		kit.Text(c.Fore, t, popupList[i].title, r.Min.X+c.U*2, r.Min.Y+(bar-t.H())/2, pal.BG)
+		kit.Text(c.Fore, t, words.windows[i].title, r.Min.X+c.U*2, r.Min.Y+(bar-t.H())/2, pal.BG)
 		kit.Text(c.Fore, t, "X", r.Max.X-t.Width(1)-c.U*2, r.Min.Y+(bar-t.H())/2, pal.BG)
-		body := popupList[i].body
+		body := words.windows[i].body
 		if i == 3 {
 			// The classic: a bar that sticks at 99%.
 			barY := r.Min.Y + bar + max(3, wh/6)
@@ -108,7 +95,7 @@ func drawFaintGrid(c *kit.Canvas) {
 }
 
 // drawBanner is the giant ACCESS GRANTED the pile resolves into.
-func drawBanner(c *kit.Canvas) {
+func drawBanner(c *kit.Canvas, b banner) {
 	pal := c.Pal
 	in := kit.Span(c.P, popupsEnd, popupsEnd+0.04)
 	flash := 1 - kit.Span(c.P, popupsEnd, popupsEnd+0.06)
@@ -125,14 +112,14 @@ func drawBanner(c *kit.Canvas) {
 		kit.Fill(c.Fore, image.Rect(c.W/4, c.H/3, c.W/4+int(float64(c.W/2)*in), c.H*2/3), pal.Accent)
 		return
 	}
-	big := kit.TypeForCols(7, c.W*86/100, max(8, c.H*30/100))
-	small := kit.TypeForCols(27, c.W*86/100, max(8, c.H*9/100))
+	big := kit.TypeForCols(max(7, len(b.first), len(b.second)), c.W*86/100, max(8, c.H*30/100))
+	small := kit.TypeForCols(len(b.sub), c.W*86/100, max(8, c.H*9/100))
 	y := (c.H - big.H()*2 - small.H()) / 2
 	if in > 0.3 {
-		kit.TextC(c.Fore, big, "ACCESS", c.W/2, y, pal.Accent)
-		kit.TextC(c.Fore, big, "GRANTED", c.W/2, y+big.H(), pal.Accent)
+		kit.TextC(c.Fore, big, b.first, c.W/2, y, pal.Accent)
+		kit.TextC(c.Fore, big, b.second, c.W/2, y+big.H(), pal.Accent)
 	}
 	if in >= 1 {
-		kit.TextC(c.Fore, small, "WELCOME BACK, ADMINISTRATOR", c.W/2, y+big.H()*2+small.H()/2, pal.Hi)
+		kit.TextC(c.Fore, small, b.sub, c.W/2, y+big.H()*2+small.H()/2, pal.Hi)
 	}
 }

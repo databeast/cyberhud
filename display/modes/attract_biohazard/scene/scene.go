@@ -35,6 +35,7 @@ func ecg(u float64) float64 {
 
 func drawBiohazard(c *kit.Canvas) {
 	pal := c.Pal
+	words := bioFor(c)
 	th := max(1, c.U)
 	alarm := c.P >= 0.7 && c.P < flatAt
 	flat := c.P >= flatAt
@@ -99,13 +100,14 @@ func drawBiohazard(c *kit.Canvas) {
 		return
 	}
 	t := c.Type(8)
-	kit.Text(c.Fore, t, "BIOHAZARD", sx+r+c.W/30, sy-t.H(), hot)
-	kit.Text(c.Fore, t, "LEVEL 4 CONTAINMENT", sx+r+c.W/30, sy+th*2, pal.Mid)
+	kit.Text(c.Fore, t, words.title, sx+r+c.W/30, sy-t.H(), hot)
+	kit.Text(c.Fore, t, words.sub, sx+r+c.W/30, sy+th*2, pal.Mid)
 	pulse := "---"
 	if !flat {
 		pulse = fmt.Sprintf("%03d", 68+int(c.P*30)+int(4*math.Sin(c.T*2)))
 	}
-	kit.Text(c.Fore, t, "PULSE "+pulse+" BPM", c.W-c.W/20-t.Width(14), top-t.H()-th*2, pal.Hi)
+	reading := words.pulse + " " + pulse + " " + words.unit
+	kit.Text(c.Fore, t, reading, c.W-c.W/20-t.Width(len(reading)), top-t.H()-th*2, pal.Hi)
 
 	// Gauges: a 270 degree arc each, track beneath, value over it.
 	rg := max(4, min(c.W*10/100, c.H*11/100))
@@ -115,9 +117,9 @@ func drawBiohazard(c *kit.Canvas) {
 		v     float64
 	}
 	for i, g := range []gauge{
-		{"CONTAM", 0.25 + 0.7*c.P + 0.03*math.Sin(c.T*3)},
-		{"O2", 0.9 - 0.55*c.P + 0.02*math.Sin(c.T*2.3)},
-		{"CORE T", 0.5 + 0.35*c.P + 0.04*math.Sin(c.T*1.7)},
+		{words.gauges[0], 0.25 + 0.7*c.P + 0.03*math.Sin(c.T*3)},
+		{words.gauges[1], 0.9 - 0.55*c.P + 0.02*math.Sin(c.T*2.3)},
+		{words.gauges[2], 0.5 + 0.35*c.P + 0.04*math.Sin(c.T*1.7)},
 	} {
 		v := math.Max(0, math.Min(1, g.v))
 		gx := c.W * (20 + 30*i) / 100
@@ -136,11 +138,11 @@ func drawBiohazard(c *kit.Canvas) {
 	case alarm:
 		if kit.Blink(c.T, 0.6) {
 			kit.Box(c.Fore, image.Rect(th, th, c.W-th, c.H-th), th*2, pal.Warn)
-			kit.TextC(c.Fore, t, "CONTAINMENT BREACH", c.W/2, c.H-t.H()-c.H/40, pal.Warn)
+			kit.TextC(c.Fore, t, words.alarm, c.W/2, c.H-t.H()-c.H/40, pal.Warn)
 		}
 	case flat:
 		if kit.Blink(c.T, 0.9) {
-			kit.TextC(c.Fore, t, "FLATLINE", c.W/2, c.H-t.H()-c.H/40, pal.Warn)
+			kit.TextC(c.Fore, t, words.flat, c.W/2, c.H-t.H()-c.H/40, pal.Warn)
 		}
 	}
 }

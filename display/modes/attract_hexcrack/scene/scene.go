@@ -21,13 +21,12 @@ var Scene = kit.Scene{
 	Draw:   drawHexCrack,
 }
 
-const crackPassword = "N30N_GH0ST!!"
-
 // grantedAt is how far through the run the password falls.
 const grantedAt = 0.76
 
 func drawHexCrack(c *kit.Canvas) {
 	pal := c.Pal
+	words := crackFor(c)
 	granted := c.P >= grantedAt
 	drawHexWall(c)
 
@@ -53,11 +52,11 @@ func drawHexCrack(c *kit.Canvas) {
 
 	inner := box.Inset(max(2, c.U*3))
 	title := kit.TypeAtMost(max(8, bh/9))
-	kit.Text(c.Fore, title, "BRUTE-FORCE :: SHA-512", inner.Min.X, inner.Min.Y, pal.Mid)
+	kit.Text(c.Fore, title, words.title, inner.Min.X, inner.Min.Y, pal.Mid)
 
 	solved := kit.Span(c.P, 0.1, grantedAt-0.02)
-	pw := texteffect.Decrypt(crackPassword, texteffect.Progress(solved), c.Seed)
-	big := kit.TypeForCols(len(crackPassword), inner.Dx(), max(8, bh*28/100))
+	pw := texteffect.Decrypt(words.password, texteffect.Progress(solved), c.Seed)
+	big := kit.TypeForCols(len(words.password), inner.Dx(), max(8, bh*28/100))
 	col := pal.Hi
 	if granted {
 		col = pal.Accent
@@ -74,13 +73,13 @@ func drawHexCrack(c *kit.Canvas) {
 	if granted {
 		tries = texteffect.Hash(c.Seed, 7, 7)
 	}
-	kit.Text(c.Fore, title, fmt.Sprintf("ATTEMPT 0x%s", kit.Hex(tries, 8)), inner.Min.X, barY+barH+max(2, bh/16), pal.Mid)
+	kit.Text(c.Fore, title, fmt.Sprintf("%s 0x%s", words.attempt, kit.Hex(tries, 8)), inner.Min.X, barY+barH+max(2, bh/16), pal.Mid)
 
 	if granted {
-		g := kit.TypeForCols(14, c.W*90/100, max(8, c.H*10/100))
+		g := kit.TypeForCols(len(words.verdict), c.W*90/100, max(8, c.H*10/100))
 		y := box.Max.Y + max(3, c.H/20)
 		if kit.Blink(c.T, 0.5) || c.P > grantedAt+0.06 {
-			kit.TextC(c.Fore, g, "ACCESS GRANTED", c.W/2, y, pal.Accent)
+			kit.TextC(c.Fore, g, words.verdict, c.W/2, y, pal.Accent)
 		}
 		if k := 1 - kit.Span(c.P, grantedAt, grantedAt+0.05); k > 0 && !c.Mono {
 			kit.Fill(c.Fore, c.Fore.Rect, c.Tint(pal.Hi, 0.35*k))

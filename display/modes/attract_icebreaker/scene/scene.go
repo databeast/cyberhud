@@ -28,6 +28,7 @@ var iceSizes = []int{3, 5, 6, 5, 1}
 
 func drawICEBreaker(c *kit.Canvas) {
 	pal := c.Pal
+	words := iceFor(c)
 	th := max(1, c.U)
 	mx, my := c.W/10, c.H/9
 	nr := max(2, min(c.W/22, c.H/24))
@@ -130,15 +131,15 @@ func drawICEBreaker(c *kit.Canvas) {
 		return
 	}
 	t := c.Type(8)
-	kit.Text(c.Fore, t, "ICE-BREAKER v7", mx/2, c.H/40+1, pal.Mid)
+	kit.Text(c.Fore, t, words.program, mx/2, c.H/40+1, pal.Mid)
 	var msg string
 	switch {
 	case done:
-		msg = "CORE COMPROMISED"
+		msg = words.done
 	case q < 3 && c.P > 0.1:
-		msg = fmt.Sprintf("BLACK ICE %d/3 :: CRACKING %3d%%", cur+1, int(f*100))
+		msg = fmt.Sprintf("%s %d/3 :: %s %3d%%", words.layer, cur+1, words.verb, int(f*100))
 	default:
-		msg = "HANDSHAKE ..."
+		msg = words.handshake
 	}
 	col := pal.Warn
 	if done {

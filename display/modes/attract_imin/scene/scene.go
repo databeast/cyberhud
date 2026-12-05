@@ -21,20 +21,12 @@ var Scene = kit.Scene{
 	Draw:   drawImIn,
 }
 
-var codeTokens = []string{
-	"int", "0x7F", "for", "if(root)", "exec(", "sudo", "sock", "0xDEAD", "while(1)", "mov", "xor", "eax,", "ebx",
-	"-->", "&&", "||", "ptr", "buf[0]", "fork();", "chmod", "+x", "key", "hash", "ssh", "ret;", "NULL", "cmp", "jmp",
-	"0xFF", "/dev/mem", "kill -9", "token", "pkt", "recv(", "send(", "}", "{", "=>", "0b1011", "cat", "grep", "curl",
-}
-
-var paneNames = []string{"exploit.c", "shadow.db", "kernel.asm", "net.py", "vault.rs", "payload.sh"}
-
 // codeLine is line n of pane i: a few tokens, indented, never longer than cols.
-func codeLine(c *kit.Canvas, pane, n, cols int) string {
+func codeLine(c *kit.Canvas, tokens []string, pane, n, cols int) string {
 	var b strings.Builder
 	b.WriteString(strings.Repeat("  ", c.Pick(3, uint32(pane*977+n), 201)))
 	for k, words := 0, 2+c.Pick(4, uint32(pane*977+n), 202); k < words; k++ {
-		b.WriteString(codeTokens[c.Pick(len(codeTokens), uint32(pane*977+n), uint32(210+k))])
+		b.WriteString(tokens[c.Pick(len(tokens), uint32(pane*977+n), uint32(210+k))])
 		b.WriteByte(' ')
 	}
 	s := strings.TrimRight(b.String(), " ")
@@ -46,6 +38,7 @@ func codeLine(c *kit.Canvas, pane, n, cols int) string {
 
 func drawImIn(c *kit.Canvas) {
 	pal := c.Pal
+	words := dialectFor(c)
 	th := max(1, c.U)
 	cols, rows := 2, 2
 	if c.W*10 >= c.H*13 {
@@ -95,7 +88,7 @@ func drawImIn(c *kit.Canvas) {
 		// Title bar.
 		bar := t.H() + max(2, c.U*2)
 		kit.Fill(c.Back, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+bar), pal.Dim)
-		kit.Text(c.Fore, t, paneNames[i%len(paneNames)], r.Min.X+c.U*2, r.Min.Y+(bar-t.H())/2, pal.Hi)
+		kit.Text(c.Fore, t, words.panes[i%len(words.panes)], r.Min.X+c.U*2, r.Min.Y+(bar-t.H())/2, pal.Hi)
 
 		// The pane's code, typed at its own speed and scrolling as it fills.
 		textCols := max(1, (pw-c.U*4)/t.Adv())
@@ -104,7 +97,7 @@ func drawImIn(c *kit.Canvas) {
 		typed := int(tt * (38 + float64(i)*11))
 		var lines []string
 		for n := 0; typed > 0 && n < 10000; n++ {
-			ln := codeLine(c, i, n, textCols)
+			ln := codeLine(c, words.tokens, i, n, textCols)
 			if typed < len(ln)+1 {
 				ln = ln[:typed]
 				lines = append(lines, ln)
@@ -130,8 +123,9 @@ func drawImIn(c *kit.Canvas) {
 	}
 	// The line that ends the montage.
 	in := kit.Span(c.P, 0.8, 0.84)
-	big := kit.TypeForCols(7, c.W*70/100, max(8, c.H*34/100))
-	plate := image.Rect(c.W/2-big.Width(7)/2-gap*3, c.H/2-big.H()/2-gap*2, c.W/2+big.Width(7)/2+gap*3, c.H/2+big.H()/2+gap*2)
+	n := len(words.line)
+	big := kit.TypeForCols(n, c.W*70/100, max(8, c.H*34/100))
+	plate := image.Rect(c.W/2-big.Width(n)/2-gap*3, c.H/2-big.H()/2-gap*2, c.W/2+big.Width(n)/2+gap*3, c.H/2+big.H()/2+gap*2)
 	if small {
 		plate = image.Rect(c.W/4, c.H/3, c.W*3/4, c.H*2/3)
 	}
@@ -139,7 +133,7 @@ func drawImIn(c *kit.Canvas) {
 	kit.Fill(c.Back, plate, pal.BG)
 	kit.Box(c.Fore, plate, th, pal.Accent)
 	if !small {
-		kit.TextC(c.Fore, big, "I'M IN.", c.W/2, c.H/2-big.H()/2, pal.Hi)
+		kit.TextC(c.Fore, big, words.line, c.W/2, c.H/2-big.H()/2, pal.Hi)
 	}
 	if k := 1 - in; k > 0 && !c.Mono {
 		kit.Fill(c.Fore, c.Fore.Rect, c.Tint(pal.Hi, 0.4*k))

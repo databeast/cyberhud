@@ -34,6 +34,7 @@ var (
 
 func drawFrontPanel(c *kit.Canvas) {
 	pal := c.Pal
+	words := panelFor(c)
 	th := max(1, c.U)
 	halted := c.P >= haltAt
 	tt := c.T
@@ -119,7 +120,7 @@ func drawFrontPanel(c *kit.Canvas) {
 	}{
 		{!halted, ledGreen, "RUN"},
 		{!halted && kit.Blink(tt, 0.7), pal.Accent, "PAR"},
-		{halted && kit.Blink(c.T, 0.8), pal.Warn, "HALT"},
+		{halted && kit.Blink(c.T, 0.8), pal.Warn, words.halt},
 	}
 	for i, l := range lamps {
 		x := c.W*62/100 + i*c.W*12/100
@@ -134,12 +135,12 @@ func drawFrontPanel(c *kit.Canvas) {
 		return
 	}
 	t := c.Type(6)
-	kit.Text(c.Fore, t, "KENBAK-2", c.W*8/100, lampY-t.H()/2, pal.Hi)
-	kit.Text(c.Fore, t, "OPERATOR CONSOLE", c.W*8/100, lampY+t.H()/2+th*2, pal.Mid)
-	kit.Text(c.Fore, t, "ADDRESS", c.W*8/100, yA-r-t.H()-th, pal.Mid)
-	kit.Text(c.Fore, t, "DATA", c.W*8/100, yD-r-t.H()-th, pal.Mid)
+	kit.Text(c.Fore, t, words.machine, c.W*8/100, lampY-t.H()/2, pal.Hi)
+	kit.Text(c.Fore, t, words.console, c.W*8/100, lampY+t.H()/2+th*2, pal.Mid)
+	kit.Text(c.Fore, t, words.address, c.W*8/100, yA-r-t.H()-th, pal.Mid)
+	kit.Text(c.Fore, t, words.data, c.W*8/100, yD-r-t.H()-th, pal.Mid)
 	kit.Text(c.Fore, t, fmt.Sprintf("0o%06o", addr&0xFFFF), c.W-c.W/12-t.Width(8), yA-r-t.H()-th, pal.Accent)
 	if halted {
-		kit.TextC(c.Fore, t, "PROGRAM COMPLETE", c.W/2, c.H*93/100, pal.Accent)
+		kit.TextC(c.Fore, t, words.complete, c.W/2, c.H*93/100, pal.Accent)
 	}
 }

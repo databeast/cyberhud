@@ -21,10 +21,10 @@ var Scene = kit.Scene{
 	Draw:   drawPunchTape,
 }
 
-const tapeMessage = "CONNECT TO SENTINEL MAINFRAME AND DISABLE ALL SECURITY PROTOCOLS    "
-
 func drawPunchTape(c *kit.Canvas) {
 	pal := c.Pal
+	words := tapeFor(c)
+	tapeMessage := words.message
 	th := max(1, c.U)
 	stripH := max(12, c.H*32/100)
 	y0 := c.H * 30 / 100
@@ -96,9 +96,9 @@ func drawPunchTape(c *kit.Canvas) {
 		kit.Fill(c.Fore, image.Rect(cx+t.Adv()/4, ty, cx+t.Adv()/4+t.GlyphW(), ty+t.H()), pal.Hi)
 	}
 
-	kit.Text(c.Fore, t, "TAPE READER MK II", c.W/20, c.H/12, pal.Mid)
-	kit.Text(c.Fore, t, fmt.Sprintf("BLOCK %05d", idxHead), c.W-c.W/20-t.Width(11), c.H/12, pal.Accent)
+	kit.Text(c.Fore, t, words.reader, c.W/20, c.H/12, pal.Mid)
+	kit.Text(c.Fore, t, fmt.Sprintf("%s %05d", words.block, idxHead), c.W-c.W/20-t.Width(len(words.block)+6), c.H/12, pal.Accent)
 	if kit.Blink(c.T, 1.0) {
-		kit.Text(c.Fore, t, "READING", c.W/20, c.H/12+t.H()+th*2, pal.Warn)
+		kit.Text(c.Fore, t, words.status, c.W/20, c.H/12+t.H()+th*2, pal.Warn)
 	}
 }

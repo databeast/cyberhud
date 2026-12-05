@@ -57,12 +57,13 @@ func drawSkyline(c *kit.Canvas) {
 	if c.Small() {
 		return
 	}
-	t := kit.TypeForCols(23, c.W*90/100, max(8, c.H*9/100))
-	msg := texteffect.Decrypt("NEURAL LINK ESTABLISHED", texteffect.Progress(kit.Span(c.P, 0.1, 0.5)), c.Seed)
+	words := skyFor(c)
+	t := kit.TypeForCols(len(words.headline), c.W*90/100, max(8, c.H*9/100))
+	msg := texteffect.Decrypt(words.headline, texteffect.Progress(kit.Span(c.P, 0.1, 0.5)), c.Seed)
 	kit.TextC(c.Fore, t, msg, c.W/2, c.H*8/100, pal.Hi)
 	pct := int(math.Round(100 * kit.Span(c.P, 0.1, 0.9)))
 	sub := kit.TypeAtMost(max(8, c.H*6/100))
-	kit.TextC(c.Fore, sub, fmt.Sprintf("UPLINK %3d%%  //  LATENCY %dms", pct, 4+c.Pick(9, 71, 72)), c.W/2, c.H*8/100+t.H()+c.U*2, pal.Warn)
+	kit.TextC(c.Fore, sub, fmt.Sprintf("%s %3d%%  //  %s %dms", words.up, pct, words.lag, 4+c.Pick(9, 71, 72)), c.W/2, c.H*8/100+t.H()+c.U*2, pal.Warn)
 }
 
 // drawSky grades the sky from deep violet at the top to the horizon's glow,

@@ -33,6 +33,7 @@ const (
 
 func drawBiometric(c *kit.Canvas) {
 	pal := c.Pal
+	words := bioFor(c)
 	th := max(1, c.U)
 	cx, cy := c.W/2, c.H*46/100
 	r := max(4, min(c.W*30/100, c.H*29/100))
@@ -103,27 +104,27 @@ func drawBiometric(c *kit.Canvas) {
 		return
 	}
 	t := c.Type(7)
-	kit.TextC(c.Fore, t, "RETINAL SCAN", cx, c.H/30+1, pal.Mid)
+	kit.TextC(c.Fore, t, words.title, cx, c.H/30+1, pal.Mid)
 	drawBioData(c, t, state)
 	var msg string
 	col := state
 	switch {
 	case ok:
-		msg = "IDENTITY CONFIRMED"
+		msg = words.ok
 	case failed:
-		msg = "NO MATCH"
+		msg = words.fail
 		if !kit.Blink(c.T, 0.3) {
 			msg = ""
 		}
 	case scanning:
-		msg = fmt.Sprintf("SCANNING ... %3d%%", int(s*100))
+		msg = fmt.Sprintf("%s %3d%%", words.scanning, int(s*100))
 	default:
-		msg = "ALIGN EYE"
+		msg = words.align
 	}
 	y := cy + r*17/10 + t.H()/2
 	kit.TextC(c.Fore, t, msg, cx, y, col)
 	if ok {
-		kit.TextC(c.Fore, t, "SUBJECT: ADMINISTRATOR", cx, y+t.H()+th*2, pal.Hi)
+		kit.TextC(c.Fore, t, words.subject, cx, y+t.H()+th*2, pal.Hi)
 	}
 }
 

@@ -117,5 +117,5 @@ func drawReels(c *kit.Canvas) {
 		kit.Text(c.Fore, t, "REC", c.W*82/100, c.H*9/100, pal.Warn)
 	}
 	label := kit.TypeAtMost(max(8, c.H*6/100))
-	kit.Text(c.Fore, label, "TAPE 07 // GHOST_PROTOCOL A", c.W*8/100, c.H*69/100, pal.Mid)
+	kit.Text(c.Fore, label, labelFor(c), c.W*8/100, c.H*69/100, pal.Mid)
 }
