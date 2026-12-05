@@ -38,7 +38,7 @@ Each style targets a specific panel form factor (resolution and display capabili
 
 - **mono-fast-128x128-detail** — detailed monochrome layout with more vertical space for additional zone rows. Targets MonoFast 128×128 panels.
 
-- **grayscale-slow-296x128-overview** — overview layout for e-ink displays. Targets GrayscaleSlow 296×128 panels. Static temperature frame that updates at the configured refresh interval.
+- **grayscale-slow-296x128-overview** — overview layout for slow panels. Targets GrayscaleSlow 296×128 panels. Static temperature frame that updates at the configured refresh interval.
 
 - **grayscale-fast-400x300-overview** — overview layout for grayscale displays with room for multiple zones and history. Targets GrayscaleFast 400×300 panels.
 
@@ -303,11 +303,11 @@ The thermal mode works on all panels regardless of input controls. It does not r
 | Capability | Description | Behavior |
 |---|---|---|
 | MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — temperature text and graph rendered in white, periodic refresh |
-| MonoSlow | Slow-refresh monochrome e-ink (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static temperature display, updates at configured refresh_ms interval |
+| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static temperature display, updates at configured refresh_ms interval |
 | GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale temperature rendering with graph support |
-| GrayscaleSlow | Slow-refresh grayscale e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static grayscale temperature frame, updates at refresh interval |
+| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static grayscale temperature frame, updates at refresh interval |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — color-mapped temperature (blue→green→red gradient) with animated graph |
-| ColorSlow | Slow-refresh color e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color temperature frame, updates at refresh interval |
+| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color temperature frame, updates at refresh interval |
 
 On panels with joystick or button inputs, physical controls provide quick access to styles:
 

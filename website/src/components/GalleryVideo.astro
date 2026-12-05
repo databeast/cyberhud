@@ -1,0 +1,61 @@
+---
+/*
+ * GalleryVideo.astro — The display-mode gallery video: every mode running on
+ * a real 240x240 panel, embedded from YouTube.
+ *
+ * Uses the privacy-enhanced youtube-nocookie.com player, loaded lazily. Renders
+ * nothing until the video ID is set in data/video.ts. The player box is 2:1,
+ * the video's own shape, so it shows without letterboxing.
+ */
+import {galleryVideo} from '../data/video';
+
+const {id, title} = galleryVideo;
+const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0`;
+---
+
+{id && (
+        <section id="gallery-video" class="gallery-video" aria-label="Display mode gallery video">
+            <h2 class="gallery-video__heading">See Every Mode Running</h2>
+            <div class="gallery-video__frame">
+                <iframe
+                        src={src}
+                        title={title}
+                        loading="lazy"
+                        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen
+                ></iframe>
+            </div>
+        </section>
+)}
+
+<style>
+    .gallery-video {
+        padding: var(--space-16) var(--space-6);
+        max-width: 1020px;
+        margin: 0 auto;
+    }
+
+    .gallery-video__heading {
+        font-family: var(--font-mono);
+        font-size: clamp(var(--text-2xl), 4vw, var(--text-3xl));
+        color: var(--color-text-primary);
+        text-align: center;
+        margin: 0 0 var(--space-8);
+        line-height: var(--leading-tight);
+    }
+
+    .gallery-video__frame {
+        aspect-ratio: 2 / 1;
+        border: 1px solid hsla(180, 100%, 50%, 0.1);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+    }
+
+    .gallery-video__frame iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+</style>

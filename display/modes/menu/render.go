@@ -6,13 +6,20 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// BuildView returns the menu mode view data using registry-based style dispatch.
+// BuildView returns the menu mode view data using registry-based style
+// dispatch, with the selection on the first entry.
 func BuildView(hints textlayout.TextHints, borderBuilder BorderBuilder) style.ViewData {
+	return buildView(hints, 0, 0)
+}
+
+// buildView renders the menu with the selection at cursor and the list
+// scrolled to topRow.
+func buildView(hints textlayout.TextHints, cursor, topRow int) style.ViewData {
 	p := GetPolicy()
 
 	s, reason := style.ResolveStyle(menuRegistry, hints, "menu", p.Style)
 
-	snap := source.BuildData(0, 0)
+	snap := source.BuildData(cursor, topRow)
 	ctx := style.NewStyleContext(hints)
 	svd := s.Build(snap, p, ctx)
 	svd.Cursor = style.CursorAt(snap.Cursor)

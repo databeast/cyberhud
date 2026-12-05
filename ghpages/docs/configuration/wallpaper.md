@@ -65,5 +65,5 @@ cyberhudctl display systemd wallpaper=none
 ## Panel behavior
 
 - On monochrome panels the wallpaper draws in white, as an ordered dither of fully on or off pixels: a faint shade would otherwise vanish.
-- On slow (e-ink) panels the wallpaper shows its settled frame, and `shimmer` is not drawn at all: a frozen noise field reads as dirt.
+- On slow panels the wallpaper shows its settled frame, and `shimmer` is not drawn at all: a frozen noise field reads as dirt.
 - The wallpaper never changes a mode's layout. Modes can check whether one is active.

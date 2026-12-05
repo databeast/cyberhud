@@ -4,7 +4,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/attract_starfield/source"
 	"github.com/databeast/cyberhud/display/modes/attract_starfield/styles"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
 // starfieldRegistry is the per-mode StyleRegistry for the starfield display mode.
@@ -102,13 +101,3 @@ var starfieldRegistry = func() *style.StyleRegistry[source.Snapshot, source.Poli
 	)
 }()
 
-func resolveIsEink(hints textlayout.TextHints) bool {
-	s, _ := style.ResolveStyle(starfieldRegistry, hints, "attract_starfield", "")
-	if s == nil {
-		return false
-	}
-	reqs := s.Requirements()
-	return reqs.Capability == style.MonoSlow ||
-		reqs.Capability == style.GrayscaleSlow ||
-		reqs.Capability == style.ColorSlow
-}

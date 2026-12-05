@@ -9,30 +9,11 @@ import (
 	"github.com/databeast/cyberhud/display/modes/systemd"
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
 )
 
 // snapshotOutputDir is the persistent directory where systemd snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-// categoryFromCapability maps a style's declared hardware Capability to the
-// appropriate testsnapshot.DisplayCategory. Derived from the style's own
-// SurfaceRequirements rather than name heuristics, so new styles registered
-// in the registry are handled automatically.
-func categoryFromCapability(cap style.Capability) testsnapshot.DisplayCategory {
-	switch cap {
-	case style.MonoSlow:
-		return testsnapshot.CategoryEink
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	case style.ColorSlow, style.ColorFast:
-		return testsnapshot.CategoryColor
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestSystemdPNGSnapshots enumerates all registered systemd styles and generates
 // a snapshot PNG for each via the full production render pipeline using the
@@ -64,7 +45,7 @@ func TestSystemdPNGSnapshots(t *testing.T) {
 			}
 
 			// Derive display category from the style's declared capability.
-			category := categoryFromCapability(reqs.Capability)
+			category := testsnapshot.CategoryFor(reqs.Capability)
 
 			// Build a policy that targets the current style.
 			p := systemd.DefaultPolicy()

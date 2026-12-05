@@ -116,9 +116,3 @@ func shadeAt(stops []stop, t float64) color.RGBA {
 	}
 	return stops[len(stops)-1].c
 }
-
-// withStrength scales c's alpha by k (0..1).
-func withStrength(c color.RGBA, k float64) color.RGBA {
-	c.A = uint8(math.Round(float64(c.A) * math.Max(0, math.Min(1, k))))
-	return c
-}

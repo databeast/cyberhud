@@ -88,7 +88,7 @@ func (s MonoStyle) Build(snapshot source.MatrixSnapshot, _ source.Policy, ctx st
 
 // ─── MonoSlow ─────────────────────────────────────────────────────────
 
-// MonoSlowStyle targets slow-refresh mono (e-ink) panels at the specified resolution.
+// MonoSlowStyle targets slow-refresh mono (slow refresh) panels at the specified resolution.
 type MonoSlowStyle struct {
 	Width  int
 	Height int

@@ -42,11 +42,13 @@ cyberhudctl display config 0 speed=2.5 traces=5 persistence=0.8
 
 - **Color TFT** — full-color waveform traces with phosphor-green glow and smooth gradient trails; multiple traces are drawn in distinct hues for visual separation.
 - **Monochrome OLED** — traces render as bright white lines against a black background; persistence trails use diminishing luminance to simulate phosphor decay.
-- **E-Ink** — a static decorative waveform frame is produced (see below).
+- **MonoSlow**: a still frame of bold white traces.
+- **GrayscaleSlow**: a still frame of bold white traces.
+- **ColorSlow**: a still frame of bold traces, each in its phosphor colour.
 
-### E-Ink Behavior
+### Slow Refresh Behavior
 
-On e-ink panels, the waveform mode renders a static decorative waveform frame for slow-refresh panels. Rather than animating continuous trace motion, a single snapshot of overlapping waveform shapes is composed and held as a non-interactive ambient display. The Speed and Persistence policy fields have no visible effect on e-ink panels since no animation occurs.
+On slow-refresh panels the waveform mode draws one frozen slice of the signal as bold traces and holds it. The Speed and Persistence policy fields have no visible effect there.
 
 ## Related Pages
 

@@ -5,15 +5,14 @@ import (
 	"image/color"
 	"image/draw"
 	"math"
-	"time"
 
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 	"github.com/databeast/cyberhud/display/style"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/scale"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/display/widgets/postfx"
 	"github.com/databeast/cyberhud/display/widgets/sweep"
 )
 
@@ -25,29 +24,7 @@ const TinyPanel = 48
 const (
 	// marginPct is the text box's inset from each panel edge.
 	marginPct = 6
-	// scanlineRoll is the period of the scanlines' rolling band.
-	scanlineRoll = 7 * time.Second
 )
-
-// look is which pixel effects a panel gets. Tinted and translucent effects need
-// gray levels; animated overlays need a fast panel; everything decorative needs
-// room around the text.
-type look struct {
-	glow, chroma, outline, scanlines bool
-}
-
-func lookFor(ctx style.StyleContext, pol source.Policy) look {
-	h := ctx.Hints()
-	roomy := min(h.PixelWidth, h.PixelHeight) >= TinyPanel
-	mono := ctx.Cap().FadeStyle() == texteffect.Dissolve
-	fx := pol.Effects
-	return look{
-		glow:      roomy && !mono && fx.Glow(),
-		chroma:    roomy && ctx.Cap() >= style.ColorSlow && fx.Chroma(),
-		outline:   roomy,
-		scanlines: roomy && !mono && ctx.Cap().Fast() && fx.Scanlines(),
-	}
-}
 
 // billboardBuild is the adaptive engine every slogans style drives. It sets the
 // frame's slogan (snap.Frame) as large as the panel allows, rasterizes it into
@@ -65,7 +42,7 @@ func billboardBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleCont
 		style.GuardEmptyItems(&vd)
 		return vd
 	}
-	lk := lookFor(ctx, pol)
+	lk := kit.LookFor(ctx, pol.Effects, TinyPanel)
 
 	mx, my := w*marginPct/100, ht*marginPct/100
 	if min(w, ht) < TinyPanel {
@@ -89,32 +66,30 @@ func billboardBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleCont
 		cellH, unit = c.cellH(), 1
 	}
 
-	screen := compose(layer, lk, f, pal, cellH, unit)
-	if f.Tear > 0 {
-		screen = postfx.Tear(screen, f.Tear, f.TearSeed, max(2, w/10))
-	}
+	screen := kit.Compose(nil, layer, lk, kit.Layers{
+		Glow:          pal.glow,
+		GlowRadius:    min(18, max(2, cellH/3)),
+		ChromaDX:      chromaShift(cellH, f.Chroma),
+		GhostL:        pal.ghostL,
+		GhostR:        pal.ghostR,
+		OutlineRadius: max(1, unit),
+		Outline:       color.RGBA{0, 0, 0, 0xFF},
+	}, f.Signal)
+	screen = kit.Tear(screen, f.Signal)
 	var beam *widgets.Sprite
 	if f.ScanMode != source.ScanNone {
 		beam = scanBeam(screen, f, block, cellH, pal, ctx)
 	}
-	texteffect.Apply(screen, image.Point{}, f.Fade, ctx.Cap().FadeStyle())
-	if f.Collapse > 0 {
-		screen = postfx.Collapse(screen, f.Collapse, pal.flash)
-	}
+	screen = kit.Fade(screen, f.Signal, ctx, pal.flash)
 
 	vd.Sprites = append(vd.Sprites, widgets.Sprite{Image: screen, Label: "slogan"})
 	if beam != nil {
 		beam.Z = 1
 		vd.Sprites = append(vd.Sprites, *beam)
 	}
-	if lk.scanlines {
-		if s := postfx.Scanlines(postfx.ScanlinesConfig{
-			Bounds: image.Rect(0, 0, w, ht),
-			Pitch:  max(2, ht/100),
-			Roll:   scanlineRoll,
-		}, frameTime(ctx)); s != nil {
-			s.Z = 2
-			vd.Sprites = append(vd.Sprites, *s)
+	if lk.Scanlines {
+		if sl := kit.Scanlines(ctx, w, ht); sl != nil {
+			vd.Sprites = append(vd.Sprites, *sl)
 		}
 	}
 	style.GuardEmptyItems(&vd)
@@ -232,27 +207,6 @@ func shade(img *image.RGBA, stops []stop) {
 	}
 }
 
-// compose stacks the text layer over its companions, bottom first: the
-// breathing halo, the dark keyline that holds it clear of the horizon, and the
-// colour fringes.
-func compose(layer *image.RGBA, lk look, f source.Frame, pal palette, cellH, unit int) *image.RGBA {
-	screen := image.NewRGBA(layer.Rect)
-	over := func(img *image.RGBA) { draw.Draw(screen, screen.Rect, img, image.Point{}, draw.Over) }
-	if lk.glow && f.Glow > 0 {
-		over(postfx.Glow(layer, min(18, max(2, cellH/3)), withStrength(pal.glow, f.Glow)))
-	}
-	if lk.outline {
-		over(postfx.Outline(layer, max(1, unit), color.RGBA{0, 0, 0, 0xFF}))
-	}
-	if lk.chroma {
-		if dx := chromaShift(cellH, f.Chroma); dx > 0 {
-			over(postfx.Chroma(layer, dx, pal.ghostL, pal.ghostR))
-		}
-	}
-	over(layer)
-	return screen
-}
-
 // chromaShift is how far the fringes sit from the text: a resting pixel on
 // text big enough to carry it, flaring up to four units during a glitch.
 func chromaShift(cellH int, flare float64) int {
@@ -284,13 +238,4 @@ func scanBeam(screen *image.RGBA, f source.Frame, block image.Rectangle, cellH i
 	}
 	draw.Draw(screen, clear, image.Transparent, image.Point{}, draw.Src)
 	return sweep.Scanline(cfg, f.Scan)
-}
-
-// frameTime is the instant overlays animate at: the frame time on a fast
-// panel, the zero time (settled) on a slow one.
-func frameTime(ctx style.StyleContext) time.Time {
-	if !ctx.Cap().Fast() {
-		return time.Time{}
-	}
-	return ctx.FrameTime()
 }

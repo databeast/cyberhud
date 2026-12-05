@@ -29,7 +29,7 @@
 //     from the rendered particle image into the final frame output.
 //   - Interface-based style dispatch: a style.NewRegistry[source.Snapshot,
 //     source.Policy] holding per-resolution styles (color TFT, monochrome OLED,
-//     e-ink) with panel-appropriate rendering.
+//     mono slow) with panel-appropriate rendering.
 //   - Panel hints and fitness evaluation: thread-safe panel hints storage.
-//   - E-ink fallback: static particle scatter frame for slow-refresh panels.
+//   - Slow-panel fallback: static particle scatter frame for slow-refresh panels.
 package attract_particles

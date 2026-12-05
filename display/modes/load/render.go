@@ -24,7 +24,7 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 // snapshot the background sampler produced, at frame instant now. Rendering
 // never samples. Slow panels get the zero instant, so they never animate.
 func buildViewAt(hints textlayout.TextHints, now time.Time) style.ViewData {
-	if !isFastPanel(hints) {
+	if !style.IsFastPanel(hints) {
 		now = time.Time{}
 	}
 	p := GetPolicy()
@@ -34,10 +34,6 @@ func buildViewAt(hints textlayout.TextHints, now time.Time) style.ViewData {
 	return vd
 }
 
-// isFastPanel reports whether the panel refreshes fast enough to animate.
-func isFastPanel(hints textlayout.TextHints) bool {
-	return style.Capability(hints.Capability).Fast()
-}
 
 // RenderCacheKey fingerprints the latest snapshot with the policy (no frame
 // instant: the settled frame).

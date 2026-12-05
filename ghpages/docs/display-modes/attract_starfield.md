@@ -36,11 +36,13 @@ cyberhudctl display config 0 speed=3.0 layers=6
 
 - **Color TFT** — full-color star sprites with brightness scaling per depth layer; nearer stars appear brighter and leave longer trails as they accelerate toward the edges.
 - **Monochrome OLED** — stars render as white pixels or short trails against a black background; depth layers use luminance variation to convey distance.
-- **E-Ink** — a static starfield frame is produced (see below).
+- **MonoSlow**: a still scatter of stars, reduced to black and white.
+- **GrayscaleSlow**: a still scatter of stars, brighter toward the edges.
+- **ColorSlow**: a still scatter of stars, brighter toward the edges.
 
-### E-Ink Behavior
+### Slow Refresh Behavior
 
-On e-ink panels, the starfield mode renders a static starfield frame for slow-refresh panels. Rather than animating continuous forward motion, a single arrangement of stars at varying depths is composed and held as a non-interactive ambient display. The Speed policy field has no visible effect on e-ink panels since no animation occurs.
+On slow-refresh panels the starfield mode draws one arrangement of stars at varying depths and holds it, instead of animating forward motion. The Speed policy field has no visible effect there.
 
 ## Related Pages
 

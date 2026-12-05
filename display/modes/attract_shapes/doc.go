@@ -18,10 +18,10 @@
 //   - Widget sprite compositing: widgets.Compositor assembles per-frame sprites
 //     into the final rendered output.
 //   - Interface-based style dispatch: a style.NewRegistry[Snapshot] holding
-//     per-resolution styles (color TFT, monochrome OLED, e-ink) covering all
+//     per-resolution styles (one per capability class) covering all
 //     six capability tiers.
 //   - Panel hints: thread-safe panel hints storage for fitness evaluation.
-//   - E-ink fallback: static decorative shapes frame for slow-refresh panels.
+//   - Slow-panel fallback: static decorative shapes frame for slow-refresh panels.
 //
 // The shapes mode is purely sprite-based — no text, no fonts. All rendering
 // produces image.RGBA sprites with regular polygons drawn using vertex computation.

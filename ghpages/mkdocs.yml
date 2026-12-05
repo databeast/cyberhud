@@ -128,17 +128,31 @@ nav:
               - Systemd: display-modes/systemd.md
       - Attract Modes:
           - Overview: display-modes/attract-modes.md
+          - Biohazard: display-modes/attract_biohazard.md
+          - Biometric: display-modes/attract_biometric.md
           - Bokeh: display-modes/attract_bokeh.md
           - Cube: display-modes/attract_cube.md
+          - Drone HUD: display-modes/attract_dronehud.md
+          - Fly-Through: display-modes/attract_flythrough.md
+          - Front Panel: display-modes/attract_frontpanel.md
           - Geometric: display-modes/attract_geometric.md
-          - Hacking: display-modes/attract_hacking.md
+          - Hex Crack: display-modes/attract_hexcrack.md
+          - I'm In: display-modes/attract_imin.md
+          - ICE Breaker: display-modes/attract_icebreaker.md
           - Matrix: display-modes/attract_matrix.md
+          - Neon Street: display-modes/attract_neonstreet.md
+          - Net Map: display-modes/attract_netmap.md
           - Particles: display-modes/attract_particles.md
           - Plasma: display-modes/attract_plasma.md
           - Pop Squares: display-modes/attract_popsquares.md
+          - Pop-ups: display-modes/attract_popups.md
+          - Punch Tape: display-modes/attract_punchtape.md
           - Shapes: display-modes/attract_shapes.md
+          - Skyline: display-modes/attract_skyline.md
           - Slogans: display-modes/attract_slogans.md
           - Starfield: display-modes/attract_starfield.md
+          - Tape Deck: display-modes/attract_reels.md
+          - Terminal: display-modes/attract_terminal.md
           - Waveform: display-modes/attract_waveform.md
       - Utility Modes:
           - display-modes/utility.md

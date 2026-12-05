@@ -8,24 +8,11 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
 )
 
 // snapshotOutputDir is where snapshot PNGs and GIFs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-func categoryFromCapability(cap style.Capability) testsnapshot.DisplayCategory {
-	switch cap {
-	case style.MonoSlow:
-		return testsnapshot.CategoryEink
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // stillSlogan is the slogan every still shows: long enough to wrap on most
 // panels, short enough to be set large.
@@ -63,7 +50,7 @@ func TestSlogansPNGSnapshots(t *testing.T) {
 			path := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode(modeID),
 				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(categoryFromCapability(reqs.Capability)),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() {

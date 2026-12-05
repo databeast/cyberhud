@@ -32,20 +32,7 @@ type panelSize struct {
 func (p panelSize) name() string { return fmt.Sprintf("%s-%dx%d", p.class, p.width, p.height) }
 
 func (p panelSize) category() testsnapshot.DisplayCategory {
-	switch p.class {
-	case "mono-slow":
-		return testsnapshot.CategoryEink
-	case "mono-fast":
-		return testsnapshot.CategoryMono
-	case "grayscale-slow":
-		return testsnapshot.CategoryGrayscaleSlow
-	case "grayscale-fast":
-		return testsnapshot.CategoryGrayscale
-	case "color-slow":
-		return testsnapshot.CategoryColorSlow
-	default:
-		return testsnapshot.CategoryColor
-	}
+	return testsnapshot.CategoryForName(p.class + "-")
 }
 
 func (p panelSize) fast() bool {

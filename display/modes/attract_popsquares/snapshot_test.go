@@ -5,7 +5,6 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -40,26 +39,6 @@ func gifFramesIdentical(t *testing.T, path string) bool {
 	return true
 }
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a
-// popsquares style's name prefix.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-slow-"):
-		return testsnapshot.CategoryColorSlow
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-slow-"):
-		return testsnapshot.CategoryGrayscaleSlow
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 func TestSnapshotPanelCapabilities(t *testing.T) {
 	tests := []struct {
@@ -72,7 +51,7 @@ func TestSnapshotPanelCapabilities(t *testing.T) {
 	}{
 		{"color-slow-300x400", testsnapshot.CategoryColorSlow, 300, 400, true, true},
 		{"grayscale-slow-300x400", testsnapshot.CategoryGrayscaleSlow, 300, 400, false, true},
-		{"mono-slow-300x400", testsnapshot.CategoryEink, 300, 400, false, true},
+		{"mono-slow-300x400", testsnapshot.CategoryMonoSlow, 300, 400, false, true},
 		{"color-fast-240x240", testsnapshot.CategoryColor, 240, 240, true, false},
 		{"grayscale-fast-240x240", testsnapshot.CategoryGrayscale, 240, 240, false, false},
 		{"mono-fast-128x64", testsnapshot.CategoryMono, 128, 64, false, false},
@@ -83,7 +62,7 @@ func TestSnapshotPanelCapabilities(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			category := categoryFromStyleName(tt.name)
+			category := testsnapshot.CategoryForName(tt.name)
 			if category != tt.category {
 				t.Fatalf("category = %v, want %v", category, tt.category)
 			}
@@ -163,7 +142,7 @@ func TestPopsquaresPNGSnapshots(t *testing.T) {
 				t.Skip("skipping: style has unconstrained dimensions")
 			}
 
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			frameCount := 5
 			if reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow {

@@ -301,6 +301,21 @@ func FontValidator() KeyValidator {
 	}
 }
 
+// IntRangeValidator returns a KeyValidator that accepts integer values in
+// [min, max].
+func IntRangeValidator(min, max int) KeyValidator {
+	return func(value string) string {
+		n, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil {
+			return "must be an integer"
+		}
+		if n < min || n > max {
+			return fmt.Sprintf("must be in [%d, %d]", min, max)
+		}
+		return ""
+	}
+}
+
 // IntValidator returns a KeyValidator that accepts integer strings,
 // optionally constrained to a minimum value.
 func IntValidator(min int) KeyValidator {

@@ -22,3 +22,11 @@ func NewTestScanner(devs ...*Device) *Scanner {
 	}
 	return s
 }
+
+// ScanForTest records one scan of a bus as if the scanner had probed it and
+// found exactly the given addresses: devices seen before come and go, and new
+// ones appear named from the known-device table. It lets a test script
+// hot-plugging without an I2C bus.
+func (s *Scanner) ScanForTest(busName string, found ...uint16) {
+	s.commit(busName, found)
+}

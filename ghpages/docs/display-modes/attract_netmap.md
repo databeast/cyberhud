@@ -41,7 +41,9 @@ cyberhudctl display attract_netmap glitch=false
 - **Color TFT**: every effect, in the scene's own palette.
 - **Grayscale**: as color, without the colour fringes.
 - **Monochrome OLED**: the scene in simplified form, drawn in white on black with dithered fades and transitions. No glow, fringes or scanlines.
-- **E-Ink**: one still at the scene's best moment, changed at most every 30 seconds (or `dwell`, if longer).
+- **MonoSlow**: one still at the scene's best moment, in white on black, changed at most every 30 seconds (or `dwell`, if longer).
+- **GrayscaleSlow**: the same still in grays, with the phosphor glow.
+- **ColorSlow**: the same still in the scene's own palette, with the glow and colour fringes.
 - **Small strips and LED matrices**: the scene drops its text and fine detail; panels under about 48 pixels on a side show only the shapes and motion.
 
 ## Related Pages

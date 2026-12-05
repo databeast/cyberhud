@@ -4,30 +4,16 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/databeast/cyberhud/display/modes/qrcode"
 	"github.com/databeast/cyberhud/display/modes/qrcode/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
 )
 
 // snapshotOutputDir is the persistent directory where qrcode snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-// categoryFromCapability maps a style's declared hardware Capability to the
-// testsnapshot.DisplayCategory its PNG is rendered as.
-func categoryFromCapability(cap style.Capability) testsnapshot.DisplayCategory {
-	switch cap {
-	case style.MonoSlow:
-		return testsnapshot.CategoryEink
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // scriptedPolicy is the state the snapshots show: a WiFi join code first,
 // then two more, so the cycle has somewhere to go.
@@ -66,7 +52,7 @@ func TestQRCodePNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("qrcode"),
 				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(categoryFromCapability(reqs.Capability)),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() { qrcode.SetPolicy(qrcode.DefaultPolicy()) }),
@@ -75,4 +61,26 @@ func TestQRCodePNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
 		})
 	}
+}
+
+// gifStyle is the style animated: the square median panel.
+const gifStyle = "color-fast-240x240"
+
+// TestQRCodeGIFSnapshots records the mode cycling through its codes at the
+// shortest dwell a phone can scan in: each code and its label, in turn, and
+// back to the first. Runs after the PNG test, which clears the snapshot
+// directory.
+func TestQRCodeGIFSnapshots(t *testing.T) {
+	const frame = 100 * time.Millisecond
+	p := scriptedPolicy(gifStyle)
+	p.Dwell = source.MinDwell
+	loop := time.Duration(len(p.Codes)) * p.Dwell
+	t.Cleanup(func() { qrcode.SetPolicy(qrcode.DefaultPolicy()) })
+	testsnapshot.RenderGIFSet(t, "qrcode", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(qrcode.QRRegistryExported.Enumerate(), gifStyle),
+		testsnapshot.WithFrameInterval(frame),
+		testsnapshot.WithFrameCount(int(loop/frame)),
+		testsnapshot.WithReset(func() { qrcode.SetPolicy(qrcode.DefaultPolicy()) }),
+		testsnapshot.WithPreRender(func() { qrcode.SetPolicy(p) }),
+	)
 }

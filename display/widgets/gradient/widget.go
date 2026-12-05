@@ -66,7 +66,7 @@ func (w *gradientWidget) renderSprite(cfg Config) *widgets.Sprite {
 }
 
 // Describe returns the widget's Descriptor for registry and suppression evaluation.
-// Gradient is purely graphical and not eink-safe, so Capabilities is empty.
+// Gradient is purely graphical and not static-safe, so Capabilities is empty.
 func (w *gradientWidget) Describe() widgets.Descriptor {
 	return widgets.Descriptor{
 		Name:         "gradient",

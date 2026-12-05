@@ -192,7 +192,7 @@ func TestUnclassifiedDirectoryDetection(t *testing.T) {
 		t.Fatalf("cannot read display/modes/ directory: %v", err)
 	}
 
-	registerPattern := regexp.MustCompile(`catalog\.Register\(`)
+	registerPattern := regexp.MustCompile(`catalog\.Register\(|\bkit\.NewMode\(`)
 
 	var unclassified []string
 

@@ -115,8 +115,8 @@ var particlesRegistry = func() *style.StyleRegistry[source.Snapshot, source.Poli
 	return r
 }()
 
-// resolvePanelType determines mono/eink flags from the best-fit style.
-func resolvePanelType(hints textlayout.TextHints) (mono bool, eink bool) {
+// resolvePanelType determines mono/slow flags from the best-fit style.
+func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {
 	s, _ := style.ResolveStyle(particlesRegistry, hints, "attract_particles", "")
 	reqs := s.Requirements()
 	switch reqs.Capability {
@@ -124,17 +124,12 @@ func resolvePanelType(hints textlayout.TextHints) (mono bool, eink bool) {
 		mono = true
 	case style.MonoSlow:
 		mono = true
-		eink = true
+		slow = true
 	case style.GrayscaleSlow:
-		eink = true
+		slow = true
 	case style.ColorSlow:
-		eink = true
+		slow = true
 	}
 	return
 }
 
-// resolveBestStyleName returns the Name of the best-fit style for the given hints.
-func resolveBestStyleName(hints textlayout.TextHints) string {
-	s, _ := style.ResolveStyle(particlesRegistry, hints, "attract_particles", "")
-	return s.Name()
-}

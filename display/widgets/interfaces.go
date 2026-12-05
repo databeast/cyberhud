@@ -38,5 +38,5 @@ type Descriptor struct {
 	Name         string   // Unique widget type name (e.g., "led", "progressbar").
 	MinWidth     int      // Minimum pixel width for valid rendering.
 	MinHeight    int      // Minimum pixel height for valid rendering.
-	Capabilities []string // Feature tags (e.g., "eink-safe", "animated").
+	Capabilities []string // Feature tags (e.g., "static-safe", "animated").
 }

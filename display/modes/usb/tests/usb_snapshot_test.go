@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -17,22 +16,6 @@ import (
 // snapshotOutputDir is the persistent directory where usb snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("..", "snapshots")
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a usb
-// style's name prefix. USB styles follow the capability naming convention:
-// mono-slow-*, mono-fast-*, grayscale-slow-*, grayscale-fast-*, color-slow-*,
-// color-fast-*.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "grayscale-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryMono
-	}
-}
 
 // cleanDirContents removes every entry inside dir without removing dir itself.
 // This avoids the Windows "device or resource busy" failure that os.RemoveAll
@@ -128,7 +111,7 @@ func TestUSBPNGSnapshots(t *testing.T) {
 			}
 
 			// Derive display category from the style name prefix.
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			// Build a policy that targets the current style.
 			p := usb.DefaultPolicy()
@@ -149,4 +132,59 @@ func TestUSBPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
 		})
 	}
+}
+
+// Devices plugged in during the GIF's story.
+var (
+	storyKeyboard = source.DeviceInfo{
+		Key: "usb1-1.1", VendorID: "046d", ProductID: "c31c",
+		Manufacturer: "Logitech", Product: "K120 Keyboard",
+		BusNum: "001", DevNum: "005", DeviceClass: "HID",
+	}
+	storyDrive = source.DeviceInfo{
+		Key: "usb1-1.3", VendorID: "0781", ProductID: "5583",
+		Manufacturer: "SanDisk", Product: "Ultra Fit",
+		Serial: "4C530001230811114583", BusNum: "001", DevNum: "006", DeviceClass: "Mass Storage",
+	}
+)
+
+// usbStoryReadings is the length of the USB story, in readings.
+const usbStoryReadings = 12
+
+// storyUSB is reading i of the story: the port is empty, a keyboard is
+// plugged in, unplugged (the mode holds it as the last device seen), then a
+// flash drive goes in.
+func storyUSB(i int) usb.Snapshot {
+	at := time.Date(2024, 1, 15, 14, 30, 0, 0, time.UTC)
+	switch {
+	case i < 2:
+		return usb.Snapshot{Sequence: 1}
+	case i < 5:
+		return usb.Snapshot{Sequence: 2, Connected: true, HasLast: true, LastConnectedAt: at, Device: storyKeyboard}
+	case i < 8:
+		return usb.Snapshot{Sequence: 3, HasLast: true, LastConnectedAt: at, Device: storyKeyboard}
+	default:
+		return usb.Snapshot{Sequence: 4, Connected: true, HasLast: true, LastConnectedAt: at.Add(6 * time.Second), Device: storyDrive}
+	}
+}
+
+// TestUSBGIFSnapshots records the story on the square median panel, one
+// scripted reading every framesPerReading frames. Runs after the PNG test,
+// which clears the snapshot directory.
+func TestUSBGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240"
+	p := usb.DefaultPolicy()
+	p.Style = name
+	testsnapshot.RenderGIFSet(t, "usb", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(usb.UsbRegistryEnumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*usbStoryReadings),
+		testsnapshot.WithIconGetter(stubIconGetter),
+		testsnapshot.WithPreRender(func() { usb.SetTestMonitorState(storyUSB(0), p) }),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			// Re-seeding every frame also keeps the mode from rescanning the
+			// host's own USB tree mid-story.
+			usb.SetTestMonitorState(storyUSB(min(frame/framesPerReading, usbStoryReadings-1)), p)
+		}),
+	)
 }

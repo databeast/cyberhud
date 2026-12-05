@@ -107,11 +107,11 @@ Works on all panels. The card adapts its title size to the panel height and drop
 | Capability | Description | Behavior |
 |---|---|---|
 | MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128, 240×240, 320×240) | Fully supported — white text on black |
-| MonoSlow | Slow-refresh monochrome e-ink (128×64, 128×128, 200×200, 250×122, 296×128, 400×300, 800×480) | Fully supported — static frame, updates on event change |
+| MonoSlow | Slow-refresh monochrome (128×64, 128×128, 200×200, 250×122, 296×128, 400×300, 800×480) | Fully supported — static frame, updates on event change |
 | GrayscaleFast | Fast-refresh grayscale (128×128, 240×240, 320×240, 480×320) | Fully supported — grayscale text |
-| GrayscaleSlow | Slow-refresh grayscale e-ink (200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static grayscale frame |
+| GrayscaleSlow | Slow-refresh grayscale (200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static grayscale frame |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320, 480×800, 800×480) | Fully supported — accented active event, full color |
-| ColorSlow | Slow-refresh color e-ink (200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static color frame |
+| ColorSlow | Slow-refresh color (200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static color frame |
 
 | Input | Action |
 |-------|--------|

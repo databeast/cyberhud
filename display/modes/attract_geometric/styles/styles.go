@@ -206,7 +206,7 @@ func Registry() *style.StyleRegistry[source.GeometricFrame, source.Policy] {
 
 // ResolveBestStyleName returns the name of the best-fit style for the given hints.
 func ResolveBestStyleName(hints textlayout.TextHints) string {
-	return resolveBestStyleName(hints)
+	return geometricRegistry.BestFitName(hints, "attract_geometric")
 }
 
 // ─── Registry ─────────────────────────────────────────────────────────────────
@@ -330,8 +330,3 @@ func place(snap source.GeometricFrame) style.ViewData {
 	}
 }
 
-// resolveBestStyleName returns the name of the best-fit style for the given hints.
-func resolveBestStyleName(hints textlayout.TextHints) string {
-	s, _ := style.ResolveStyle(geometricRegistry, hints, "attract_geometric", "")
-	return s.Name()
-}

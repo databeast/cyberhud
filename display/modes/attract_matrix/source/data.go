@@ -10,5 +10,5 @@ type MatrixSnapshot struct {
 	GlyphAdvance int    // Matrix-code font glyph advance (typically 14px)
 	RowHeight    int    // Matrix-code font row height (typically 14px)
 	Mono         bool   // True for monochrome OLED panels
-	Eink         bool   // True for e-ink panels (static frame, no animation)
+	Slow         bool   // True for slow panels (static frame, no animation)
 }

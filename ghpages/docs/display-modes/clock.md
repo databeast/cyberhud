@@ -138,7 +138,7 @@ When `blink_colon` is enabled, the colon separators in the time string alternate
 
 ## Border Frame
 
-The clock's frame is the shared [border frame](../configuration/border-frame.md). Left on `auto`, the clock draws a rounded frame in its `fgcolor` (`border_color=accent`) and turns it on for monochrome panels; the 800×480 e-ink poster style draws a sharp frame. Turn it on everywhere with `border=true`, or off with `border=false`.
+The clock's frame is the shared [border frame](../configuration/border-frame.md). Left on `auto`, the clock draws a rounded frame in its `fgcolor` (`border_color=accent`) and turns it on for monochrome panels; the mono-slow-800x480 poster style draws a sharp frame. Turn it on everywhere with `border=true`, or off with `border=false`.
 
 ## Foreground Color
 
@@ -202,11 +202,11 @@ The clock mode is non-interactive and works on all panels regardless of input co
 | Capability | Description | Behavior |
 |---|---|---|
 | MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — time text renders in white with adaptive font sizing, colon blink animates smoothly |
-| MonoSlow | Slow-refresh monochrome e-ink (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static time display, blink_colon forced off to prevent flicker, updates once per minute |
+| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static time display, blink_colon forced off to prevent flicker, updates once per minute |
 | GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale text rendering with smooth colon blink animation |
-| GrayscaleSlow | Slow-refresh grayscale e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static time display, blink_colon forced off, updates once per minute |
+| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static time display, blink_colon forced off, updates once per minute |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — full color rendering with accent-colored text and smooth animation |
-| ColorSlow | Slow-refresh color e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color time display, blink_colon forced off, updates once per minute |
+| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color time display, blink_colon forced off, updates once per minute |
 
 !!! tip
     Use `show_seconds=false` and `blink_colon=false` on battery-powered setups to reduce redraw frequency from once per second to once per minute.

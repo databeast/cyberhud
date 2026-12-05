@@ -5,11 +5,11 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // snapshotOutputDir is the persistent directory where snapshot PNGs are written.
@@ -46,7 +46,7 @@ func TestDashboardPNGSnapshots(t *testing.T) {
 			}
 
 			// Derive display category from the style name.
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			// Render through the snapshottest framework.
 			pngPath := testsnapshot.RenderSnapshot(t,
@@ -84,21 +84,6 @@ func stubIconGetter(name string) (image.Image, bool) {
 	return img, true
 }
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a dashboard
-// style's name prefix. Dashboard styles follow the naming convention:
-// mono-*, color-*, eink-*, grayscale-fast-*.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestDashboardGIFSnapshots records the large-colour hero layout, the one
 // dashboard layout that animates: its uptime heartbeat dot pulses once a
@@ -114,6 +99,63 @@ func TestDashboardGIFSnapshots(t *testing.T) {
 		testsnapshot.WithPreRender(func() {
 			source.SetTestDashboardContent(source.MockDashboardContent())
 			HandleCommand([]string{"style=" + hero})
+		}),
+	)
+}
+
+// healthStory is the story the square panel's GIF tells, one health verdict
+// per reading: a healthy box heats up under load, runs short of memory and
+// goes critical, then the load ends and it recovers.
+var healthStory = []host.Health{
+	{},
+	{},
+	{Overall: host.SeverityWarn, Degraded: []host.Contributor{{Name: "TEMP", Detail: "72C", Severity: host.SeverityWarn}}},
+	{Overall: host.SeverityWarn, Degraded: []host.Contributor{{Name: "TEMP", Detail: "79C", Severity: host.SeverityWarn}}},
+	{Overall: host.SeverityWarn, Degraded: []host.Contributor{
+		{Name: "TEMP", Detail: "83C", Severity: host.SeverityWarn},
+		{Name: "MEM", Detail: "88%", Severity: host.SeverityWarn}}},
+	{Overall: host.SeverityCritical, Degraded: []host.Contributor{
+		{Name: "TEMP", Detail: "87C", Severity: host.SeverityCritical},
+		{Name: "MEM", Detail: "94%", Severity: host.SeverityCritical}}},
+	{Overall: host.SeverityCritical, Degraded: []host.Contributor{
+		{Name: "TEMP", Detail: "88C", Severity: host.SeverityCritical},
+		{Name: "MEM", Detail: "96%", Severity: host.SeverityCritical}}},
+	{Overall: host.SeverityWarn, Degraded: []host.Contributor{{Name: "TEMP", Detail: "80C", Severity: host.SeverityWarn}}},
+	{Overall: host.SeverityWarn, Degraded: []host.Contributor{{Name: "TEMP", Detail: "73C", Severity: host.SeverityWarn}}},
+	{},
+	{},
+}
+
+// storyContent is reading i of the health story.
+func storyContent(i int) source.DashboardContent {
+	c := source.MockDashboardContent()
+	c.Health = healthStory[i]
+	return c
+}
+
+// TestDashboardStoryGIFSnapshots records the health story on the square
+// median panel, one scripted verdict every framesPerReading frames.
+func TestDashboardStoryGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240"
+	reset := func() {
+		ResetPolicy()
+		source.ResetTestDashboardContent()
+	}
+	t.Cleanup(reset)
+	testsnapshot.RenderGIFSet(t, "dashboard", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(dashboardRegistry.Enumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*len(healthStory)),
+		testsnapshot.WithIconGetter(stubIconGetter),
+		testsnapshot.WithReset(reset),
+		testsnapshot.WithPreRender(func() {
+			source.SetTestDashboardContent(storyContent(0))
+			HandleCommand([]string{"style=" + name})
+		}),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if frame > 0 && frame%framesPerReading == 0 {
+				source.SetTestDashboardContent(storyContent(min(frame/framesPerReading, len(healthStory)-1)))
+			}
 		}),
 	)
 }

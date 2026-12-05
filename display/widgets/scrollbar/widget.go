@@ -65,7 +65,7 @@ func (w *scrollbarWidget) renderSprite(cfg Config) *widgets.Sprite {
 }
 
 // Describe returns the widget's Descriptor for registry and suppression evaluation.
-// The scrollbar is purely graphical with no special capabilities (not eink-safe).
+// The scrollbar is purely graphical with no special capabilities (not static-safe).
 func (w *scrollbarWidget) Describe() widgets.Descriptor {
 	return widgets.Descriptor{
 		Name:         "scrollbar",

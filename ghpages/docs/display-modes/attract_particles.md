@@ -38,11 +38,13 @@ cyberhudctl display config 0 speed=3.0 density=0.8 drift=0.7
 
 - **Color TFT** — full-color rendering with smooth hue cycling across all particles. Each particle displays its current color phase as a filled circle with per-frame position updates.
 - **Monochrome OLED** — particles render as white filled circles on a black background. Hue cycling is not visible but motion, drift, and edge-wrapping behavior remain intact.
-- **E-Ink** — static particle scatter frame rendered for slow-refresh panels. See below.
+- **MonoSlow**: a still scatter of white particles.
+- **GrayscaleSlow**: a still scatter of particles in grays.
+- **ColorSlow**: a still scatter of particles spread across the hue wheel.
 
-### E-Ink Behavior
+### Slow Refresh Behavior
 
-On e-ink panels, the particles mode renders a static particle scatter frame for slow-refresh panels. Rather than animating continuously, a single frame is drawn with particles placed at their initial randomized positions. This avoids excessive refresh cycles that would degrade the e-ink display or produce visible flicker.
+On slow-refresh panels the particles mode draws one scatter of particles and holds it, instead of animating them, so the panel is not repainted every frame.
 
 ## Related Pages
 

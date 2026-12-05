@@ -15,13 +15,13 @@ func TestTunePolicyForUltraLowResCapsTraceLoad(t *testing.T) {
 	}
 }
 
-func TestBuildEinkSpritesFillsThePanel(t *testing.T) {
+func TestBuildStillSpritesFillsThePanel(t *testing.T) {
 	p := source.DefaultPolicy()
 	p.Traces = 3
 	p.Amplitude = 0.8
 	p.Density = 0.6
 
-	sprites := buildEinkSprites(p, 400, 300)
+	sprites := buildStillSprites(p, 400, 300, false)
 	if len(sprites) != 1 {
 		t.Fatalf("expected 1 sprite, got %d", len(sprites))
 	}
@@ -43,7 +43,7 @@ func TestBuildEinkSpritesFillsThePanel(t *testing.T) {
 	}
 
 	if whitePixels <= totalPixels/20 {
-		t.Fatalf("e-ink waveform was too sparse: %d white pixels out of %d (%.2f%%)", whitePixels, totalPixels, float64(whitePixels)/float64(totalPixels)*100)
+		t.Fatalf("still waveform was too sparse: %d white pixels out of %d (%.2f%%)", whitePixels, totalPixels, float64(whitePixels)/float64(totalPixels)*100)
 	}
 }
 

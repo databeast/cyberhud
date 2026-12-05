@@ -3,7 +3,6 @@ package cpu_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/cpu"
@@ -13,18 +12,6 @@ import (
 // snapshotOutputDir is the directory where cpu snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-func categoryFromStyle(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "grayscale-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestCPUPNGSnapshots renders one deterministic PNG per registered style at
 // the panel resolution the style declares.
@@ -48,7 +35,7 @@ func TestCPUPNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("cpu"),
 				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(categoryFromStyle(s.Name())),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryForName(s.Name())),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() { cpu.SetPolicy(cpu.DefaultPolicy()) }),
@@ -60,4 +47,29 @@ func TestCPUPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, width, height)
 		})
 	}
+}
+
+// TestCPUGIFSnapshots records the story on the square median panel: an idle
+// box, a build pegging one core then all four, and the box idling again
+// (cpu.NewStorySampler). The test owns sampling and takes one scripted
+// reading every framesPerReading frames. Runs after the PNG test, which
+// clears the snapshot directory.
+func TestCPUGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240"
+	t.Cleanup(func() { cpu.SetPolicy(cpu.DefaultPolicy()) })
+	testsnapshot.RenderGIFSet(t, "cpu", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(cpu.RegistryEnumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*cpu.StoryReadings),
+		testsnapshot.WithReset(func() { cpu.SetPolicy(cpu.DefaultPolicy()) }),
+		testsnapshot.WithPreRender(func() {
+			cpu.SetPolicy(cpu.Policy{Style: name, Font: "auto"})
+			cpu.SetSamplerForTest(cpu.NewStorySampler()) // reading 0
+		}),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if frame > 0 && frame%framesPerReading == 0 {
+				cpu.AdvanceForTest(1)
+			}
+		}),
+	)
 }

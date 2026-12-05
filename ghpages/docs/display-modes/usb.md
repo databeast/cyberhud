@@ -93,11 +93,11 @@ The USB mode is non-interactive and works on all panels without requiring input 
 | Capability | Description | Behavior |
 |---|---|---|
 | MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — compact USB device list in white text |
-| MonoSlow | Slow-refresh monochrome e-ink (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static device list, updates on hotplug events |
+| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static device list, updates on hotplug events |
 | GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale text device list with periodic refresh |
-| GrayscaleSlow | Slow-refresh grayscale e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static device list, updates on hotplug events |
+| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static device list, updates on hotplug events |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — full color device list with periodic refresh |
-| ColorSlow | Slow-refresh color e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color device list, updates on hotplug events |
+| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color device list, updates on hotplug events |
 
 ## Related Pages
 

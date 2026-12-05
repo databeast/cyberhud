@@ -29,7 +29,7 @@ func renderLine(img *image.RGBA, face font.Face, text string, effectiveX, y, eff
 	}
 
 	// Maximum number of characters that fit in the effective width.
-	maxChars := effectiveWidth / glyphAdvance
+	maxChars := maxCharsFit(metrics, effectiveWidth)
 	if maxChars <= 0 {
 		// No characters fit at all — render nothing.
 		return
@@ -73,6 +73,11 @@ func renderLine(img *image.RGBA, face font.Face, text string, effectiveX, y, eff
 	case Right:
 		xStart = effectiveX + effectiveWidth - textPixelWidth
 	default: // Left
+		xStart = effectiveX
+	}
+	// maxCharsFit counts the last glyph by ink width, so a line can be up to
+	// one advance wider than textPixelWidth assumes; never start left of the box.
+	if xStart < effectiveX {
 		xStart = effectiveX
 	}
 

@@ -46,7 +46,7 @@ func registeredStyleDimensions() []dimPair {
 		{160, 80}, {160, 128}, {240, 135}, {240, 240}, {320, 240},
 		{480, 320}, {800, 480}, {80, 160}, {128, 160},
 		{135, 240}, {240, 320}, {320, 480}, {480, 800},
-		// E-ink
+		// Mono slow
 		{122, 250}, {176, 264}, {200, 200}, {212, 104}, {296, 128},
 		{400, 300}, {104, 212}, {250, 122},
 		{128, 296}, {264, 176}, {300, 400},
@@ -243,7 +243,7 @@ func TestProperty_DisplayCategoryDerivesColorMode(t *testing.T) {
 		case CategoryMono:
 			wantColorMode = pngpanel.ColorModeMonochrome
 			wantMonochrome = true
-		case CategoryEink:
+		case CategoryMonoSlow:
 			wantColorMode = pngpanel.ColorModeMonochrome
 			wantMonochrome = true
 		case CategoryGrayscale, CategoryGrayscaleSlow:

@@ -13,7 +13,7 @@ const (
 	// pixel-level scrolling.
 	SurfaceFast SurfaceClass = iota
 
-	// SurfaceSlow is a slow-refresh panel (e-ink) that requires full-page
+	// SurfaceSlow is a slow-refresh panel (slow refresh) that requires full-page
 	// transitions rather than continuous scrolling.
 	SurfaceSlow
 )

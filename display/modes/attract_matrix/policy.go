@@ -110,20 +110,6 @@ func floatPositiveValidator() cmdutil.KeyValidator {
 	}
 }
 
-// intRangeValidator returns a KeyValidator that accepts integer values in [min, max].
-func intRangeValidator(min, max int) cmdutil.KeyValidator {
-	return func(value string) string {
-		v := strings.TrimSpace(value)
-		n, err := strconv.Atoi(v)
-		if err != nil {
-			return "must be an integer"
-		}
-		if n < min || n > max {
-			return fmt.Sprintf("must be in [%d, %d]", min, max)
-		}
-		return ""
-	}
-}
 
 // getPolicy returns the current value for a given policy key.
 func getPolicy(key string) string {

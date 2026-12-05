@@ -3,11 +3,11 @@ package storage_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/storage"
+	"github.com/databeast/cyberhud/display/modes/storage/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/runtime/host"
@@ -49,28 +49,6 @@ func testRateHistory(base float64, phase int) []host.BytesPerSecond {
 	return out
 }
 
-func categoryFromStyle(name string, reqs style.SurfaceRequirements) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "grayscale-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	}
-	switch reqs.Capability {
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	case style.ColorSlow, style.ColorFast:
-		return testsnapshot.CategoryColor
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 	width, height := reqs.MinWidth, reqs.MinHeight
@@ -118,7 +96,7 @@ func TestStoragePNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("storage"),
 				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(categoryFromStyle(s.Name(), reqs)),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() {
@@ -134,4 +112,52 @@ func TestStoragePNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, width, height)
 		})
 	}
+}
+
+// rootFill is the story the GIF tells, as the root filesystem's percent used
+// at each reading: a log storm fills it through amber into red, then the logs
+// are rotated away and it drops back.
+var rootFill = []float64{62, 68, 75, 82, 88, 93, 96, 98, 98, 85, 68, 63}
+
+// storySnapshot is reading i of the story: the PNG's mounts with the root
+// filesystem at rootFill[i].
+func storySnapshot(i int) storage.StorageSnapshot {
+	snap := testStorageSnapshot()
+	root := &snap.Mounts[0]
+	root.UsedBytes = uint64(float64(root.TotalBytes) * rootFill[i] / 100)
+	root.FreeBytes = root.TotalBytes - root.UsedBytes
+	snap.Timestamp = snap.Timestamp.Add(time.Duration(i) * time.Second)
+	return snap
+}
+
+// TestStorageGIFSnapshots records the story on the square median panel: the
+// root filesystem filling up and being cleared. The test owns the data: it
+// stops the live sampler and feeds one scripted reading every
+// framesPerReading frames. Runs after the PNG test, which clears the snapshot
+// directory.
+func TestStorageGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240"
+	p := storage.DefaultPolicy()
+	p.Style = name
+	reset := func() {
+		storage.SetPolicy(storage.DefaultPolicy())
+		storage.ResetSnapshotState()
+	}
+	t.Cleanup(reset)
+	testsnapshot.RenderGIFSet(t, "storage", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(storage.StorageRegistryEnumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*len(rootFill)),
+		testsnapshot.WithReset(reset),
+		testsnapshot.WithPreRender(func() {
+			source.Deactivate() // the scripted readings replace the host's
+			storage.SetPolicy(p)
+			storage.UpdateSnapshot(storySnapshot(0))
+		}),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if frame > 0 && frame%framesPerReading == 0 {
+				storage.UpdateSnapshot(storySnapshot(min(frame/framesPerReading, len(rootFill)-1)))
+			}
+		}),
+	)
 }

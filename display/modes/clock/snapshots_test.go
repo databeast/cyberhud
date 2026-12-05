@@ -3,13 +3,13 @@ package clock
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/runtime/host"
 	"pgregory.net/rapid"
 )
 
@@ -44,27 +44,6 @@ func resetTestBorder() {
 	border.Decoration.Clear("clock")
 }
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a clock
-// style's name prefix. Clock styles follow the naming convention:
-// mono-*, color-*, grayscale-fast-*, grayscale-slow-*, mono-slow-*, color-slow-*.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-slow-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "grayscale-slow-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // snapshotOutputDir is the persistent directory where snapshot PNGs are written.
 // Located at snapshots/ relative to this test file so the output survives the
@@ -95,7 +74,7 @@ func TestClockPNGSnapshots(t *testing.T) {
 			}
 
 			// Derive display category from the style name.
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			// Build a policy that targets the current style.
 			p := testPolicy()
@@ -122,6 +101,43 @@ func TestClockPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
 		})
 	}
+}
+
+// gifStart is where the GIF's scripted wall clock starts: a few seconds before
+// midnight, so the face rolls over the date and the weekday as it plays.
+var gifStart = time.Date(2024, 1, 15, 23, 59, 55, 0, time.UTC)
+
+// TestClockGIFSnapshots records the face on the square median panel, plain
+// and odometer, running through midnight on a scripted wall clock that moves
+// with the frames. Runs after the PNG test, which clears the snapshot
+// directory.
+func TestClockGIFSnapshots(t *testing.T) {
+	const gifDuration = 6 * time.Second
+	interval := testsnapshot.DefaultGIFInterval
+	for _, name := range []string{"color-fast-240x240", "color-fast-240x240-odometer"} {
+		p := testPolicy()
+		p.Style = name
+		p.FGColor = DefaultPolicy().FGColor
+		testsnapshot.RenderGIFSet(t, "clock", snapshotOutputDir,
+			testsnapshot.SelectGIFStyles(clockRegistry.Enumerate(), name),
+			testsnapshot.WithFrameCount(int(gifDuration/interval)),
+			testsnapshot.WithReset(func() {
+				SetPolicy(DefaultPolicy())
+				resetTestBorder()
+				wallClock = host.Now
+			}),
+			testsnapshot.WithPreRender(func() {
+				SetPolicy(p)
+				setTestBorder()
+				wallClock = func() time.Time { return gifStart }
+			}),
+			testsnapshot.WithBeforeFrame(func(frame int) {
+				at := gifStart.Add(time.Duration(frame) * interval)
+				wallClock = func() time.Time { return at }
+			}),
+		)
+	}
+	wallClock = host.Now
 }
 
 // Property 2: Full pipeline render produces a valid PNG with correct dimensions
@@ -153,7 +169,7 @@ func TestProperty_FullPipelineRenderProducesValidPNG(t *testing.T) {
 		outputDir := t.TempDir()
 
 		// Derive display category from the style name.
-		category := categoryFromStyleName(s.Name())
+		category := testsnapshot.CategoryForName(s.Name())
 
 		// Build a policy that targets the current style.
 		p := testPolicy()
@@ -209,7 +225,7 @@ func TestProperty_PNGPanelConfigDerivedFromRequirements(t *testing.T) {
 		outputDir := t.TempDir()
 
 		// Derive display category from the style name.
-		category := categoryFromStyleName(s.Name())
+		category := testsnapshot.CategoryForName(s.Name())
 
 		// Build a policy that targets the current style.
 		p := testPolicy()

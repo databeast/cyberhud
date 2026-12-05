@@ -22,7 +22,7 @@ Every display mode can draw a decorative border frame around the panel edge. The
 Every key accepts `auto`, and every key starts there. `auto` means you have not set the key, so the display mode decides. Each key resolves on its own, first match wins:
 
 1. The value you set for that mode.
-2. The default of the mode's active style. Some styles are designed with a frame, such as the e-ink poster styles and the dashboard hero.
+2. The default of the mode's active style. Some styles are designed with a frame, such as the mono-slow poster styles and the dashboard hero.
 3. The mode's own default. For example, the clock turns its rounded frame on for monochrome panels.
 4. The global default: border off; background layer, `sharp` theme, white, no effects.
 
@@ -58,6 +58,6 @@ cyberhudctl display clock border=auto border_color=auto
 
 - The frame is 8 pixels thick, or 20 pixels with `border_inner`. Panels smaller than 16×16 pixels draw no frame.
 - On monochrome panels the frame is plain white: gradients and glow need gray levels the panel does not have.
-- Animations run only on fast-refresh panels. Slow (e-ink) panels show the frame still.
+- Animations run only on fast-refresh panels. Slow panels show the frame still.
 - The frame is an overlay. It does not shrink the content area; each mode decides whether to keep its content clear of the frame (the image mode, for example, insets the picture).
 - Switching a region to another mode restarts the frame, so the `reveal` animation plays again.

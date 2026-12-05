@@ -1,6 +1,7 @@
 package source
 
 import (
+	"github.com/databeast/cyberhud/display/surface/raster"
 	"image"
 	"image/color"
 	"math"
@@ -249,49 +250,7 @@ func computeVertices(cx, cy, radius float64, sides int, angle float64) []vertex 
 	return verts
 }
 
-// drawLine draws a line between two points using Bresenham's algorithm.
-func drawLine(img *image.RGBA, x0, y0, x1, y1 float64, c color.RGBA, bounds image.Rectangle) {
-	ix0, iy0 := int(math.Round(x0)), int(math.Round(y0))
-	ix1, iy1 := int(math.Round(x1)), int(math.Round(y1))
 
-	dx := abs(ix1 - ix0)
-	dy := -abs(iy1 - iy0)
-	sx := 1
-	if ix0 > ix1 {
-		sx = -1
-	}
-	sy := 1
-	if iy0 > iy1 {
-		sy = -1
-	}
-	err := dx + dy
-
-	for {
-		if ix0 >= bounds.Min.X && ix0 < bounds.Max.X && iy0 >= bounds.Min.Y && iy0 < bounds.Max.Y {
-			img.SetRGBA(ix0, iy0, c)
-		}
-		if ix0 == ix1 && iy0 == iy1 {
-			break
-		}
-		e2 := 2 * err
-		if e2 >= dy {
-			err += dy
-			ix0 += sx
-		}
-		if e2 <= dx {
-			err += dx
-			iy0 += sy
-		}
-	}
-}
-
-// abs returns the absolute value of an integer.
-func abs(x int) int {
-	if x < 0 {
-		return -x
-	}
-	return x
-}
 
 // hueToRGBA converts a hue value [0, 360) to an RGBA color with the given alpha.
 func hueToRGBA(hue float64, alpha uint8) color.RGBA {
@@ -324,4 +283,16 @@ func hueToRGBA(hue float64, alpha uint8) color.RGBA {
 		B: uint8(b * 255),
 		A: alpha,
 	}
+}
+
+// drawLine draws a line between two points using Bresenham's algorithm,
+// clipped to bounds.
+func drawLine(img *image.RGBA, x0, y0, x1, y1 float64, c color.RGBA, bounds image.Rectangle) {
+	raster.Walk(int(math.Round(x0)), int(math.Round(y0)), int(math.Round(x1)), int(math.Round(y1)),
+		func(x, y int) bool {
+			if image.Pt(x, y).In(bounds) {
+				img.SetRGBA(x, y, c)
+			}
+			return true
+		})
 }

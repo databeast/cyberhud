@@ -70,7 +70,7 @@ func (s MonoFastStyle) Build(snapshot source.Snapshot, pol source.Policy, ctx st
 	return style.ViewData{}
 }
 
-// ─── MonoSlow (e-ink) ─────────────────────────────────────────────────────────
+// ─── MonoSlow ─────────────────────────────────────────────────────────
 
 // MonoSlowStyle targets mono e-paper panels.
 type MonoSlowStyle struct {

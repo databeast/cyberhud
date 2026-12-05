@@ -39,10 +39,10 @@ func (s *State) BuildView() style.ViewData {
 	s.ApplySpeed(frameclock.Speed(p.Speed))
 
 	// Resolve panel type from best-fit style.
-	isMono, isEink := resolvePanelType(hints)
-	// E-ink path: static frozen frame.
-	if isEink {
-		return source.RenderEInkBokehPicture(panelWidth, panelHeight, p)
+	isMono, isSlow := resolvePanelType(hints)
+	// Slow path: static frozen frame.
+	if isSlow {
+		return source.RenderStillBokehPicture(panelWidth, panelHeight, p, bokehRegistry.BestFitCapability(hints, "attract_bokeh") == style.ColorSlow)
 	}
 
 	elapsed := s.Step(maxTickElapsed)
@@ -59,8 +59,8 @@ func (s *State) BuildView() style.ViewData {
 	// Construct bridge and StyleContext per architecture.
 	ctx := style.NewStyleContext(hints)
 
-	snap := source.BokehFrame{IsEink: isEink}
-	st := bokehRegistry.Lookup(resolveBestStyleName(hints))
+	snap := source.BokehFrame{Slow: isSlow}
+	st := bokehRegistry.Lookup(bokehRegistry.BestFitName(hints, "attract_bokeh"))
 	vd := st.Build(snap, p, ctx.WithFrameTime(s.Clock().Now()))
 
 	vd.Sprites = []widgets.Sprite{
@@ -72,7 +72,7 @@ func (s *State) BuildView() style.ViewData {
 		},
 	}
 
-	vd.StyleReport = style.StyleReport{Name: resolveBestStyleName(hints), Reason: "fitness"}
+	vd.StyleReport = style.StyleReport{Name: bokehRegistry.BestFitName(hints, "attract_bokeh"), Reason: "fitness"}
 
 	return vd
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// Bespoke BuildFn for the polished monochrome slow-refresh 800×480 e-ink style.
+// Bespoke BuildFn for the polished monochrome slow-refresh 800×480 style.
 func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 

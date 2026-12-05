@@ -3,7 +3,6 @@ package attract_matrix
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -14,26 +13,6 @@ import (
 // snapshotOutputDir is the persistent directory where matrix snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a matrix
-// style's name prefix.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-slow-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-slow-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // cyclePeak is the midpoint of the 45s rain intensity cycle, where the
 // "CYBERHUD" splash shows.
@@ -73,7 +52,7 @@ func TestMatrixPNGSnapshots(t *testing.T) {
 				t.Skip("skipping: style has unconstrained dimensions")
 			}
 
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			frameCount := 7
 			if reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow {
@@ -134,7 +113,7 @@ func TestMatrixShowcaseSnapshots(t *testing.T) {
 		{"240x135_color", 240, 135, testsnapshot.CategoryColor},
 		{"320x240_color", 320, 240, testsnapshot.CategoryColor},
 		{"128x64_mono", 128, 64, testsnapshot.CategoryMono},
-		{"296x128_eink", 296, 128, testsnapshot.CategoryEink},
+		{"296x128_mono_slow", 296, 128, testsnapshot.CategoryMonoSlow},
 	}
 
 	for _, pc := range policies {
@@ -144,7 +123,7 @@ func TestMatrixShowcaseSnapshots(t *testing.T) {
 			name := pan.name + "_" + pc.name
 			t.Run(name, func(t *testing.T) {
 				frameCount := 7
-				if pan.category == testsnapshot.CategoryEink {
+				if pan.category == testsnapshot.CategoryMonoSlow {
 					frameCount = 1
 				}
 

@@ -67,11 +67,11 @@ The zmq mode is a text-rendering mode with no interactive controls required. It 
 | Capability | Description | Behavior |
 |------------|-------------|----------|
 | MonoFast | Monochrome OLED with fast refresh | Fully supported. Text rendered in native foreground color with automatic font sizing. |
-| MonoSlow | Monochrome e-ink with slow refresh | Fully supported. Sharp border frame on large panels. Updates only on new messages to minimize redraws. |
+| MonoSlow | Monochrome, slow refresh | Fully supported. Sharp border frame on large panels. Updates only on new messages to minimize redraws. |
 | GrayscaleFast | Grayscale display with fast refresh | Fully supported. Text rendered in white/light gray with automatic layout. |
-| GrayscaleSlow | Grayscale e-ink with slow refresh | Fully supported. Static rendering with centered text block. Updates on new messages only. |
+| GrayscaleSlow | Grayscale, slow refresh | Fully supported. Static rendering with centered text block. Updates on new messages only. |
 | ColorFast | Color TFT with fast refresh | Fully supported. Full-color text rendering with automatic layout. |
-| ColorSlow | Color e-ink with slow refresh | Fully supported. Static rendering mode avoids unnecessary redraws between messages. |
+| ColorSlow | Color, slow refresh | Fully supported. Static rendering mode avoids unnecessary redraws between messages. |
 
 No input controls (buttons or joystick) are required. The mode has no minimum resolution requirement — content is automatically truncated and fitted to any panel size.
 

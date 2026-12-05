@@ -113,9 +113,9 @@ func TestCubePNGSnapshots(t *testing.T) {
 		{"mono-fast-128x32-4s", 128, 32, testsnapshot.CategoryMono, 4 * time.Second},
 		{"mono-fast-128x64-initial", 128, 64, testsnapshot.CategoryMono, time.Millisecond},
 		{"mono-fast-128x64-4s", 128, 64, testsnapshot.CategoryMono, 4 * time.Second},
-		{"mono-slow-200x200-initial", 200, 200, testsnapshot.CategoryEink, time.Millisecond},
-		{"mono-slow-200x200-4s", 200, 200, testsnapshot.CategoryEink, 4 * time.Second},
-		{"mono-slow-250x122-4s", 250, 122, testsnapshot.CategoryEink, 4 * time.Second},
+		{"mono-slow-200x200-initial", 200, 200, testsnapshot.CategoryMonoSlow, time.Millisecond},
+		{"mono-slow-200x200-4s", 200, 200, testsnapshot.CategoryMonoSlow, 4 * time.Second},
+		{"mono-slow-250x122-4s", 250, 122, testsnapshot.CategoryMonoSlow, 4 * time.Second},
 		{"color-slow-200x200-initial", 200, 200, testsnapshot.CategoryColorSlow, time.Millisecond},
 		{"color-slow-200x200-4s", 200, 200, testsnapshot.CategoryColorSlow, 4 * time.Second},
 	} {
@@ -129,7 +129,7 @@ func TestCubePNGSnapshots(t *testing.T) {
 				testsnapshot.WithFrameInterval(sample.interval),
 			)
 			testsnapshot.VerifyAll(t, path, sample.w, sample.h)
-			if sample.category == testsnapshot.CategoryMono || sample.category == testsnapshot.CategoryEink {
+			if sample.category == testsnapshot.CategoryMono || sample.category == testsnapshot.CategoryMonoSlow {
 				f, err := os.Open(path)
 				if err != nil {
 					t.Fatal(err)

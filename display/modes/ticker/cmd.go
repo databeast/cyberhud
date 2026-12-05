@@ -171,7 +171,7 @@ func init() {
 		Title:    "Ticker",
 		Category: "Data",
 		Scope:    "any",
-		Summary:  "Multi-style externally supplied text stream with color TFT, mono OLED, grayscale, and e-ink panel support.",
+		Summary:  "Multi-style externally supplied text stream with color TFT, mono OLED, grayscale, and slow-refresh panel support.",
 		Order:    70,
 		Options: []catalog.OptionDefinition{
 			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: tickerRegistry.RegisteredNames()},

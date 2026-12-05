@@ -97,7 +97,7 @@ func buildPanel(snap source.Snapshot, pol source.Policy, ctx style.StyleContext,
 	maxChars := cw / glyphAdvance
 
 	comp := widgets.NewCompositor(widgets.SuppressionContext{
-		IsEink:          opts.static,
+		Slow:            opts.static,
 		AvailableWidth:  cw,
 		AvailableHeight: chh,
 	})

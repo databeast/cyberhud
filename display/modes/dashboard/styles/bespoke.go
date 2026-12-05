@@ -2,13 +2,47 @@ package styles
 
 import (
 	"image/color"
+	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
+	"github.com/databeast/cyberhud/runtime/host"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 )
+
+// colorListRows is the row list the colour list layouts (135x240, 240x240,
+// 320x240) show, in priority order so the rows a short panel drops are the
+// least important: the hostname in the accent, the health verdict tinted by
+// its severity and naming what drags it down, the uptime, then the IP, WiFi
+// and version dimmed.
+func colorListRows(data source.DashboardContent, accent color.RGBA) ([]string, []color.Color, []tiercatalog.Tier) {
+	white := color.RGBA{255, 255, 255, 255}
+	dimmed := color.RGBA{180, 180, 180, 255}
+	items := []string{data.Hostname, healthSummary(data.Health), data.Uptime, data.IPAddress, data.WifiSSID, data.Version}
+	colors := []color.Color{accent, severityColor(data.Health.Overall, healthOKColor), white, dimmed, dimmed, dimmed}
+	tiers := []tiercatalog.Tier{
+		tiercatalog.TierLarge, tiercatalog.TierLarge, tiercatalog.TierLarge,
+		tiercatalog.TierSmall, tiercatalog.TierSmall, tiercatalog.TierSmall,
+	}
+	return items, colors, tiers
+}
+
+// healthSummary is the verdict and the names of what is dragging it down,
+// e.g. "CRIT TEMP/MEM"; a healthy box is just "OK". Only contributor names are
+// shown: their details carry units the bitmap fonts may not have glyphs for.
+func healthSummary(h host.Health) string {
+	s := h.Overall.String()
+	var names []string
+	for _, c := range h.Degraded {
+		names = append(names, c.Name)
+	}
+	if len(names) > 0 {
+		s += " " + strings.Join(names, "/")
+	}
+	return s
+}
 
 func buildGrayscaleFast128x128(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
@@ -303,33 +337,7 @@ func buildColorStyle160x80(data source.DashboardContent, pol source.Policy, ctx 
 func buildColorStyle135x240(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	accent := source.ResolveUptimeAccent(pol.ColorAccent)
-	white := color.RGBA{255, 255, 255, 255}
-	dimmed := color.RGBA{180, 180, 180, 255}
-
-	items := []string{
-		data.Hostname,
-		data.Uptime,
-		data.IPAddress,
-		data.WifiSSID,
-		data.Version,
-	}
-	colors := []color.Color{
-		accent, // hostname: accent
-		white,  // uptime: white
-		dimmed, // IP: dimmed
-		dimmed, // WiFi SSID: dimmed
-		dimmed, // version: dimmed
-		dimmed, // active panel name: dimmed
-	}
-	tiers := []tiercatalog.Tier{
-		tiercatalog.TierLarge, // hostname
-		tiercatalog.TierLarge, // uptime
-		tiercatalog.TierSmall, // IP
-		tiercatalog.TierSmall, // WiFi SSID
-		tiercatalog.TierSmall, // version
-		tiercatalog.TierSmall, // active panel name
-	}
+	items, colors, tiers := colorListRows(data, source.ResolveUptimeAccent(pol.ColorAccent))
 
 	// Truncate to visible rows.
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
@@ -379,33 +387,7 @@ func buildGrayscaleFast240x135(data source.DashboardContent, pol source.Policy, 
 func buildColorStyle240x240(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	accent := source.ResolveUptimeAccent(pol.ColorAccent)
-	white := color.RGBA{255, 255, 255, 255}
-	dimmed := color.RGBA{180, 180, 180, 255}
-
-	items := []string{
-		data.Hostname,
-		data.Uptime,
-		data.IPAddress,
-		data.WifiSSID,
-		data.Version,
-	}
-	colors := []color.Color{
-		accent, // hostname: accent
-		white,  // uptime: white
-		dimmed, // IP: dimmed
-		dimmed, // WiFi SSID: dimmed
-		dimmed, // version: dimmed
-		dimmed, // active panel name: dimmed
-	}
-	tiers := []tiercatalog.Tier{
-		tiercatalog.TierLarge, // hostname
-		tiercatalog.TierLarge, // uptime
-		tiercatalog.TierSmall, // IP
-		tiercatalog.TierSmall, // WiFi SSID
-		tiercatalog.TierSmall, // version
-		tiercatalog.TierSmall, // active panel name
-	}
+	items, colors, tiers := colorListRows(data, source.ResolveUptimeAccent(pol.ColorAccent))
 
 	// Truncate to visible rows.
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
@@ -448,33 +430,7 @@ func buildColorStyle240x240(data source.DashboardContent, pol source.Policy, ctx
 func buildColorStyle320x240(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	accent := source.ResolveUptimeAccent(pol.ColorAccent)
-	white := color.RGBA{255, 255, 255, 255}
-	dimmed := color.RGBA{180, 180, 180, 255}
-
-	items := []string{
-		data.Hostname,
-		data.Uptime,
-		data.IPAddress,
-		data.WifiSSID,
-		data.Version,
-	}
-	colors := []color.Color{
-		accent, // hostname: accent
-		white,  // uptime: white
-		dimmed, // IP: dimmed
-		dimmed, // WiFi SSID: dimmed
-		dimmed, // version: dimmed
-		dimmed, // active panel name: dimmed
-	}
-	tiers := []tiercatalog.Tier{
-		tiercatalog.TierLarge, // hostname
-		tiercatalog.TierLarge, // uptime
-		tiercatalog.TierSmall, // IP
-		tiercatalog.TierSmall, // WiFi SSID
-		tiercatalog.TierSmall, // version
-		tiercatalog.TierSmall, // active panel name
-	}
+	items, colors, tiers := colorListRows(data, source.ResolveUptimeAccent(pol.ColorAccent))
 
 	// Truncate to visible rows.
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))

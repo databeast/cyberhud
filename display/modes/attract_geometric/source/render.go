@@ -1,6 +1,7 @@
 package source
 
 import (
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"image"
 	"math"
 
@@ -145,43 +146,7 @@ func clampByte(v float64) uint8 {
 	return uint8(v)
 }
 
-// hslToRGB converts a colour (hue 0-360, saturation and lightness 0-100) to
-// straight RGB in 0..255.
-func hslToRGB(c HSLColor) (r, g, b float64) {
-	h := c.H / 360.0
-	s := c.S / 100.0
-	l := c.L / 100.0
-	if s == 0 {
-		return l * 255, l * 255, l * 255
-	}
-	var q float64
-	if l < 0.5 {
-		q = l * (1 + s)
-	} else {
-		q = l + s - l*s
-	}
-	p := 2*l - q
-	return hueToRGB(p, q, h+1.0/3.0) * 255, hueToRGB(p, q, h) * 255, hueToRGB(p, q, h-1.0/3.0) * 255
-}
 
-func hueToRGB(p, q, t float64) float64 {
-	if t < 0 {
-		t += 1
-	}
-	if t > 1 {
-		t -= 1
-	}
-	if t < 1.0/6.0 {
-		return p + (q-p)*6*t
-	}
-	if t < 1.0/2.0 {
-		return q
-	}
-	if t < 2.0/3.0 {
-		return p + (q-p)*(2.0/3.0-t)*6
-	}
-	return p
-}
 
 // strokeRect is a rotated rectangle outline: the canvas strokeRect(-w/2, -h/2,
 // w, h) after translate(cx, cy) and rotate(rotation), stroked strokeWidth wide.
@@ -411,4 +376,11 @@ func renderFragmentText(img *image.RGBA, f ActiveFragment, opacity float64) {
 			}
 		}
 	}
+}
+
+// hslToRGB converts a colour (hue 0-360, saturation and lightness 0-100) to
+// straight RGB in 0..255.
+func hslToRGB(c HSLColor) (r, g, b float64) {
+	r, g, b = sharedcolor.HSL(c.H/360.0, c.S/100.0, c.L/100.0)
+	return r * 255, g * 255, b * 255
 }

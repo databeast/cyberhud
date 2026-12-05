@@ -3,7 +3,6 @@ package tests_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
@@ -14,21 +13,6 @@ import (
 // snapshotOutputDir is the persistent directory where wifi snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("..", "snapshots")
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a wifi
-// style's name prefix. Wifi styles follow the naming convention:
-// color-*, grayscale-fast-*.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // cleanDirContents removes every entry inside dir without removing dir itself.
 // This avoids the Windows "device or resource busy" failure that os.RemoveAll
@@ -85,7 +69,7 @@ func TestWifiPNGSnapshots(t *testing.T) {
 			}
 
 			// Derive display category from the style name.
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			// Build a policy that targets the current style.
 			p := source.DefaultPolicy()
@@ -112,4 +96,57 @@ func TestWifiPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
 		})
 	}
+}
+
+// walkAway is the story the GIF tells, as the signal in dBm at each reading
+// (0 is no network): the deck is carried away from the access point, the
+// signal fades through weak until the link drops, then it is brought back
+// and reconnects.
+var walkAway = []int{-45, -52, -60, -67, -74, -81, -88, 0, 0, -71, -58, -47}
+
+// storyWifi is reading i of the story.
+func storyWifi(i int) source.WifiData {
+	d := source.MockWifiData()
+	dbm := walkAway[i]
+	if dbm == 0 {
+		return source.WifiData{
+			InterfaceName:   d.InterfaceName,
+			ConnectionState: source.Disconnected,
+			StatusMessage:   "No Network",
+		}
+	}
+	d.SignalStrength = dbm
+	d.LinkQuality = min(100, max(0, 2*(dbm+100)))
+	d.LinkSpeed = max(6, 867*(dbm+95)/50)
+	return d
+}
+
+// TestWifiGIFSnapshots records the story on the square median panel: a link
+// fading, dropping and coming back, one scripted reading every
+// framesPerReading frames. Runs after the PNG test, which clears the
+// snapshot directory.
+func TestWifiGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240"
+	p := source.DefaultPolicy()
+	p.Style = name
+	reset := func() {
+		wifi.SetPolicy(source.DefaultPolicy())
+		source.ResetTestWifiState()
+	}
+	t.Cleanup(reset)
+	testsnapshot.RenderGIFSet(t, "wifi", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(wifi.WifiRegistryExported.Enumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*len(walkAway)),
+		testsnapshot.WithReset(reset),
+		testsnapshot.WithPreRender(func() {
+			source.SetTestWifiState(storyWifi(0))
+			wifi.SetPolicy(p)
+		}),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if frame > 0 && frame%framesPerReading == 0 {
+				source.SetTestWifiState(storyWifi(min(frame/framesPerReading, len(walkAway)-1)))
+			}
+		}),
+	)
 }

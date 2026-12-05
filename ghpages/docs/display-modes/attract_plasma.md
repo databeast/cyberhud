@@ -38,11 +38,13 @@ cyberhudctl display config 0 speed=3.0 blob_scale=2.0
 
 - **Color TFT** — full RGB plasma rendering with smooth gradient transitions across the 256-step palette. This is the ideal panel type for the plasma effect.
 - **Monochrome OLED** — the plasma pattern is rendered in grayscale, mapping palette intensity to white levels. Blob shapes remain visible but without color variation.
-- **E-Ink** — renders a single static frame due to slow refresh characteristics. See E-Ink Behavior below.
+- **MonoSlow**: a still plasma frame mapped to luminance, reduced to black and white.
+- **GrayscaleSlow**: a still plasma frame mapped to luminance.
+- **ColorSlow**: a still plasma frame in the colour palette.
 
-### E-Ink Behavior
+### Slow Refresh Behavior
 
-On e-ink panels, the plasma mode renders a single static plasma frame at time=0 for slow-refresh panels. The RenderCacheKey remains stable after the initial frame, preventing unnecessary refreshes that would cause flicker or ghosting on e-ink displays.
+On slow-refresh panels the plasma mode draws a single plasma frame at time=0 and holds it. The RenderCacheKey stays stable after that frame, so the panel is not repainted until the policy changes.
 
 ## Related Pages
 

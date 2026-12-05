@@ -22,6 +22,7 @@ import (
 	stemmapkg "github.com/databeast/cyberhud/display/modes/stemma/source"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/hardware/panels/pngpanel"
+	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // DisplayCategory represents the logical category of a display panel.
@@ -38,9 +39,9 @@ const (
 	// Used for monochrome OLED panels (SH1106, SSD1306).
 	CategoryMono
 
-	// CategoryEink maps to ColorModeMonochrome with monochrome=true.
-	// Used for e-ink displays (no rapid refresh).
-	CategoryEink
+	// CategoryMonoSlow maps to ColorModeMonochrome with monochrome=true.
+	// Used for slow displays (no rapid refresh).
+	CategoryMonoSlow
 
 	// CategoryGrayscale maps to ColorModeGrayscale with monochrome=false.
 	// Used for grayscale displays.
@@ -99,6 +100,7 @@ type snapshotConfig struct {
 	reset         func()
 	preRender     func()
 	beforeFrame   func(frame int)
+	actions       func(frame int) []action.Action
 	frameCount    int
 	frameInterval time.Duration
 	readyWhen     func() bool
@@ -222,6 +224,17 @@ func WithPreRender(fn func()) SnapshotOption {
 func WithBeforeFrame(fn func(frame int)) SnapshotOption {
 	return func(cfg *snapshotConfig) {
 		cfg.beforeFrame = fn
+	}
+}
+
+// WithActions sets a callback that returns the input actions pressed before a
+// render pass (after WithBeforeFrame's callback), given the 1-based pass
+// number. Each goes to the mode's action handler as a key press would, so a
+// capture can show navigation. A result that navigates to another mode is
+// ignored: the capture stays on the mode under test.
+func WithActions(fn func(frame int) []action.Action) SnapshotOption {
+	return func(cfg *snapshotConfig) {
+		cfg.actions = fn
 	}
 }
 
@@ -359,7 +372,7 @@ func resolveColorMode(cfg *snapshotConfig) {
 		case CategoryMono:
 			cfg.colorMode = pngpanel.ColorModeMonochrome
 			cfg.monochrome = true
-		case CategoryEink:
+		case CategoryMonoSlow:
 			cfg.colorMode = pngpanel.ColorModeMonochrome
 			cfg.monochrome = true
 		case CategoryGrayscale, CategoryGrayscaleSlow:

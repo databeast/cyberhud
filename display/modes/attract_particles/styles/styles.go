@@ -72,7 +72,7 @@ func (s MonoFastStyle) Build(snapshot source.Snapshot, pol source.Policy, ctx st
 
 // ─── MonoSlow ─────────────────────────────────────────────────────────────────
 
-// MonoSlowStyle targets mono e-ink panels.
+// MonoSlowStyle targets mono slow panels.
 type MonoSlowStyle struct {
 	Width  int
 	Height int
@@ -134,7 +134,7 @@ func (s GrayscaleFastStyle) Build(snapshot source.Snapshot, pol source.Policy, c
 
 // ─── GrayscaleSlow ────────────────────────────────────────────────────────────
 
-// GrayscaleSlowStyle targets grayscale e-ink panels.
+// GrayscaleSlowStyle targets grayscale slow panels.
 type GrayscaleSlowStyle struct {
 	Width  int
 	Height int
@@ -166,7 +166,7 @@ func (s GrayscaleSlowStyle) Build(snapshot source.Snapshot, pol source.Policy, c
 
 // ─── ColorSlow ────────────────────────────────────────────────────────────────
 
-// ColorSlowStyle targets color e-ink panels.
+// ColorSlowStyle targets color slow panels.
 type ColorSlowStyle struct {
 	Width  int
 	Height int

@@ -211,12 +211,12 @@ func TestNew_ImplementsDescribed(t *testing.T) {
 	}
 	found := false
 	for _, cap := range desc.Capabilities {
-		if cap == "eink-safe" {
+		if cap == "static-safe" {
 			found = true
 		}
 	}
 	if !found {
-		t.Error("expected 'eink-safe' in Capabilities")
+		t.Error("expected 'static-safe' in Capabilities")
 	}
 }
 

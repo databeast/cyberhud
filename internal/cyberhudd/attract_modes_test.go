@@ -19,6 +19,21 @@ var attractModeIDs = []string{
 	"attract_matrix",
 	"attract_shapes",
 	"attract_slogans",
+	"attract_terminal",
+	"attract_reels",
+	"attract_hexcrack",
+	"attract_popups",
+	"attract_netmap",
+	"attract_skyline",
+	"attract_icebreaker",
+	"attract_dronehud",
+	"attract_punchtape",
+	"attract_biometric",
+	"attract_imin",
+	"attract_neonstreet",
+	"attract_biohazard",
+	"attract_flythrough",
+	"attract_frontpanel",
 }
 
 // TestAttractModesCatalogPresence verifies all seven attract mode IDs are present

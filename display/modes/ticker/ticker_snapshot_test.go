@@ -3,7 +3,6 @@ package ticker_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
@@ -12,27 +11,6 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a ticker
-// style's name prefix. Ticker styles follow the naming convention:
-// mono-*, color-*, grayscale-fast-*, grayscale-slow-*, mono-slow-*, color-slow-*, eink-*.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-slow-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "grayscale-slow-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestTickerPNGSnapshots enumerates every registered ticker style and
 // renders one deterministic PNG per style.
@@ -68,7 +46,7 @@ func TestTickerPNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("ticker"),
 				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(categoryFromStyleName(s.Name())),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryForName(s.Name())),
 				testsnapshot.WithOutputDir(showcaseSnapshotDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(3),
@@ -191,4 +169,55 @@ func TestTickerGIFSnapshots(t *testing.T) {
 			}),
 		)
 	})
+
+	// The square median panel: a live price board. Every second a new quote
+	// arrives as the board steps through it, BTC climbing and ETH sliding,
+	// until a breaking headline joins the feed.
+	t.Run("live", func(t *testing.T) {
+		const framesPerQuote = 30 // one quote a second at 33 ms frames
+		testsnapshot.RenderGIFSet(t, "ticker", outputDir,
+			testsnapshot.SelectGIFStyles(ticker.TickerRegistryEnumerate(), "color-fast-240x240"),
+			testsnapshot.WithFrameCount(framesPerQuote*len(liveQuotes)),
+			testsnapshot.WithPreRender(func() {
+				source.SetFeed(liveQuotes[0])
+				ticker.SetPolicy(ticker.Policy{
+					Font:         "auto",
+					FontTier:     "auto",
+					LineMode:     textlayout.LineModeTruncate,
+					Direction:    textlayout.TickerDirectionVertical,
+					AutoScrollMS: 1000,
+				})
+			}),
+			testsnapshot.WithBeforeFrame(func(frame int) {
+				if frame > 0 && frame%framesPerQuote == 0 {
+					source.SetFeed(liveQuotes[min(frame/framesPerQuote, len(liveQuotes)-1)])
+				}
+			}),
+		)
+	})
 }
+
+// liveQuotes is the price board's feed, one entry per second.
+var liveQuotes = func() [][]source.LineDirective {
+	quotes := []struct{ btc, eth, sol string }{
+		{"$67,234", "$3,891", "$142.50"},
+		{"$67,410", "$3,872", "$142.90"},
+		{"$67,955", "$3,840", "$143.10"},
+		{"$68,520", "$3,795", "$142.70"},
+		{"$69,180", "$3,760", "$144.20"},
+		{"$70,005", "$3,731", "$145.80"},
+	}
+	out := make([][]source.LineDirective, len(quotes))
+	for i, q := range quotes {
+		out[i] = []source.LineDirective{
+			{Text: "BTC " + q.btc, Scroll: "pinned"},
+			{Text: "ETH " + q.eth},
+			{Text: "SOL " + q.sol},
+			{Text: "ADA $0.45"},
+		}
+		if i == len(quotes)-1 {
+			out[i] = append(out[i], source.LineDirective{Text: "BTC breaks $70K"})
+		}
+	}
+	return out
+}()

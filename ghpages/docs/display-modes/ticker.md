@@ -12,7 +12,7 @@ cyberhudctl display set 0 ticker
 
 Ticker mode displays text content pushed from an external source via the CLI, rendering lines vertically on the panel with automatic font selection and scroll behavior. Each line is drawn as a text row at the font size determined by the `font_tier` policy, with content arranged top-to-bottom and horizontally centered or left-aligned depending on the active style.
 
-The display updates are driven by two mechanisms: content-change events (a new `ticker set` command pushes data, triggering an immediate redraw) and the `auto_scroll_ms` timer (when non-zero, advances the visible window through the feed buffer at the configured interval). On slow-refresh panels (e-ink), auto-scroll is disabled and the display updates only when new content arrives, rendering a single static frame.
+The display updates are driven by two mechanisms: content-change events (a new `ticker set` command pushes data, triggering an immediate redraw) and the `auto_scroll_ms` timer (when non-zero, advances the visible window through the feed buffer at the configured interval). On slow-refresh panels, auto-scroll is disabled and the display updates only when new content arrives, rendering a single static frame.
 
 The data source is the external feed buffer populated by `cyberhudctl display ticker set` commands — the ticker generates no content of its own. When the feed buffer is empty and no sprites are being rendered, the mode displays "(ticker idle)" as a placeholder. Content can be plain pipe-delimited text or a JSON array of line directives with per-line rendering overrides.
 
@@ -306,11 +306,11 @@ The ticker uses a multi-style registry with resolution-specific style variants f
 | Capability | Description | Behavior |
 |---|---|---|
 | MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128, 32×128, 64×128) | Animated scroll, compact layout |
-| MonoSlow | Slow-refresh monochrome e-ink (104×212, 122×250, 128×296, 176×264, 200×200, 212×104, 250×122, 264×176, 296×128, 300×400, 400×300, 480×800, 800×480) | Static rendering, centered content |
+| MonoSlow | Slow-refresh monochrome (104×212, 122×250, 128×296, 176×264, 200×200, 212×104, 250×122, 264×176, 296×128, 300×400, 400×300, 480×800, 800×480) | Static rendering, centered content |
 | GrayscaleFast | Fast-refresh grayscale (80×160, 128×128, 128×160, 135×240, 160×80, 160×128, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320, 480×800, 800×480) | Animated scroll, grayscale text |
-| GrayscaleSlow | Slow-refresh grayscale e-ink (104×212, 122×250, 128×296, 176×264, 200×200, 212×104, 250×122, 264×176, 296×128, 300×400, 400×300, 480×800, 800×480) | Static rendering, centered content |
+| GrayscaleSlow | Slow-refresh grayscale (104×212, 122×250, 128×296, 176×264, 200×200, 212×104, 250×122, 264×176, 296×128, 300×400, 400×300, 480×800, 800×480) | Static rendering, centered content |
 | ColorFast | Fast-refresh color TFT (80×160, 128×128, 128×160, 135×240, 160×80, 160×128, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320, 480×800, 800×480) | Full color rendering, glow/border effects available |
-| ColorSlow | Slow-refresh color e-ink (104×212, 122×250, 128×296, 176×264, 200×200, 212×104, 250×122, 264×176, 296×128, 300×400, 400×300, 480×800, 800×480) | Static rendering, centered content |
+| ColorSlow | Slow-refresh color (104×212, 122×250, 128×296, 176×264, 200×200, 212×104, 250×122, 264×176, 296×128, 300×400, 400×300, 480×800, 800×480) | Static rendering, centered content |
 
 ### Color TFT Enhancements
 
@@ -322,7 +322,7 @@ On ColorFast panels, two visual effects are available via policy fields:
 
 Both effects use the `accent` policy field to determine their color palette.
 
-### E-Ink Static Rendering
+### Slow Refresh Static Rendering
 
 On slow-refresh panels (MonoSlow, GrayscaleSlow, ColorSlow), the ticker automatically switches to a static rendering path:
 
@@ -331,13 +331,13 @@ On slow-refresh panels (MonoSlow, GrayscaleSlow, ColorSlow), the ticker automati
 - **Vertical centering** — content is always vertically centered within the panel using `CenterBlockY` computation.
 - **Content-change refresh** — when the feed content changes (new `ticker set` command), the ticker produces a new static frame with an updated cache key, triggering a single panel refresh.
 
-This approach prevents e-ink flickering from unnecessary redraws while still displaying updated content when it arrives.
+This approach prevents flicker from unnecessary redraws on slow panels while still displaying updated content when it arrives.
 
 ### Vertical Centering
 
 When the ticker content requires fewer rows than the panel can display, text is automatically vertically centered. This applies to:
 
-- All e-ink static frames (always centered)
+- All slow-panel static frames (always centered)
 - Fast-refresh panels when content underflows the available space and auto-scroll is inactive
 
 Centering is disabled when auto-scroll is active and content exceeds the available row count — in that case, content is top-anchored and scrolls normally.

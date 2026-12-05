@@ -93,6 +93,14 @@ func Latest() []float64 {
 	return sampler.latest
 }
 
+// Advance takes n readings now, as n sampling intervals would, so a scripted
+// sampler can be stepped without a running loop (for tests).
+func Advance(n int) {
+	for i := 0; i < n; i++ {
+		sampleOnce()
+	}
+}
+
 // SetSampler replaces the sampler, clears carried state, and takes one reading
 // immediately so the result is available without a running loop (for tests).
 func SetSampler(fn Sampler) {

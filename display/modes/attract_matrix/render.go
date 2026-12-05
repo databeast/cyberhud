@@ -1,6 +1,7 @@
 package attract_matrix
 
 import (
+	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 	"time"
@@ -47,10 +48,10 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	glyphAdvance, rowHeight, spriteFace := source.ResolveMatrixFont(ctx)
 
 	// Resolve panel type from the best-fitting registered style.
-	isMono, isEink := resolvePanelType(hints)
+	isMono, isSlow := resolvePanelType(hints)
 
 	// Resolve the best-fit style name for StyleReport.
-	bestStyleName := resolveBestStyleName(hints)
+	bestStyleName := matrixRegistry.BestFitName(hints, "attract_matrix")
 
 	// Build snapshot for style dispatch.
 	snapshot := source.MatrixSnapshot{
@@ -60,14 +61,14 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 		GlyphAdvance: glyphAdvance,
 		RowHeight:    rowHeight,
 		Mono:         isMono,
-		Eink:         isEink,
+		Slow:         isSlow,
 	}
 
-	// E-ink path: produce a static frozen frame with no animation.
-	if isEink {
+	// Slow path: produce a static frozen frame with no animation.
+	if isSlow {
 		strips := s.rain.GetOrRebuildStrips(p, panelWidth, panelHeight, glyphAdvance, rowHeight, isMono, 0, spriteFace)
 		compositor := widgets.NewCompositor(widgets.SuppressionContext{
-			IsEink:          true,
+			Slow:          true,
 			AvailableWidth:  panelWidth,
 			AvailableHeight: panelHeight,
 		})
@@ -104,7 +105,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 
 	// Build compositor for this frame.
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		IsEink:          false,
+		Slow:          false,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
@@ -162,8 +163,8 @@ func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string, fram
 	}
 
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
-	columns := clampInt(w/4, 1, 4)
-	tailLen := clampInt(snapshot.Policy.TrailLength/8, 2, h)
+	columns := mathx.Clamp(w/4, 1, 4)
+	tailLen := mathx.Clamp(snapshot.Policy.TrailLength/8, 2, h)
 
 	sweepX := int(frame % uint64(w))
 	sweepY := int((frame / 2) % uint64(h))
@@ -210,15 +211,6 @@ func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string, fram
 	}
 }
 
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
 
 func isUltraLowResPanel(width, height int) bool {
 	if width <= 0 || height <= 0 {

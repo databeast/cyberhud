@@ -9,6 +9,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/modes/thermal"
+	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/modes/thermal/tests"
 )
 
@@ -74,20 +75,6 @@ func matchCategory(name string) (displayCategory, bool) {
 	return bestCat, true
 }
 
-// categoryToDisplayCategory maps a local displayCategory to testsnapshot.DisplayCategory.
-func categoryToDisplayCategory(cat displayCategory) testsnapshot.DisplayCategory {
-	switch cat {
-	case catColor:
-		return testsnapshot.CategoryColor
-	case catMono:
-		return testsnapshot.CategoryMono
-	case catGrayscale:
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
-
 // TestThermalPNGSnapshots enumerates all registered thermal styles and generates
 // a snapshot PNG for each via the full production render pipeline using the
 // snapshottest framework.
@@ -137,13 +124,12 @@ func TestThermalPNGSnapshots(t *testing.T) {
 				t.Skip("skipping: style has unconstrained dimensions")
 			}
 
-			// Derive display category from style name via matchCategory
-			// (mirrors category.Match from the gallery pipeline).
-			cat, ok := matchCategory(s.Name())
-			if !ok {
+			// The gallery pipeline must recognize the name (category.Match);
+			// the panel simulated is the one the style's capability names.
+			if _, ok := matchCategory(s.Name()); !ok {
 				t.Fatalf("style %q: matchCategory returned no match", s.Name())
 			}
-			displayCat := categoryToDisplayCategory(cat)
+			displayCat := testsnapshot.CategoryForName(s.Name())
 
 			// Build a policy that targets the current style.
 			p := thermal.DefaultPolicy()
@@ -179,4 +165,63 @@ func TestThermalPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, width, height)
 		})
 	}
+}
+
+// cpuHeat is the story the GIF tells, as the CPU zone's temperature at each
+// reading: a sustained load heats it past the warning threshold (70) and the
+// critical one (90), the SoC throttles, and it cools back down. The GPU
+// follows a few degrees behind; the PMIC barely moves.
+var cpuHeat = []float64{52, 58, 66, 73, 80, 86, 91, 94, 88, 78, 66, 57}
+
+// storyThermal is reading i of the story.
+func storyThermal(i int) thermal.ThermalSnapshot {
+	snap := testThermalSnapshot()
+	snap.Zones[0].TempC = cpuHeat[i]
+	snap.Zones[1].TempC = cpuHeat[i] - 5
+	snap.Zones[2].TempC = 38 + cpuHeat[i]/20
+	snap.Timestamp = snap.Timestamp.Add(time.Duration(i) * time.Second)
+	return snap
+}
+
+func recordThermal(snap thermal.ThermalSnapshot) {
+	thermal.UpdateSnapshot(snap)
+	for _, z := range snap.Zones {
+		thermal.RecordHistory(z.ZoneID, z.TempC)
+	}
+}
+
+// TestThermalGIFSnapshots records the story on the square median panel's
+// main view: the CPU heating through warning into critical and recovering.
+// The test owns the data: it stops the live sampler and feeds one scripted
+// reading every framesPerReading frames. Runs after the PNG test, which
+// clears the snapshot directory.
+func TestThermalGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240-overview"
+	p := thermal.DefaultPolicy()
+	p.Style = name
+	reset := func() {
+		_ = thermal.SetPolicy(thermal.DefaultPolicy())
+		tests.ResetHistoryState()
+		tests.ResetSnapshotState()
+	}
+	t.Cleanup(reset)
+	testsnapshot.RenderGIFSet(t, "thermal", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(tests.ThermalRegistry.Enumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*len(cpuHeat)),
+		testsnapshot.WithReset(reset),
+		testsnapshot.WithPreRender(func() {
+			source.Deactivate() // the scripted readings replace the host's
+			_ = thermal.SetPolicy(p)
+			calm := storyThermal(0)
+			for i := 0; i < 48; i++ { // a calm history before the story starts
+				recordThermal(calm)
+			}
+		}),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if frame > 0 && frame%framesPerReading == 0 {
+				recordThermal(storyThermal(min(frame/framesPerReading, len(cpuHeat)-1)))
+			}
+		}),
+	)
 }

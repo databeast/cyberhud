@@ -19,7 +19,7 @@ import (
 )
 
 // MonoSlow800x480Style implements the 9-step polish pipeline for the thermal mode
-// on a MonoSlow 800×480 e-ink panel. It displays the hottest zone as a header row
+// on a MonoSlow 800×480 slow panel. It displays the hottest zone as a header row
 // at TierLarge, with remaining zones as secondary rows at TierSmall.
 type MonoSlow800x480Style struct{}
 
@@ -46,7 +46,7 @@ func (s MonoSlow800x480Style) Build(snap thermal.ThermalSnapshot, ctx style.Styl
 		return style.ViewData{Items: []string{"(too small)"}}
 	}
 
-	// Step 2 (Borderframe): Theme "sharp", e-ink safe (all animation/glow/gradient zero).
+	// Step 2 (Borderframe): Theme "sharp", static-safe (all animation/glow/gradient zero).
 	frameCfg := borderframe.Config{
 		Bounds: image.Rect(0, 0, hints.PixelWidth, hints.PixelHeight),
 		Theme:  "sharp",

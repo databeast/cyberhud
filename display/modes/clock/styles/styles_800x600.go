@@ -9,10 +9,10 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// Clock style declarations for the 800x480 e-ink / large panels.
+// Clock style declarations for the 800x480 / large panels.
 //
 // Most entries are declarations over the core layouts in core.go. The
-// MonoSlow800x480Style e-ink poster keeps a fully bespoke BuildFn showcasing
+// MonoSlow800x480Style mono-slow poster keeps a fully bespoke BuildFn showcasing
 // per-display hand-tuning: TierHuge header with TierSmall secondary rows.
 
 var GrayscaleSlow800x480Style = styleDef{
@@ -39,17 +39,17 @@ var ColorLarge800x480Style = styleDef{
 }
 
 // MonoSlow800x480Style targets the 800×480 landscape monochrome slow-refresh
-// e-ink panel. Its bespoke poster layout uses TierHuge for the time header and
+// slow panel. Its bespoke poster layout uses TierHuge for the time header and
 // TierSmall for date/weekday secondary rows, with the full 9-step polish
 // pipeline: guard → border default → tier resolution → row assembly → adaptive
 // fitting → truncation → centering → emit.
 var MonoSlow800x480Style = styleDef{
 	name: "mono-slow-800x480",
 	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: einkPoster800x480, Decor: border.On("sharp")},
+	p:    Params{BuildFn: monoSlowPoster800x480, Decor: border.On("sharp")},
 }
 
-func einkPoster800x480(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func monoSlowPoster800x480(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
 	hints := ctx.Hints()
 
 	// Step 1 (Guard): early return for zero/negative content dimensions.

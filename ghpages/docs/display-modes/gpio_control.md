@@ -117,11 +117,11 @@ GPIO Control requires input controls (buttons or joystick) for pin selection and
 | Capability | Description | Behavior |
 |---|---|---|
 | MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Supported — requires input controls. Pin list with inverse-video cursor selection |
-| MonoSlow | Slow-refresh monochrome e-ink (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Supported — requires input controls. Static pin list, refreshes on navigation or toggle |
+| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Supported — requires input controls. Static pin list, refreshes on navigation or toggle |
 | GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Supported — requires input controls. Grayscale cursor highlight with smooth navigation |
-| GrayscaleSlow | Slow-refresh grayscale e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static pin list, refreshes on navigation or toggle |
+| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static pin list, refreshes on navigation or toggle |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Supported — requires input controls. Color-coded pin states with highlighted cursor |
-| ColorSlow | Slow-refresh color e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static color pin list, refreshes on interaction |
+| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static color pin list, refreshes on interaction |
 
 For a read-only view that works on all panels, see [GPIO](gpio.md).
 

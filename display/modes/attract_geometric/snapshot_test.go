@@ -3,7 +3,6 @@ package attract_geometric
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -12,24 +11,6 @@ import (
 
 var snapshotOutputDir = filepath.Join("snapshots")
 
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-slow-"):
-		return testsnapshot.CategoryColorSlow
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-slow-"):
-		return testsnapshot.CategoryGrayscaleSlow
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 func TestGeometricPNGSnapshots(t *testing.T) {
 	t.Cleanup(func() { SetPolicy(DefaultPolicy()) })
@@ -66,7 +47,7 @@ func TestGeometricPNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("attract_geometric"),
 				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(categoryFromStyleName(s.Name())),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryForName(s.Name())),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithFrameCount(frameCount),

@@ -134,11 +134,11 @@ The gauges mode is non-interactive and renders on all six panel capability class
 | Capability | Description | Behavior |
 |---|---|---|
 | MonoFast | Fast-refresh monochrome OLED | Fully supported — normal label tier, standard tile gap rendering |
-| MonoSlow | Slow-refresh monochrome e-ink | Fully supported — labels use small tier to conserve vertical space on slow-refresh displays |
+| MonoSlow | Slow-refresh monochrome | Fully supported — labels use small tier to conserve vertical space on slow-refresh displays |
 | GrayscaleFast | Fast-refresh grayscale | Fully supported — normal label tier, full grayscale fill rendering |
-| GrayscaleSlow | Slow-refresh grayscale e-ink | Fully supported — labels use small tier, static output avoids unnecessary redraws |
+| GrayscaleSlow | Slow-refresh grayscale | Fully supported — labels use small tier, static output avoids unnecessary redraws |
 | ColorFast | Fast-refresh color TFT | Fully supported — accent color applied to gauge fills, normal label tier |
-| ColorSlow | Slow-refresh color e-ink | Fully supported — accent color applied, labels use small tier for compact layout |
+| ColorSlow | Slow-refresh color | Fully supported — accent color applied, labels use small tier for compact layout |
 
 On slow-refresh panels (MonoSlow, GrayscaleSlow, ColorSlow) the label font tier defaults to small to keep gauge tiles compact and reduce vertical overflow. The accent color option only produces visible color differences on color-capable panels (ColorFast, ColorSlow); monochrome and grayscale panels render fills in their native foreground color.
 

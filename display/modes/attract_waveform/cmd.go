@@ -10,20 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/attract_waveform/source"
 )
 
-// intRangeValidator returns a KeyValidator that accepts integer values in [min, max].
-func intRangeValidator(min, max int) cmdutil.KeyValidator {
-	return func(value string) string {
-		v := strings.TrimSpace(value)
-		n, err := strconv.Atoi(v)
-		if err != nil {
-			return "must be an integer"
-		}
-		if n < min || n > max {
-			return fmt.Sprintf("must be in [%d, %d]", min, max)
-		}
-		return ""
-	}
-}
 
 // cmdHandler is the declarative CmdHandler for the "attract_waveform" command verb.
 var cmdHandler = &cmdutil.CmdHandler{
@@ -32,7 +18,7 @@ var cmdHandler = &cmdutil.CmdHandler{
 		{Name: "speed", Validate: cmdutil.FloatRangeValidator(0.1, 10.0)},
 		{Name: "density", Validate: cmdutil.FloatRangeValidator(0.1, 1.0)},
 		{Name: "amplitude", Validate: cmdutil.FloatRangeValidator(0.1, 1.0)},
-		{Name: "traces", Validate: intRangeValidator(1, 8)},
+		{Name: "traces", Validate: cmdutil.IntRangeValidator(1, 8)},
 		{Name: "persistence", Validate: cmdutil.FloatRangeValidator(0.1, 1.0)},
 		{Name: "direction", Validate: cmdutil.AllowedValidator([]string{"auto", "horizontal", "vertical", "h", "v"})},
 	},

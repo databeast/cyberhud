@@ -46,7 +46,7 @@ func (i *instance) RenderCacheKey() uint32 {
 	if !ok {
 		return RenderCacheKey()
 	}
-	return frameCacheKey(source.Latest(), i.Clock().Now(), isFastPanel(hints))
+	return frameCacheKey(source.Latest(), i.Clock().Now(), style.IsFastPanel(hints))
 }
 
 // tickRate is the load mode's render cadence: fast enough for the alarm pulse.

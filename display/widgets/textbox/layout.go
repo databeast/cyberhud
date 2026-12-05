@@ -107,12 +107,13 @@ func effectiveFont(fontOverrides []font.Face, i int, defaultFont font.Face) font
 // exceeds the available width, it is placed on its own line (renderLine will
 // truncate it). An empty input line produces a single empty visual line.
 func wrapLine(line string, face font.Face, effectiveWidth int) []string {
-	glyphAdvance := face.Metrics().GlyphAdvance
+	fm := face.Metrics()
+	glyphAdvance := fm.GlyphAdvance
 	if glyphAdvance <= 0 {
 		return []string{line}
 	}
 
-	maxChars := effectiveWidth / glyphAdvance
+	maxChars := maxCharsFit(fm, effectiveWidth)
 	if maxChars <= 0 {
 		// Nothing fits — still produce one line (renderLine will handle it).
 		return []string{line}
@@ -202,4 +203,22 @@ func computeStartY(blockHeight, effectiveHeight int, valign VAlign) int {
 	default: // Top
 		return 0
 	}
+}
+
+// maxCharsFit returns how many glyphs fit in width. Every glyph steps one
+// advance except the last, which needs only its ink width, so a string of n
+// glyphs needs (n-1)*advance + glyphWidth, not n*advance.
+func maxCharsFit(m font.Metrics, width int) int {
+	adv := m.GlyphAdvance
+	if adv <= 0 || width <= 0 {
+		return 0
+	}
+	gw := m.GlyphWidth
+	if gw <= 0 || gw > adv {
+		gw = adv
+	}
+	if width < gw {
+		return 0
+	}
+	return (width-gw)/adv + 1
 }

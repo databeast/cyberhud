@@ -3,7 +3,6 @@ package attract_bokeh
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
@@ -13,26 +12,6 @@ import (
 // snapshotOutputDir is the persistent directory where bokeh snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a bokeh
-// style's name prefix.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-slow-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-slow-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestBokehPNGSnapshots enumerates all registered bokeh styles and renders each
 // through the full production pipeline via the snapshottest framework.
@@ -59,7 +38,7 @@ func TestBokehPNGSnapshots(t *testing.T) {
 				t.Skip("skipping: style has unconstrained dimensions")
 			}
 
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			frameCount := 5
 			if reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow {

@@ -533,43 +533,43 @@ func TestRegistered_EmptyRegistry(t *testing.T) {
 // Source: suppression_test.go
 // ---------------------------------------------------------------------------
 
-func TestSuppressOnEink_NonEinkContext(t *testing.T) {
-	rule := SuppressOnEink()
+func TestSuppressOnSlow_NotSlowContext(t *testing.T) {
+	rule := SuppressOnSlow()
 	desc := Descriptor{Name: "test", Capabilities: []string{}}
-	ctx := SuppressionContext{IsEink: false}
+	ctx := SuppressionContext{Slow: false}
 
 	if rule(desc, ctx) {
-		t.Error("SuppressOnEink should not suppress when IsEink is false")
+		t.Error("SuppressOnSlow should not suppress when Slow is false")
 	}
 }
 
-func TestSuppressOnEink_EinkWithoutCapability(t *testing.T) {
-	rule := SuppressOnEink()
+func TestSuppressOnSlow_SlowWithoutCapability(t *testing.T) {
+	rule := SuppressOnSlow()
 	desc := Descriptor{Name: "test", Capabilities: []string{"animated"}}
-	ctx := SuppressionContext{IsEink: true}
+	ctx := SuppressionContext{Slow: true}
 
 	if !rule(desc, ctx) {
-		t.Error("SuppressOnEink should suppress when IsEink is true and widget lacks eink-safe")
+		t.Error("SuppressOnSlow should suppress when Slow is true and widget lacks static-safe")
 	}
 }
 
-func TestSuppressOnEink_EinkWithCapability(t *testing.T) {
-	rule := SuppressOnEink()
-	desc := Descriptor{Name: "test", Capabilities: []string{"eink-safe"}}
-	ctx := SuppressionContext{IsEink: true}
+func TestSuppressOnSlow_SlowWithCapability(t *testing.T) {
+	rule := SuppressOnSlow()
+	desc := Descriptor{Name: "test", Capabilities: []string{"static-safe"}}
+	ctx := SuppressionContext{Slow: true}
 
 	if rule(desc, ctx) {
-		t.Error("SuppressOnEink should not suppress when widget has eink-safe capability")
+		t.Error("SuppressOnSlow should not suppress when widget has static-safe capability")
 	}
 }
 
-func TestSuppressOnEink_EinkWithNilCapabilities(t *testing.T) {
-	rule := SuppressOnEink()
+func TestSuppressOnSlow_SlowWithNilCapabilities(t *testing.T) {
+	rule := SuppressOnSlow()
 	desc := Descriptor{Name: "test", Capabilities: nil}
-	ctx := SuppressionContext{IsEink: true}
+	ctx := SuppressionContext{Slow: true}
 
 	if !rule(desc, ctx) {
-		t.Error("SuppressOnEink should suppress when IsEink is true and Capabilities is nil")
+		t.Error("SuppressOnSlow should suppress when Slow is true and Capabilities is nil")
 	}
 }
 

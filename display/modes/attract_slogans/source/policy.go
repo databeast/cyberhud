@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
 // AllowedPalettes lists the color schemes the slogans can be drawn in:
@@ -24,77 +25,36 @@ const (
 	DefaultDwell = 6
 )
 
-// Effects switches each visual effect off. It stores opt-outs, so its zero
-// value is every effect on and a Policy literal that never mentions effects
-// gets the full look. A slow panel draws none of the animated effects, and a
+// Effects switches each visual effect off; its zero value is every effect on
+// (see kit.Effects). A slow panel draws none of the animated effects, and a
 // 1-bit panel none of the tinted ones (glow, chroma, scanlines), regardless.
-type Effects struct {
-	NoGlitch    bool
-	NoChroma    bool
-	NoGlow      bool
-	NoScanlines bool
-	NoCRT       bool
-}
-
-// Glitch: slogans can tear in and out, and signal glitches burst while one is held.
-func (e Effects) Glitch() bool { return !e.NoGlitch }
-
-// Chroma: colour fringes either side of the text, flaring with each glitch.
-func (e Effects) Chroma() bool { return !e.NoChroma }
-
-// Glow: a breathing phosphor halo around the text.
-func (e Effects) Glow() bool { return !e.NoGlow }
-
-// Scanlines: CRT scanlines with a slow rolling band over the whole panel.
-func (e Effects) Scanlines() bool { return !e.NoScanlines }
-
-// CRT: slogans can arrive with a tube warming up and leave with it switching off.
-func (e Effects) CRT() bool { return !e.NoCRT }
+type Effects = kit.Effects
 
 // EffectKey is one effect's policy key: its catalog option (a literal
 // OptionDefinition, which clients read and buildtools/doccheck matches against
 // the documentation) and the opt-out flag behind it. Options metadata, the
 // command handler, the policy snapshot and the fingerprint all iterate
 // EffectKeys, so adding an effect is one entry.
-type EffectKey struct {
-	Option catalog.OptionDefinition
-	off    func(*Effects) *bool
-}
-
-// Key is the effect's policy key, e.g. "glitch".
-func (k EffectKey) Key() string { return k.Option.Key }
-
-// Get reports whether this effect is on in e.
-func (k EffectKey) Get(e Effects) bool { return !*k.off(&e) }
-
-// Set turns this effect on or off in e.
-func (k EffectKey) Set(e *Effects, on bool) { *k.off(e) = !on }
+type EffectKey = kit.EffectKey
 
 var boolAllowed = []string{"true", "false"}
 
 // EffectKeys lists every effect switch, in display order.
 var EffectKeys = []EffectKey{
-	{catalog.OptionDefinition{Key: "glitch", Type: "bool", Summary: "Tear slogans in and out and burst signal glitches while one is held.", Default: "true", Allowed: boolAllowed},
-		func(e *Effects) *bool { return &e.NoGlitch }},
-	{catalog.OptionDefinition{Key: "chroma", Type: "bool", Summary: "Colour fringes either side of the text, flaring with each glitch.", Default: "true", Allowed: boolAllowed},
-		func(e *Effects) *bool { return &e.NoChroma }},
-	{catalog.OptionDefinition{Key: "glow", Type: "bool", Summary: "Breathing phosphor halo around the text.", Default: "true", Allowed: boolAllowed},
-		func(e *Effects) *bool { return &e.NoGlow }},
-	{catalog.OptionDefinition{Key: "scanlines", Type: "bool", Summary: "CRT scanlines with a slow rolling band over the whole panel.", Default: "true", Allowed: boolAllowed},
-		func(e *Effects) *bool { return &e.NoScanlines }},
-	{catalog.OptionDefinition{Key: "crt", Type: "bool", Summary: "Let slogans arrive with the tube warming up and leave with it switching off.", Default: "true", Allowed: boolAllowed},
-		func(e *Effects) *bool { return &e.NoCRT }},
+	{Option: catalog.OptionDefinition{Key: "glitch", Type: "bool", Summary: "Tear slogans in and out and burst signal glitches while one is held.", Default: "true", Allowed: boolAllowed},
+		Off: func(e *Effects) *bool { return &e.NoGlitch }},
+	{Option: catalog.OptionDefinition{Key: "chroma", Type: "bool", Summary: "Colour fringes either side of the text, flaring with each glitch.", Default: "true", Allowed: boolAllowed},
+		Off: func(e *Effects) *bool { return &e.NoChroma }},
+	{Option: catalog.OptionDefinition{Key: "glow", Type: "bool", Summary: "Breathing phosphor halo around the text.", Default: "true", Allowed: boolAllowed},
+		Off: func(e *Effects) *bool { return &e.NoGlow }},
+	{Option: catalog.OptionDefinition{Key: "scanlines", Type: "bool", Summary: "CRT scanlines with a slow rolling band over the whole panel.", Default: "true", Allowed: boolAllowed},
+		Off: func(e *Effects) *bool { return &e.NoScanlines }},
+	{Option: catalog.OptionDefinition{Key: "crt", Type: "bool", Summary: "Let slogans arrive with the tube warming up and leave with it switching off.", Default: "true", Allowed: boolAllowed},
+		Off: func(e *Effects) *bool { return &e.NoCRT }},
 }
 
 // LookupEffect returns the effect switch named key.
-func LookupEffect(key string) (EffectKey, bool) {
-	for _, k := range EffectKeys {
-		if k.Key() == key {
-			return k, true
-		}
-	}
-	return EffectKey{}, false
-}
+func LookupEffect(key string) (EffectKey, bool) { return kit.LookupEffect(EffectKeys, key) }
 
 // AutoStyle is the style value that lets the registry pick the best fit for
 // the panel; the policy stores it as "".

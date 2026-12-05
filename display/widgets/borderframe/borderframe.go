@@ -307,11 +307,11 @@ var (
 // borderframeWidget is the internal struct implementing Renderable, Described,
 // Configurable, and Animated for the borderframe widget.
 type borderframeWidget struct {
-	cfg      Config
-	opts     widgets.OptionSet
-	cache    widgets.RenderCache[Config, widgets.Sprite]
-	anim     animationState
-	einkMode bool // Set externally or via suppression context inspection.
+	cfg        Config
+	opts       widgets.OptionSet
+	cache      widgets.RenderCache[Config, widgets.Sprite]
+	anim       animationState
+	staticMode bool // Set externally or via suppression context inspection.
 }
 
 // New creates a borderframe widget instance satisfying widgets.Renderable.
@@ -348,9 +348,9 @@ func (w *borderframeWidget) renderSprite(cfg Config) *widgets.Sprite {
 		return nil
 	}
 
-	// E-ink displays use a simplified static border (no animation).
-	if w.isEinkMode() {
-		return w.renderEinkSprite(cfg)
+	// Slow displays use a simplified static border (no animation).
+	if w.isStaticMode() {
+		return w.renderStillSprite(cfg)
 	}
 
 	grid := tileGrid{w: width, h: height}
@@ -423,14 +423,14 @@ func (w *borderframeWidget) renderSprite(cfg Config) *widgets.Sprite {
 	return sprite
 }
 
-// isEinkMode returns whether the widget is in e-ink rendering mode.
-func (w *borderframeWidget) isEinkMode() bool {
-	return w.einkMode
+// isStaticMode returns whether the widget is in still rendering mode.
+func (w *borderframeWidget) isStaticMode() bool {
+	return w.staticMode
 }
 
-// renderEinkSprite renders the border in e-ink mode: monochrome alpha tiles only,
+// renderStillSprite renders the border in static mode: monochrome alpha tiles only,
 // skipping glow, animations, color tinting, and gradient sweep.
-func (w *borderframeWidget) renderEinkSprite(cfg Config) *widgets.Sprite {
+func (w *borderframeWidget) renderStillSprite(cfg Config) *widgets.Sprite {
 	result := Render(cfg)
 	if result == nil {
 		return nil
@@ -454,7 +454,7 @@ func (w *borderframeWidget) Describe() widgets.Descriptor {
 }
 
 // capabilities computes the capability tags based on current Config state.
-// "eink-safe" is returned only when no glow or animation features are active.
+// "static-safe" is returned only when no glow or animation features are active.
 // "glow" is returned when GlowRadius > 0.
 // "animated" is returned when any animation feature is active.
 func (w *borderframeWidget) capabilities() []string {
@@ -463,7 +463,7 @@ func (w *borderframeWidget) capabilities() []string {
 
 	var caps []string
 	if !hasGlow && !hasAnim {
-		caps = append(caps, "eink-safe")
+		caps = append(caps, "static-safe")
 	}
 	if hasGlow {
 		caps = append(caps, "glow")

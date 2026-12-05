@@ -3,7 +3,6 @@ package load_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -14,18 +13,6 @@ import (
 // snapshotOutputDir is the directory where load snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-func categoryFromStyle(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "grayscale-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestLoadPNGSnapshots renders one deterministic PNG per registered style at
 // the panel resolution the style declares.
@@ -49,7 +36,7 @@ func TestLoadPNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("load"),
 				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(categoryFromStyle(s.Name())),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryForName(s.Name())),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() { load.SetPolicy(load.DefaultPolicy()) }),

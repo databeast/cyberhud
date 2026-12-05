@@ -11,7 +11,7 @@ var cmdHandler = &cmdutil.CmdHandler{
 	Keys: []cmdutil.KeyDef{
 		{Name: "min_speed", Validate: floatPositiveValidator()},
 		{Name: "max_speed", Validate: floatPositiveValidator()},
-		{Name: "trail_length", Validate: intRangeValidator(1, 128)},
+		{Name: "trail_length", Validate: cmdutil.IntRangeValidator(1, 128)},
 		{Name: "density", Validate: cmdutil.FloatRangeValidator(0.1, 1.0)},
 		{Name: "show_background", Validate: cmdutil.BoolValidator()},
 	},

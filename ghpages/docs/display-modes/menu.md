@@ -80,11 +80,11 @@ The menu mode requires input controls (buttons or joystick) for navigation and s
 | Capability | Description | Behavior |
 |---|---|---|
 | MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Supported — requires input controls. Inverse-video selection cursor, compact item list |
-| MonoSlow | Slow-refresh monochrome e-ink (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Supported — requires input controls. Static menu list, refreshes on navigation input |
+| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Supported — requires input controls. Static menu list, refreshes on navigation input |
 | GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Supported — requires input controls. Grayscale highlight bar with smooth scrolling |
-| GrayscaleSlow | Slow-refresh grayscale e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static menu, refreshes on navigation input |
+| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static menu, refreshes on navigation input |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Supported — requires input controls. Color highlight bar with icons and smooth scrolling |
-| ColorSlow | Slow-refresh color e-ink (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static color menu, refreshes on navigation input |
+| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static color menu, refreshes on navigation input |
 
 This is the default mode for panels that have input. When a panel has input enabled and no explicit default mode is configured, the system selects `menu` automatically.
 

@@ -141,11 +141,11 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 	if diameter < 4 {
 		diameter = 4
 	}
-	// Text sits right of the dot column, except on e-ink where the dot is
+	// Text sits right of the dot column, except on slow panels where the dot is
 	// suppressed and text reclaims the full width from the left margin.
-	isEink := ctx.Cap() == style.MonoSlow
+	isSlow := !ctx.Cap().Fast()
 	textGap := diameter + 4
-	if isEink {
+	if isSlow {
 		textGap = 0
 	}
 	textX := originX + textGap
@@ -161,11 +161,11 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 	dimmed := dimFGColor(pol.FGColor)
 	colorOn := pol.Color
 
-	// On e-ink the indicator dots are dropped (LEDs are not eink-safe): the
+	// On slow panels the indicator dots are dropped (LEDs are not static-safe): the
 	// text row already carries the full "identity + state" so the dot is
-	// redundant there. SuppressOnEink enforces this via the compositor.
-	suppCtx := widgets.SuppressionContext{IsEink: isEink, AvailableWidth: availW, AvailableHeight: availH}
-	comp := widgets.NewCompositor(suppCtx, widgets.SuppressOnEink())
+	// redundant there. SuppressOnSlow enforces this via the compositor.
+	suppCtx := widgets.SuppressionContext{Slow: isSlow, AvailableWidth: availW, AvailableHeight: availH}
+	comp := widgets.NewCompositor(suppCtx, widgets.SuppressOnSlow())
 
 	for i, fn := range fns {
 		rowY := originY + i*rowPitch

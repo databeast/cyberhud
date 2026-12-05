@@ -46,7 +46,7 @@ func (i *instance) RenderCacheKey() uint32 {
 		return RenderCacheKey()
 	}
 	now := i.Clock().Now()
-	return frameCacheKey(resolveSnapshot(hints, now, &i.anim), now, isFastPanel(hints))
+	return frameCacheKey(resolveSnapshot(hints, now, &i.anim), now, style.IsFastPanel(hints))
 }
 
 // tickRate is the systemd mode's render cadence. The mode runs only for the

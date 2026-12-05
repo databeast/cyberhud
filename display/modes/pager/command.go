@@ -25,20 +25,6 @@ func sourceValidator() cmdutil.KeyValidator {
 	}
 }
 
-// intRangeValidator returns a KeyValidator that accepts integer values in [min, max].
-func intRangeValidator(min, max int) cmdutil.KeyValidator {
-	return func(value string) string {
-		v := strings.TrimSpace(value)
-		n, err := strconv.Atoi(v)
-		if err != nil {
-			return "must be an integer"
-		}
-		if n < min || n > max {
-			return fmt.Sprintf("must be in [%d, %d]", min, max)
-		}
-		return ""
-	}
-}
 
 // intAcceptValidator returns a KeyValidator that accepts any valid integer.
 // It rejects non-integer values but does NOT reject out-of-range integers.
@@ -82,9 +68,9 @@ var cmdHandler = &cmdutil.CmdHandler{
 	Keys: []cmdutil.KeyDef{
 		{Name: "source", Validate: sourceValidator()},
 		{Name: "scroll_speed", Validate: intAcceptValidator()},
-		{Name: "type_speed", Validate: intRangeValidator(1, 1000)},
-		{Name: "max_lines", Validate: intRangeValidator(1, 1000)},
-		{Name: "scan_ms", Validate: intRangeValidator(100, 30000)},
+		{Name: "type_speed", Validate: cmdutil.IntRangeValidator(1, 1000)},
+		{Name: "max_lines", Validate: cmdutil.IntRangeValidator(1, 1000)},
+		{Name: "scan_ms", Validate: cmdutil.IntRangeValidator(100, 30000)},
 		{Name: "font", Validate: stringValidator()},
 		{Name: "style", Validate: cmdutil.AllowedValidator(pagerRegistry.RegisteredNames())},
 		{Name: "fade_out_ms", Validate: intMinValidator(0)},

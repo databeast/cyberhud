@@ -32,29 +32,6 @@ func snapshotFileName(basename string) string {
 	return basename + "_0001.png"
 }
 
-// categoryFromCapability maps a style's declared capability to the panel colour
-// category the snapshot renders on.
-//
-// Derived from the declared capability rather than parsed out of the style name,
-// so a style rename cannot silently reclassify a panel.
-//
-// Note that the resulting panel capability is not the same as the style's
-// declared one: a monochrome PNG panel reports CapMonoSlow with
-// PreferEventRefresh set, so every mono style — including those declaring
-// MonoFast — renders through the slow page-transition path. That is the panel's
-// behaviour, and the snapshot reflects it rather than working around it.
-func categoryFromCapability(c style.Capability) testsnapshot.DisplayCategory {
-	switch c {
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	case style.MonoSlow:
-		return testsnapshot.CategoryEink
-	case style.GrayscaleFast, style.GrayscaleSlow:
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // sampleLines generates representative text content for snapshot rendering.
 func sampleLines(count int) []byte {
@@ -118,7 +95,7 @@ func TestPagerPNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("pager"),
 				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(categoryFromCapability(reqs.Capability)),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				// A handful of passes is enough for the smooth-scroll path to

@@ -1,6 +1,7 @@
 package borderframe
 
 import (
+	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 )
@@ -109,7 +110,7 @@ func renderScanLine(img *image.RGBA, g tileGrid, cfg Config, scanPos float64) {
 	if scanLength == 0 {
 		scanLength = 16
 	}
-	scanLength = clampInt(scanLength, 1, perimeter)
+	scanLength = mathx.Clamp(scanLength, 1, perimeter)
 
 	// If scan length >= perimeter, render full-perimeter gradient (no advancement).
 	if scanLength >= perimeter {

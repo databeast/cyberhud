@@ -26,11 +26,11 @@
 //   - Widget sprite compositing: widgets.Compositor assembles per-frame sprites
 //     from all active circles into the final frame output.
 //   - Interface-based style dispatch: a style.NewRegistry[BokehSnapshot] holding
-//     per-resolution styles (color TFT, monochrome OLED, e-ink) with
+//     per-resolution styles (one per capability class) with
 //     panel-appropriate rendering.
 //   - Panel hints and fitness evaluation: thread-safe panel hints storage.
 //   - Action handler: nil (non-interactive ambient display mode).
 //
 // On monochrome panels, circles use luminance-only values without color.
-// On e-ink panels, a static frozen bokeh scatter frame is produced.
+// On slow panels, a static frozen bokeh scatter frame is produced.
 package attract_bokeh

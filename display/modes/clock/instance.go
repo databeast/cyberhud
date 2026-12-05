@@ -38,7 +38,7 @@ func (i *instance) BuildView() style.ViewData {
 	// Hints come from this instance, not from a global. Falls back to the legacy
 	// store only for instances built outside a Region (tooling and tests).
 	if hints, ok := i.Hints(); ok {
-		return BuildView(host.Now(), hints)
+		return BuildView(wallClock(), hints)
 	}
 	return style.ViewData{Items: []string{"error"}}
 }
@@ -48,5 +48,9 @@ func (i *instance) BuildView() style.ViewData {
 // speed and follow NTP corrections.
 
 func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey(host.Now())
+	return RenderCacheKey(wallClock())
 }
+
+// wallClock is the time of day the face shows: the host's wall clock, which a
+// snapshot test replaces to script the time (SetWallClockForTest).
+var wallClock = host.Now

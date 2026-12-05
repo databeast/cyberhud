@@ -9,7 +9,7 @@ package styles
 //
 // To hand-tweak the clock for a specific display (surface/panel combo), edit
 // that resolution's Params — or set Params.BuildFn for a fully bespoke layout
-// (see MonoSlow800x480Style's e-ink poster in styles_800x600.go).
+// (see MonoSlow800x480Style's mono-slow poster in styles_800x600.go).
 // Full tweak guide: README.md in this directory.
 
 import (
@@ -122,7 +122,7 @@ func (d styleDef) Build(data source.ClockData, pol source.Policy, ctx style.Styl
 }
 
 // adaptiveBuild is the core clock layout for policy-driven, mostly-static
-// panels (e-ink, slow refresh, and generic fallbacks). Rows follow policy,
+// panels (slow refresh, and generic fallbacks). Rows follow policy,
 // the font tier scales with panel height, and colors engage only when the
 // panel capability and policy allow.
 func adaptiveBuild(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {

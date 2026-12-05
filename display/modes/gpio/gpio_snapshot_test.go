@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
@@ -63,29 +62,6 @@ func testGpioPolicy() Policy {
 	}
 }
 
-// categoryFromStyle derives the testsnapshot.DisplayCategory from style name or requirements.
-func categoryFromStyle(name string, reqs style.SurfaceRequirements) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-"):
-		return testsnapshot.CategoryGrayscale
-	}
-	switch reqs.Capability {
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	case style.ColorSlow, style.ColorFast:
-		return testsnapshot.CategoryColor
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryEink
-	}
-}
 
 func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 	width, height := reqs.MinWidth, reqs.MinHeight
@@ -108,10 +84,14 @@ func categoryString(category testsnapshot.DisplayCategory) string {
 	switch category {
 	case testsnapshot.CategoryMono:
 		return "mono"
-	case testsnapshot.CategoryEink:
-		return "eink"
+	case testsnapshot.CategoryMonoSlow:
+		return "mono-slow"
 	case testsnapshot.CategoryGrayscale:
 		return "grayscale"
+	case testsnapshot.CategoryGrayscaleSlow:
+		return "grayscale-slow"
+	case testsnapshot.CategoryColorSlow:
+		return "color-slow"
 	default:
 		return "color"
 	}
@@ -141,7 +121,7 @@ func TestGpioPNGSnapshots(t *testing.T) {
 		s := s
 		reqs := s.Requirements()
 		width, height := dimensionsFromRequirements(reqs)
-		category := categoryFromStyle(s.Name(), reqs)
+		category := testsnapshot.CategoryFor(reqs.Capability)
 
 		// Derive the category string for the basename.
 		categoryStr := categoryString(category)
@@ -174,6 +154,59 @@ func TestGpioPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, width, height)
 		})
 	}
+}
+
+// storyGPIOManager plays a scripted pin roster, one reading at a time.
+type storyGPIOManager struct{ reading int }
+
+func (m *storyGPIOManager) Snapshot() []gpiomgr.PinState { return storyPins(m.reading) }
+
+// storyReadings is the length of the GPIO story, in readings.
+const storyReadings = 12
+
+// storyPins is reading i of the story, over the snapshot roster: the status
+// LED on GPIO17 blinks every reading, the button on GPIO27 is pressed (the
+// input pulled LOW) for a few readings, and the relay on GPIO22 latches on
+// in response and stays on.
+func storyPins(i int) []gpiomgr.PinState {
+	pins := append([]gpiomgr.PinState(nil), snapshotPins...)
+	for k := range pins {
+		switch pins[k].Number {
+		case 17:
+			pins[k].Level = i%2 == 0
+		case 27:
+			pins[k].Level = i < 4 || i > 6
+		case 22:
+			pins[k].Level = i >= 5
+		}
+	}
+	return pins
+}
+
+// TestGpioGIFSnapshots records the story on the square median panel, one
+// scripted reading every framesPerReading frames. Runs after the PNG test,
+// which clears the snapshot directory.
+func TestGpioGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240"
+	mgr := &storyGPIOManager{}
+	policy := testGpioPolicy()
+	policy.Style = name
+	policy.FGColor = DefaultPolicy().FGColor
+	testsnapshot.RenderGIFSet(t, "gpio", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(Registry().Enumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*storyReadings),
+		// The instance captures the manager at construction, so it is
+		// registered before SetMode (see TestGpioPNGSnapshots).
+		testsnapshot.WithReset(func() {
+			mgr.reading = 0
+			SetGPIOManager(mgr)
+		}),
+		testsnapshot.WithPreRender(func() { SetPolicy(policy) }),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			mgr.reading = min(frame/framesPerReading, storyReadings-1)
+		}),
+	)
 }
 
 // formatBasename produces the output filename prefix:

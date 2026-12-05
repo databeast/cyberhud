@@ -1,6 +1,7 @@
 package source
 
 import (
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"image"
 	"image/color"
 	"math"
@@ -11,11 +12,19 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// buildEinkView produces a static bokeh scatter frame for e-ink panels.
+// buildStillView produces a static bokeh scatter frame for slow panels.
 // The frame is frozen and the cache key is stable across
 // calls unless the policy changes.
-func RenderEInkBokehPicture(panelWidth, panelHeight int, p Policy) style.ViewData {
-	img := renderEinkFrame(panelWidth, panelHeight, p)
+//
+// A panel with colour gets the coloured circles of the animated field, frozen
+// at a fixed seed; mono and grayscale panels get the soft gray scatter.
+func RenderStillBokehPicture(panelWidth, panelHeight int, p Policy, colour bool) style.ViewData {
+	img := renderStillFrame(panelWidth, panelHeight, p)
+	if colour {
+		var f Field
+		f.Ensure(panelWidth, panelHeight, p, 42)
+		img = f.Render(panelWidth, panelHeight, p, false)
+	}
 
 	return style.ViewData{
 		
@@ -24,7 +33,7 @@ func RenderEInkBokehPicture(panelWidth, panelHeight int, p Policy) style.ViewDat
 				Image:    img,
 				Position: image.Point{},
 				Bounds:   image.Rect(0, 0, panelWidth, panelHeight),
-				Label:    "bokeh-eink",
+				Label:    "bokeh-still",
 			},
 		},
 		StyleReport: style.StyleReport{Name: "mono-slow-bokeh", Reason: "fitness"},
@@ -184,47 +193,7 @@ func alphaBlend(dst, src color.RGBA) color.RGBA {
 	}
 }
 
-// hslToRGB converts HSL (hue 0-360, saturation 0-1, lightness 0-1) to RGB (0-255).
-func hslToRGB(h, s, l float64) (r, g, b uint8) {
-	if s == 0 {
-		v := uint8(l * 255.0)
-		return v, v, v
-	}
 
-	var q float64
-	if l < 0.5 {
-		q = l * (1 + s)
-	} else {
-		q = l + s - l*s
-	}
-	p := 2*l - q
-
-	hNorm := h / 360.0
-	rF := hueToRGB(p, q, hNorm+1.0/3.0)
-	gF := hueToRGB(p, q, hNorm)
-	bF := hueToRGB(p, q, hNorm-1.0/3.0)
-
-	return uint8(rF * 255.0), uint8(gF * 255.0), uint8(bF * 255.0)
-}
-
-func hueToRGB(p, q, t float64) float64 {
-	if t < 0 {
-		t += 1
-	}
-	if t > 1 {
-		t -= 1
-	}
-	if t < 1.0/6.0 {
-		return p + (q-p)*6.0*t
-	}
-	if t < 1.0/2.0 {
-		return q
-	}
-	if t < 2.0/3.0 {
-		return p + (q-p)*(2.0/3.0-t)*6.0
-	}
-	return p
-}
 
 // CircleCount computes the number of circles for the given panel area and density.
 // Formula: max(1, floor(area/4096 * density))
@@ -314,4 +283,10 @@ func (f *Field) randomCircle(panelWidth, panelHeight, shortDim int, p Policy) ci
 		hue:     hue,
 		opacity: opacity,
 	}
+}
+
+// hslToRGB converts HSL (hue 0-360, saturation 0-1, lightness 0-1) to RGB (0-255).
+func hslToRGB(h, s, l float64) (r, g, b uint8) {
+	fr, fg, fb := sharedcolor.HSL(h/360.0, s, l)
+	return sharedcolor.Byte(fr), sharedcolor.Byte(fg), sharedcolor.Byte(fb)
 }

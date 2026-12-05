@@ -95,8 +95,8 @@ func TestTwo800x480StylesDistinct(t *testing.T) {
 		t.Fatal("800x480 styles have same name")
 	}
 	colorReqs := color800.Requirements()
-	einkReqs := monoSlow800.Requirements()
-	if colorReqs.Capability == einkReqs.Capability {
+	slowReqs := monoSlow800.Requirements()
+	if colorReqs.Capability == slowReqs.Capability {
 		t.Fatal("800x480 styles have same Capability")
 	}
 }

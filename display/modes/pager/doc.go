@@ -11,7 +11,7 @@
 //     character at type_speed. The -smooth sub-styles scroll with a sub-pixel
 //     position and eased speed changes, fading text in and out at the top and
 //     bottom edges.
-//   - Slow displays (e-ink): full-page transitions using fade-out/fade-in
+//   - Slow displays (slow refresh): full-page transitions using fade-out/fade-in
 //     animation timed to a reading cadence derived from visible row count and a
 //     configurable per-line reading time.
 //

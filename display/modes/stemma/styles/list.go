@@ -171,7 +171,7 @@ func placeList(bridge layout.LayoutCalculator, snap source.Snapshot, pl listPlan
 		}
 		origin := bridge.TTYToPixel(x, pl.result.OffsetY)
 		comp := widgets.NewCompositor(widgets.SuppressionContext{
-			IsEink:          false,
+			Slow:            false,
 			AvailableWidth:  bridge.AvailableContentWidth(),
 			AvailableHeight: bridge.AvailableContentHeight(),
 		})

@@ -1,6 +1,7 @@
 package source
 
 import (
+	"github.com/databeast/cyberhud/display/mathx"
 	"math"
 	"math/rand"
 	"sort"
@@ -162,8 +163,8 @@ func InitializeClusters(w, h int, baseCount int, rng *rand.Rand) []ClusterConfig
 		centerY := cellHeight*(float64(row)+0.5) + (rng.Float64()*2-1)*0.3*cellHeight
 
 		// Clamp to [5%, 95%].
-		centerX = clamp(centerX, 5, 95)
-		centerY = clamp(centerY, 5, 95)
+		centerX = mathx.Clamp(centerX, 5, 95)
+		centerY = mathx.Clamp(centerY, 5, 95)
 
 		spawnTime := float64(i) * randRange(rng, 0.1, 0.5)
 
@@ -173,16 +174,6 @@ func InitializeClusters(w, h int, baseCount int, rng *rand.Rand) []ClusterConfig
 	return clusters
 }
 
-// clamp restricts v to [min, max].
-func clamp(v, min, max float64) float64 {
-	if v < min {
-		return min
-	}
-	if v > max {
-		return max
-	}
-	return v
-}
 
 // positionSquaresOnGrid positions rectangles using anchor-point grid snapping.
 // It sorts squares descending by size, places the first at origin, then snaps

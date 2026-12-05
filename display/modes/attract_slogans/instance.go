@@ -6,6 +6,7 @@ import (
 	"github.com/databeast/cyberhud/display/catalog"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
@@ -47,14 +48,14 @@ func (i *instance) RenderCacheKey() uint32 {
 	}
 	now := i.Clock().Now()
 	snap := resolveSnapshot(hints, now, &i.anim, p)
-	return frameCacheKey(snap.Frame, now, isFastPanel(hints), p)
+	return frameCacheKey(snap.Frame, now, style.IsFastPanel(hints), p)
 }
 
 // tickRate is the mode's render cadence: it animates throughout, so it asks
 // for the hardware's animation rate.
 type tickRate struct{}
 
-func (tickRate) PreferredTickInterval() time.Duration { return frameTick }
+func (tickRate) PreferredTickInterval() time.Duration { return kit.FrameTick }
 
 func init() {
 	region.RegisterTickRate(modeID, tickRate{})

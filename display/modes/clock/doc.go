@@ -32,7 +32,7 @@
 //     in the accent color, and turns the frame on for mono panels.
 //  2. Its styles report the clock's foreground color as ViewData.Accent,
 //     which border_color=accent draws in.
-//  3. The e-ink poster style declares a style default in its Params.Decor:
+//  3. The mono-slow poster style declares a style default in its Params.Decor:
 //     a sharp frame, on.
 //
 // A new 480×800 style added tomorrow inherits all of it with no code. A style

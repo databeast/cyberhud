@@ -1,6 +1,6 @@
 // Package gpio implements the GPIO pin monitoring display mode for cyberHUD.
 // It renders real-time GPIO pin states across 49 registered styles spanning
-// four display categories (color, mono, e-ink, grayscale-fast) plus five
+// four display categories (color, mono, mono slow, grayscale-fast) plus five
 // resolution-independent styles that work on any panel size.
 //
 // Architecture:
@@ -14,8 +14,8 @@
 //  3. Compositor: widgets.NewCompositor assembles LED indicators, text labels,
 //     and sparkline sprites into a unified sprite list, applying per-widget
 //     suppression rules based on panel capabilities.
-//  4. SuppressOnEink: e-ink styles configure the Compositor with
-//     widgets.SuppressOnEink to exclude non-eink-safe widgets (sparklines)
+//  4. SuppressOnSlow: mono-slow styles configure the Compositor with
+//     widgets.SuppressOnSlow to exclude non-static-safe widgets (sparklines)
 //     from rendered output, preserving static-friendly display on e-paper.
 //  5. RenderCacheKey: deterministic change-detection fingerprint encoding both
 //     policy fields and pin states, enabling the display runtime to skip
@@ -84,7 +84,7 @@
 //     There is deliberately no animation, flash, or motion; the screen simply
 //     reflects current truth every refresh and the viewer's memory supplies the
 //     delta.
-//   - On e-ink the indicator dots are dropped (not eink-safe); the text row
+//   - On slow panels the indicator dots are dropped (not static-safe); the text row
 //     carries the full identity+state, so this loses nothing.
 //   - Color-coding (accent for live/HIGH, dimmed for LOW) is policy- and
 //     capability-driven; a mono panel showing no color is expected.

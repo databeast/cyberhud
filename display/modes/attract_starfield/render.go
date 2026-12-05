@@ -42,10 +42,10 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	// already at the configured speed.
 	s.ApplySpeed(frameclock.Speed(p.Speed))
 
-	// E-ink path: produce static starfield scatter.
-	if resolveIsEink(hints) {
+	// Slow path: produce static starfield scatter.
+	if starfieldRegistry.BestFitIsSlow(hints, "attract_starfield") {
 		st, reason := style.ResolveStyle(starfieldRegistry, hints, "attract_starfield", "")
-		vd := styles.BuildEinkView(panelWidth, panelHeight, p)
+		vd := styles.BuildStillView(panelWidth, panelHeight, p)
 		if st != nil {
 			vd.StyleReport = style.StyleReport{Name: st.Name(), Reason: reason}
 		}
@@ -67,7 +67,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 
 	// Build compositor.
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		IsEink:          false,
+		Slow:            false,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
@@ -75,7 +75,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 
 	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 	st, reason := style.ResolveStyle(starfieldRegistry, hints, "attract_starfield", "")
-	snap := source.Snapshot{Policy: p, IsEink: false}
+	snap := source.Snapshot{Policy: p, Slow: false}
 	vd := st.Build(snap, p, ctx)
 
 	vd.Sprites = compositor.Sprites()

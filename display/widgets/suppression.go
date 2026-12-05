@@ -3,7 +3,7 @@ package widgets
 // SuppressionContext carries panel properties used by suppression rules
 // to determine whether a widget should be skipped during composition.
 type SuppressionContext struct {
-	IsEink          bool
+	Slow            bool
 	AvailableWidth  int
 	AvailableHeight int
 }
@@ -12,15 +12,15 @@ type SuppressionContext struct {
 // its Descriptor and the current panel context. Returns true to suppress.
 type SuppressionRule func(Descriptor, SuppressionContext) bool
 
-// SuppressOnEink returns a rule that suppresses widgets lacking "eink-safe"
-// in their Capabilities when the panel is an e-ink display.
-func SuppressOnEink() SuppressionRule {
+// SuppressOnSlow returns a rule that suppresses widgets lacking "static-safe"
+// in their Capabilities when the panel is an slow display.
+func SuppressOnSlow() SuppressionRule {
 	return func(desc Descriptor, ctx SuppressionContext) bool {
-		if !ctx.IsEink {
+		if !ctx.Slow {
 			return false
 		}
 		for _, cap := range desc.Capabilities {
-			if cap == "eink-safe" {
+			if cap == "static-safe" {
 				return false
 			}
 		}

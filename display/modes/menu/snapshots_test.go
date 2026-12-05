@@ -3,39 +3,17 @@ package menu_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/menu"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // snapshotOutputDir is the persistent directory where menu snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-func categoryFromStyle(name string, reqs style.SurfaceRequirements) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "grayscale-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	}
-	switch reqs.Capability {
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	case style.ColorSlow, style.ColorFast:
-		return testsnapshot.CategoryColor
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryEink
-	}
-}
 
 func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 	width, height := reqs.MinWidth, reqs.MinHeight
@@ -81,7 +59,7 @@ func TestMenuPNGSnapshots(t *testing.T) {
 				testsnapshot.WithDimensions(width, height),
 				testsnapshot.WithMode("menu"),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithDisplayCategory(categoryFromStyle(s.Name(), reqs)),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() {
 					menu.SetPolicy(menu.DefaultPolicy())
@@ -94,4 +72,36 @@ func TestMenuPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, width, height)
 		})
 	}
+}
+
+// TestMenuGIFSnapshots records someone browsing the menu on the square median
+// panel: the selection steps down through every entry, one press each
+// framesPerPress frames, and back up to the top. Runs after the PNG test,
+// which clears the snapshot directory.
+func TestMenuGIFSnapshots(t *testing.T) {
+	const framesPerPress = 15 // two presses a second at 33 ms frames
+	const name = "color-fast-240x240"
+	n := len(menu.Items())
+	var presses []action.Action
+	for i := 1; i < n; i++ {
+		presses = append(presses, action.Down)
+	}
+	for i := 1; i < n; i++ {
+		presses = append(presses, action.Up)
+	}
+	policy := menu.DefaultPolicy()
+	policy.Style = name
+	t.Cleanup(func() { menu.SetPolicy(menu.DefaultPolicy()) })
+	testsnapshot.RenderGIFSet(t, "menu", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(menu.MenuRegistryEnumerate(), name),
+		testsnapshot.WithFrameCount(framesPerPress*(len(presses)+2)),
+		testsnapshot.WithReset(func() { menu.SetPolicy(menu.DefaultPolicy()) }),
+		testsnapshot.WithPreRender(func() { menu.SetPolicy(policy) }),
+		testsnapshot.WithActions(func(frame int) []action.Action {
+			if i := frame/framesPerPress - 1; frame%framesPerPress == 0 && i >= 0 && i < len(presses) {
+				return []action.Action{presses[i]}
+			}
+			return nil
+		}),
+	)
 }

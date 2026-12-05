@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 
@@ -73,14 +74,14 @@ func thermometerView(ctx style.StyleContext, tempC, warn, crit float64, unit, la
 	vd.LineOffsets = []layout.TTYX{block.centerX(tempLabel)}
 
 	// Tube and bulb sizes.
-	tubeW := clampInt(width/5, thermoTubeMinW, thermoTubeMaxW)
-	bulbD := clampInt(tubeW*8/5, tubeW, thermoBulbMax)
+	tubeW := mathx.Clamp(width/5, thermoTubeMinW, thermoTubeMaxW)
+	bulbD := mathx.Clamp(tubeW*8/5, tubeW, thermoBulbMax)
 	if bulbD > width {
 		bulbD = width
 	}
 
 	cx := ox + width/2
-	gap := clampInt(height/40, 2, 8)
+	gap := mathx.Clamp(height/40, 2, 8)
 
 	// Bulb sits at the bottom of the content area; the tube runs from below
 	// the label down to the bulb's center, its lower end hidden behind the bulb.
@@ -233,12 +234,3 @@ func dimRGBA(c color.RGBA, k float64) color.RGBA {
 	return color.RGBA{R: uint8(float64(c.R) * k), G: uint8(float64(c.G) * k), B: uint8(float64(c.B) * k), A: 255}
 }
 
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}

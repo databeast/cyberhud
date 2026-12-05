@@ -10,7 +10,7 @@ import (
 
 // ─── ColorSlow ────────────────────────────────────────────────────────────────
 
-// BokehColorSlowStyle targets color slow-refresh e-ink panels.
+// BokehColorSlowStyle targets color slow-refresh panels.
 type BokehColorSlowStyle struct {
 	Width  int
 	Height int

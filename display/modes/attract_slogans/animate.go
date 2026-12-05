@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
@@ -266,12 +267,12 @@ func clampDwell(d int) int {
 
 // settled is the still frame of a slogan.
 func settled(text string, cycle int) source.Frame {
-	return source.Frame{Final: text, Text: text, Cycle: cycle, Settled: true, Cursor: -1, Glow: 1}
+	return source.Frame{Final: text, Text: text, Cycle: cycle, Settled: true, Cursor: -1, Signal: kit.Signal{Glow: 1}}
 }
 
 // at resolves the program t into it.
 func (pg program) at(t time.Duration, fx source.Effects) source.Frame {
-	f := source.Frame{Final: pg.text, Text: pg.text, Cycle: pg.cycle, Cursor: -1, Glow: 1}
+	f := source.Frame{Final: pg.text, Text: pg.text, Cycle: pg.cycle, Cursor: -1, Signal: kit.Signal{Glow: 1}}
 	visible := pg.enterD + pg.hold + pg.exitD
 	f.Scroll = texteffect.ProgressOf(t, visible)
 	switch {

@@ -96,9 +96,11 @@ func discoverRegisteredModes(t *testing.T, projectRoot string) map[string]string
 	modesDir := filepath.Join(projectRoot, "display", "modes")
 	registered := make(map[string]string)
 
-	// Pattern to match catalog.Register(catalog.Definition{ followed by ID: "..."
-	// We look across lines since the struct literal spans multiple lines.
-	registerPattern := regexp.MustCompile(`catalog\.Register\(catalog\.Definition\{`)
+	// Pattern to match catalog.Register(catalog.Definition{ followed by ID: "...",
+	// or a single-scene attract mode's kit.NewMode(kit.Spec{ID: "..."}), which
+	// registers through attractkit. We look across lines since the struct
+	// literal spans multiple lines.
+	registerPattern := regexp.MustCompile(`(?:catalog\.Register\(catalog\.Definition|\bkit\.NewMode\(kit\.Spec)\{`)
 	idPattern := regexp.MustCompile(`ID:\s*"([^"]+)"`)
 
 	err := filepath.Walk(modesDir, func(path string, info os.FileInfo, err error) error {

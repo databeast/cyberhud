@@ -1,6 +1,7 @@
 package attract_plasma
 
 import (
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"image"
 	"image/color"
 	"math"
@@ -15,13 +16,13 @@ import (
 )
 
 // State is one plasma effect's per-instance state: its frame clock and count,
-// the accumulated animation phase, and whether the panel is e-ink. Each mode
+// the accumulated animation phase, and whether the panel is slow. Each mode
 // instance owns one, so regions running the mode animate independently. The
 // zero value is ready to use.
 type State struct {
 	displaymodes.Animation
 	timePhase float64 // accumulated time phase for plasma animation
-	eink      bool    // whether the current panel is e-ink
+	slow      bool    // whether the current panel is slow
 }
 
 // BuildView produces a complete plasma frame as style.ViewData.
@@ -47,16 +48,16 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	s.ApplySpeed(frameclock.Speed(p.Speed))
 
 	// Resolve panel type from the best-fitting registered style.
-	isMono, isEink := resolvePanelType(hints)
+	isMono, isSlow := resolvePanelType(hints)
 
-	// E-ink path: produce a static frozen frame with no animation.
+	// Slow path: produce a static frozen frame with no animation.
 	// The frame count is NOT stepped so RenderCacheKey remains stable.
-	if isEink {
-		s.eink = true
-		return buildEinkFrame(p, panelWidth, panelHeight, hints)
+	if isSlow {
+		s.slow = true
+		return buildStillFrame(p, panelWidth, panelHeight, hints)
 	}
 
-	s.eink = false
+	s.slow = false
 
 	// Advance the time phase by the elapsed animation time.
 	s.timePhase += s.Step(maxTickElapsed).Seconds()
@@ -66,19 +67,19 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 
 	// Build compositor for this frame.
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		IsEink:          false,
+		Slow:          false,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
 	compositor.Add(&staticRenderable{s: sprite})
 
 	// Resolve best style name for StyleReport.
-	bestStyleName := resolveBestStyleName(hints)
+	bestStyleName := plasmaRegistry.BestFitName(hints, "attract_plasma")
 
 	// Construct bridge and StyleContext per architecture.
 	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
-	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, IsEink: false}
+	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, Slow: false}
 	st := plasmaRegistry.Lookup(bestStyleName)
 	vd := st.Build(snap, p, ctx)
 
@@ -88,11 +89,11 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 }
 
 // RenderCacheKey returns a change-detection string incorporating the monotonically
-// increasing frame counter and the current policy fingerprint. For e-ink panels,
+// increasing frame counter and the current policy fingerprint. For slow panels,
 // returns a stable key that changes only on policy mutation.
 func (s *State) RenderCacheKey() uint32 {
-	if s.eink {
-		return region.CalcRegionCacheKey("attract_plasma:eink", GetPolicy().Fingerprint())
+	if s.slow {
+		return region.CalcRegionCacheKey("attract_plasma:still", GetPolicy().Fingerprint())
 	}
 	return region.CalcRegionCacheKey("attract_plasma", s.Frames(), GetPolicy().Fingerprint())
 }
@@ -152,7 +153,7 @@ func renderPlasmaSprite(p source.Policy, width, height int, t float64, mono bool
 					lum := uint8(150 + paletteIdx*105)
 					img.SetRGBA(x, y, color.RGBA{R: lum, G: lum, B: lum, A: 255})
 				} else {
-					r, g, b := hsvToRGB(paletteIdx, 0.7, 0.85)
+					r, g, b := sharedcolor.HSVBytes(paletteIdx, 0.7, 0.85)
 					img.SetRGBA(x, y, color.RGBA{R: r, G: g, B: b, A: 255})
 				}
 				continue
@@ -164,7 +165,7 @@ func renderPlasmaSprite(p source.Policy, width, height int, t float64, mono bool
 				img.SetRGBA(x, y, color.RGBA{R: lum, G: lum, B: lum, A: 255})
 			} else {
 				// Color: map through HSV-like gradient palette.
-				r, g, b := hsvToRGB(paletteIdx, 0.85, 0.9)
+				r, g, b := sharedcolor.HSVBytes(paletteIdx, 0.85, 0.9)
 				img.SetRGBA(x, y, color.RGBA{R: r, G: g, B: b, A: 255})
 			}
 		}
@@ -177,51 +178,26 @@ func renderPlasmaSprite(p source.Policy, width, height int, t float64, mono bool
 	}
 }
 
-// buildEinkFrame renders a single static plasma frame at time=0 for e-ink panels.
-func buildEinkFrame(p source.Policy, panelWidth, panelHeight int, hints textlayout.TextHints) style.ViewData {
-	sprite := renderPlasmaSprite(p, panelWidth, panelHeight, 0, true)
+// buildStillFrame renders a single static plasma frame at time=0 for slow panels.
+func buildStillFrame(p source.Policy, panelWidth, panelHeight int, hints textlayout.TextHints) style.ViewData {
+	// Luminance on mono and grayscale panels, the colour palette on a colour one.
+	sprite := renderPlasmaSprite(p, panelWidth, panelHeight, 0, plasmaRegistry.BestFitCapability(hints, "attract_plasma") != style.ColorSlow)
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		IsEink:          true,
+		Slow:          true,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
 	compositor.Add(&staticRenderable{s: sprite})
 
-	styleName := resolveBestStyleName(hints)
+	styleName := plasmaRegistry.BestFitName(hints, "attract_plasma")
 	ctx := style.NewStyleContext(hints)
-	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, IsEink: true}
+	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, Slow: true}
 	s := plasmaRegistry.Lookup(styleName)
 	vd := s.Build(snap, p, ctx)
 	vd.StyleReport = style.StyleReport{Name: styleName, Reason: "fitness"}
 	return vd
 }
 
-// hsvToRGB converts HSV (h in [0,1], s in [0,1], v in [0,1]) to RGB bytes.
-func hsvToRGB(h, s, v float64) (uint8, uint8, uint8) {
-	h = h * 6.0
-	i := int(h)
-	f := h - float64(i)
-	p := v * (1 - s)
-	q := v * (1 - s*f)
-	t := v * (1 - s*(1-f))
-
-	var r, g, b float64
-	switch i % 6 {
-	case 0:
-		r, g, b = v, t, p
-	case 1:
-		r, g, b = q, v, p
-	case 2:
-		r, g, b = p, v, t
-	case 3:
-		r, g, b = p, q, v
-	case 4:
-		r, g, b = t, p, v
-	case 5:
-		r, g, b = v, p, q
-	}
-	return uint8(r * 255), uint8(g * 255), uint8(b * 255)
-}
 
 // staticRenderable wraps a *widgets.Sprite to satisfy the widgets.Renderable interface.
 type staticRenderable struct {
@@ -230,18 +206,13 @@ type staticRenderable struct {
 
 func (sr *staticRenderable) RenderFrame() *widgets.Sprite { return sr.s }
 
-// resolveBestStyleName returns the Name() of the best-fit style for the given hints.
-func resolveBestStyleName(hints textlayout.TextHints) string {
-	s, _ := style.ResolveStyle(plasmaRegistry, hints, "attract_plasma", "")
-	return s.Name()
-}
 
-// resolvePanelType infers mono/eink flags from the best-fit style's SurfaceRequirements.
-func resolvePanelType(hints textlayout.TextHints) (mono bool, eink bool) {
+// resolvePanelType infers mono/slow flags from the best-fit style's SurfaceRequirements.
+func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {
 	s, _ := style.ResolveStyle(plasmaRegistry, hints, "attract_plasma", "")
 	reqs := s.Requirements()
 	mono = reqs.Capability == style.MonoFast
-	eink = reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow
+	slow = reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow
 	return
 }
 

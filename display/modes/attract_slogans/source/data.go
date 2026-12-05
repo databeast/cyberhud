@@ -1,6 +1,9 @@
 package source
 
-import "github.com/databeast/cyberhud/display/surface/texteffect"
+import (
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
+	"github.com/databeast/cyberhud/display/surface/texteffect"
+)
 
 // Snapshot is everything a style draws from: the resolved animation frame.
 // The slogans mode has no live data, so the frame is the whole snapshot.
@@ -44,19 +47,10 @@ type Frame struct {
 	Cursor    int
 	CursorLit bool
 
-	// Fade is how far the whole slogan has faded (dissolve, neon stutter).
-	Fade texteffect.Fade
-	// Tear is how strongly the signal tears, 0..1; TearSeed picks the tear's
-	// pattern and changes as the tear jumps.
-	Tear     float64
-	TearSeed uint32
-	// Chroma is extra colour fringing, 0..1, on top of the resting fringe.
-	Chroma float64
-	// Glow is the phosphor halo's strength, 0..1.
-	Glow float64
-	// Collapse is a CRT power-off, 0 (picture whole) to 1 (dark). Running it
-	// backward is the tube warming up.
-	Collapse texteffect.Progress
+	// Signal is the transition and glitch state of the picture: the whole
+	// slogan's fade (dissolve, neon stutter), tearing, extra colour fringing,
+	// the phosphor halo's strength and the CRT collapse.
+	kit.Signal
 	// Scan is a beam's progress down the slogan, and ScanMode what it does.
 	Scan     texteffect.Progress
 	ScanMode ScanMode

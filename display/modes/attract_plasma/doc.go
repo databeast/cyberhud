@@ -28,11 +28,11 @@
 //   - Widget sprite compositing: widgets.Compositor wraps the single plasma
 //     sprite into the final frame output.
 //   - Interface-based style dispatch: a style.NewRegistry[Snapshot] holding
-//     per-resolution styles (color TFT, monochrome OLED, e-ink) with panel-
+//     per-resolution styles (one per capability class) with panel-
 //     appropriate rendering paths.
 //   - Panel hints and fitness evaluation: thread-safe panel hints storage with
 //     a PostApply hook for fitness note generation.
 //   - Action handler: returns nil (non-interactive ambient display mode).
-//   - E-ink fallback: renders a single static plasma frame at time=0 with
+//   - Slow-panel fallback: renders a single static plasma frame at time=0 with
 //     stable RenderCacheKey for slow-refresh panels.
 package attract_plasma

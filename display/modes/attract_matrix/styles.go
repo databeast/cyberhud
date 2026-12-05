@@ -100,26 +100,23 @@ var matrixRegistry = style.NewRegistry[source.MatrixSnapshot, source.Policy](
 	matrixstyles.ColorStyle{Width: 128, Height: 128},
 )
 
-func resolveBestStyleName(hints textlayout.TextHints) string {
-	s, _ := style.ResolveStyle(matrixRegistry, hints, "attract_matrix", "")
-	return s.Name()
-}
 
-func resolvePanelType(hints textlayout.TextHints) (mono bool, eink bool) {
+func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {
 	if cachedPanelTypeSet && cachedPanelHintsW == hints.PixelWidth && cachedPanelHintsH == hints.PixelHeight {
-		return cachedMono, cachedEink
+		return cachedMono, cachedSlow
 	}
 
 	s, _ := style.ResolveStyle(matrixRegistry, hints, "attract_matrix", "")
 	reqs := s.Requirements()
-	mono = reqs.Capability == style.MonoFast
-	eink = reqs.Capability == style.MonoSlow
+	// 1-bit panels draw the rain in white; every slow panel holds a still.
+	mono = reqs.Capability <= style.MonoFast
+	slow = !reqs.Capability.Fast()
 
 	cachedPanelTypeSet = true
 	cachedPanelHintsW = hints.PixelWidth
 	cachedPanelHintsH = hints.PixelHeight
 	cachedMono = mono
-	cachedEink = eink
+	cachedSlow = slow
 	return
 }
 
@@ -128,5 +125,5 @@ var (
 	cachedPanelHintsW  int
 	cachedPanelHintsH  int
 	cachedMono         bool
-	cachedEink         bool
+	cachedSlow         bool
 )

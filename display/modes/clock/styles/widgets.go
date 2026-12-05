@@ -34,8 +34,8 @@ var (
 // function does NOT construct its own layout. All positioning uses
 // layout.ContentOrigin() as base.
 //
-// Uses the Compositor pattern with SuppressOnEink rule for LED/progressbar.
-// The sparkline daybar is not suppressed on e-ink (changes at minute granularity).
+// Uses the Compositor pattern with SuppressOnSlow rule for LED/progressbar.
+// The sparkline daybar is not suppressed on slow panels (changes at minute granularity).
 func appendClockWidgets(vd *style.ViewData, bridge layout.LayoutCalculator, hints textlayout.TextHints, p source.Policy, now time.Time, isColor bool, reqs style.SurfaceRequirements) {
 	effectiveW := bridge.AvailableContentWidth()
 	effectiveH := bridge.AvailableContentHeight()
@@ -45,15 +45,15 @@ func appendClockWidgets(vd *style.ViewData, bridge layout.LayoutCalculator, hint
 	}
 
 	// Construct SuppressionContext from bridge geometry.
-	isEink := reqs.Capability <= style.GrayscaleSlow
+	isSlow := !reqs.Capability.Fast()
 	ctx := widgets.SuppressionContext{
-		IsEink:          isEink,
+		Slow:            isSlow,
 		AvailableWidth:  effectiveW,
 		AvailableHeight: effectiveH,
 	}
 
-	// Create Compositor with SuppressOnEink rule.
-	comp := widgets.NewCompositor(ctx, widgets.SuppressOnEink())
+	// Create Compositor with SuppressOnSlow rule.
+	comp := widgets.NewCompositor(ctx, widgets.SuppressOnSlow())
 
 	// --- LED widget ---
 	showLED := p.ShowLED && !p.ShowSeconds && effectiveW >= 6
@@ -78,8 +78,8 @@ func appendClockWidgets(vd *style.ViewData, bridge layout.LayoutCalculator, hint
 	// Collect sprites from the suppression-aware compositor.
 	vd.Sprites = append(vd.Sprites, comp.Sprites()...)
 
-	// Sparkline uses a separate compositor without SuppressOnEink since it is
-	// not suppressed on e-ink panels (changes at minute granularity only).
+	// Sparkline uses a separate compositor without SuppressOnSlow since it is
+	// not suppressed on slow panels (changes at minute granularity only).
 	if showDaybar {
 		sparkComp := widgets.NewCompositor(ctx)
 		sparkComp.Add(clockSparklineWidget)

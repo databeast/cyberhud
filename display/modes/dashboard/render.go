@@ -1,9 +1,12 @@
 package dashboard
 
 import (
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
+	"github.com/databeast/cyberhud/runtime/host"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
@@ -57,5 +60,17 @@ func RenderCacheKey() uint32 {
 		dat.Hostname, dat.IPAddress, dat.Uptime,
 		pol.Style, pol.ColorAccent,
 		dat.WifiSSID, dat.Version,
+		healthKey(dat.Health),
 	)
+}
+
+// healthKey fingerprints the health verdict the dashboard shows, so the panel
+// redraws the moment the box degrades or recovers.
+func healthKey(h host.Health) string {
+	var b strings.Builder
+	b.WriteString(h.Overall.String())
+	for _, c := range h.Degraded {
+		fmt.Fprintf(&b, "|%s=%s:%s", c.Name, c.Detail, c.Severity)
+	}
+	return b.String()
 }

@@ -32,7 +32,7 @@
 //     from all active strips and the optional background gradient into the
 //     final frame output.
 //   - Interface-based style dispatch: a style.NewRegistry[MatrixSnapshot]
-//     holding per-resolution styles (color TFT, monochrome OLED, e-ink) with
+//     holding per-resolution styles (one per capability class) with
 //     panel-appropriate trail lengths and color palettes.
 //   - Panel hints and fitness evaluation: thread-safe panel hints storage with
 //     a PostApply hook that generates fitness notes via style.FitnessNotes when

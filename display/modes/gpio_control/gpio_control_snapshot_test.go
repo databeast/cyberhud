@@ -3,7 +3,6 @@ package gpio_control
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/gpio_control/source"
@@ -23,31 +22,6 @@ func (m *mockSnapshotter) Snapshot() []gpiomgr.PinState {
 // snapshotOutputDir is the persistent directory where gpio_control snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a gpio_control
-// style's name prefix. Longer prefixes are checked before shorter ones to ensure
-// correct matching (e.g., "mono-slow-" before "mono-").
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "mono-fast-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "color-slow-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "color-fast-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "grayscale-slow-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // testGpioPins returns a deterministic set of 8 GPIO pins for snapshot rendering.
 // Includes: 3 ModeOutput+HIGH, 2 ModeOutput+LOW, 3 ModeInput — satisfying
@@ -97,7 +71,7 @@ func TestGpioControlPNGSnapshots(t *testing.T) {
 				t.Skip("skipping: style has unconstrained dimensions")
 			}
 
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 			policy := DefaultPolicy()
 			policy.Style = s.Name()
 
@@ -119,4 +93,46 @@ func TestGpioControlPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
 		})
 	}
+}
+
+// storyReadings is the length of the control story, in readings.
+const storyReadings = 12
+
+// storyPins is reading i of the story: the operator toggles the output under
+// the cursor (GPIO4) every other reading, while the input on GPIO27 follows
+// what it drives a reading later.
+func storyPins(i int) []gpiomgr.PinState {
+	pins := testGpioPins()
+	for k := range pins {
+		switch pins[k].Number {
+		case 4:
+			pins[k].Level = (i/2)%2 == 0
+		case 27:
+			pins[k].Level = ((max(i-1, 0))/2)%2 == 0
+		}
+	}
+	return pins
+}
+
+// TestGpioControlGIFSnapshots records the story on the square median panel,
+// one scripted reading every framesPerReading frames. Runs after the PNG
+// test, which clears the snapshot directory.
+func TestGpioControlGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240"
+	mgr := &mockSnapshotter{pins: storyPins(0)}
+	policy := DefaultPolicy()
+	policy.Style = name
+	testsnapshot.RenderGIFSet(t, "gpio-control", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(Registry().Enumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*storyReadings),
+		testsnapshot.WithReset(func() {
+			mgr.pins = storyPins(0)
+			source.SetGPIOControlManager(mgr)
+		}),
+		testsnapshot.WithPreRender(func() { SetPolicy(policy) }),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			mgr.pins = storyPins(min(frame/framesPerReading, storyReadings-1))
+		}),
+	)
 }

@@ -583,10 +583,10 @@ func TestProperty4_RGBAOutputFormat(t *testing.T) {
 // --- From: suppression_prop_test.go ---
 // ---------------------------------------------------------------------------
 
-// For any Descriptor and SuppressionContext where IsEink is true,
-// SuppressOnEink() returns true iff Capabilities do not contain "eink-safe".
+// For any Descriptor and SuppressionContext where Slow is true,
+// SuppressOnSlow() returns true iff Capabilities do not contain "static-safe".
 
-// genCapabilities generates a random capability slice that may or may not include "eink-safe".
+// genCapabilities generates a random capability slice that may or may not include "static-safe".
 func genCapabilities(t *rapid.T) []string {
 	otherCaps := []string{"animated", "transparent", "high-contrast", "vector", "scalable"}
 	n := rapid.IntRange(0, 4).Draw(t, "numOtherCaps")
@@ -595,26 +595,26 @@ func genCapabilities(t *rapid.T) []string {
 		idx := rapid.IntRange(0, len(otherCaps)-1).Draw(t, "capIdx")
 		caps = append(caps, otherCaps[idx])
 	}
-	includeEinkSafe := rapid.Bool().Draw(t, "includeEinkSafe")
-	if includeEinkSafe {
-		caps = append(caps, "eink-safe")
+	includeStaticSafe := rapid.Bool().Draw(t, "includeStaticSafe")
+	if includeStaticSafe {
+		caps = append(caps, "static-safe")
 	}
 	return caps
 }
 
-// hasEinkSafe checks whether a capabilities slice contains "eink-safe".
-func hasEinkSafe(caps []string) bool {
+// hasStaticSafe checks whether a capabilities slice contains "static-safe".
+func hasStaticSafe(caps []string) bool {
 	for _, c := range caps {
-		if c == "eink-safe" {
+		if c == "static-safe" {
 			return true
 		}
 	}
 	return false
 }
 
-// TestProperty9_SuppressOnEink_Correctness verifies that for any Descriptor and
-// SuppressionContext, SuppressOnEink() returns true iff (IsEink AND "eink-safe" not in Capabilities).
-func TestProperty9_SuppressOnEink_Correctness(t *testing.T) {
+// TestProperty9_SuppressOnSlow_Correctness verifies that for any Descriptor and
+// SuppressionContext, SuppressOnSlow() returns true iff (Slow AND "static-safe" not in Capabilities).
+func TestProperty9_SuppressOnSlow_Correctness(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		caps := genCapabilities(rt)
 		desc := Descriptor{
@@ -623,29 +623,29 @@ func TestProperty9_SuppressOnEink_Correctness(t *testing.T) {
 			MinHeight:    rapid.IntRange(1, 500).Draw(rt, "minHeight"),
 			Capabilities: caps,
 		}
-		isEink := rapid.Bool().Draw(rt, "isEink")
+		isSlow := rapid.Bool().Draw(rt, "isSlow")
 		ctx := SuppressionContext{
-			IsEink:          isEink,
+			Slow:            isSlow,
 			AvailableWidth:  rapid.IntRange(10, 800).Draw(rt, "availWidth"),
 			AvailableHeight: rapid.IntRange(10, 480).Draw(rt, "availHeight"),
 		}
 
-		rule := SuppressOnEink()
+		rule := SuppressOnSlow()
 		got := rule(desc, ctx)
 
-		// Expected: suppress iff IsEink AND widget lacks "eink-safe"
-		want := isEink && !hasEinkSafe(caps)
+		// Expected: suppress iff Slow AND widget lacks "static-safe"
+		want := isSlow && !hasStaticSafe(caps)
 
 		if got != want {
-			t.Fatalf("SuppressOnEink()(desc{Capabilities: %v}, ctx{IsEink: %v}) = %v, want %v",
-				caps, isEink, got, want)
+			t.Fatalf("SuppressOnSlow()(desc{Capabilities: %v}, ctx{Slow: %v}) = %v, want %v",
+				caps, isSlow, got, want)
 		}
 	})
 }
 
-// TestProperty9_SuppressOnEink_NilCapabilities verifies the rule also works correctly
-// when Capabilities is nil (should suppress on e-ink since "eink-safe" cannot be present).
-func TestProperty9_SuppressOnEink_NilCapabilities(t *testing.T) {
+// TestProperty9_SuppressOnSlow_NilCapabilities verifies the rule also works correctly
+// when Capabilities is nil (should suppress on slow panels since "static-safe" cannot be present).
+func TestProperty9_SuppressOnSlow_NilCapabilities(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		desc := Descriptor{
 			Name:         rapid.StringMatching(`[a-z]{3,10}`).Draw(rt, "name"),
@@ -653,18 +653,18 @@ func TestProperty9_SuppressOnEink_NilCapabilities(t *testing.T) {
 			MinHeight:    rapid.IntRange(1, 500).Draw(rt, "minHeight"),
 			Capabilities: nil,
 		}
-		isEink := rapid.Bool().Draw(rt, "isEink")
-		ctx := SuppressionContext{IsEink: isEink}
+		isSlow := rapid.Bool().Draw(rt, "isSlow")
+		ctx := SuppressionContext{Slow: isSlow}
 
-		rule := SuppressOnEink()
+		rule := SuppressOnSlow()
 		got := rule(desc, ctx)
 
-		// With nil capabilities, "eink-safe" is never present, so suppress iff IsEink.
-		want := isEink
+		// With nil capabilities, "static-safe" is never present, so suppress iff Slow.
+		want := isSlow
 
 		if got != want {
-			t.Fatalf("SuppressOnEink()(desc{Capabilities: nil}, ctx{IsEink: %v}) = %v, want %v",
-				isEink, got, want)
+			t.Fatalf("SuppressOnSlow()(desc{Capabilities: nil}, ctx{Slow: %v}) = %v, want %v",
+				isSlow, got, want)
 		}
 	})
 }

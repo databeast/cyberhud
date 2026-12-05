@@ -107,8 +107,8 @@ var bokehRegistry = func() *style.StyleRegistry[source.BokehFrame, source.Policy
 	return r
 }()
 
-// resolvePanelType determines mono/eink flags from the best-fit style.
-func resolvePanelType(hints textlayout.TextHints) (mono bool, eink bool) {
+// resolvePanelType determines mono/slow flags from the best-fit style.
+func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {
 	s, _ := style.ResolveStyle(bokehRegistry, hints, "attract_bokeh", "")
 	reqs := s.Requirements()
 	switch reqs.Capability {
@@ -116,17 +116,12 @@ func resolvePanelType(hints textlayout.TextHints) (mono bool, eink bool) {
 		mono = true
 	case style.MonoSlow:
 		mono = true
-		eink = true
+		slow = true
 	case style.GrayscaleSlow:
-		eink = true
+		slow = true
 	case style.ColorSlow:
-		eink = true
+		slow = true
 	}
 	return
 }
 
-// resolveBestStyleName returns the name of the best-fit style.
-func resolveBestStyleName(hints textlayout.TextHints) string {
-	s, _ := style.ResolveStyle(bokehRegistry, hints, "attract_bokeh", "")
-	return s.Name()
-}

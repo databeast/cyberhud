@@ -6,5 +6,5 @@ import "github.com/databeast/cyberhud/display/style"
 type Snapshot struct {
 	Sprites []style.ViewData
 	Policy  Policy
-	IsEink  bool
+	Slow    bool
 }

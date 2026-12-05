@@ -66,3 +66,49 @@ func TestImagePNGSnapshots(t *testing.T) {
 		t.Fatalf("failed to write gallery fragment: %v", err)
 	}
 }
+
+// storyImages are the pictures pushed to the panel in turn during the GIF:
+// the gradient the stills use, a landscape-shaped set of rings, and a tall
+// banded image, so the fit and border are seen working on three shapes.
+func storyImages() []stdimage.Image {
+	rings := stdimage.NewRGBA(stdimage.Rect(0, 0, 120, 80))
+	for y := 0; y < 80; y++ {
+		for x := 0; x < 120; x++ {
+			dx, dy := x-60, y-40
+			if (dx*dx+dy*dy)/90%2 == 0 {
+				rings.SetRGBA(x, y, color.RGBA{0xFF, 0xB0, 0x30, 0xFF})
+			} else {
+				rings.SetRGBA(x, y, color.RGBA{0x40, 0x18, 0x60, 0xFF})
+			}
+		}
+	}
+	bands := stdimage.NewRGBA(stdimage.Rect(0, 0, 48, 96))
+	for y := 0; y < 96; y++ {
+		for x := 0; x < 48; x++ {
+			v := uint8(y * 255 / 95)
+			bands.SetRGBA(x, y, color.RGBA{v, 0x60, 0xFF - v, 0xFF})
+		}
+	}
+	return []stdimage.Image{testImage(), rings, bands}
+}
+
+// TestImageGIFSnapshots records pictures being pushed to the square median
+// panel one after another, scaled to fit inside the border. Runs after the
+// PNG test, which clears the snapshot directory.
+func TestImageGIFSnapshots(t *testing.T) {
+	const framesPerImage = 45 // an image every 1.5 s at 33 ms frames
+	imgs := storyImages()
+	pol := Policy{Fit: FitScale, Style: StyleBordered}
+	t.Cleanup(Clear)
+	testsnapshot.RenderGIFSet(t, "image", snapshotOutputDir,
+		[]testsnapshot.GIFStyle{{Name: "color-fast-240x240", Width: 240, Height: 240}},
+		testsnapshot.WithFrameCount(framesPerImage*len(imgs)),
+		testsnapshot.WithReset(Clear),
+		testsnapshot.WithPreRender(func() { SetImage(imgs[0], pol) }),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if frame > 0 && frame%framesPerImage == 0 && frame/framesPerImage < len(imgs) {
+				SetImage(imgs[frame/framesPerImage], pol)
+			}
+		}),
+	)
+}

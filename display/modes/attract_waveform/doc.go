@@ -19,10 +19,10 @@
 //   - Widget sprite compositing: widgets.Compositor assembles per-frame sprites
 //     into the final rendered output.
 //   - Interface-based style dispatch: a style.NewRegistry[Snapshot] holding
-//     per-resolution styles (color TFT, monochrome OLED, e-ink) covering all
+//     per-resolution styles (one per capability class) covering all
 //     six capability tiers.
 //   - Panel hints: thread-safe panel hints storage for fitness evaluation.
-//   - E-ink fallback: static decorative waveform frame for slow-refresh panels.
+//   - Slow-panel fallback: static decorative waveform frame for slow-refresh panels.
 //
 // The waveform mode is purely sprite-based — no text, no fonts. All rendering
 // produces image.RGBA sprites with waveforms drawn pixel-by-pixel.
@@ -84,6 +84,6 @@
 //   - Landscape panels (w>h) such as 320x240 sweep horizontally; portrait
 //     panels sweep vertically ("auto" direction keys off aspect ratio).
 //   - Ultra-low-res panels (≤16x8 / ≤8x16) degrade to a single calmer trace.
-//   - Slow-refresh (e-ink/e-paper) panels render a single bold frozen slice of
+//   - Slow-refresh panels render a single bold frozen slice of
 //     the signal with no animation or glow by design.
 package attract_waveform

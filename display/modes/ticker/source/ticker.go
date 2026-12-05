@@ -253,7 +253,7 @@ func EffectivePolicy(policy Policy, hints textlayout.TextHints) Policy {
 }
 
 // isSlowRefresh returns true when the capability indicates a slow-refresh
-// (e-ink) panel that cannot support animation or scrolling.
+// (slow refresh) panel that cannot support animation or scrolling.
 func isSlowRefresh(capability int) bool {
 	return capability == textlayout.CapMonoSlow ||
 		capability == textlayout.CapGrayscaleSlow ||

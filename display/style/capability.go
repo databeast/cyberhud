@@ -1,6 +1,7 @@
 package style
 
 import (
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"fmt"
 
 	"github.com/databeast/cyberhud/display/surface/texteffect"
@@ -78,4 +79,10 @@ func ParseCapability(s string) (Capability, error) {
 	default:
 		return MonoSlow, fmt.Errorf("unrecognized capability: %q", s)
 	}
+}
+
+// IsFastPanel reports whether the panel in hints refreshes fast enough to
+// animate. Slow (e-paper) panels get the settled frame only.
+func IsFastPanel(hints textlayout.TextHints) bool {
+	return Capability(hints.Capability).Fast()
 }

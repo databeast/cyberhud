@@ -2,7 +2,6 @@ package attractkit
 
 import (
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
 // Dwell bounds, in seconds: how long each run of a scene lasts.
@@ -36,19 +35,8 @@ type Frame struct {
 	// Settled is the still frame of a slow panel: the scene's best moment,
 	// no effects, nothing moves.
 	Settled bool
-	// Fade is how far the whole picture has faded (flicker, dissolve).
-	Fade texteffect.Fade
-	// Tear is how strongly the signal tears, 0..1; TearSeed picks the tear's
-	// pattern and changes as the tear jumps.
-	Tear     float64
-	TearSeed uint32
-	// Chroma is extra colour fringing, 0..1, on top of the resting fringe.
-	Chroma float64
-	// Glow is the phosphor halo's strength, 0..1.
-	Glow float64
-	// Collapse is a CRT power-off, 0 (picture whole) to 1 (dark). Running it
-	// backward is the tube warming up.
-	Collapse texteffect.Progress
+	// Signal is the transition and glitch state of the picture.
+	Signal
 }
 
 // Effects switches each visual effect off. It stores opt-outs, so its zero

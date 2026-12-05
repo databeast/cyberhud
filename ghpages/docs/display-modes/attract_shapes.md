@@ -40,11 +40,13 @@ cyberhudctl display config 0 shape_count=12 speed=3.0 complexity=3
 
 - **Color TFT** — full-color polygon rendering with smooth rotation and scale animation at the configured frame rate.
 - **Monochrome OLED** — shapes render as white outlines on black; rotation and pulsing animation remain active with grayscale intensity.
-- **E-Ink** — a static decorative shapes frame is produced (see below).
+- **MonoSlow**: a still arrangement of white polygon outlines.
+- **GrayscaleSlow**: a still arrangement of white polygon outlines.
+- **ColorSlow**: a still arrangement of polygon outlines, each in its own hue.
 
-### E-Ink Behavior
+### Slow Refresh Behavior
 
-On e-ink panels, the shapes mode renders a static decorative shapes frame suitable for slow-refresh displays. Rather than animating continuous rotation and pulsing, a single arrangement of polygons is composed and held indefinitely, avoiding the ghosting and flicker that partial refreshes would introduce. The Speed and PulseRate policy fields have no visible effect on e-ink panels since no animation occurs.
+On slow-refresh panels the shapes mode draws one arrangement of polygons and holds it, instead of animating rotation and pulsing. The Speed and PulseRate policy fields have no visible effect there.
 
 ## Related Pages
 

@@ -41,18 +41,13 @@ func resolveSnapshot(hints textlayout.TextHints, now time.Time, a *animator) sou
 		floor = monoDoneFloor
 	}
 	snap.Frame = a.frameWith(snap, now, frameOpts{
-		Animate: isFastPanel(hints),
+		Animate: style.IsFastPanel(hints),
 		Floor:   floor,
 		Effects: GetPolicy().Effects,
 	})
 	return snap
 }
 
-// isFastPanel reports whether the panel refreshes fast enough to animate.
-// Slow (e-paper) panels get the settled frame only.
-func isFastPanel(hints textlayout.TextHints) bool {
-	return style.Capability(hints.Capability).Fast()
-}
 
 // frameTick is the mode's animation step: its registered tick interval, and the
 // granularity the cache key sees the moving backdrop at.

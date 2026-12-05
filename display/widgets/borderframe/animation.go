@@ -1,6 +1,7 @@
 package borderframe
 
 import (
+	"github.com/databeast/cyberhud/display/mathx"
 	"math"
 	"time"
 
@@ -105,7 +106,7 @@ func (w *borderframeWidget) tickScanLine(elapsed time.Duration) {
 	}
 
 	// Clamp ScanSpeed to [1, 1000].
-	speed := clampInt(w.cfg.ScanSpeed, 1, 1000)
+	speed := mathx.Clamp(w.cfg.ScanSpeed, 1, 1000)
 
 	// Effective ScanLength.
 	scanLen := w.effectiveScanLength(perimeter)
@@ -146,7 +147,7 @@ func (w *borderframeWidget) effectiveScanLength(perimeter int) int {
 	if length == 0 {
 		length = 16
 	}
-	return clampInt(length, 1, perimeter)
+	return mathx.Clamp(length, 1, perimeter)
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +213,7 @@ func (w *borderframeWidget) clampedFlashInterval() time.Duration {
 // When RevealSpeed ≤ 0, SegmentReveal is treated as disabled (all tiles visible).
 func (w *borderframeWidget) tickSegmentReveal(elapsed time.Duration) {
 	// RevealSpeed must be in valid range [1, 240]; the Tick guard already ensures > 0.
-	speed := clampInt(w.cfg.RevealSpeed, 1, 240)
+	speed := mathx.Clamp(w.cfg.RevealSpeed, 1, 240)
 
 	totalTiles := w.perimeterTileCount()
 	if totalTiles <= 0 {
@@ -308,16 +309,6 @@ func (w *borderframeWidget) perimeterTileCount() int {
 // Helpers
 // ---------------------------------------------------------------------------
 
-// clampInt clamps v to [min, max].
-func clampInt(v, min, max int) int {
-	if v < min {
-		return min
-	}
-	if v > max {
-		return max
-	}
-	return v
-}
 
 // clampDuration clamps d to [min, max].
 func clampDuration(d, min, max time.Duration) time.Duration {

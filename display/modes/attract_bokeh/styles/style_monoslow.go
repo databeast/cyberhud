@@ -10,7 +10,7 @@ import (
 
 // ─── MonoSlow ─────────────────────────────────────────────────────────────────
 
-// BokehMonoSlowStyle targets monochrome slow-refresh e-ink panels.
+// BokehMonoSlowStyle targets monochrome slow-refresh panels.
 type BokehMonoSlowStyle struct {
 	Width  int
 	Height int

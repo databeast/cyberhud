@@ -26,7 +26,7 @@ func (s *State) BuildView() style.ViewData {
 
 	fade := style.Capability(hints.Capability).FadeStyle()
 	var img *image.RGBA
-	if isFastPanel(hints) {
+	if style.IsFastPanel(hints) {
 		img = s.liveFrame(panelWidth, panelHeight, policy, fade)
 	} else {
 		img = s.slowImage(panelWidth, panelHeight, policy, fade)
@@ -56,7 +56,7 @@ func (s *State) liveFrame(panelWidth, panelHeight int, policy source.Policy, fad
 // RenderCacheKey returns a change-detection key for the display runtime.
 func (s *State) RenderCacheKey() uint32 {
 	hints, ok := modehints.Current()
-	if ok && !isFastPanel(hints) {
+	if ok && !style.IsFastPanel(hints) {
 		return SlowRenderCacheKey()
 	}
 	s.mu.Lock()
@@ -64,11 +64,6 @@ func (s *State) RenderCacheKey() uint32 {
 	return region.CalcRegionCacheKey(s.Frames(), GetPolicy().Fingerprint())
 }
 
-// isFastPanel reports whether the panel refreshes fast enough to animate.
-// Slow (e-paper) panels get the settled frame only.
-func isFastPanel(hints textlayout.TextHints) bool {
-	return style.Capability(hints.Capability).Fast()
-}
 
 // panelSize returns the panel's pixel size, degrading to 240x240 when the
 // hints are not yet set.

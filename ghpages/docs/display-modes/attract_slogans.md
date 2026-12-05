@@ -50,7 +50,9 @@ cyberhudctl display attract_slogans glitch=false
 - **Color TFT**: every effect. Slogans are shaded through the palette gradient with a glow, a dark keyline, colour fringes and scanlines, over the horizon with its striped sun.
 - **Grayscale**: as color, without the colour fringes.
 - **Monochrome OLED**: white text with dithered fades and transitions; the horizon floor is drawn in solid dots without the sun, and the text keeps a dark keyline over it. No glow, fringes or scanlines.
-- **E-Ink**: one still slogan at a time over a still horizon, changed at most every 30 seconds (or `dwell`, if longer).
+- **MonoSlow**: one still slogan at a time in white, over the still horizon floor, changed at most every 30 seconds (or `dwell`, if longer).
+- **GrayscaleSlow**: the same still in grays, with the glow and the striped sun.
+- **ColorSlow**: the same still in the palette's colours, with the glow, colour fringes and the striped sun.
 - **Small strips and LED matrices**: a slogan too long to set whole scrolls past as a marquee. Panels under 48 pixels on a side get the bare text with no horizon.
 
 ## Related Pages

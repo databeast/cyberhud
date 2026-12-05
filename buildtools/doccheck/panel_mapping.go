@@ -29,6 +29,7 @@ var stubDirectoryExclusions = map[string]bool{
 	"frameclock":   true,
 	"testsnapshot": true,
 	"tests":        true,
+	"attractkit":   true,
 }
 
 // panelGroupBase returns the documentation base name for a panel. For grouped

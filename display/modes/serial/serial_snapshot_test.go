@@ -54,9 +54,7 @@ func TestSerialPNGSnapshots(t *testing.T) {
 				height = 128
 			}
 
-			// Serial styles don't use prefix-based category naming; use CategoryColor
-			// as the default since serial mode renders colored elements (ANSI, LEDs).
-			category := testsnapshot.CategoryColor
+			category := testsnapshot.CategoryForName(s.Name())
 
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithDimensions(width, height),
@@ -73,4 +71,26 @@ func TestSerialPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, width, height)
 		})
 	}
+}
+
+// TestSerialGIFSnapshots records the console on the square median panel as
+// the story's lines arrive (tests.StoryLines): normal telemetry, a motor
+// stalling into a warning and a fault, and its recovery, one line every
+// framesPerLine frames. Runs after the PNG test, which clears the snapshot
+// directory.
+func TestSerialGIFSnapshots(t *testing.T) {
+	const framesPerLine = 15 // two lines a second at 33 ms frames
+	const name = "color-fast-240x240"
+	t.Cleanup(tests.ResetTestState)
+	testsnapshot.RenderGIFSet(t, "serial", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(tests.SerialRegistryExported.Enumerate(), name),
+		testsnapshot.WithFrameCount(framesPerLine*(len(tests.StoryLines)+2)),
+		testsnapshot.WithReset(tests.ResetTestState),
+		testsnapshot.WithPreRender(func() { tests.SeedStoryState(name, 1) }),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if frame > 0 && frame%framesPerLine == 0 {
+				tests.SeedStoryState(name, 1+frame/framesPerLine)
+			}
+		}),
+	)
 }

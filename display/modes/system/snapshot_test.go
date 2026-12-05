@@ -3,7 +3,6 @@ package system_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/system"
@@ -14,28 +13,6 @@ import (
 // snapshotOutputDir is the persistent directory where system snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-func categoryFromStyle(name string, reqs style.SurfaceRequirements) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "grayscale-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	}
-	switch reqs.Capability {
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	case style.ColorSlow, style.ColorFast:
-		return testsnapshot.CategoryColor
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // dimensionsFromRequirements renders each style at its own declared panel
 // resolution. Post-refactor every system style is resolution-specific (its
@@ -83,7 +60,7 @@ func TestSystemPNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("system"),
 				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(categoryFromStyle(s.Name(), reqs)),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() {

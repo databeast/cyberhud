@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/mathx"
 	"fmt"
 	"image"
 	"image/color"
@@ -124,7 +125,7 @@ func signalForwardStatus(bridge layout.LayoutCalculator, ctx style.StyleContext,
 		textColor = color.RGBA{255, 255, 255, 255}
 	}
 	msgW := cw
-	msgH := clampInt(chh/5, 12, 48)
+	msgH := mathx.Clamp(chh/5, 12, 48)
 	msgY := oy + chh/2 + 4
 	sprites = placeLabel(sprites, ctx, msg, ox, msgY, msgW, msgH, textColor, "wifi-status")
 
@@ -160,9 +161,9 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 	gaugeSize := minInt(cw, chh)
 
 	// All text metrics scale off the gauge/panel size.
-	readoutH := clampInt(gaugeSize/5, 10, 200) // the big quality word / figure
-	ssidH := clampInt(gaugeSize/9, 9, 120)     // SSID label
-	footerH := clampInt(gaugeSize/11, 8, 100)  // IP / detail line
+	readoutH := mathx.Clamp(gaugeSize/5, 10, 200) // the big quality word / figure
+	ssidH := mathx.Clamp(gaugeSize/9, 9, 120)     // SSID label
+	footerH := mathx.Clamp(gaugeSize/11, 8, 100)  // IP / detail line
 	detailLine := signalForwardDetailLine(data, pol)
 
 	var sprites []widgets.Sprite
@@ -170,7 +171,7 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 	// --- Hero: arc gauge, centered on the panel ---
 	gaugeX := ox + (cw-gaugeSize)/2
 	gaugeY := oy + (chh-gaugeSize)/2
-	thickness := clampInt(gaugeSize/10, 4, 60)
+	thickness := mathx.Clamp(gaugeSize/10, 4, 60)
 	gauge := progressbar.Render(progressbar.Config{
 		Style:       progressbar.Arc,
 		Orientation: progressbar.OrientHorizontal,
@@ -209,7 +210,7 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 	dimmed := secondaryColor(d.p.Color)
 
 	// Stack: SSID (with icon), optional detail line, IP — below the readout.
-	stackY := gaugeCY + readoutH/2 + clampInt(gaugeSize/20, 4, 40)
+	stackY := gaugeCY + readoutH/2 + mathx.Clamp(gaugeSize/20, 4, 40)
 
 	// SSID band: icon + name as one centered unit. Render the name first (text-
 	// sized), then place the icon immediately to its left so the pair is centered.
@@ -238,13 +239,13 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 		nameSp.Label = "ssid"
 		sprites = append(sprites, *nameSp)
 	}
-	stackY += ssidH + clampInt(gaugeSize/40, 2, 20)
+	stackY += ssidH + mathx.Clamp(gaugeSize/40, 2, 20)
 
 	// Optional detail line (channel/freq/iface/speed).
 	if detailLine != "" {
 		sprites = placeLabel(sprites, ctx, detailLine, gaugeCX-gaugeSize/2, stackY,
 			gaugeSize, footerH, dimmed, "wifi-detail")
-		stackY += footerH + clampInt(gaugeSize/40, 2, 20)
+		stackY += footerH + mathx.Clamp(gaugeSize/40, 2, 20)
 	}
 
 	// IP footer: always shown.
@@ -303,7 +304,7 @@ func signalForwardCompact(data source.WifiData, pol source.Policy, bridge layout
 	}
 
 	// Three compact bands: SSID, signal bar, IP — fit whichever rows the height allows.
-	rowH := clampInt(chh/3, 7, 12)
+	rowH := mathx.Clamp(chh/3, 7, 12)
 	y := oy
 
 	// SSID.
@@ -315,7 +316,7 @@ func signalForwardCompact(data source.WifiData, pol source.Policy, bridge layout
 	y += rowH + 1
 
 	// Horizontal signal bar.
-	barH := clampInt(rowH, 4, 8)
+	barH := mathx.Clamp(rowH, 4, 8)
 	if y+barH <= oy+chh {
 		if data.SignalUnavailable {
 			sprites = placeLabel(sprites, ctx, "N/A", ox, y, cw, barH, qColor, "signal-readout")
@@ -363,7 +364,7 @@ func signalForwardCompactVertical(data source.WifiData, bridge layout.LayoutCalc
 	// Reserve a compact label band at the top (SSID) and bottom (IP); the bar
 	// owns everything between. Label height scales off width so it stays legible
 	// on a sliver panel without eating the bar's climb.
-	labelH := clampInt(cw/2, 7, 14)
+	labelH := mathx.Clamp(cw/2, 7, 14)
 	ipPresent := data.IPAddress != ""
 
 	topBand := labelH
@@ -384,7 +385,7 @@ func signalForwardCompactVertical(data source.WifiData, bridge layout.LayoutCalc
 	barBot := oy + chh - botBand - 1
 	barH := barBot - barTop
 	// A thin margin on each side so the bar does not touch the frame.
-	barMargin := clampInt(cw/6, 1, 4)
+	barMargin := mathx.Clamp(cw/6, 1, 4)
 	barX := ox + barMargin
 	barW := cw - 2*barMargin
 	if barW < 3 {
@@ -598,15 +599,6 @@ func minInt(a, b int) int {
 	return b
 }
 
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
 
 // combinedRadioLine builds a single consolidated radio-info fragment from the
 // frequency and channel, honoring the show_frequency / show_channel policy

@@ -154,6 +154,11 @@ func extractSourceOptions(t *testing.T, modeDir string) []sourceOption {
 	if info, err := os.Stat(contentSubDir); err == nil && info.IsDir() {
 		goFiles = append(goFiles, collectGoFiles(contentSubDir)...)
 	}
+	// A single-scene attract mode registers through kit.NewMode; its options
+	// are the shared literals in display/modes/attractkit.
+	if registersThroughAttractkit(goFiles) {
+		goFiles = append(goFiles, collectGoFiles(filepath.Join(filepath.Dir(modeDir), "attractkit"))...)
+	}
 
 	keyPattern := regexp.MustCompile(`Key:\s*"([^"]+)"`)
 	typePattern := regexp.MustCompile(`Type:\s*"([^"]+)"`)
@@ -182,6 +187,18 @@ func extractSourceOptions(t *testing.T, modeDir string) []sourceOption {
 	}
 
 	return options
+}
+
+// registersThroughAttractkit reports whether any of the files registers its
+// mode with kit.NewMode.
+func registersThroughAttractkit(goFiles []string) bool {
+	for _, path := range goFiles {
+		content, err := os.ReadFile(path)
+		if err == nil && strings.Contains(string(content), "kit.NewMode(") {
+			return true
+		}
+	}
+	return false
 }
 
 // extractOptionBlocks finds OptionDefinition struct literal blocks and extracts

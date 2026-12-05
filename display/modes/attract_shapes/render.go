@@ -11,7 +11,6 @@ import (
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
 // maxTickElapsed caps the per-frame advancement to prevent visual jumps when
@@ -46,12 +45,12 @@ func (s *State) BuildView() style.ViewData {
 	// already at the configured speed.
 	s.ApplySpeed(frameclock.Speed(p.Speed))
 
-	// Determine if this is an e-ink panel via best-fit style.
-	isEink := resolveIsEink(hints)
+	// Determine if this is an slow panel via best-fit style.
+	isSlow := shapesRegistry.BestFitIsSlow(hints, "attract_shapes")
 
-	// E-ink path: produce a static frozen frame with no animation.
-	if isEink {
-		sprites := styles.BuildEinkSprites(p, panelWidth, panelHeight)
+	// Slow path: produce a static frozen frame with no animation.
+	if isSlow {
+		sprites := styles.BuildStillSprites(p, panelWidth, panelHeight, shapesRegistry.BestFitCapability(hints, "attract_shapes") == style.ColorSlow)
 		return style.ViewData{
 
 			Sprites: sprites,
@@ -73,8 +72,8 @@ func (s *State) BuildView() style.ViewData {
 	// Construct bridge and StyleContext per architecture.
 	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
-	bestStyleName := resolveBestStyleName(hints)
-	snap := source.Snapshot{Sprites: sprites, Policy: p, IsEink: false}
+	bestStyleName := shapesRegistry.BestFitName(hints, "attract_shapes")
+	snap := source.Snapshot{Sprites: sprites, Policy: p, Slow: false}
 	st := shapesRegistry.Lookup(bestStyleName)
 	vd := st.Build(snap, p, ctx)
 
@@ -89,21 +88,7 @@ func (s *State) RenderCacheKey() uint32 {
 	return region.CalcRegionCacheKey(fmt.Sprintf("attract_shapes:%d|%s", s.Frames(), GetPolicy().Fingerprint()))
 }
 
-// resolveIsEink determines if the current panel is a slow-refresh (e-ink) panel
-// based on the best-fit style from the registry.
-func resolveIsEink(hints textlayout.TextHints) bool {
-	s, _ := style.ResolveStyle(shapesRegistry, hints, "attract_shapes", "")
-	reqs := s.Requirements()
-	return reqs.Capability == style.MonoSlow ||
-		reqs.Capability == style.GrayscaleSlow ||
-		reqs.Capability == style.ColorSlow
-}
 
-// resolveBestStyleName returns the Name() of the best-fit style for the given hints.
-func resolveBestStyleName(hints textlayout.TextHints) string {
-	s, _ := style.ResolveStyle(shapesRegistry, hints, "attract_shapes", "")
-	return s.Name()
-}
 
 func tunePolicyForUltraLowRes(p source.Policy, panelWidth, panelHeight int) source.Policy {
 	longEdge, shortEdge := panelWidth, panelHeight

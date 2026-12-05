@@ -15,6 +15,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/panels/pngpanel"
+	"github.com/databeast/cyberhud/runtime/action"
 	"github.com/databeast/cyberhud/runtime/ui"
 )
 
@@ -149,6 +150,9 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 		if cfg.beforeFrame != nil {
 			cfg.beforeFrame(n)
 		}
+		if cfg.actions != nil {
+			pressActions(reg, cfg.actions(n))
+		}
 		if err := renderer.Render(reg); err != nil {
 			t.Fatalf("snapshottest: RegionRenderer.Render failed on frame %d: %v", n, err)
 		}
@@ -188,6 +192,23 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 	// sampling loop) that were started by Activate() during SetMode.
 	if inst := reg.Instance(); inst != nil {
 		inst.Deactivate()
+	}
+}
+
+// pressActions hands each action to the region's mode as the input
+// dispatcher does (runtime/ui.RegionInputDispatcher): the instance owns its
+// cursor, so it gets no cursor or item count. Navigation is not followed.
+func pressActions(reg *region.Region, acts []action.Action) {
+	inst := reg.Instance()
+	if inst == nil {
+		return
+	}
+	h := inst.ActionHandler()
+	if h == nil {
+		return
+	}
+	for _, a := range acts {
+		_ = h.HandleAction(a, 0, 0)
 	}
 }
 

@@ -77,13 +77,13 @@ func TestPulseDoesNotRepeatAcrossCells(t *testing.T) {
 	}
 }
 
-// TestFrozenFrameIsNonBlank verifies the frozen-instant grid (used by the e-ink
+// TestFrozenFrameIsNonBlank verifies the frozen-instant grid (used by the slow-panel
 // path) fills the panel and is neither all-black nor all-white — a calm field
 // with some variation. Tests renderGrid directly to avoid fabricating panel
 // hints, matching the plasma test's approach.
 func TestFrozenFrameIsNonBlank(t *testing.T) {
 	p := source.DefaultPolicy()
-	sprite := renderGrid(p, 400, 300, 2.3, true) // mono, frozen instant — the e-ink content
+	sprite := renderGrid(p, 400, 300, 2.3, true) // mono, frozen instant — the slow-panel content
 	if sprite.Image == nil {
 		t.Fatal("frozen frame produced no image")
 	}

@@ -38,11 +38,13 @@ cyberhudctl display config 0 grid_scale=1.5 warmth=0.3
 
 - **Color TFT** — full RGB rendering with a cool nominal palette and bright pulse highlights. This is the ideal panel type for the pop-squares effect.
 - **Monochrome OLED** — cells are rendered in grayscale, mapping base color and pulse to white levels. The idle twinkle remains visible without color variation.
-- **E-Ink** — renders a single static calm frame due to slow refresh characteristics. See E-Ink Behavior below.
+- **MonoSlow**: a still calm frame in grays, reduced to black and white.
+- **GrayscaleSlow**: a still calm frame in grays.
+- **ColorSlow**: a still calm frame in the colour palette.
 
-### E-Ink Behavior
+### Slow Refresh Behavior
 
-On e-ink panels, the pop-squares mode renders a single frozen frame — the calm base field with a handful of cells caught mid-pulse — and holds it. Color e-ink panels retain the color palette; monochrome and grayscale panels use grayscale. The RenderCacheKey remains stable after the initial frame, preventing unnecessary refreshes that would cause flicker or ghosting on e-ink displays.
+On slow-refresh panels the pop-squares mode draws a single frozen frame (the calm base field with a handful of cells caught mid-pulse) and holds it. The RenderCacheKey stays stable after that frame, so the panel is not repainted until the policy changes.
 
 ## Related Pages
 

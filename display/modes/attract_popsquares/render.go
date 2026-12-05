@@ -1,6 +1,8 @@
 package attract_popsquares
 
 import (
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
+	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 	"math"
@@ -15,13 +17,13 @@ import (
 )
 
 // State is one popsquares effect's per-instance state: its frame clock and
-// count, the accumulated animation phase, and whether the panel is e-ink. Each
+// count, the accumulated animation phase, and whether the panel is slow. Each
 // mode instance owns one, so regions running the mode animate independently.
 // The zero value is ready to use.
 type State struct {
 	displaymodes.Animation
 	timePhase float64 // accumulated animation phase, in animation seconds
-	eink      bool
+	slow      bool
 }
 
 // ─── The idea ─────────────────────────────────────────────────────────────────
@@ -58,41 +60,41 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	// already at the configured speed.
 	s.ApplySpeed(frameclock.Speed(p.Speed))
 
-	isMono, isEink := resolvePanelType(hints)
+	isMono, isSlow := resolvePanelType(hints)
 
-	// E-ink path: a single frozen calm frame, no animation.
-	if isEink {
-		s.eink = true
-		return buildEinkFrame(p, panelWidth, panelHeight, hints, isMono)
+	// Slow path: a single frozen calm frame, no animation.
+	if isSlow {
+		s.slow = true
+		return buildStillFrame(p, panelWidth, panelHeight, hints, isMono)
 	}
-	s.eink = false
+	s.slow = false
 
 	s.timePhase += s.Step(maxTickElapsed).Seconds()
 
 	sprite := renderGrid(p, panelWidth, panelHeight, s.timePhase, isMono)
 
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		IsEink:          false,
+		Slow:          false,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
 	compositor.Add(&staticRenderable{s: sprite})
 
-	bestStyleName := resolveBestStyleName(hints)
+	bestStyleName := popsquaresRegistry.BestFitName(hints, "attract_popsquares")
 	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
-	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, IsEink: false}
+	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, Slow: false}
 	st := popsquaresRegistry.Lookup(bestStyleName)
 	vd := st.Build(snap, p, ctx)
 	vd.StyleReport = style.StyleReport{Name: bestStyleName, Reason: "fitness"}
 	return vd
 }
 
-// RenderCacheKey returns a change-detection string. For e-ink panels it is
+// RenderCacheKey returns a change-detection string. For slow panels it is
 // stable (changes only on policy mutation); for animated panels it advances
 // every frame.
 func (s *State) RenderCacheKey() uint32 {
-	if s.eink {
-		return region.CalcRegionCacheKey("attract_popsquares:eink", GetPolicy().Fingerprint())
+	if s.slow {
+		return region.CalcRegionCacheKey("attract_popsquares:still", GetPolicy().Fingerprint())
 	}
 	return region.CalcRegionCacheKey("attract_popsquares", s.Frames(), GetPolicy().Fingerprint())
 }
@@ -164,7 +166,7 @@ func cellColor(gx, gy, cols, rows int, t float64, p source.Policy, mono bool) co
 	// field combines the swell with the per-cell jitter. The wave is damped to a
 	// modulation band rather than a full 0..1 swing so it never bottoms/tops out
 	// the whole grid: it rides as variance, not a washout.
-	field := clamp01(0.5 + 0.35*(wave-0.5) + 0.30*cellJitter)
+	field := mathx.Clamp(0.5 + 0.35*(wave-0.5) + 0.30*cellJitter, 0, 1)
 
 	// Pulse: each cell has its own phase (from a stable hash) and an
 	// irrational-period cycle, so pulses are scattered and never repeat.
@@ -188,7 +190,7 @@ func cellColor(gx, gy, cols, rows int, t float64, p source.Policy, mono bool) co
 		// Base cells sit at a low grey; pulses ease toward bright white.
 		base := 0.12 + 0.16*field
 		lum := base + (1.0-base)*pulse
-		v := uint8(clamp01(lum) * 255)
+		v := uint8(mathx.Clamp(lum, 0, 1) * 255)
 		return color.RGBA{R: v, G: v, B: v, A: 255}
 	}
 
@@ -207,7 +209,7 @@ func cellColor(gx, gy, cols, rows int, t float64, p source.Policy, mono bool) co
 	val := baseVal + (0.95-baseVal)*pulse
 	sat := 0.95 - 0.35*pulse
 
-	r, g, b := hsvToRGB(hue, clamp01(sat), clamp01(val))
+	r, g, b := sharedcolor.HSVBytes(hue, mathx.Clamp(sat, 0, 1), mathx.Clamp(val, 0, 1))
 	return color.RGBA{R: r, G: g, B: b, A: 255}
 }
 
@@ -247,69 +249,30 @@ func fillCell(img *image.RGBA, x0, y0, cs, width, height int, c color.RGBA) {
 	}
 }
 
-// buildEinkFrame renders a single static calm frame for e-ink panels: the base
+// buildStillFrame renders a single static calm frame for slow panels: the base
 // field with a few cells frozen mid-pulse, no animation.
-func buildEinkFrame(p source.Policy, width, height int, hints textlayout.TextHints, mono bool) style.ViewData {
+func buildStillFrame(p source.Policy, width, height int, hints textlayout.TextHints, mono bool) style.ViewData {
 	// A fixed instant chosen to show a handful of cells lit.
 	const frozenT = 2.3
 	sprite := renderGrid(p, width, height, frozenT, mono)
 
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		IsEink:          true,
+		Slow:          true,
 		AvailableWidth:  width,
 		AvailableHeight: height,
 	})
 	compositor.Add(&staticRenderable{s: sprite})
 
-	styleName := resolveBestStyleName(hints)
+	styleName := popsquaresRegistry.BestFitName(hints, "attract_popsquares")
 	ctx := style.NewStyleContext(hints)
-	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, IsEink: true}
+	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, Slow: true}
 	s := popsquaresRegistry.Lookup(styleName)
 	vd := s.Build(snap, p, ctx)
 	vd.StyleReport = style.StyleReport{Name: styleName, Reason: "fitness"}
 	return vd
 }
 
-// hsvToRGB converts HSV (all in [0,1]) to RGB bytes.
-func hsvToRGB(h, s, v float64) (uint8, uint8, uint8) {
-	h = math.Mod(h, 1.0)
-	if h < 0 {
-		h += 1.0
-	}
-	h *= 6.0
-	i := int(h)
-	f := h - float64(i)
-	pp := v * (1 - s)
-	q := v * (1 - s*f)
-	tt := v * (1 - s*(1-f))
 
-	var r, g, b float64
-	switch i % 6 {
-	case 0:
-		r, g, b = v, tt, pp
-	case 1:
-		r, g, b = q, v, pp
-	case 2:
-		r, g, b = pp, v, tt
-	case 3:
-		r, g, b = pp, q, v
-	case 4:
-		r, g, b = tt, pp, v
-	default:
-		r, g, b = v, pp, q
-	}
-	return uint8(r * 255), uint8(g * 255), uint8(b * 255)
-}
-
-func clamp01(v float64) float64 {
-	if v < 0 {
-		return 0
-	}
-	if v > 1 {
-		return 1
-	}
-	return v
-}
 
 // staticRenderable wraps a *widgets.Sprite to satisfy widgets.Renderable.
 type staticRenderable struct {
@@ -318,18 +281,13 @@ type staticRenderable struct {
 
 func (sr *staticRenderable) RenderFrame() *widgets.Sprite { return sr.s }
 
-// resolveBestStyleName returns the Name() of the best-fit style for the hints.
-func resolveBestStyleName(hints textlayout.TextHints) string {
-	s, _ := style.ResolveStyle(popsquaresRegistry, hints, "attract_popsquares", "")
-	return s.Name()
-}
 
-// resolvePanelType infers mono/eink flags from the best-fit style's requirements.
-func resolvePanelType(hints textlayout.TextHints) (mono bool, eink bool) {
+// resolvePanelType infers mono/slow flags from the best-fit style's requirements.
+func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {
 	s, _ := style.ResolveStyle(popsquaresRegistry, hints, "attract_popsquares", "")
 	reqs := s.Requirements()
 	mono = reqs.Capability == style.MonoFast || reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow
-	eink = reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow
+	slow = reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow
 	return
 }
 

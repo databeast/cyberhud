@@ -16,7 +16,7 @@ func BootStatusLabel(snap Snapshot) string {
 }
 
 // BuildDefaultItems returns the multi-row boot status text list for reuse
-// by styles that display line-by-line boot progress (e-ink, mono, default).
+// by styles that display line-by-line boot progress (mono, default).
 // Format: "Booting...." header, loaded/loading detail, optional desired line.
 func BuildDefaultItems(snap Snapshot) []string {
 	if snap.BootComplete {

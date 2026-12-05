@@ -8,5 +8,5 @@ import "github.com/databeast/cyberhud/display/widgets"
 type Snapshot struct {
 	Sprites []widgets.Sprite
 	Policy  Policy
-	IsEink  bool
+	Slow    bool
 }

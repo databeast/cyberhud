@@ -3,7 +3,6 @@ package zmq
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
@@ -13,28 +12,6 @@ import (
 
 var snapshotOutputDir = filepath.Join("snapshots")
 
-func categoryFromStyle(name string, reqs style.SurfaceRequirements) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "grayscale-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	}
-	switch reqs.Capability {
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	case style.ColorSlow, style.ColorFast:
-		return testsnapshot.CategoryColor
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // snapshotMinDimension is the floor applied to snapshot render dimensions.
 //
@@ -109,7 +86,7 @@ func TestZMQPNGSnapshots(t *testing.T) {
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("zmq"),
 				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(categoryFromStyle(s.Name(), reqs)),
+				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
 				testsnapshot.WithOutputDir(snapshotOutputDir),
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(ResetTestState),
@@ -122,4 +99,52 @@ func TestZMQPNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, width, height)
 		})
 	}
+}
+
+// storyMessages is the feed the GIF watches arrive, one message per reading:
+// routine telemetry from a sensor bus, a pressure reading creeping up, an
+// alert, and the all-clear.
+var storyMessages = []string{
+	`{"node":"pump-1","psi":31,"status":"ok"}`,
+	"metrics: cpu=17 mem=42",
+	`{"node":"pump-1","psi":34,"status":"ok"}`,
+	"alerts: link up",
+	`{"node":"pump-1","psi":41,"status":"ok"}`,
+	`{"node":"pump-1","psi":52,"status":"high"}`,
+	"metrics: cpu=22 mem=43",
+	`{"node":"pump-1","psi":63,"status":"high"}`,
+	"alerts: pump-1 overpressure",
+	"ctrl: relief valve open",
+	`{"node":"pump-1","psi":38,"status":"ok"}`,
+	"alerts: pump-1 cleared",
+}
+
+// TestZMQGIFSnapshots records the feed on the square median panel as the
+// story's messages arrive, one every framesPerMessage frames. The receiver
+// is stopped; the test owns the buffer. Runs after the PNG test, which
+// clears the snapshot directory.
+func TestZMQGIFSnapshots(t *testing.T) {
+	const framesPerMessage = 15 // two messages a second at 33 ms frames
+	const name = "color-fast-240x240"
+	policy := content.DefaultPolicy()
+	policy.Style = name
+	policy.Font = "auto"
+	policy.MaxLines = 24
+	t.Cleanup(ResetTestState)
+	testsnapshot.RenderGIFSet(t, "zmq", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(zmqRegistry.Enumerate(), name),
+		testsnapshot.WithFrameCount(framesPerMessage*(len(storyMessages)+2)),
+		testsnapshot.WithReset(ResetTestState),
+		testsnapshot.WithPreRender(func() {
+			content.Deactivate()
+			content.SetPolicy(policy)
+			content.ClearMessagesForTest()
+			content.PushMessageForTest(storyMessages[0])
+		}),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if i := frame / framesPerMessage; frame > 0 && frame%framesPerMessage == 0 && i < len(storyMessages) {
+				content.PushMessageForTest(storyMessages[i])
+			}
+		}),
+	)
 }

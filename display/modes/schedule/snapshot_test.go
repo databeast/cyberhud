@@ -8,7 +8,6 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/schedule/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
 )
 
 // showcaseSnapshot builds a representative schedule state anchored to the render
@@ -56,24 +55,6 @@ func showcaseSnapshot() (source.Snapshot, source.Policy) {
 // snapshotOutputDir is the persistent directory where schedule snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-// categoryFromCapability maps a style's declared hardware Capability to the
-// appropriate testsnapshot.DisplayCategory, derived from the style's own
-// SurfaceRequirements rather than a name heuristic, so styles added to the
-// registry are handled automatically.
-func categoryFromCapability(cap style.Capability) testsnapshot.DisplayCategory {
-	switch cap {
-	case style.MonoSlow:
-		return testsnapshot.CategoryEink
-	case style.MonoFast:
-		return testsnapshot.CategoryMono
-	case style.GrayscaleSlow, style.GrayscaleFast:
-		return testsnapshot.CategoryGrayscale
-	case style.ColorSlow, style.ColorFast:
-		return testsnapshot.CategoryColor
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestSchedulePNGSnapshots enumerates every registered schedule style and
 // renders a snapshot PNG for each through the full production render pipeline.
@@ -100,7 +81,7 @@ func TestSchedulePNGSnapshots(t *testing.T) {
 				t.Skip("skipping: style has unconstrained dimensions")
 			}
 
-			category := categoryFromCapability(reqs.Capability)
+			category := testsnapshot.CategoryFor(reqs.Capability)
 
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("schedule"),
@@ -124,4 +105,60 @@ func TestSchedulePNGSnapshots(t *testing.T) {
 			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
 		})
 	}
+}
+
+// Story time-lapse: every reading moves the calendar storyStep earlier
+// against the wall clock the render reads, so the GIF watches an hour pass.
+const (
+	storyStep     = 5 * time.Minute
+	storyReadings = 12
+)
+
+// storySnapshot is reading i of the story: the stand-up running out, the
+// card counting down to the design review, then the review starting.
+func storySnapshot(i int) (source.Snapshot, source.Policy) {
+	at := time.Now().Add(-time.Duration(i) * storyStep)
+	events := []source.Event{
+		{Summary: "Standup", Location: "Room 2", Start: at.Add(-50 * time.Minute), End: at.Add(10 * time.Minute)},
+		{Summary: "Design review", Location: "Lab", Start: at.Add(35 * time.Minute), End: at.Add(95 * time.Minute)},
+		{Summary: "1:1 with Sam", Start: at.Add(4 * time.Hour), End: at.Add(4*time.Hour + 30*time.Minute)},
+	}
+	snap := source.Snapshot{
+		Sequence:     uint64(i + 1),
+		Loaded:       true,
+		Source:       "showcase.ics",
+		FetchedAt:    time.Now(),
+		Events:       events,
+		CalendarName: "Work",
+	}
+	p := source.DefaultPolicy()
+	p.Source = "showcase.ics"
+	p.ShowUpcoming = true
+	return snap, p
+}
+
+// TestScheduleGIFSnapshots records the story on the square median panel, one
+// scripted reading every framesPerReading frames. The background fetcher is
+// never activated; the test owns the calendar. Runs after the PNG test,
+// which clears the snapshot directory.
+func TestScheduleGIFSnapshots(t *testing.T) {
+	const framesPerReading = 15 // two readings a second at 33 ms frames
+	const name = "color-fast-240x240"
+	seed := func(i int) {
+		snap, p := storySnapshot(i)
+		p.Style = name
+		source.SetSnapshotForTest(snap, p)
+	}
+	t.Cleanup(source.ResetForTest)
+	testsnapshot.RenderGIFSet(t, "schedule", snapshotOutputDir,
+		testsnapshot.SelectGIFStyles(scheduleRegistry.Enumerate(), name),
+		testsnapshot.WithFrameCount(framesPerReading*storyReadings),
+		testsnapshot.WithReset(source.ResetForTest),
+		testsnapshot.WithPreRender(func() { seed(0) }),
+		testsnapshot.WithBeforeFrame(func(frame int) {
+			if frame > 0 && frame%framesPerReading == 0 {
+				seed(min(frame/framesPerReading, storyReadings-1))
+			}
+		}),
+	)
 }

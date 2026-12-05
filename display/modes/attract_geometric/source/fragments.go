@@ -1,6 +1,7 @@
 package source
 
 import (
+	"github.com/databeast/cyberhud/display/mathx"
 	"math"
 	"math/rand"
 )
@@ -118,8 +119,8 @@ func SpawnFragment(state *FragmentState, time float64, activeClusters []ClusterC
 	y := cy + radius*math.Sin(angle)
 
 	// Clamp to panel bounds.
-	x = clamp(x, 0, float64(panelW))
-	y = clamp(y, 0, float64(panelH))
+	x = mathx.Clamp(x, 0, float64(panelW))
+	y = mathx.Clamp(y, 0, float64(panelH))
 
 	// Generate parameters.
 	fadeIn := randRange(rng, 1, 2)

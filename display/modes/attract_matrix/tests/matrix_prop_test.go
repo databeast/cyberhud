@@ -136,9 +136,9 @@ func TestProperty_CommandHandler_ValidSetResponse(t *testing.T) {
 // --- From: matrix_compositor_prop_test.go ---
 
 // TestProperty_StyleBehavior_ByPanelType verifies that for any panel dimensions:
-// - MonoSlowStyle.Build produces ViewData with Static=true (snapshot.Eink=true)
-// - ColorStyle.Build produces ViewData with Static=false (snapshot.Eink=false)
-// - MonoStyle.Build produces ViewData with Static=false (snapshot.Eink=false)
+// - MonoSlowStyle.Build produces ViewData with Static=true (snapshot.Slow=true)
+// - ColorStyle.Build produces ViewData with Static=false (snapshot.Slow=false)
+// - MonoStyle.Build produces ViewData with Static=false (snapshot.Slow=false)
 
 func TestProperty_StyleBehavior_ByPanelType(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
@@ -158,22 +158,22 @@ func TestProperty_StyleBehavior_ByPanelType(t *testing.T) {
 			RowHeight:    14,
 		}
 
-		// E-ink style → Static = true
-		einkSnap := snap
-		einkSnap.Eink = true
-		einkStyle := styles.MonoSlowStyle{Width: width, Height: height}
+		// Mono-slow style → Static = true
+		slowSnap := snap
+		slowSnap.Slow = true
+		slowStyle := styles.MonoSlowStyle{Width: width, Height: height}
 		ctx := style.NewStyleContext(hints)
-		_ = einkStyle.Build(einkSnap, attract_matrix.DefaultPolicy(), ctx)
+		_ = slowStyle.Build(slowSnap, attract_matrix.DefaultPolicy(), ctx)
 
 		// Color style
 		colorSnap := snap
-		colorSnap.Eink = false
+		colorSnap.Slow = false
 		colorStyle := styles.ColorStyle{Width: width, Height: height}
 		_ = colorStyle.Build(colorSnap, attract_matrix.DefaultPolicy(), ctx)
 
 		// Mono style
 		monoSnap := snap
-		monoSnap.Eink = false
+		monoSnap.Slow = false
 		monoSnap.Mono = true
 		monoStyle := styles.MonoStyle{Width: width, Height: height}
 		_ = monoStyle.Build(monoSnap, attract_matrix.DefaultPolicy(), ctx)

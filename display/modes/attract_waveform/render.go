@@ -1,6 +1,8 @@
 package attract_waveform
 
 import (
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
+	"github.com/databeast/cyberhud/display/mathx"
 	"fmt"
 	"image"
 	"image/color"
@@ -180,9 +182,9 @@ func (pb *phosphorBuffer) compose() *image.RGBA {
 	for y := 0; y < pb.h; y++ {
 		for x := 0; x < pb.w; x++ {
 			i := y*pb.w + x
-			r := clamp01(pb.r[i])
-			g := clamp01(pb.g[i])
-			b := clamp01(pb.b[i])
+			r := mathx.Clamp(pb.r[i], 0, 1)
+			g := mathx.Clamp(pb.g[i], 0, 1)
+			b := mathx.Clamp(pb.b[i], 0, 1)
 			img.SetRGBA(x, y, color.RGBA{
 				R: uint8(r * 255),
 				G: uint8(g * 255),
@@ -209,12 +211,12 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	// already at the configured speed.
 	s.ApplySpeed(frameclock.Speed(p.Speed))
 
-	// Determine if this is an e-ink panel via best-fit style.
-	isEink := resolveIsEink(hints)
+	// Determine if this is an slow panel via best-fit style.
+	isSlow := waveformRegistry.BestFitIsSlow(hints, "attract_waveform")
 
-	// E-ink path: produce a static frozen frame with no animation.
-	if isEink {
-		sprites := buildEinkSprites(p, panelWidth, panelHeight)
+	// Slow path: produce a static frozen frame with no animation.
+	if isSlow {
+		sprites := buildStillSprites(p, panelWidth, panelHeight, waveformRegistry.BestFitCapability(hints, "attract_waveform") == style.ColorSlow)
 		return style.ViewData{
 
 			Sprites: sprites,
@@ -231,7 +233,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
 	st, reason := style.ResolveStyle(waveformRegistry, hints, "attract_waveform", "")
-	snap := source.Data{Sprites: sprites, IsEink: false}
+	snap := source.Data{Sprites: sprites, Slow: false}
 	vd := st.Build(snap, p, ctx)
 
 	vd.StyleReport = style.StyleReport{Name: st.Name(), Reason: reason}
@@ -346,7 +348,7 @@ func macroEnvelope(u, t, traceSeed float64) float64 {
 	gate := math.Max(0, math.Sin(t*0.29+traceSeed*3.3))
 	env += burst * gate
 
-	return clampf(env, 0.25, 1.6)
+	return mathx.Clamp(env, 0.25, 1.6)
 }
 
 // buildSprites renders the living-signal traces into the phosphor buffer and
@@ -381,16 +383,16 @@ func (s *State) buildSprites(p source.Policy, panelWidth, panelHeight int, mono 
 	// Persistence → per-frame decay. Higher persistence = slower fade = longer
 	// trail. Map [0.1,1.0] → decay [0.55, 0.92]. Below ~0.6 the trail is a short
 	// comet; near 0.92 it lingers as a long ghost.
-	decay := 0.55 + 0.37*clamp01((p.Persistence-0.1)/0.9)
+	decay := 0.55 + 0.37*mathx.Clamp((p.Persistence-0.1)/0.9, 0, 1)
 	phosphor.fade(decay)
 
 	// baseFreq near 1: one broad macro-undulation spans the sweep so the trace
 	// never shows a row of identical humps. density nudges the fine-structure
 	// richness slightly without ever tiling.
-	baseFreq := 0.8 + 0.6*clamp01(p.Density)
+	baseFreq := 0.8 + 0.6*mathx.Clamp(p.Density, 0, 1)
 
 	halfAmp := float64(ampLen) / 2.0
-	baseAmplitude := clamp01(p.Amplitude) * halfAmp * 0.92
+	baseAmplitude := mathx.Clamp(p.Amplitude, 0, 1) * halfAmp * 0.92
 
 	thickness := 2
 	if ampLen < 96 {
@@ -548,7 +550,7 @@ func traceColor(trace int, t float64) (float64, float64, float64) {
 	// High saturation and value for that bright-phosphor pop.
 	s := 0.9
 	v := 1.0
-	r, g, b := hsvToRGBf(h, s, v)
+	r, g, b := sharedcolor.HSV(h, s, v)
 	return r, g, b
 }
 
@@ -573,64 +575,9 @@ func resolveVertical(direction string, w, h int) bool {
 	}
 }
 
-// hsvToRGBf converts HSV in [0,1] to RGB in [0,1].
-func hsvToRGBf(h, s, v float64) (float64, float64, float64) {
-	h = math.Mod(h, 1.0)
-	if h < 0 {
-		h += 1.0
-	}
-	h *= 6.0
-	i := int(h)
-	f := h - float64(i)
-	p := v * (1 - s)
-	q := v * (1 - s*f)
-	tt := v * (1 - s*(1-f))
 
-	switch i % 6 {
-	case 0:
-		return v, tt, p
-	case 1:
-		return q, v, p
-	case 2:
-		return p, v, tt
-	case 3:
-		return p, q, v
-	case 4:
-		return tt, p, v
-	default:
-		return v, p, q
-	}
-}
 
-func clamp01(v float64) float64 {
-	if v < 0 {
-		return 0
-	}
-	if v > 1 {
-		return 1
-	}
-	return v
-}
 
-func clampf(v, lo, hi float64) float64 {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
-
-// resolveIsEink determines if the current panel is a slow-refresh (e-ink) panel
-// based on the best-fit style from the registry.
-func resolveIsEink(hints textlayout.TextHints) bool {
-	s, _ := style.ResolveStyle(waveformRegistry, hints, "attract_waveform", "")
-	reqs := s.Requirements()
-	return reqs.Capability == style.MonoSlow ||
-		reqs.Capability == style.GrayscaleSlow ||
-		reqs.Capability == style.ColorSlow
-}
 
 func tunePolicyForUltraLowRes(p source.Policy, panelWidth, panelHeight int) source.Policy {
 	longEdge, shortEdge := panelWidth, panelHeight

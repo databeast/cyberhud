@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 
@@ -107,7 +108,7 @@ func slowStatus(sprites []widgets.Sprite, bridge layout.LayoutCalculator, ctx st
 		sprites = append(sprites, widgets.Sprite{Image: icon, Position: image.Point{X: iconX, Y: iconY}, Label: "wifi-icon"})
 	}
 
-	msgH := clampInt(chh/5, 12, 48)
+	msgH := mathx.Clamp(chh/5, 12, 48)
 	msgY := oy + chh/2 + 4
 	sprites = placeLabel(sprites, ctx, msg, ox, msgY, cw, msgH, textColor, "wifi-status")
 	return sprites
@@ -143,15 +144,15 @@ func slowConnected(sprites []widgets.Sprite, data source.WifiData, pol source.Po
 	// Band heights scale off the panel's smaller dimension so labels stay legible
 	// on physically-small-but-dense panels (never fixed pixel caps).
 	base := minInt(cw, chh)
-	readoutH := clampInt(base/4, 10, 64) // big quality word / figure
-	barH := clampInt(base/8, 5, 28)      // segmented signal bar
-	ssidH := clampInt(base/7, 8, 40)     // SSID label
-	footerH := clampInt(base/9, 7, 32)   // IP / detail line
+	readoutH := mathx.Clamp(base/4, 10, 64) // big quality word / figure
+	barH := mathx.Clamp(base/8, 5, 28)      // segmented signal bar
+	ssidH := mathx.Clamp(base/7, 8, 40)     // SSID label
+	footerH := mathx.Clamp(base/9, 7, 32)   // IP / detail line
 
 	detailLine := signalForwardDetailLine(data, pol)
 
 	// --- Decide which bands fit, dropping from the bottom (detail, then IP). ---
-	gap := clampInt(base/20, 2, 12)
+	gap := mathx.Clamp(base/20, 2, 12)
 	bands := []slowBand{
 		// Readout: the plain-language quality word (bars mode) or exact figure.
 		{readoutH, func(y int) {
@@ -168,7 +169,7 @@ func slowConnected(sprites []widgets.Sprite, data source.WifiData, pol source.Po
 				Bounds:      image.Rect(ox, y, ox+cw, y+barH),
 				Foreground:  qColor,
 				Background:  color.RGBA{34, 34, 34, 255},
-				SegmentGap:  clampInt(cw/40, 1, 4),
+				SegmentGap:  mathx.Clamp(cw/40, 1, 4),
 			})
 			if bar != nil {
 				sprites = append(sprites, *bar)
@@ -223,7 +224,7 @@ func slowConnectedVertical(sprites []widgets.Sprite, data source.WifiData, bridg
 	chh := bridge.AvailableContentHeight()
 	ox, oy := bridge.ContentOrigin()
 
-	labelH := clampInt(cw/2, 7, 14)
+	labelH := mathx.Clamp(cw/2, 7, 14)
 	ipPresent := data.IPAddress != ""
 	topBand := labelH
 	botBand := 0
@@ -238,7 +239,7 @@ func slowConnectedVertical(sprites []widgets.Sprite, data source.WifiData, bridg
 	barTop := oy + topBand + 1
 	barBot := oy + chh - botBand - 1
 	barH := barBot - barTop
-	barMargin := clampInt(cw/6, 1, 4)
+	barMargin := mathx.Clamp(cw/6, 1, 4)
 	barX := ox + barMargin
 	barW := cw - 2*barMargin
 	if barW < 3 {
@@ -255,7 +256,7 @@ func slowConnectedVertical(sprites []widgets.Sprite, data source.WifiData, bridg
 			Bounds:      image.Rect(barX, barTop, barX+barW, barTop+barH),
 			Foreground:  qColor,
 			Background:  color.RGBA{34, 34, 34, 255},
-			SegmentGap:  clampInt(barH/40, 1, 4),
+			SegmentGap:  mathx.Clamp(barH/40, 1, 4),
 		})
 		if bar != nil {
 			sprites = append(sprites, *bar)

@@ -38,11 +38,13 @@ cyberhudctl display config 0 speed=2.5 density=0.8
 
 - **Color TFT** — full-color radial gradient circles with saturation control and smooth blending between overlapping circles.
 - **Monochrome OLED** — circles use luminance-only values without color; gradients render as grayscale intensity falloff from center to edge.
-- **E-Ink** — a static frozen bokeh scatter frame is produced (see below).
+- **MonoSlow**: a still scatter of soft circles, reduced to black and white.
+- **GrayscaleSlow**: a still scatter of soft gray circles.
+- **ColorSlow**: the coloured circles of the animated field, frozen in place.
 
-### E-Ink Behavior
+### Slow Refresh Behavior
 
-On e-ink panels, the bokeh mode renders a static frozen bokeh scatter frame suitable for slow-refresh displays. Rather than animating continuous drift, a single arrangement of circles is composed and held indefinitely, avoiding the ghosting and flicker that partial refreshes would introduce. The Speed policy field has no visible effect on e-ink panels since no animation occurs.
+On slow-refresh panels the bokeh mode draws one still arrangement of circles and holds it, instead of animating the drift, so the panel never has to repaint. The Speed policy field has no visible effect there.
 
 ## Related Pages
 

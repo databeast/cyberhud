@@ -373,3 +373,27 @@ func fitnessFallback[S any, P catalog.ConfigPolicy](registry *StyleRegistry[S, P
 
 	return bestStyle, "fitness"
 }
+
+// BestFitName is the name of the style that fits the panel in hints best for the
+// mode with the given ID.
+func (r *StyleRegistry[S, P]) BestFitName(hints textlayout.TextHints, modeID string) string {
+	s, _ := ResolveStyle(r, hints, modeID, "")
+	return s.Name()
+}
+
+// BestFitCapability is the capability of the style that fits the panel in hints
+// best for the mode with the given ID: the capability the mode draws for. With
+// no style at all it is the panel's own.
+func (r *StyleRegistry[S, P]) BestFitCapability(hints textlayout.TextHints, modeID string) Capability {
+	s, _ := ResolveStyle(r, hints, modeID, "")
+	if s == nil {
+		return Capability(hints.Capability)
+	}
+	return s.Requirements().Capability
+}
+
+// BestFitIsSlow reports whether the style that fits the panel in hints best for
+// the mode with the given ID is for a slow-refresh panel.
+func (r *StyleRegistry[S, P]) BestFitIsSlow(hints textlayout.TextHints, modeID string) bool {
+	return !r.BestFitCapability(hints, modeID).Fast()
+}

@@ -3,7 +3,6 @@ package tests
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/attract_starfield"
@@ -14,26 +13,6 @@ import (
 // snapshotOutputDir is the persistent directory where starfield snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("..", "snapshots")
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a starfield
-// style's name prefix.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-slow-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "color-fast-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-slow-"):
-		return testsnapshot.CategoryEink
-	case strings.HasPrefix(name, "mono-fast-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-slow-"):
-		return testsnapshot.CategoryGrayscale
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestStarfieldPNGSnapshots enumerates all registered starfield styles and renders each
 // through the full production pipeline via the snapshottest framework.
@@ -60,7 +39,7 @@ func TestStarfieldPNGSnapshots(t *testing.T) {
 				t.Skip("skipping: style has unconstrained dimensions")
 			}
 
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			frameCount := 5
 			if reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow {

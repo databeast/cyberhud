@@ -93,7 +93,7 @@ func TestPropertySurfaceRequirementsCorrectness(t *testing.T) {
 		"color-fast-320x240": {320, 240, style.ColorFast},
 		"color-fast-480x320": {480, 320, style.ColorFast},
 		"color-fast-800x480": {800, 480, style.ColorFast},
-		// Primary e-ink styles
+		// Primary mono-slow styles
 		"mono-slow-122x250": {122, 250, style.MonoSlow},
 		"mono-slow-176x264": {176, 264, style.MonoSlow},
 		"mono-slow-200x200": {200, 200, style.MonoSlow},

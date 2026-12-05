@@ -65,13 +65,13 @@ func (w *textboxWidget) renderSprite(cfg Config) *widgets.Sprite {
 }
 
 // Describe returns the widget's Descriptor for registry and suppression evaluation.
-// Textbox is eink-safe since it just renders text.
+// Textbox is static-safe since it just renders text.
 func (w *textboxWidget) Describe() widgets.Descriptor {
 	return widgets.Descriptor{
 		Name:         "textbox",
 		MinWidth:     1,
 		MinHeight:    1,
-		Capabilities: []string{"eink-safe"},
+		Capabilities: []string{"static-safe"},
 	}
 }
 

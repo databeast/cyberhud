@@ -3,7 +3,6 @@ package tests_test
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
@@ -11,21 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
 )
 
-// categoryFromStyleName derives the testsnapshot.DisplayCategory from a ZMQ
-// style's name prefix. ZMQ styles follow the naming convention:
-// color-*, mono-*, eink-*, grayscale-fast-*.
-func categoryFromStyleName(name string) testsnapshot.DisplayCategory {
-	switch {
-	case strings.HasPrefix(name, "color-"):
-		return testsnapshot.CategoryColor
-	case strings.HasPrefix(name, "mono-"):
-		return testsnapshot.CategoryMono
-	case strings.HasPrefix(name, "grayscale-fast-"):
-		return testsnapshot.CategoryGrayscale
-	default:
-		return testsnapshot.CategoryColor
-	}
-}
 
 // TestZMQPNGSnapshots enumerates all registered ZMQ styles and generates
 // a snapshot PNG for each through the full production pipeline using the
@@ -69,7 +53,7 @@ func TestZMQPNGSnapshots(t *testing.T) {
 			}
 
 			// Derive display category from the style name prefix.
-			category := categoryFromStyleName(s.Name())
+			category := testsnapshot.CategoryForName(s.Name())
 
 			// Build a policy targeting the current style.
 			p := content.DefaultPolicy()

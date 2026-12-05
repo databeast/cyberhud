@@ -13,7 +13,7 @@
 //   - Policy definition and normalization: a mutex-protected Policy struct,
 //     normalized on every write to clamp out-of-range values.
 //   - Change detection: RenderCacheKey returns a per-frame key on animated
-//     panels and a stable (policy-only) key on e-ink panels.
+//     panels and a stable (policy-only) key on slow panels.
 //   - Widget sprite compositing: the render pass composes a single full-panel
 //     grid sprite per frame via widgets.Compositor.
 //   - Interface-based style dispatch: a style.NewRegistry[Snapshot, Policy]
@@ -21,7 +21,7 @@
 //     tiers (the attract-mode exception in CODINGSTYLE.md — one code path,
 //     many resolutions).
 //   - Panel hints: thread-safe panel hints storage for fitness evaluation.
-//   - E-ink fallback: a single static calm frame for slow-refresh panels.
+//   - Slow-panel fallback: a single static calm frame for slow-refresh panels.
 //
 // The mode is purely sprite-based — no text, no fonts. All rendering produces
 // image.RGBA cells drawn block-by-block.
@@ -74,6 +74,6 @@
 //     the bank of squares stays legible from tiny OLEDs to large TFTs.
 //   - Ultra-low-res panels (≤16x8 / ≤8x16) get fewer, slower pops so the grid
 //     reads as calm rather than noisy.
-//   - Slow-refresh (e-ink/e-paper) panels render a single frozen calm frame
+//   - Slow-refresh panels render a single frozen calm frame
 //     with a handful of cells lit, no animation.
 package attract_popsquares

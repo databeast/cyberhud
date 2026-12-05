@@ -8,8 +8,8 @@ The attract_matrix display mode renders animated matrix-style rain columns with 
 - Optional radial gradient background on color panels
 - Configurable density, speed range, and trail length
 - "CYBERHUD" splash text at cycle peak
-- E-ink static mode (frozen single frame)
-- Panel-aware: color TFT, monochrome OLED, and e-ink
+- Static frozen frame on slow-refresh panels
+- Panel-aware: every capability class, fast and slow
 
 ## Options
 
@@ -57,11 +57,13 @@ cyberhudctl display attract_matrix show_background=true
 
 - **Color TFT** — full green-fade rain columns with optional radial gradient background, smooth animation at configurable speed and density.
 - **Monochrome OLED** — rain columns render as white-on-black with intensity-based trail fade; the `show_background` option has no visible effect since gradient color information is absent.
-- **E-Ink** — a single frozen frame of matrix rain is composed and held statically, avoiding ghosting from partial refreshes. Animation speed options have no visible effect on e-ink panels.
+- **MonoSlow**: a frozen frame of white rain on black.
+- **GrayscaleSlow**: a frozen frame of the rain in grays.
+- **ColorSlow**: a frozen frame of the green rain.
 
-### E-Ink Behavior
+### Slow Refresh Behavior
 
-On e-ink panels, the matrix rain mode produces a static snapshot of falling columns rather than continuous animation. The frozen frame captures column positions and trail fade at a single instant, suitable for slow-refresh displays. The `min_speed`, `max_speed`, and `density` options still influence the composition of the frozen frame (column spacing and trail length), but no motion occurs after the initial render.
+On slow-refresh panels the matrix rain mode draws one frozen frame of falling columns and holds it. The `min_speed`, `max_speed`, and `density` options still shape that frame (column spacing and trail length), but nothing moves after it is drawn.
 
 ## Related Pages
 

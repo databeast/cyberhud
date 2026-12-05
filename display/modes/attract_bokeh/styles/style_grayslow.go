@@ -10,7 +10,7 @@ import (
 
 // ─── GrayscaleSlow ────────────────────────────────────────────────────────────
 
-// BokehGrayscaleSlowStyle targets grayscale slow-refresh e-ink panels.
+// BokehGrayscaleSlowStyle targets grayscale slow-refresh panels.
 type BokehGrayscaleSlowStyle struct {
 	Width  int
 	Height int

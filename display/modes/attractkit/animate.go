@@ -208,18 +208,18 @@ func settled(pg program) Frame {
 		P:       pg.poster,
 		T:       pg.poster * pg.hold.Seconds(),
 		Settled: true,
-		Glow:    1,
+		Signal:  Signal{Glow: 1},
 	}
 }
 
 // at resolves the program t into it.
 func (pg program) at(t time.Duration, fx Effects) Frame {
 	f := Frame{
-		Cycle: pg.cycle,
-		Seed:  pg.seed,
-		P:     math.Min(1, float64(t)/float64(pg.visible())),
-		T:     t.Seconds(),
-		Glow:  1,
+		Cycle:  pg.cycle,
+		Seed:   pg.seed,
+		P:      math.Min(1, float64(t)/float64(pg.visible())),
+		T:      t.Seconds(),
+		Signal: Signal{Glow: 1},
 	}
 	switch {
 	case t < pg.enterD:

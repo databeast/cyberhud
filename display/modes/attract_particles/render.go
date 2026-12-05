@@ -34,11 +34,13 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	s.ApplySpeed(frameclock.Speed(p.Speed))
 
 	// Resolve panel type from best-fit style.
-	isMono, isEink := resolvePanelType(hints)
+	isMono, isSlow := resolvePanelType(hints)
 
-	// E-ink path: produce a static frozen frame.
-	if isEink {
-		return styles.BuildEinkView(panelWidth, panelHeight, p, isMono)
+	// Slow path: produce a static frozen frame.
+	if isSlow {
+		vd := styles.BuildStillView(panelWidth, panelHeight, p, isMono)
+		vd.StyleReport = style.StyleReport{Name: particlesRegistry.BestFitName(hints, "attract_particles"), Reason: "fitness"}
+		return vd
 	}
 
 	elapsed := s.Step(maxTickElapsed)
@@ -59,7 +61,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 
 	// Compose into sprites via Compositor.
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		IsEink:          false,
+		Slow:            false,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
@@ -72,8 +74,8 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	// Construct bridge and StyleContext per architecture.
 	ctx := style.NewStyleContext(hints).WithFrameTime(s.Clock().Now())
 
-	bestStyleName := resolveBestStyleName(hints)
-	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, IsEink: false}
+	bestStyleName := particlesRegistry.BestFitName(hints, "attract_particles")
+	snap := source.Snapshot{Sprites: compositor.Sprites(), Policy: p, Slow: false}
 	st := particlesRegistry.Lookup(bestStyleName)
 	vd := st.Build(snap, p, ctx)
 

@@ -10,20 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/attract_shapes/source"
 )
 
-// intRangeValidator returns a KeyValidator that accepts integer values in [min, max].
-func intRangeValidator(min, max int) cmdutil.KeyValidator {
-	return func(value string) string {
-		v := strings.TrimSpace(value)
-		n, err := strconv.Atoi(v)
-		if err != nil {
-			return "must be an integer"
-		}
-		if n < min || n > max {
-			return fmt.Sprintf("must be in [%d, %d]", min, max)
-		}
-		return ""
-	}
-}
 
 // cmdHandler is the declarative CmdHandler for the "attract_shapes" command verb.
 var cmdHandler = &cmdutil.CmdHandler{
@@ -31,9 +17,9 @@ var cmdHandler = &cmdutil.CmdHandler{
 	Keys: []cmdutil.KeyDef{
 		{Name: "speed", Validate: cmdutil.FloatRangeValidator(0.1, 10.0)},
 		{Name: "density", Validate: cmdutil.FloatRangeValidator(0.1, 1.0)},
-		{Name: "shape_count", Validate: intRangeValidator(1, 50)},
+		{Name: "shape_count", Validate: cmdutil.IntRangeValidator(1, 50)},
 		{Name: "pulse_rate", Validate: cmdutil.FloatRangeValidator(0.1, 5.0)},
-		{Name: "complexity", Validate: intRangeValidator(3, 8)},
+		{Name: "complexity", Validate: cmdutil.IntRangeValidator(3, 8)},
 	},
 	Get:       getPolicyValue,
 	Apply:     applyPolicyValue,

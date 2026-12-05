@@ -58,7 +58,7 @@ func (w *scaledTextBoxWidget) Describe() widgets.Descriptor {
 		Name:         "scaledtextbox",
 		MinWidth:     1,
 		MinHeight:    1,
-		Capabilities: []string{"eink-safe"},
+		Capabilities: []string{"static-safe"},
 	}
 }
 
