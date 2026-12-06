@@ -1,1 +1,9 @@
 graphify-out/graph.json merge=graphify
+
+# Files consumed by Linux tooling (dpkg, sh, systemd, make) must stay LF even
+# when the repo is checked out or edited on Windows. A CRLF debian/source/format
+# makes dpkg-source reject "3.0 (native)\r" as an invalid format.
+debian/**   text eol=lf
+systemd/**  text eol=lf
+*.sh        text eol=lf
+Makefile    text eol=lf
