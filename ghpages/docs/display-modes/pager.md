@@ -13,7 +13,12 @@ cyberhudctl display pager source=/var/log/syslog
 
 The pager mode manages a background reader goroutine that tails the configured source path, splitting incoming data on newlines into a thread-safe ring buffer. The rendering strategy is selected automatically based on the panel's surface classification:
 
-- **Fast displays** (OLED, TFT): The default `scroll` mode renders lines flowing upward at `scroll_speed` pixels per second, speeding up when the buffer exceeds visible capacity. The optional `typer` mode reveals incoming text at `type_speed` characters per second, including incomplete lines, wrapping long lines and scrolling up a row when the screen fills. Unread input can be discarded if it exceeds the buffer capacity.
+- **Fast displays** (OLED, TFT): The presentation is chosen by style. Each fast panel size has three sub-styles:
+    - `<capability>-<W>x<H>` (the default) scrolls lines upward at `scroll_speed` pixels per second, speeding up when the buffer exceeds visible capacity.
+    - `<capability>-<W>x<H>-typer` reveals incoming text at `type_speed` characters per second, including incomplete lines, wrapping long lines and scrolling up a row when the screen fills.
+    - `<capability>-<W>x<H>-smooth` scrolls with eased acceleration and fades lines in and out at the top and bottom edges.
+
+    Unread input can be discarded if it exceeds the buffer capacity.
 - **Slow displays** (MonoSlow, GrayscaleSlow, ColorSlow): Page transitions display one screenful of new lines at a time, advancing with a fade-out/fade-in animation. The current page stays visible when there are no unread lines. Reading cadence is derived from visible row count and `line_time_ms`, with `max_wait_s` as an upper bound before partial pages are shown. If unread lines exceed the buffer capacity, the oldest are discarded.
 
 When the source is empty or unset, the mode displays a neutral status message indicating no data source is configured.
@@ -23,7 +28,6 @@ When the source is empty or unset, the mode displays a neutral status message in
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
 | `source` | string | Absolute path to file, pipe, or Unix domain socket to tail for incoming text data | | any valid string (absolute filesystem path) |
-| `mode` | string | Presentation strategy for fast displays; slow displays always use page transitions | scroll | scroll, typer |
 | `scroll_speed` | int | Pixels per second for smooth scroll on fast displays controlling upward text flow velocity | 60 | any valid int (1–1000) |
 | `type_speed` | int | Characters per second revealed by typer on fast displays | 30 | any valid int (1–1000) |
 | `max_lines` | int | Maximum buffered lines in the ring buffer limiting how much scrollback the mode retains | 24 | any valid int (1–1000) |
@@ -40,7 +44,6 @@ When the source is empty or unset, the mode displays a neutral status message in
 | Field | Type | Range | Default | Description |
 |-------|------|-------|---------|-------------|
 | source | string | absolute path or empty | (empty) | Absolute path to file, pipe, or socket to tail |
-| mode | string | scroll, typer | scroll | Fast-display presentation strategy |
 | scroll_speed | int | [1, 1000] | 60 | Pixels per second for smooth scroll |
 | type_speed | int | [1, 1000] | 30 | Characters per second for typer |
 | max_lines | int | [1, 1000] | 24 | Maximum buffered lines in the ring buffer |
@@ -78,10 +81,10 @@ Configure scroll speed and buffer size:
 cyberhudctl display pager scroll_speed=120 max_lines=48
 ```
 
-Use the typewriter presentation on a fast display:
+Use the typewriter sub-style on a fast 128x64 display:
 
 ```sh
-cyberhudctl display pager mode=typer type_speed=30
+cyberhudctl display pager style=mono-fast-128x64-typer type_speed=30
 ```
 
 Adjust page transition timing for slow displays:
@@ -98,15 +101,15 @@ cyberhudctl display pager source=/tmp/mydata.pipe scan_ms=200
 
 ## Panel Compatibility
 
-The pager mode adapts its rendering strategy based on the panel's capability class. Fast displays use the configured scroll or typer mode; slow displays use page transitions.
+The pager mode adapts its rendering strategy based on the panel's capability class. Fast displays use the scroll, typer, or smooth sub-style; slow displays use page transitions.
 
 | Capability | Description | Behavior |
 |---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — scroll or typer, automatic font fitting |
+| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — scroll, typer, or smooth sub-style, automatic font fitting |
 | MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300) | Fully supported — page-transition mode with fade-out/fade-in animation timed to reading cadence |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320) | Fully supported — scroll or typer with grayscale text rendering |
+| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320) | Fully supported — scroll, typer, or smooth sub-style with grayscale text rendering |
 | GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300) | Fully supported — page-transition mode, static rendering between transitions to avoid artifacts |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320) | Fully supported — scroll or typer with monochrome text on color surface |
+| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320) | Fully supported — scroll, typer, or smooth sub-style with monochrome text on color surface |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300) | Fully supported — page-transition mode with static frames between updates |
 
 The pager is non-interactive and does not require buttons or joystick input. All panels are supported regardless of input controls or resolution — the font is automatically fitted to the available display area.

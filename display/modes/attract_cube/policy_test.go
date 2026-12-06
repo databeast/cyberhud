@@ -26,7 +26,9 @@ func resetPolicy(t *testing.T) {
 
 func TestPolicyCommandAndPersistence(t *testing.T) {
 	resetPolicy(t)
-	if got := command.Handle(nil); got != "OK attract_cube base_color=cyan" {
+	// cmdutil appends the framework's universal keys (wallpaper/border) after
+	// the mode's own keys; only the mode's own keys are checked here.
+	if got := command.Handle(nil); got != "OK attract_cube base_color=cyan" && !strings.HasPrefix(got, "OK attract_cube base_color=cyan ") {
 		t.Fatalf("query: %s", got)
 	}
 	for _, tt := range []struct{ input, want string }{

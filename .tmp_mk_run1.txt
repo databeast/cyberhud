@@ -1,0 +1,12 @@
+Icon TTF already cached
+Icon codepoints already cached
+Icon assets ready
+go generate ./display/surface/fonts/...
+fontgen: warning: network unavailable, using cached spleen
+fontgen: warning: network unavailable, using cached spleen
+fontgen: warning: network unavailable, using cached spleen
+fontgen: warning: network unavailable, using cached spleen
+fontgen: warning: network unavailable, using cached spleen
+fontgen: warning: network unavailable, using cached spleen
+2026/12/05 16:41:10 ttf: warning: glyph widths vary across extracted glyphs (9 distinct widths); font may not be monospace
+2026/12/05 16:41:12 ttf: warning: glyph widths vary across extracted glyphs (10 distinct widths); font may not be monospace

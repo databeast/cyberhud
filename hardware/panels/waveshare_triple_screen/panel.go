@@ -86,7 +86,7 @@ func init() {
 		"serial":    "color-fast-240x240",
 	})
 	style.RegisterAliases("waveshare-triple-screen/left-aux", map[string]string{
-		"stemma":  "compact",
+		"stemma":  "color-fast-160x80",
 		"gpio":    "color-fast-160x80",
 		"thermal": "color-fast-160x80-minimal",
 		"ticker":  "color-fast-160x80",
@@ -94,7 +94,7 @@ func init() {
 	})
 	style.RegisterAliases("waveshare-triple-screen/right-aux", map[string]string{
 		"gpio":    "color-fast-160x80",
-		"stemma":  "compact",
+		"stemma":  "color-fast-160x80",
 		"thermal": "color-fast-160x80-minimal",
 		"ticker":  "color-fast-160x80",
 		"serial":  "color-fast-160x80",

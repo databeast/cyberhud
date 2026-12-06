@@ -105,11 +105,20 @@ func discoverRegisteredModes(t *testing.T, projectRoot string) map[string]string
 
 	err := filepath.Walk(modesDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
+			// Snapshot tests in other packages run in parallel under
+			// `go test ./...` and rename their *.tmp files away mid-walk.
+			if os.IsNotExist(err) {
+				return nil
+			}
 			return err
 		}
 
-		// Only process Go source files (not test files).
+		// Only process Go source files (not test files). snapshots/ holds
+		// rendered PNG/GIF output that other packages rewrite concurrently.
 		if info.IsDir() {
+			if info.Name() == "snapshots" {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		if !strings.HasSuffix(path, ".go") {

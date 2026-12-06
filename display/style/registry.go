@@ -290,6 +290,23 @@ type decorationAware[S any, P catalog.ConfigPolicy] struct {
 	modeID string
 }
 
+// Unwrap returns the selected style without the decoration wrapper.
+func (b decorationAware[S, P]) Unwrap() Style[S, P] { return b.Style }
+
+// Unwrap returns the style a mode declared, removing the wrapper ResolveStyle
+// adds. The wrapper only carries the Style methods, so a mode that checks a
+// resolved style for its own optional methods (a sub-style's animation, whether
+// it shows live rates) must assert on Unwrap(s), not s.
+func Unwrap[S any, P catalog.ConfigPolicy](s Style[S, P]) Style[S, P] {
+	for {
+		u, ok := s.(interface{ Unwrap() Style[S, P] })
+		if !ok {
+			return s
+		}
+		s = u.Unwrap()
+	}
+}
+
 // DecorationDefaulter is implemented by a style whose design includes
 // decorations (a border frame, a wallpaper). Its defaults sit between the
 // mode's defaults and the user's explicit settings. Style declarations carry

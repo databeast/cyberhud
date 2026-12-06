@@ -63,6 +63,6 @@ func renderCacheKey(snap source.StorageSnapshot, hints textlayout.TextHints) uin
 
 // showsRates reports whether a style declares that it shows transfer rates.
 func showsRates(s style.Style[source.StorageSnapshot, source.Policy]) bool {
-	r, ok := s.(interface{ UsesRates() bool })
+	r, ok := style.Unwrap(s).(interface{ UsesRates() bool })
 	return ok && r.UsesRates()
 }

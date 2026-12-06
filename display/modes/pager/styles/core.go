@@ -74,7 +74,7 @@ func (d def) Presentation() source.Presentation { return d.p.Presentation }
 // PresentationOf returns the fast-surface animation a resolved pager style
 // declares. A style that does not declare one scrolls.
 func PresentationOf(s style.Style[snapshot, policy]) source.Presentation {
-	if p, ok := s.(interface{ Presentation() source.Presentation }); ok {
+	if p, ok := style.Unwrap(s).(interface{ Presentation() source.Presentation }); ok {
 		return p.Presentation()
 	}
 	return source.PresentScroll

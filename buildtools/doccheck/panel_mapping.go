@@ -30,6 +30,7 @@ var stubDirectoryExclusions = map[string]bool{
 	"testsnapshot": true,
 	"tests":        true,
 	"attractkit":   true,
+	"all":          true, // blank-imports every mode; registers none itself
 }
 
 // panelGroupBase returns the documentation base name for a panel. For grouped
