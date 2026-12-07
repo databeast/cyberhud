@@ -22,11 +22,13 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [attract_netmap](attract_netmap.md) | Net Map | A network of nodes with a route traced hop by hop and the target going critical |
 | [attract_particles](attract_particles.md) | Particles | Drifting particle field with glow and drift effects |
 | [attract_plasma](attract_plasma.md) | Plasma | Animated plasma color cycling with blob scaling |
+| [attract_popsquares](attract_popsquares.md) | Pop Squares | A calm grid of color cells that gently pulse and fade, a supercomputer idling |
 | [attract_popups](attract_popups.md) | Pop-ups | Alarm windows piling up faster than anyone could read them, then one giant ACCESS GRANTED |
 | [attract_punchtape](attract_punchtape.md) | Punch Tape | A paper tape feeding past a lit read head while the message it encodes types out |
 | [attract_reels](attract_reels.md) | Tape Deck | A tape deck with turning reels, a counter and a dancing level meter |
 | [attract_shapes](attract_shapes.md) | Shapes | Pulsing geometric shapes with configurable complexity |
 | [attract_skyline](attract_skyline.md) | Skyline | A neon city against a synthwave horizon, with a link resolving overhead |
+| [attract_slogans](attract_slogans.md) | Slogans | Retro-futurist slogans over a synthwave horizon, with CRT, glitch and neon effects |
 | [attract_starfield](attract_starfield.md) | Starfield | Multi-layer parallax starfield animation |
 | [attract_terminal](attract_terminal.md) | Terminal | A green phosphor shell typing out an intrusion, line by line |
 | [attract_waveform](attract_waveform.md) | Waveform | Flowing waveform traces with persistence and direction control |

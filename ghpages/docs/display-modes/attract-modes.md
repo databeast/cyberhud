@@ -19,10 +19,12 @@ Each attract mode runs independently of system data feeds and requires no networ
 | [attract_hexcrack](attract_hexcrack.md) | Hex Crack | A wall of churning hex with a password brute-forced out of it, ending in ACCESS GRANTED |
 | [attract_icebreaker](attract_icebreaker.md) | ICE Breaker | A breaker program cracking layer after layer of hostile ICE until the core falls |
 | [attract_imin](attract_imin.md) | I'm In | A wall of editor windows all typing at once, then one line left on screen |
+| [attract_matrix](attract_matrix.md) | Matrix | Animated matrix digital rain effect with scrolling columns of pseudorandom glyphs |
 | [attract_neonstreet](attract_neonstreet.md) | Neon Street | Stuttering neon signs over a rain-slicked street, with reflections, ripples and a lone figure |
 | [attract_netmap](attract_netmap.md) | Net Map | A network of nodes with a route traced hop by hop and the target going critical |
 | [attract_particles](attract_particles.md) | Particles | Drifting firefly-like particles with independent motion and color cycling |
 | [attract_plasma](attract_plasma.md) | Plasma | Lava-lamp-style plasma blobs with morphing sine patterns and gradient palette |
+| [attract_popsquares](attract_popsquares.md) | Pop Squares | A calm grid of color cells that gently pulse and fade, a supercomputer idling |
 | [attract_popups](attract_popups.md) | Pop-ups | Alarm windows piling up faster than anyone could read them, then one giant ACCESS GRANTED |
 | [attract_punchtape](attract_punchtape.md) | Punch Tape | A paper tape feeding past a lit read head while the message it encodes types out |
 | [attract_reels](attract_reels.md) | Tape Deck | A tape deck with turning reels, a counter and a dancing level meter |
