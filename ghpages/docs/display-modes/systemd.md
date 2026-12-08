@@ -2,6 +2,14 @@
 
 Boot progress and target transition diagnostics. Displays systemd target activation states during startup, providing visual confirmation that critical services initialized correctly. This mode is shown briefly on daemon boot before transitioning to the configured default.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/systemd/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -252,6 +260,10 @@ Non-interactive — pressing K1 or K2 navigates to dashboard.
       <img src="../img/systemd/color-fast-32x128_0001.png" alt="color-fast-32x128 32x128" loading="lazy">
       <figcaption>32x128</figcaption>
     </figure>
+    <figure>
+      <img src="../img/systemd/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
+    </figure>
     </div>
 
 === "Color Slow"
@@ -485,6 +497,14 @@ Non-interactive — pressing K1 or K2 navigates to dashboard.
     <figure>
       <img src="../img/systemd/grayscale-fast-32x128_0001.png" alt="grayscale-fast-32x128 32x128" loading="lazy">
       <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/grayscale-fast-16x8_0001.png" alt="grayscale-fast-16x8 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -742,6 +762,14 @@ Non-interactive — pressing K1 or K2 navigates to dashboard.
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/systemd/mono-slow-400x300_0001.png" alt="mono-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-300x400_0001.png" alt="mono-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
       <img src="../img/systemd/mono-slow-320x240_0001.png" alt="mono-slow-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -754,12 +782,48 @@ Non-interactive — pressing K1 or K2 navigates to dashboard.
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/systemd/mono-slow-264x176_0001.png" alt="mono-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-176x264_0001.png" alt="mono-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-200x200_0001.png" alt="mono-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-296x128_0001.png" alt="mono-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-128x296_0001.png" alt="mono-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/systemd/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/systemd/mono-slow-135x240_0001.png" alt="mono-slow-135x240 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-250x122_0001.png" alt="mono-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-122x250_0001.png" alt="mono-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-212x104_0001.png" alt="mono-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/systemd/mono-slow-104x212_0001.png" alt="mono-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
     </figure>
     <figure>
       <img src="../img/systemd/mono-slow-160x128_0001.png" alt="mono-slow-160x128 160x128" loading="lazy">
@@ -796,6 +860,8 @@ Non-interactive — pressing K1 or K2 navigates to dashboard.
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

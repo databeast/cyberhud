@@ -266,13 +266,16 @@ func Run(imgRoot, pagesRoot string) error {
 			return fmt.Errorf("reading mode directory %q: %w", modeDir, err)
 		}
 
-		var imageFiles []string
+		var imageFiles, gifFiles []string
 		for _, f := range files {
 			if f.IsDir() {
 				continue
 			}
-			if strings.HasSuffix(f.Name(), ".png") {
+			switch {
+			case strings.HasSuffix(f.Name(), ".png"):
 				imageFiles = append(imageFiles, f.Name())
+			case strings.HasSuffix(f.Name(), ".gif"):
+				gifFiles = append(gifFiles, f.Name())
 			}
 		}
 
@@ -304,8 +307,10 @@ func Run(imgRoot, pagesRoot string) error {
 			return fmt.Errorf("reading mode page %q: %w", pagePath, err)
 		}
 
-		// Inject gallery section into page content.
+		// Inject gallery section into page content, and the largest
+		// animation under the page's title and description.
 		updated := InjectGallery(string(pageBytes), gallerySection)
+		updated = InjectHero(updated, GenerateHero(gifFiles, imgRelPath))
 
 		// Write updated content back to the page file.
 		if err := os.WriteFile(pagePath, []byte(updated), 0644); err != nil {

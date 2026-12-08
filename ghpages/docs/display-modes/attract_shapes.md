@@ -2,6 +2,14 @@
 
 The shapes mode renders pulsing and rotating geometric shapes (regular polygons) across the panel for a dynamic abstract art effect. Each shape oscillates in scale at a configurable pulse rate while rotating continuously, creating a mesmerizing animated pattern.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_shapes/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
@@ -123,6 +131,10 @@ On slow-refresh panels the shapes mode draws one arrangement of polygons and hol
     <figure>
       <img src="../img/attract_shapes/color-fast-8x16_0001.png" alt="color-fast-8x16 8x16" loading="lazy">
       <figcaption>8x16</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/attract_shapes/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
     </figure>
     </div>
 
@@ -249,6 +261,10 @@ On slow-refresh panels the shapes mode draws one arrangement of polygons and hol
     <figure>
       <img src="../img/attract_shapes/grayscale-fast-8x16_0001.png" alt="grayscale-fast-8x16 8x16" loading="lazy">
       <figcaption>8x16</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/attract_shapes/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -400,6 +416,8 @@ On slow-refresh panels the shapes mode draws one arrangement of polygons and hol
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

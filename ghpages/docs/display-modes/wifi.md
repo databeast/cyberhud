@@ -2,6 +2,14 @@
 
 The wifi display mode shows real-time wireless network connection status including signal strength, SSID, IP address, channel, frequency, and link speed. It reads interface state via NL80211 (netlink) on Linux and presents connection details through a visually rich layout with a WiFi icon sprite, color-coded signal bars, and a link quality progress bar.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/wifi/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -216,6 +224,10 @@ The mode does not require physical input controls — joystick Left/Right cycle 
       <img src="../img/wifi/color-fast-32x128_0001.png" alt="color-fast-32x128 32x128" loading="lazy">
       <figcaption>32x128</figcaption>
     </figure>
+    <figure>
+      <img src="../img/wifi/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
+    </figure>
     </div>
 
 === "Color Slow"
@@ -425,6 +437,14 @@ The mode does not require physical input controls — joystick Left/Right cycle 
     <figure>
       <img src="../img/wifi/grayscale-fast-32x128_0001.png" alt="grayscale-fast-32x128 32x128" loading="lazy">
       <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/wifi/grayscale-fast-16x8_0001.png" alt="grayscale-fast-16x8 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/wifi/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -744,6 +764,8 @@ The mode does not require physical input controls — joystick Left/Right cycle 
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

@@ -2,6 +2,14 @@
 
 The bokeh mode renders soft out-of-focus light circles that drift gently across the panel with varying sizes, opacities, and positions. The effect mimics bokeh photography — large translucent circles with radial gradient edges that overlap and blend to produce a dreamy, ambient aesthetic.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_bokeh/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
@@ -398,6 +406,8 @@ On slow-refresh panels the bokeh mode draws one still arrangement of circles and
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

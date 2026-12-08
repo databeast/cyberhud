@@ -2,6 +2,14 @@
 
 Lists detected STEMMA QT / QWIIC devices on the I2C bus. Shows device addresses, bus assignments, and presence status with periodic re-scanning.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/stemma/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -95,6 +103,42 @@ On panels with buttons, the primary button navigates back to the dashboard.
 === "Color Fast"
 
     <div class="snapshot-grid">
+    <figure>
+      <img src="../img/stemma/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-480x800_0001.png" alt="color-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-135x240_0001.png" alt="color-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
     <figure>
       <img src="../img/stemma/color-fast-160x128_0001.png" alt="color-fast-160x128 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
@@ -221,12 +265,20 @@ On panels with buttons, the primary button navigates back to the dashboard.
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/color-slow-128x64-compact_0001.png" alt="color-slow-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/color-slow-128x64_0001.png" alt="color-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/color-slow-64x128_0001.png" alt="color-slow-64x128 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-slow-128x32-compact_0001.png" alt="color-slow-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/color-slow-128x32_0001.png" alt="color-slow-128x32 128x32" loading="lazy">
@@ -403,12 +455,20 @@ On panels with buttons, the primary button navigates back to the dashboard.
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/grayscale-slow-128x64-compact_0001.png" alt="grayscale-slow-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/grayscale-slow-128x64_0001.png" alt="grayscale-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/grayscale-slow-64x128_0001.png" alt="grayscale-slow-64x128 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-slow-128x32-compact_0001.png" alt="grayscale-slow-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/grayscale-slow-128x32_0001.png" alt="grayscale-slow-128x32 128x32" loading="lazy">
@@ -428,12 +488,20 @@ On panels with buttons, the primary button navigates back to the dashboard.
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/mono-fast-128x64-compact_0001.png" alt="mono-fast-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-fast-64x128_0001.png" alt="mono-fast-64x128 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-128x32-compact_0001.png" alt="mono-fast-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
@@ -501,12 +569,20 @@ On panels with buttons, the primary button navigates back to the dashboard.
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/mono-slow-128x64-compact_0001.png" alt="mono-slow-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-slow-64x128_0001.png" alt="mono-slow-64x128 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-128x32-compact_0001.png" alt="mono-slow-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-slow-128x32_0001.png" alt="mono-slow-128x32 128x32" loading="lazy">
@@ -519,6 +595,8 @@ On panels with buttons, the primary button navigates back to the dashboard.
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

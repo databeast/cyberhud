@@ -2,6 +2,14 @@
 
 The plasma mode renders a lava-lamp-style plasma blob effect by evaluating overlapping sine-based color functions at each pixel position. The pattern morphs continuously over time, producing smooth organic blob shapes that shift and merge through a cycling 256-step gradient palette.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_plasma/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
@@ -398,6 +406,8 @@ On slow-refresh panels the plasma mode draws a single plasma frame at time=0 and
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

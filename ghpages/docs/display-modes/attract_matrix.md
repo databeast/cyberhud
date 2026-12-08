@@ -2,6 +2,14 @@
 
 The attract_matrix display mode renders animated matrix-style rain columns with green-fade trails, inspired by the film's iconic digital rain effect.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_matrix/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Features
 
 - Animated matrix rain columns with randomized speed and trail length
@@ -417,6 +425,8 @@ On slow-refresh panels the matrix rain mode draws one frozen frame of falling co
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

@@ -2,6 +2,14 @@
 
 The GPIO Control mode provides an interactive interface for toggling output pins directly from the display. Navigate through configured pins using button or joystick input, and press the primary button to flip output levels between high and low — all without leaving the panel.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/gpio_control/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -435,5 +443,7 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 

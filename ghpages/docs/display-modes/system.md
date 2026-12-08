@@ -103,15 +103,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-800x480-cores_0001.png" alt="color-fast-800x480-cores 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-800x480-default_0001.png" alt="color-fast-800x480-default 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-800x480-top_0001.png" alt="color-fast-800x480-top 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
@@ -123,15 +115,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-480x800-cores_0001.png" alt="color-fast-480x800-cores 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-480x800-default_0001.png" alt="color-fast-480x800-default 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-480x800-top_0001.png" alt="color-fast-480x800-top 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
@@ -143,15 +127,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-480x320-cores_0001.png" alt="color-fast-480x320-cores 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-480x320-default_0001.png" alt="color-fast-480x320-default 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-480x320-top_0001.png" alt="color-fast-480x320-top 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -163,15 +139,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-320x480-cores_0001.png" alt="color-fast-320x480-cores 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-320x480-default_0001.png" alt="color-fast-320x480-default 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-320x480-top_0001.png" alt="color-fast-320x480-top 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
@@ -183,15 +151,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-320x240-cores_0001.png" alt="color-fast-320x240-cores 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-320x240-default_0001.png" alt="color-fast-320x240-default 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-320x240-top_0001.png" alt="color-fast-320x240-top 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -203,15 +163,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-240x320-cores_0001.png" alt="color-fast-240x320-cores 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-240x320-default_0001.png" alt="color-fast-240x320-default 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-240x320-top_0001.png" alt="color-fast-240x320-top 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
@@ -223,15 +175,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-240x240-cores_0001.png" alt="color-fast-240x240-cores 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-240x240-default_0001.png" alt="color-fast-240x240-default 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-240x240-top_0001.png" alt="color-fast-240x240-top 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
@@ -243,15 +187,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-240x135-cores_0001.png" alt="color-fast-240x135-cores 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-240x135-default_0001.png" alt="color-fast-240x135-default 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-240x135-top_0001.png" alt="color-fast-240x135-top 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
@@ -263,15 +199,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-135x240-cores_0001.png" alt="color-fast-135x240-cores 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-135x240-default_0001.png" alt="color-fast-135x240-default 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-135x240-top_0001.png" alt="color-fast-135x240-top 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -283,15 +211,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-160x128-cores_0001.png" alt="color-fast-160x128-cores 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-160x128-default_0001.png" alt="color-fast-160x128-default 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-160x128-top_0001.png" alt="color-fast-160x128-top 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
@@ -303,15 +223,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-128x160-cores_0001.png" alt="color-fast-128x160-cores 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-128x160-default_0001.png" alt="color-fast-128x160-default 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-128x160-top_0001.png" alt="color-fast-128x160-top 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -323,15 +235,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-128x128-cores_0001.png" alt="color-fast-128x128-cores 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-128x128-default_0001.png" alt="color-fast-128x128-default 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-128x128-top_0001.png" alt="color-fast-128x128-top 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
@@ -343,15 +247,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-160x80-cores_0001.png" alt="color-fast-160x80-cores 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-160x80-default_0001.png" alt="color-fast-160x80-default 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-160x80-top_0001.png" alt="color-fast-160x80-top 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -363,20 +259,16 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-fast-80x160-cores_0001.png" alt="color-fast-80x160-cores 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-fast-80x160-default_0001.png" alt="color-fast-80x160-default 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-fast-80x160-top_0001.png" alt="color-fast-80x160-top 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
       <img src="../img/system/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/system/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
     </figure>
     </div>
 
@@ -388,15 +280,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-800x480-cores_0001.png" alt="color-slow-800x480-cores 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-800x480-default_0001.png" alt="color-slow-800x480-default 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-800x480-top_0001.png" alt="color-slow-800x480-top 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
@@ -408,15 +292,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-480x800-cores_0001.png" alt="color-slow-480x800-cores 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-480x800-default_0001.png" alt="color-slow-480x800-default 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-480x800-top_0001.png" alt="color-slow-480x800-top 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
@@ -428,15 +304,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-480x320-cores_0001.png" alt="color-slow-480x320-cores 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-480x320-default_0001.png" alt="color-slow-480x320-default 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-480x320-top_0001.png" alt="color-slow-480x320-top 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -448,15 +316,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-320x480-cores_0001.png" alt="color-slow-320x480-cores 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-320x480-default_0001.png" alt="color-slow-320x480-default 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-320x480-top_0001.png" alt="color-slow-320x480-top 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
@@ -468,15 +328,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-400x300-cores_0001.png" alt="color-slow-400x300-cores 400x300" loading="lazy">
-      <figcaption>400x300</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-400x300-default_0001.png" alt="color-slow-400x300-default 400x300" loading="lazy">
-      <figcaption>400x300</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-400x300-top_0001.png" alt="color-slow-400x300-top 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
@@ -488,15 +340,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>300x400</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-300x400-cores_0001.png" alt="color-slow-300x400-cores 300x400" loading="lazy">
-      <figcaption>300x400</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-300x400-default_0001.png" alt="color-slow-300x400-default 300x400" loading="lazy">
-      <figcaption>300x400</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-300x400-top_0001.png" alt="color-slow-300x400-top 300x400" loading="lazy">
       <figcaption>300x400</figcaption>
     </figure>
     <figure>
@@ -508,15 +352,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-320x240-cores_0001.png" alt="color-slow-320x240-cores 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-320x240-default_0001.png" alt="color-slow-320x240-default 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-320x240-top_0001.png" alt="color-slow-320x240-top 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -528,15 +364,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-240x320-cores_0001.png" alt="color-slow-240x320-cores 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-240x320-default_0001.png" alt="color-slow-240x320-default 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-240x320-top_0001.png" alt="color-slow-240x320-top 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
@@ -548,15 +376,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-240x240-cores_0001.png" alt="color-slow-240x240-cores 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-240x240-default_0001.png" alt="color-slow-240x240-default 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-240x240-top_0001.png" alt="color-slow-240x240-top 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
@@ -568,15 +388,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>264x176</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-264x176-cores_0001.png" alt="color-slow-264x176-cores 264x176" loading="lazy">
-      <figcaption>264x176</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-264x176-default_0001.png" alt="color-slow-264x176-default 264x176" loading="lazy">
-      <figcaption>264x176</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-264x176-top_0001.png" alt="color-slow-264x176-top 264x176" loading="lazy">
       <figcaption>264x176</figcaption>
     </figure>
     <figure>
@@ -588,15 +400,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>176x264</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-176x264-cores_0001.png" alt="color-slow-176x264-cores 176x264" loading="lazy">
-      <figcaption>176x264</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-176x264-default_0001.png" alt="color-slow-176x264-default 176x264" loading="lazy">
-      <figcaption>176x264</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-176x264-top_0001.png" alt="color-slow-176x264-top 176x264" loading="lazy">
       <figcaption>176x264</figcaption>
     </figure>
     <figure>
@@ -608,15 +412,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>200x200</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-200x200-cores_0001.png" alt="color-slow-200x200-cores 200x200" loading="lazy">
-      <figcaption>200x200</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-200x200-default_0001.png" alt="color-slow-200x200-default 200x200" loading="lazy">
-      <figcaption>200x200</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-200x200-top_0001.png" alt="color-slow-200x200-top 200x200" loading="lazy">
       <figcaption>200x200</figcaption>
     </figure>
     <figure>
@@ -628,15 +424,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>296x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-296x128-cores_0001.png" alt="color-slow-296x128-cores 296x128" loading="lazy">
-      <figcaption>296x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-296x128-default_0001.png" alt="color-slow-296x128-default 296x128" loading="lazy">
-      <figcaption>296x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-296x128-top_0001.png" alt="color-slow-296x128-top 296x128" loading="lazy">
       <figcaption>296x128</figcaption>
     </figure>
     <figure>
@@ -648,15 +436,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-128x296-cores_0001.png" alt="color-slow-128x296-cores 128x296" loading="lazy">
-      <figcaption>128x296</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-128x296-default_0001.png" alt="color-slow-128x296-default 128x296" loading="lazy">
-      <figcaption>128x296</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-128x296-top_0001.png" alt="color-slow-128x296-top 128x296" loading="lazy">
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
@@ -668,15 +448,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-240x135-cores_0001.png" alt="color-slow-240x135-cores 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-240x135-default_0001.png" alt="color-slow-240x135-default 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-240x135-top_0001.png" alt="color-slow-240x135-top 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
@@ -688,15 +460,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-135x240-cores_0001.png" alt="color-slow-135x240-cores 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-135x240-default_0001.png" alt="color-slow-135x240-default 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-135x240-top_0001.png" alt="color-slow-135x240-top 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -708,15 +472,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>250x122</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-250x122-cores_0001.png" alt="color-slow-250x122-cores 250x122" loading="lazy">
-      <figcaption>250x122</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-250x122-default_0001.png" alt="color-slow-250x122-default 250x122" loading="lazy">
-      <figcaption>250x122</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-250x122-top_0001.png" alt="color-slow-250x122-top 250x122" loading="lazy">
       <figcaption>250x122</figcaption>
     </figure>
     <figure>
@@ -728,15 +484,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-122x250-cores_0001.png" alt="color-slow-122x250-cores 122x250" loading="lazy">
-      <figcaption>122x250</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-122x250-default_0001.png" alt="color-slow-122x250-default 122x250" loading="lazy">
-      <figcaption>122x250</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-122x250-top_0001.png" alt="color-slow-122x250-top 122x250" loading="lazy">
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
@@ -748,15 +496,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>212x104</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-212x104-cores_0001.png" alt="color-slow-212x104-cores 212x104" loading="lazy">
-      <figcaption>212x104</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-212x104-default_0001.png" alt="color-slow-212x104-default 212x104" loading="lazy">
-      <figcaption>212x104</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-212x104-top_0001.png" alt="color-slow-212x104-top 212x104" loading="lazy">
       <figcaption>212x104</figcaption>
     </figure>
     <figure>
@@ -768,15 +508,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>104x212</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-104x212-cores_0001.png" alt="color-slow-104x212-cores 104x212" loading="lazy">
-      <figcaption>104x212</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-104x212-default_0001.png" alt="color-slow-104x212-default 104x212" loading="lazy">
-      <figcaption>104x212</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-104x212-top_0001.png" alt="color-slow-104x212-top 104x212" loading="lazy">
       <figcaption>104x212</figcaption>
     </figure>
     <figure>
@@ -788,15 +520,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-160x128-cores_0001.png" alt="color-slow-160x128-cores 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-160x128-default_0001.png" alt="color-slow-160x128-default 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-160x128-top_0001.png" alt="color-slow-160x128-top 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
@@ -808,15 +532,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-128x160-cores_0001.png" alt="color-slow-128x160-cores 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-128x160-default_0001.png" alt="color-slow-128x160-default 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-128x160-top_0001.png" alt="color-slow-128x160-top 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -828,15 +544,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-128x128-cores_0001.png" alt="color-slow-128x128-cores 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-128x128-default_0001.png" alt="color-slow-128x128-default 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-128x128-top_0001.png" alt="color-slow-128x128-top 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
@@ -848,15 +556,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-160x80-cores_0001.png" alt="color-slow-160x80-cores 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-160x80-default_0001.png" alt="color-slow-160x80-default 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-160x80-top_0001.png" alt="color-slow-160x80-top 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -868,15 +568,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-80x160-cores_0001.png" alt="color-slow-80x160-cores 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-80x160-default_0001.png" alt="color-slow-80x160-default 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-80x160-top_0001.png" alt="color-slow-80x160-top 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
@@ -888,15 +580,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-128x64-cores_0001.png" alt="color-slow-128x64-cores 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-128x64-default_0001.png" alt="color-slow-128x64-default 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-128x64-top_0001.png" alt="color-slow-128x64-top 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
@@ -908,15 +592,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/color-slow-64x128-cores_0001.png" alt="color-slow-64x128-cores 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/color-slow-64x128-default_0001.png" alt="color-slow-64x128-default 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/color-slow-64x128-top_0001.png" alt="color-slow-64x128-top 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
@@ -949,15 +625,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-800x480-cores_0001.png" alt="grayscale-fast-800x480-cores 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-800x480-default_0001.png" alt="grayscale-fast-800x480-default 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-800x480-top_0001.png" alt="grayscale-fast-800x480-top 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
@@ -969,15 +637,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-480x800-cores_0001.png" alt="grayscale-fast-480x800-cores 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-480x800-default_0001.png" alt="grayscale-fast-480x800-default 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-480x800-top_0001.png" alt="grayscale-fast-480x800-top 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
@@ -989,15 +649,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-480x320-cores_0001.png" alt="grayscale-fast-480x320-cores 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-480x320-default_0001.png" alt="grayscale-fast-480x320-default 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-480x320-top_0001.png" alt="grayscale-fast-480x320-top 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -1009,15 +661,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-320x480-cores_0001.png" alt="grayscale-fast-320x480-cores 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-320x480-default_0001.png" alt="grayscale-fast-320x480-default 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-320x480-top_0001.png" alt="grayscale-fast-320x480-top 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
@@ -1029,15 +673,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-320x240-cores_0001.png" alt="grayscale-fast-320x240-cores 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-320x240-default_0001.png" alt="grayscale-fast-320x240-default 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-320x240-top_0001.png" alt="grayscale-fast-320x240-top 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -1049,15 +685,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-240x320-cores_0001.png" alt="grayscale-fast-240x320-cores 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-240x320-default_0001.png" alt="grayscale-fast-240x320-default 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-240x320-top_0001.png" alt="grayscale-fast-240x320-top 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
@@ -1069,15 +697,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-240x240-cores_0001.png" alt="grayscale-fast-240x240-cores 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-240x240-default_0001.png" alt="grayscale-fast-240x240-default 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-240x240-top_0001.png" alt="grayscale-fast-240x240-top 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
@@ -1089,15 +709,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-240x135-cores_0001.png" alt="grayscale-fast-240x135-cores 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-240x135-default_0001.png" alt="grayscale-fast-240x135-default 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-240x135-top_0001.png" alt="grayscale-fast-240x135-top 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
@@ -1109,15 +721,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-135x240-cores_0001.png" alt="grayscale-fast-135x240-cores 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-135x240-default_0001.png" alt="grayscale-fast-135x240-default 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-135x240-top_0001.png" alt="grayscale-fast-135x240-top 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -1129,15 +733,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-160x128-cores_0001.png" alt="grayscale-fast-160x128-cores 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-160x128-default_0001.png" alt="grayscale-fast-160x128-default 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-160x128-top_0001.png" alt="grayscale-fast-160x128-top 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
@@ -1149,15 +745,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-128x160-cores_0001.png" alt="grayscale-fast-128x160-cores 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-128x160-default_0001.png" alt="grayscale-fast-128x160-default 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-128x160-top_0001.png" alt="grayscale-fast-128x160-top 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -1169,15 +757,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-128x128-cores_0001.png" alt="grayscale-fast-128x128-cores 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-128x128-default_0001.png" alt="grayscale-fast-128x128-default 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-128x128-top_0001.png" alt="grayscale-fast-128x128-top 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
@@ -1189,15 +769,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-160x80-cores_0001.png" alt="grayscale-fast-160x80-cores 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-160x80-default_0001.png" alt="grayscale-fast-160x80-default 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-160x80-top_0001.png" alt="grayscale-fast-160x80-top 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -1209,20 +781,24 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-fast-80x160-cores_0001.png" alt="grayscale-fast-80x160-cores 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-fast-80x160-default_0001.png" alt="grayscale-fast-80x160-default 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-fast-80x160-top_0001.png" alt="grayscale-fast-80x160-top 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
       <img src="../img/system/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/system/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/system/grayscale-fast-16x8_0001.png" alt="grayscale-fast-16x8 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/system/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -1234,15 +810,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-800x480-cores_0001.png" alt="grayscale-slow-800x480-cores 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-800x480-default_0001.png" alt="grayscale-slow-800x480-default 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-800x480-top_0001.png" alt="grayscale-slow-800x480-top 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
@@ -1254,15 +822,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-480x800-cores_0001.png" alt="grayscale-slow-480x800-cores 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-480x800-default_0001.png" alt="grayscale-slow-480x800-default 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-480x800-top_0001.png" alt="grayscale-slow-480x800-top 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
@@ -1274,15 +834,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-480x320-cores_0001.png" alt="grayscale-slow-480x320-cores 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-480x320-default_0001.png" alt="grayscale-slow-480x320-default 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-480x320-top_0001.png" alt="grayscale-slow-480x320-top 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -1294,15 +846,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-320x480-cores_0001.png" alt="grayscale-slow-320x480-cores 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-320x480-default_0001.png" alt="grayscale-slow-320x480-default 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-320x480-top_0001.png" alt="grayscale-slow-320x480-top 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
@@ -1314,15 +858,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-400x300-cores_0001.png" alt="grayscale-slow-400x300-cores 400x300" loading="lazy">
-      <figcaption>400x300</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-400x300-default_0001.png" alt="grayscale-slow-400x300-default 400x300" loading="lazy">
-      <figcaption>400x300</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-400x300-top_0001.png" alt="grayscale-slow-400x300-top 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
@@ -1334,15 +870,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>300x400</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-300x400-cores_0001.png" alt="grayscale-slow-300x400-cores 300x400" loading="lazy">
-      <figcaption>300x400</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-300x400-default_0001.png" alt="grayscale-slow-300x400-default 300x400" loading="lazy">
-      <figcaption>300x400</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-300x400-top_0001.png" alt="grayscale-slow-300x400-top 300x400" loading="lazy">
       <figcaption>300x400</figcaption>
     </figure>
     <figure>
@@ -1354,15 +882,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-320x240-cores_0001.png" alt="grayscale-slow-320x240-cores 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-320x240-default_0001.png" alt="grayscale-slow-320x240-default 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-320x240-top_0001.png" alt="grayscale-slow-320x240-top 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -1374,15 +894,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-240x320-cores_0001.png" alt="grayscale-slow-240x320-cores 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-240x320-default_0001.png" alt="grayscale-slow-240x320-default 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-240x320-top_0001.png" alt="grayscale-slow-240x320-top 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
@@ -1394,15 +906,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-240x240-cores_0001.png" alt="grayscale-slow-240x240-cores 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-240x240-default_0001.png" alt="grayscale-slow-240x240-default 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-240x240-top_0001.png" alt="grayscale-slow-240x240-top 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
@@ -1414,15 +918,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>264x176</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-264x176-cores_0001.png" alt="grayscale-slow-264x176-cores 264x176" loading="lazy">
-      <figcaption>264x176</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-264x176-default_0001.png" alt="grayscale-slow-264x176-default 264x176" loading="lazy">
-      <figcaption>264x176</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-264x176-top_0001.png" alt="grayscale-slow-264x176-top 264x176" loading="lazy">
       <figcaption>264x176</figcaption>
     </figure>
     <figure>
@@ -1434,15 +930,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>176x264</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-176x264-cores_0001.png" alt="grayscale-slow-176x264-cores 176x264" loading="lazy">
-      <figcaption>176x264</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-176x264-default_0001.png" alt="grayscale-slow-176x264-default 176x264" loading="lazy">
-      <figcaption>176x264</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-176x264-top_0001.png" alt="grayscale-slow-176x264-top 176x264" loading="lazy">
       <figcaption>176x264</figcaption>
     </figure>
     <figure>
@@ -1454,15 +942,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>200x200</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-200x200-cores_0001.png" alt="grayscale-slow-200x200-cores 200x200" loading="lazy">
-      <figcaption>200x200</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-200x200-default_0001.png" alt="grayscale-slow-200x200-default 200x200" loading="lazy">
-      <figcaption>200x200</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-200x200-top_0001.png" alt="grayscale-slow-200x200-top 200x200" loading="lazy">
       <figcaption>200x200</figcaption>
     </figure>
     <figure>
@@ -1474,15 +954,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-128x296-cores_0001.png" alt="grayscale-slow-128x296-cores 128x296" loading="lazy">
-      <figcaption>128x296</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-128x296-default_0001.png" alt="grayscale-slow-128x296-default 128x296" loading="lazy">
-      <figcaption>128x296</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-128x296-top_0001.png" alt="grayscale-slow-128x296-top 128x296" loading="lazy">
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
@@ -1494,15 +966,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-240x135-cores_0001.png" alt="grayscale-slow-240x135-cores 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-240x135-default_0001.png" alt="grayscale-slow-240x135-default 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-240x135-top_0001.png" alt="grayscale-slow-240x135-top 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
@@ -1514,15 +978,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-135x240-cores_0001.png" alt="grayscale-slow-135x240-cores 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-135x240-default_0001.png" alt="grayscale-slow-135x240-default 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-135x240-top_0001.png" alt="grayscale-slow-135x240-top 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -1534,15 +990,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>250x122</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-250x122-cores_0001.png" alt="grayscale-slow-250x122-cores 250x122" loading="lazy">
-      <figcaption>250x122</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-250x122-default_0001.png" alt="grayscale-slow-250x122-default 250x122" loading="lazy">
-      <figcaption>250x122</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-250x122-top_0001.png" alt="grayscale-slow-250x122-top 250x122" loading="lazy">
       <figcaption>250x122</figcaption>
     </figure>
     <figure>
@@ -1554,15 +1002,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-122x250-cores_0001.png" alt="grayscale-slow-122x250-cores 122x250" loading="lazy">
-      <figcaption>122x250</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-122x250-default_0001.png" alt="grayscale-slow-122x250-default 122x250" loading="lazy">
-      <figcaption>122x250</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-122x250-top_0001.png" alt="grayscale-slow-122x250-top 122x250" loading="lazy">
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
@@ -1574,15 +1014,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>212x104</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-212x104-cores_0001.png" alt="grayscale-slow-212x104-cores 212x104" loading="lazy">
-      <figcaption>212x104</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-212x104-default_0001.png" alt="grayscale-slow-212x104-default 212x104" loading="lazy">
-      <figcaption>212x104</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-212x104-top_0001.png" alt="grayscale-slow-212x104-top 212x104" loading="lazy">
       <figcaption>212x104</figcaption>
     </figure>
     <figure>
@@ -1594,15 +1026,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>104x212</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-104x212-cores_0001.png" alt="grayscale-slow-104x212-cores 104x212" loading="lazy">
-      <figcaption>104x212</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-104x212-default_0001.png" alt="grayscale-slow-104x212-default 104x212" loading="lazy">
-      <figcaption>104x212</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-104x212-top_0001.png" alt="grayscale-slow-104x212-top 104x212" loading="lazy">
       <figcaption>104x212</figcaption>
     </figure>
     <figure>
@@ -1614,15 +1038,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-160x128-cores_0001.png" alt="grayscale-slow-160x128-cores 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-160x128-default_0001.png" alt="grayscale-slow-160x128-default 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-160x128-top_0001.png" alt="grayscale-slow-160x128-top 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
@@ -1634,15 +1050,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-128x160-cores_0001.png" alt="grayscale-slow-128x160-cores 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-128x160-default_0001.png" alt="grayscale-slow-128x160-default 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-128x160-top_0001.png" alt="grayscale-slow-128x160-top 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -1654,15 +1062,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-128x128-cores_0001.png" alt="grayscale-slow-128x128-cores 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-128x128-default_0001.png" alt="grayscale-slow-128x128-default 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-128x128-top_0001.png" alt="grayscale-slow-128x128-top 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
@@ -1674,15 +1074,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-160x80-cores_0001.png" alt="grayscale-slow-160x80-cores 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-160x80-default_0001.png" alt="grayscale-slow-160x80-default 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-160x80-top_0001.png" alt="grayscale-slow-160x80-top 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -1694,15 +1086,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-80x160-cores_0001.png" alt="grayscale-slow-80x160-cores 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-80x160-default_0001.png" alt="grayscale-slow-80x160-default 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-80x160-top_0001.png" alt="grayscale-slow-80x160-top 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
@@ -1714,15 +1098,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-128x64-cores_0001.png" alt="grayscale-slow-128x64-cores 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-128x64-default_0001.png" alt="grayscale-slow-128x64-default 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-128x64-top_0001.png" alt="grayscale-slow-128x64-top 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
@@ -1734,15 +1110,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/grayscale-slow-64x128-cores_0001.png" alt="grayscale-slow-64x128-cores 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/grayscale-slow-64x128-default_0001.png" alt="grayscale-slow-64x128-default 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/grayscale-slow-64x128-top_0001.png" alt="grayscale-slow-64x128-top 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
@@ -1771,19 +1139,19 @@ The system mode is non-interactive and works on all panels. No input controls ar
 
     <div class="snapshot-grid">
     <figure>
+      <img src="../img/system/mono-fast-400x240_0001.png" alt="mono-fast-400x240 400x240" loading="lazy">
+      <figcaption>400x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/system/mono-fast-168x144_0001.png" alt="mono-fast-168x144 168x144" loading="lazy">
+      <figcaption>168x144</figcaption>
+    </figure>
+    <figure>
       <img src="../img/system/mono-fast-128x64-compact_0001.png" alt="mono-fast-128x64-compact 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-fast-128x64-cores_0001.png" alt="mono-fast-128x64-cores 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-fast-128x64-default_0001.png" alt="mono-fast-128x64-default 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-fast-128x64-top_0001.png" alt="mono-fast-128x64-top 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
@@ -1795,15 +1163,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-fast-64x128-cores_0001.png" alt="mono-fast-64x128-cores 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-fast-64x128-default_0001.png" alt="mono-fast-64x128-default 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-fast-64x128-top_0001.png" alt="mono-fast-64x128-top 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
@@ -1836,15 +1196,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-800x480-cores_0001.png" alt="mono-slow-800x480-cores 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-800x480-default_0001.png" alt="mono-slow-800x480-default 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-800x480-top_0001.png" alt="mono-slow-800x480-top 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
@@ -1856,15 +1208,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-480x320-cores_0001.png" alt="mono-slow-480x320-cores 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-480x320-default_0001.png" alt="mono-slow-480x320-default 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-480x320-top_0001.png" alt="mono-slow-480x320-top 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -1876,15 +1220,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-320x480-cores_0001.png" alt="mono-slow-320x480-cores 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-320x480-default_0001.png" alt="mono-slow-320x480-default 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-320x480-top_0001.png" alt="mono-slow-320x480-top 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
@@ -1896,15 +1232,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-320x240-cores_0001.png" alt="mono-slow-320x240-cores 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-320x240-default_0001.png" alt="mono-slow-320x240-default 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-320x240-top_0001.png" alt="mono-slow-320x240-top 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -1916,15 +1244,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-240x320-cores_0001.png" alt="mono-slow-240x320-cores 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-240x320-default_0001.png" alt="mono-slow-240x320-default 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-240x320-top_0001.png" alt="mono-slow-240x320-top 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
@@ -1936,15 +1256,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-240x240-cores_0001.png" alt="mono-slow-240x240-cores 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-240x240-default_0001.png" alt="mono-slow-240x240-default 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-240x240-top_0001.png" alt="mono-slow-240x240-top 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
@@ -1956,15 +1268,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-240x135-cores_0001.png" alt="mono-slow-240x135-cores 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-240x135-default_0001.png" alt="mono-slow-240x135-default 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-240x135-top_0001.png" alt="mono-slow-240x135-top 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
@@ -1976,15 +1280,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-135x240-cores_0001.png" alt="mono-slow-135x240-cores 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-135x240-default_0001.png" alt="mono-slow-135x240-default 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-135x240-top_0001.png" alt="mono-slow-135x240-top 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -1996,15 +1292,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-160x128-cores_0001.png" alt="mono-slow-160x128-cores 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-160x128-default_0001.png" alt="mono-slow-160x128-default 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-160x128-top_0001.png" alt="mono-slow-160x128-top 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
@@ -2016,15 +1304,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-128x160-cores_0001.png" alt="mono-slow-128x160-cores 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-128x160-default_0001.png" alt="mono-slow-128x160-default 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-128x160-top_0001.png" alt="mono-slow-128x160-top 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -2036,15 +1316,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-128x128-cores_0001.png" alt="mono-slow-128x128-cores 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-128x128-default_0001.png" alt="mono-slow-128x128-default 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-128x128-top_0001.png" alt="mono-slow-128x128-top 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
@@ -2056,15 +1328,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-160x80-cores_0001.png" alt="mono-slow-160x80-cores 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-160x80-default_0001.png" alt="mono-slow-160x80-default 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-160x80-top_0001.png" alt="mono-slow-160x80-top 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -2076,15 +1340,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-80x160-cores_0001.png" alt="mono-slow-80x160-cores 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-80x160-default_0001.png" alt="mono-slow-80x160-default 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-80x160-top_0001.png" alt="mono-slow-80x160-top 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
@@ -2096,15 +1352,7 @@ The system mode is non-interactive and works on all panels. No input controls ar
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/system/mono-slow-64x128-cores_0001.png" alt="mono-slow-64x128-cores 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
-    </figure>
-    <figure>
       <img src="../img/system/mono-slow-64x128-default_0001.png" alt="mono-slow-64x128-default 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/system/mono-slow-64x128-top_0001.png" alt="mono-slow-64x128-top 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
@@ -2130,4 +1378,6 @@ The system mode is non-interactive and works on all panels. No input controls ar
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 

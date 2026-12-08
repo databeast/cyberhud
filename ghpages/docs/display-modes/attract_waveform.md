@@ -2,6 +2,14 @@
 
 The waveform mode renders animated oscilloscope-style waveform traces across the panel. Traces morph between sine, sawtooth, and harmonic wave shapes with configurable amplitude, speed, and phosphor persistence trail.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_waveform/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
@@ -125,6 +133,10 @@ On slow-refresh panels the waveform mode draws one frozen slice of the signal as
     <figure>
       <img src="../img/attract_waveform/color-fast-8x16_0001.png" alt="color-fast-8x16 8x16" loading="lazy">
       <figcaption>8x16</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/attract_waveform/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
     </figure>
     </div>
 
@@ -251,6 +263,10 @@ On slow-refresh panels the waveform mode draws one frozen slice of the signal as
     <figure>
       <img src="../img/attract_waveform/grayscale-fast-8x16_0001.png" alt="grayscale-fast-8x16 8x16" loading="lazy">
       <figcaption>8x16</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/attract_waveform/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -402,6 +418,8 @@ On slow-refresh panels the waveform mode draws one frozen slice of the signal as
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

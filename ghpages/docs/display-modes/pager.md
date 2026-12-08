@@ -2,6 +2,14 @@
 
 The pager mode tails a configured data source (file, named pipe, or Unix domain socket) and presents its text content on the display surface. It adapts its presentation strategy to the display hardware: fast displays (OLED, TFT) receive smooth pixel-by-pixel upward scrolling at approximately 30 fps, while slow-refresh displays use full-page transitions with fade-out/fade-in animation timed to a configurable reading cadence.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/pager/color-fast-480x800-smooth.gif" alt="color-fast-480x800-smooth animation" width="480" height="800" style="width:min(100%,960px)">
+  <figcaption>color-fast-480x800-smooth</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -129,56 +137,168 @@ The pager is non-interactive and does not require buttons or joystick input. All
 
     <div class="snapshot-grid">
     <figure>
+      <img src="../img/pager/color-fast-800x480-smooth_0001.png" alt="color-fast-800x480-smooth 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-800x480-typer_0001.png" alt="color-fast-800x480-typer 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-480x800-smooth_0001.png" alt="color-fast-480x800-smooth 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-480x800-typer_0001.png" alt="color-fast-480x800-typer 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/color-fast-480x800_0001.png" alt="color-fast-480x800 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/color-fast-480x320-smooth_0001.png" alt="color-fast-480x320-smooth 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-480x320-typer_0001.png" alt="color-fast-480x320-typer 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-320x480-smooth_0001.png" alt="color-fast-320x480-smooth 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-320x480-typer_0001.png" alt="color-fast-320x480-typer 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/color-fast-320x240-smooth_0001.png" alt="color-fast-320x240-smooth 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-320x240-typer_0001.png" alt="color-fast-320x240-typer 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-240x320-smooth_0001.png" alt="color-fast-240x320-smooth 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-240x320-typer_0001.png" alt="color-fast-240x320-typer 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/color-fast-240x240-smooth_0001.png" alt="color-fast-240x240-smooth 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-240x240-typer_0001.png" alt="color-fast-240x240-typer 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-240x135-smooth_0001.png" alt="color-fast-240x135-smooth 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-240x135-typer_0001.png" alt="color-fast-240x135-typer 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/color-fast-135x240-smooth_0001.png" alt="color-fast-135x240-smooth 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-135x240-typer_0001.png" alt="color-fast-135x240-typer 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/color-fast-135x240_0001.png" alt="color-fast-135x240 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-160x128-smooth_0001.png" alt="color-fast-160x128-smooth 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-160x128-typer_0001.png" alt="color-fast-160x128-typer 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/color-fast-160x128_0001.png" alt="color-fast-160x128 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/color-fast-128x160-smooth_0001.png" alt="color-fast-128x160-smooth 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-128x160-typer_0001.png" alt="color-fast-128x160-typer 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/color-fast-128x160_0001.png" alt="color-fast-128x160 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-128x128-smooth_0001.png" alt="color-fast-128x128-smooth 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-128x128-typer_0001.png" alt="color-fast-128x128-typer 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/color-fast-160x80-smooth_0001.png" alt="color-fast-160x80-smooth 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-160x80-typer_0001.png" alt="color-fast-160x80-typer 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-80x160-smooth_0001.png" alt="color-fast-80x160-smooth 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/color-fast-80x160-typer_0001.png" alt="color-fast-80x160-typer 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
@@ -247,56 +367,168 @@ The pager is non-interactive and does not require buttons or joystick input. All
 
     <div class="snapshot-grid">
     <figure>
+      <img src="../img/pager/grayscale-fast-800x480-smooth_0001.png" alt="grayscale-fast-800x480-smooth 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-800x480-typer_0001.png" alt="grayscale-fast-800x480-typer 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/grayscale-fast-800x480_0001.png" alt="grayscale-fast-800x480 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-480x800-smooth_0001.png" alt="grayscale-fast-480x800-smooth 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-480x800-typer_0001.png" alt="grayscale-fast-480x800-typer 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/grayscale-fast-480x800_0001.png" alt="grayscale-fast-480x800 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/grayscale-fast-480x320-smooth_0001.png" alt="grayscale-fast-480x320-smooth 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-480x320-typer_0001.png" alt="grayscale-fast-480x320-typer 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-320x480-smooth_0001.png" alt="grayscale-fast-320x480-smooth 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-320x480-typer_0001.png" alt="grayscale-fast-320x480-typer 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/grayscale-fast-320x480_0001.png" alt="grayscale-fast-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/grayscale-fast-320x240-smooth_0001.png" alt="grayscale-fast-320x240-smooth 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-320x240-typer_0001.png" alt="grayscale-fast-320x240-typer 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-240x320-smooth_0001.png" alt="grayscale-fast-240x320-smooth 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-240x320-typer_0001.png" alt="grayscale-fast-240x320-typer 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/grayscale-fast-240x320_0001.png" alt="grayscale-fast-240x320 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/grayscale-fast-240x240-smooth_0001.png" alt="grayscale-fast-240x240-smooth 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-240x240-typer_0001.png" alt="grayscale-fast-240x240-typer 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/grayscale-fast-240x240_0001.png" alt="grayscale-fast-240x240 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-240x135-smooth_0001.png" alt="grayscale-fast-240x135-smooth 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-240x135-typer_0001.png" alt="grayscale-fast-240x135-typer 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/grayscale-fast-135x240-smooth_0001.png" alt="grayscale-fast-135x240-smooth 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-135x240-typer_0001.png" alt="grayscale-fast-135x240-typer 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/grayscale-fast-135x240_0001.png" alt="grayscale-fast-135x240 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-160x128-smooth_0001.png" alt="grayscale-fast-160x128-smooth 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-160x128-typer_0001.png" alt="grayscale-fast-160x128-typer 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/grayscale-fast-160x128_0001.png" alt="grayscale-fast-160x128 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/grayscale-fast-128x160-smooth_0001.png" alt="grayscale-fast-128x160-smooth 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-128x160-typer_0001.png" alt="grayscale-fast-128x160-typer 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/grayscale-fast-128x160_0001.png" alt="grayscale-fast-128x160 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-128x128-smooth_0001.png" alt="grayscale-fast-128x128-smooth 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-128x128-typer_0001.png" alt="grayscale-fast-128x128-typer 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/grayscale-fast-160x80-smooth_0001.png" alt="grayscale-fast-160x80-smooth 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-160x80-typer_0001.png" alt="grayscale-fast-160x80-typer 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/grayscale-fast-160x80_0001.png" alt="grayscale-fast-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-80x160-smooth_0001.png" alt="grayscale-fast-80x160-smooth 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/grayscale-fast-80x160-typer_0001.png" alt="grayscale-fast-80x160-typer 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
@@ -365,20 +597,60 @@ The pager is non-interactive and does not require buttons or joystick input. All
 
     <div class="snapshot-grid">
     <figure>
+      <img src="../img/pager/mono-fast-128x128-smooth_0001.png" alt="mono-fast-128x128-smooth 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/mono-fast-128x128-typer_0001.png" alt="mono-fast-128x128-typer 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/mono-fast-128x64-smooth_0001.png" alt="mono-fast-128x64-smooth 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/mono-fast-128x64-typer_0001.png" alt="mono-fast-128x64-typer 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/mono-fast-64x128-smooth_0001.png" alt="mono-fast-64x128-smooth 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/mono-fast-64x128-typer_0001.png" alt="mono-fast-64x128-typer 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/mono-fast-64x128_0001.png" alt="mono-fast-64x128 64x128" loading="lazy">
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/pager/mono-fast-128x32-smooth_0001.png" alt="mono-fast-128x32-smooth 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/mono-fast-128x32-typer_0001.png" alt="mono-fast-128x32-typer 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
       <img src="../img/pager/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/mono-fast-32x128-smooth_0001.png" alt="mono-fast-32x128-smooth 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/pager/mono-fast-32x128-typer_0001.png" alt="mono-fast-32x128-typer 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     <figure>
       <img src="../img/pager/mono-fast-32x128_0001.png" alt="mono-fast-32x128 32x128" loading="lazy">
@@ -444,5 +716,7 @@ The pager is non-interactive and does not require buttons or joystick input. All
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 

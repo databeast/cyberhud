@@ -17,8 +17,8 @@ type Summary struct {
 	FilesCopied    int
 }
 
-// CollectAll walks srcRoot for mode subdirectories, copies .png files from
-// each <mode>/snapshots/ into dstRoot/<mode>/.
+// CollectAll walks srcRoot for mode subdirectories, copies .png (and .gif)
+// files from each <mode>/snapshots/ into dstRoot/<mode>/.
 // Returns a summary of modes processed and files copied.
 func CollectAll(srcRoot, dstRoot string) (Summary, error) {
 	var s Summary
@@ -108,8 +108,9 @@ func listPNGFiles(dir string) ([]string, error) {
 		}
 		ext := filepath.Ext(e.Name())
 		// Requirement 1.7 / 5.3: only exact lowercase ".png" extension,
-		// plus ".md" for gallery fragment files.
-		if ext == ".png" || ext == ".md" {
+		// plus ".md" for gallery fragment files and ".gif" animations
+		// (the gallery tool puts the largest one at the top of each page).
+		if ext == ".png" || ext == ".md" || ext == ".gif" {
 			pngs = append(pngs, e.Name())
 		}
 	}

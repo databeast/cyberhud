@@ -2,6 +2,14 @@
 
 Scrolling ticker display for external data feeds. Content auto-advances through items with configurable scroll behavior. Useful for notifications or status feeds pushed via the console protocol.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/ticker/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -414,6 +422,10 @@ Centering is disabled when auto-scroll is active and content exceeds the availab
       <img src="../img/ticker/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
     </figure>
+    <figure>
+      <img src="../img/ticker/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
+    </figure>
     </div>
 
 === "Color Slow"
@@ -531,6 +543,18 @@ Centering is disabled when auto-scroll is active and content exceeds the availab
     <figure>
       <img src="../img/ticker/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/ticker/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/ticker/grayscale-fast-16x8_0001.png" alt="grayscale-fast-16x8 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/ticker/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -674,5 +698,7 @@ Centering is disabled when auto-scroll is active and content exceeds the availab
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 

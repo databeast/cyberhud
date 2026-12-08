@@ -2,6 +2,14 @@
 
 The particles mode renders drifting firefly-like particles with independent motion, color cycling, and edge-wrapping behavior. The mode produces a calm ambient glow effect by filling the panel with small filled circles that move in independent directions at varying speeds, with hue cycling over time. Each particle's heading is perturbed every frame by a configurable drift randomness factor, and when a particle exits one panel edge it re-enters at a random position on the opposite edge, retaining its current color phase.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_particles/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
@@ -398,6 +406,8 @@ On slow-refresh panels the particles mode draws one scatter of particles and hol
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

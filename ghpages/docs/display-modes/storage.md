@@ -2,6 +2,14 @@
 
 The storage mode shows how full the host's filesystems are, at a glance. Each mounted volume is shown by name (its volume label, or its absolute mountpoint if it has none) with its usage percentage and a usage bar, at the largest font the panel fits. Color appears only when a volume needs attention: amber from 85% full, ramping to red at 95%.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/storage/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -51,6 +59,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-fast-480x800-bars_0001.png" alt="color-fast-480x800-bars 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-480x800-focus_0001.png" alt="color-fast-480x800-focus 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-480x800_0001.png" alt="color-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-fast-480x320-bars_0001.png" alt="color-fast-480x320-bars 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -61,6 +81,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-320x480-bars_0001.png" alt="color-fast-320x480-bars 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-320x480-focus_0001.png" alt="color-fast-320x480-focus 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/color-fast-320x240-bars_0001.png" alt="color-fast-320x240-bars 320x240" loading="lazy">
@@ -123,6 +155,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-fast-240x135-bars_0001.png" alt="color-fast-240x135-bars 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-240x135-focus_0001.png" alt="color-fast-240x135-focus 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-fast-135x240-bars_0001.png" alt="color-fast-135x240-bars 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
@@ -159,6 +203,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-fast-128x160-bars_0001.png" alt="color-fast-128x160-bars 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x160-focus_0001.png" alt="color-fast-128x160-focus 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x160_0001.png" alt="color-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-fast-128x128-bars_0001.png" alt="color-fast-128x128-bars 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
@@ -169,6 +225,30 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-160x80-bars_0001.png" alt="color-fast-160x80-bars 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-160x80-focus_0001.png" alt="color-fast-160x80-focus 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-80x160-bars_0001.png" alt="color-fast-80x160-bars 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-80x160-focus_0001.png" alt="color-fast-80x160-focus 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/color-fast-128x64-bars_0001.png" alt="color-fast-128x64-bars 128x64" loading="lazy">
@@ -194,6 +274,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <img src="../img/storage/color-fast-128x32_0001.png" alt="color-fast-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
+    <figure>
+      <img src="../img/storage/color-fast-13x9-bars_0001.png" alt="color-fast-13x9-bars 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-13x9-focus_0001.png" alt="color-fast-13x9-focus 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
+    </figure>
     </div>
 
 === "Color Slow"
@@ -212,6 +304,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-slow-480x800-bars_0001.png" alt="color-slow-480x800-bars 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-480x800-focus_0001.png" alt="color-slow-480x800-focus 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-480x800_0001.png" alt="color-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-slow-480x320-bars_0001.png" alt="color-slow-480x320-bars 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -222,6 +326,42 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/color-slow-480x320_0001.png" alt="color-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-320x480-bars_0001.png" alt="color-slow-320x480-bars 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-320x480-focus_0001.png" alt="color-slow-320x480-focus 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-320x480_0001.png" alt="color-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-400x300-bars_0001.png" alt="color-slow-400x300-bars 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-400x300-focus_0001.png" alt="color-slow-400x300-focus 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-400x300_0001.png" alt="color-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-300x400-bars_0001.png" alt="color-slow-300x400-bars 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-300x400-focus_0001.png" alt="color-slow-300x400-focus 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-300x400_0001.png" alt="color-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/color-slow-320x240-bars_0001.png" alt="color-slow-320x240-bars 320x240" loading="lazy">
@@ -260,6 +400,30 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-slow-264x176-bars_0001.png" alt="color-slow-264x176-bars 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-264x176-focus_0001.png" alt="color-slow-264x176-focus 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-264x176_0001.png" alt="color-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-176x264-bars_0001.png" alt="color-slow-176x264-bars 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-176x264-focus_0001.png" alt="color-slow-176x264-focus 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-176x264_0001.png" alt="color-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-slow-200x200-bars_0001.png" alt="color-slow-200x200-bars 200x200" loading="lazy">
       <figcaption>200x200</figcaption>
     </figure>
@@ -270,6 +434,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/color-slow-200x200_0001.png" alt="color-slow-200x200 200x200" loading="lazy">
       <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-296x128-bars_0001.png" alt="color-slow-296x128-bars 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-296x128-focus_0001.png" alt="color-slow-296x128-focus 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-296x128_0001.png" alt="color-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/color-slow-128x296-bars_0001.png" alt="color-slow-128x296-bars 128x296" loading="lazy">
@@ -284,6 +460,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-slow-240x135-bars_0001.png" alt="color-slow-240x135-bars 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-240x135-focus_0001.png" alt="color-slow-240x135-focus 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-240x135_0001.png" alt="color-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-slow-135x240-bars_0001.png" alt="color-slow-135x240-bars 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
@@ -294,6 +482,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/color-slow-135x240_0001.png" alt="color-slow-135x240 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-250x122-bars_0001.png" alt="color-slow-250x122-bars 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-250x122-focus_0001.png" alt="color-slow-250x122-focus 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-250x122_0001.png" alt="color-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/color-slow-122x250-bars_0001.png" alt="color-slow-122x250-bars 122x250" loading="lazy">
@@ -308,6 +508,30 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-slow-212x104-bars_0001.png" alt="color-slow-212x104-bars 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-212x104-focus_0001.png" alt="color-slow-212x104-focus 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-212x104_0001.png" alt="color-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-104x212-bars_0001.png" alt="color-slow-104x212-bars 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-104x212-focus_0001.png" alt="color-slow-104x212-focus 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-104x212_0001.png" alt="color-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-slow-160x128-bars_0001.png" alt="color-slow-160x128-bars 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
@@ -318,6 +542,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/color-slow-160x128_0001.png" alt="color-slow-160x128 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x160-bars_0001.png" alt="color-slow-128x160-bars 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x160-focus_0001.png" alt="color-slow-128x160-focus 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x160_0001.png" alt="color-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/color-slow-128x128-bars_0001.png" alt="color-slow-128x128-bars 128x128" loading="lazy">
@@ -332,6 +568,30 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-slow-160x80-bars_0001.png" alt="color-slow-160x80-bars 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-160x80-focus_0001.png" alt="color-slow-160x80-focus 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-160x80_0001.png" alt="color-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-80x160-bars_0001.png" alt="color-slow-80x160-bars 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-80x160-focus_0001.png" alt="color-slow-80x160-focus 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-80x160_0001.png" alt="color-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-slow-128x64-bars_0001.png" alt="color-slow-128x64-bars 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
@@ -344,6 +604,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/color-slow-64x128-bars_0001.png" alt="color-slow-64x128-bars 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-64x128-focus_0001.png" alt="color-slow-64x128-focus 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-64x128_0001.png" alt="color-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/color-slow-128x32-bars_0001.png" alt="color-slow-128x32-bars 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
@@ -354,6 +626,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/color-slow-128x32_0001.png" alt="color-slow-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-32x128-bars_0001.png" alt="color-slow-32x128-bars 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-32x128-focus_0001.png" alt="color-slow-32x128-focus 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-32x128_0001.png" alt="color-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -373,6 +657,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-fast-480x800-bars_0001.png" alt="grayscale-fast-480x800-bars 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-480x800-focus_0001.png" alt="grayscale-fast-480x800-focus 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-480x800_0001.png" alt="grayscale-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-fast-480x320-bars_0001.png" alt="grayscale-fast-480x320-bars 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -383,6 +679,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-320x480-bars_0001.png" alt="grayscale-fast-320x480-bars 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-320x480-focus_0001.png" alt="grayscale-fast-320x480-focus 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-320x480_0001.png" alt="grayscale-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/grayscale-fast-320x240-bars_0001.png" alt="grayscale-fast-320x240-bars 320x240" loading="lazy">
@@ -445,6 +753,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-fast-240x135-bars_0001.png" alt="grayscale-fast-240x135-bars 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-240x135-focus_0001.png" alt="grayscale-fast-240x135-focus 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-fast-135x240-bars_0001.png" alt="grayscale-fast-135x240-bars 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
@@ -481,6 +801,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-fast-128x160-bars_0001.png" alt="grayscale-fast-128x160-bars 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x160-focus_0001.png" alt="grayscale-fast-128x160-focus 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x160_0001.png" alt="grayscale-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-fast-128x128-bars_0001.png" alt="grayscale-fast-128x128-bars 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
@@ -491,6 +823,30 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-160x80-bars_0001.png" alt="grayscale-fast-160x80-bars 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-160x80-focus_0001.png" alt="grayscale-fast-160x80-focus 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-160x80_0001.png" alt="grayscale-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-80x160-bars_0001.png" alt="grayscale-fast-80x160-bars 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-80x160-focus_0001.png" alt="grayscale-fast-80x160-focus 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/grayscale-fast-128x64-bars_0001.png" alt="grayscale-fast-128x64-bars 128x64" loading="lazy">
@@ -516,6 +872,30 @@ Each style automatically selects the best bitmap font for the available panel sp
       <img src="../img/storage/grayscale-fast-128x32_0001.png" alt="grayscale-fast-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-16x8-bars_0001.png" alt="grayscale-fast-16x8-bars 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-16x8-focus_0001.png" alt="grayscale-fast-16x8-focus 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-16x8_0001.png" alt="grayscale-fast-16x8 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-15x7-bars_0001.png" alt="grayscale-fast-15x7-bars 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-15x7-focus_0001.png" alt="grayscale-fast-15x7-focus 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
+    </figure>
     </div>
 
 === "Grayscale Slow"
@@ -534,6 +914,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-slow-480x800-bars_0001.png" alt="grayscale-slow-480x800-bars 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-480x800-focus_0001.png" alt="grayscale-slow-480x800-focus 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-480x800_0001.png" alt="grayscale-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-slow-480x320-bars_0001.png" alt="grayscale-slow-480x320-bars 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -544,6 +936,42 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/grayscale-slow-480x320_0001.png" alt="grayscale-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-320x480-bars_0001.png" alt="grayscale-slow-320x480-bars 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-320x480-focus_0001.png" alt="grayscale-slow-320x480-focus 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-320x480_0001.png" alt="grayscale-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-400x300-bars_0001.png" alt="grayscale-slow-400x300-bars 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-400x300-focus_0001.png" alt="grayscale-slow-400x300-focus 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-400x300_0001.png" alt="grayscale-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-300x400-bars_0001.png" alt="grayscale-slow-300x400-bars 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-300x400-focus_0001.png" alt="grayscale-slow-300x400-focus 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-300x400_0001.png" alt="grayscale-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/grayscale-slow-320x240-bars_0001.png" alt="grayscale-slow-320x240-bars 320x240" loading="lazy">
@@ -582,6 +1010,30 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-slow-264x176-bars_0001.png" alt="grayscale-slow-264x176-bars 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-264x176-focus_0001.png" alt="grayscale-slow-264x176-focus 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-264x176_0001.png" alt="grayscale-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-176x264-bars_0001.png" alt="grayscale-slow-176x264-bars 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-176x264-focus_0001.png" alt="grayscale-slow-176x264-focus 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-176x264_0001.png" alt="grayscale-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-slow-200x200-bars_0001.png" alt="grayscale-slow-200x200-bars 200x200" loading="lazy">
       <figcaption>200x200</figcaption>
     </figure>
@@ -606,6 +1058,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-slow-240x135-bars_0001.png" alt="grayscale-slow-240x135-bars 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-240x135-focus_0001.png" alt="grayscale-slow-240x135-focus 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-240x135_0001.png" alt="grayscale-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-slow-135x240-bars_0001.png" alt="grayscale-slow-135x240-bars 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
@@ -616,6 +1080,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/grayscale-slow-135x240_0001.png" alt="grayscale-slow-135x240 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-250x122-bars_0001.png" alt="grayscale-slow-250x122-bars 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-250x122-focus_0001.png" alt="grayscale-slow-250x122-focus 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-250x122_0001.png" alt="grayscale-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/grayscale-slow-122x250-bars_0001.png" alt="grayscale-slow-122x250-bars 122x250" loading="lazy">
@@ -630,6 +1106,30 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-slow-212x104-bars_0001.png" alt="grayscale-slow-212x104-bars 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-212x104-focus_0001.png" alt="grayscale-slow-212x104-focus 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-212x104_0001.png" alt="grayscale-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-104x212-bars_0001.png" alt="grayscale-slow-104x212-bars 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-104x212-focus_0001.png" alt="grayscale-slow-104x212-focus 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-104x212_0001.png" alt="grayscale-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-slow-160x128-bars_0001.png" alt="grayscale-slow-160x128-bars 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
@@ -640,6 +1140,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/grayscale-slow-160x128_0001.png" alt="grayscale-slow-160x128 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x160-bars_0001.png" alt="grayscale-slow-128x160-bars 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x160-focus_0001.png" alt="grayscale-slow-128x160-focus 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x160_0001.png" alt="grayscale-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/grayscale-slow-128x128-bars_0001.png" alt="grayscale-slow-128x128-bars 128x128" loading="lazy">
@@ -654,6 +1166,30 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-slow-160x80-bars_0001.png" alt="grayscale-slow-160x80-bars 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-160x80-focus_0001.png" alt="grayscale-slow-160x80-focus 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-160x80_0001.png" alt="grayscale-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-80x160-bars_0001.png" alt="grayscale-slow-80x160-bars 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-80x160-focus_0001.png" alt="grayscale-slow-80x160-focus 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-80x160_0001.png" alt="grayscale-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-slow-128x64-bars_0001.png" alt="grayscale-slow-128x64-bars 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
@@ -666,6 +1202,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/grayscale-slow-64x128-bars_0001.png" alt="grayscale-slow-64x128-bars 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-64x128-focus_0001.png" alt="grayscale-slow-64x128-focus 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-64x128_0001.png" alt="grayscale-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/grayscale-slow-128x32-bars_0001.png" alt="grayscale-slow-128x32-bars 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
@@ -676,6 +1224,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/grayscale-slow-128x32_0001.png" alt="grayscale-slow-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-32x128-bars_0001.png" alt="grayscale-slow-32x128-bars 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-32x128-focus_0001.png" alt="grayscale-slow-32x128-focus 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-32x128_0001.png" alt="grayscale-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -705,6 +1265,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/mono-fast-480x320_0001.png" alt="mono-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-400x240-bars_0001.png" alt="mono-fast-400x240-bars 400x240" loading="lazy">
+      <figcaption>400x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-400x240-focus_0001.png" alt="mono-fast-400x240-focus 400x240" loading="lazy">
+      <figcaption>400x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-400x240_0001.png" alt="mono-fast-400x240 400x240" loading="lazy">
+      <figcaption>400x240</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/mono-fast-320x240-bars_0001.png" alt="mono-fast-320x240-bars 320x240" loading="lazy">
@@ -791,6 +1363,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/mono-fast-168x144-bars_0001.png" alt="mono-fast-168x144-bars 168x144" loading="lazy">
+      <figcaption>168x144</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-168x144-focus_0001.png" alt="mono-fast-168x144-focus 168x144" loading="lazy">
+      <figcaption>168x144</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-168x144_0001.png" alt="mono-fast-168x144 168x144" loading="lazy">
+      <figcaption>168x144</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/mono-fast-160x128-bars_0001.png" alt="mono-fast-160x128-bars 160x128" loading="lazy">
       <figcaption>160x128</figcaption>
     </figure>
@@ -827,6 +1411,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/mono-fast-64x128-bars_0001.png" alt="mono-fast-64x128-bars 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-64x128-focus_0001.png" alt="mono-fast-64x128-focus 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-64x128_0001.png" alt="mono-fast-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/mono-fast-128x32-bars_0001.png" alt="mono-fast-128x32-bars 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
@@ -837,6 +1433,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-32x128-bars_0001.png" alt="mono-fast-32x128-bars 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-32x128-focus_0001.png" alt="mono-fast-32x128-focus 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-32x128_0001.png" alt="mono-fast-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -866,6 +1474,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/mono-slow-480x320_0001.png" alt="mono-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-320x480-bars_0001.png" alt="mono-slow-320x480-bars 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-320x480-focus_0001.png" alt="mono-slow-320x480-focus 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-320x480_0001.png" alt="mono-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/mono-slow-320x240-bars_0001.png" alt="mono-slow-320x240-bars 320x240" loading="lazy">
@@ -928,6 +1548,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/mono-slow-240x135-bars_0001.png" alt="mono-slow-240x135-bars 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-240x135-focus_0001.png" alt="mono-slow-240x135-focus 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/mono-slow-135x240-bars_0001.png" alt="mono-slow-135x240-bars 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
@@ -964,6 +1596,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/mono-slow-128x160-bars_0001.png" alt="mono-slow-128x160-bars 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x160-focus_0001.png" alt="mono-slow-128x160-focus 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x160_0001.png" alt="mono-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/mono-slow-128x128-bars_0001.png" alt="mono-slow-128x128-bars 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
@@ -974,6 +1618,30 @@ Each style automatically selects the best bitmap font for the available panel sp
     <figure>
       <img src="../img/storage/mono-slow-128x128_0001.png" alt="mono-slow-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-160x80-bars_0001.png" alt="mono-slow-160x80-bars 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-160x80-focus_0001.png" alt="mono-slow-160x80-focus 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-160x80_0001.png" alt="mono-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-80x160-bars_0001.png" alt="mono-slow-80x160-bars 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-80x160-focus_0001.png" alt="mono-slow-80x160-focus 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-80x160_0001.png" alt="mono-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
     </figure>
     <figure>
       <img src="../img/storage/mono-slow-128x64-bars_0001.png" alt="mono-slow-128x64-bars 128x64" loading="lazy">
@@ -988,6 +1656,18 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/storage/mono-slow-64x128-bars_0001.png" alt="mono-slow-64x128-bars 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-64x128-focus_0001.png" alt="mono-slow-64x128-focus 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-64x128_0001.png" alt="mono-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/storage/mono-slow-128x32-bars_0001.png" alt="mono-slow-128x32-bars 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
@@ -999,9 +1679,23 @@ Each style automatically selects the best bitmap font for the available panel sp
       <img src="../img/storage/mono-slow-128x32_0001.png" alt="mono-slow-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-32x128-bars_0001.png" alt="mono-slow-32x128-bars 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-32x128-focus_0001.png" alt="mono-slow-32x128-focus 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-32x128_0001.png" alt="mono-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

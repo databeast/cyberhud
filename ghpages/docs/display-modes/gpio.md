@@ -2,6 +2,14 @@
 
 The GPIO mode displays the current state of all configured GPIO pins, rendering a live-updating read-only view with configurable visual styles, color coding, and adaptive font selection. It provides a clear, at-a-glance pin state summary suitable for any panel, with multiple display styles ranging from compact grids to detailed per-pin breakdowns.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/gpio/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh

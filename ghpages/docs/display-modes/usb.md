@@ -2,6 +2,14 @@
 
 USB device monitor. Lists connected USB devices with vendor/product identification and detects hot-plug events for real-time updates.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/usb/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 Identify devices immediately without having to log in and run `lsusb` or `dmesg`. The USB bench mode is ideal for quickly checking the ID of that USB device.
 
 ## Quick Start
@@ -1532,5 +1540,7 @@ The USB mode is non-interactive and works on all panels without requiring input 
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 

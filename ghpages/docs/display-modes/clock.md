@@ -2,6 +2,14 @@
 
 The clock mode displays the current time, date, and weekday, rendering a live-updating clock face with configurable format, timezone, and visual style. It provides a clear, at-a-glance time readout suitable for any panel, with multiple visual styles and layout options.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/clock/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -224,12 +232,20 @@ The clock mode is non-interactive and works on all panels regardless of input co
 
     <div class="snapshot-grid">
     <figure>
+      <img src="../img/clock/color-fast-800x480-odometer_0001.png" alt="color-fast-800x480-odometer 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
       <img src="../img/clock/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
       <img src="../img/clock/color-fast-480x800_0001.png" alt="color-fast-480x800 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/color-fast-480x320-odometer_0001.png" alt="color-fast-480x320-odometer 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/clock/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
@@ -240,6 +256,10 @@ The clock mode is non-interactive and works on all panels regardless of input co
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/clock/color-fast-320x240-odometer_0001.png" alt="color-fast-320x240-odometer 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/clock/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -248,8 +268,16 @@ The clock mode is non-interactive and works on all panels regardless of input co
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
+      <img src="../img/clock/color-fast-240x240-odometer_0001.png" alt="color-fast-240x240-odometer 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/clock/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/color-fast-240x135-odometer_0001.png" alt="color-fast-240x135-odometer 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/clock/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
@@ -278,6 +306,10 @@ The clock mode is non-interactive and works on all panels regardless of input co
     <figure>
       <img src="../img/clock/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
     </figure>
     </div>
 
@@ -406,12 +438,20 @@ The clock mode is non-interactive and works on all panels regardless of input co
 
     <div class="snapshot-grid">
     <figure>
+      <img src="../img/clock/grayscale-fast-800x480-odometer_0001.png" alt="grayscale-fast-800x480-odometer 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
       <img src="../img/clock/grayscale-fast-800x480_0001.png" alt="grayscale-fast-800x480 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
       <img src="../img/clock/grayscale-fast-480x800_0001.png" alt="grayscale-fast-480x800 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/grayscale-fast-480x320-odometer_0001.png" alt="grayscale-fast-480x320-odometer 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/clock/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
@@ -422,6 +462,10 @@ The clock mode is non-interactive and works on all panels regardless of input co
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/clock/grayscale-fast-320x240-odometer_0001.png" alt="grayscale-fast-320x240-odometer 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/clock/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -430,8 +474,16 @@ The clock mode is non-interactive and works on all panels regardless of input co
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
+      <img src="../img/clock/grayscale-fast-240x240-odometer_0001.png" alt="grayscale-fast-240x240-odometer 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/clock/grayscale-fast-240x240_0001.png" alt="grayscale-fast-240x240 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/grayscale-fast-240x135-odometer_0001.png" alt="grayscale-fast-240x135-odometer 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/clock/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" loading="lazy">
@@ -460,6 +512,18 @@ The clock mode is non-interactive and works on all panels regardless of input co
     <figure>
       <img src="../img/clock/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/grayscale-fast-16x8_0001.png" alt="grayscale-fast-16x8 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -588,8 +652,16 @@ The clock mode is non-interactive and works on all panels regardless of input co
 
     <div class="snapshot-grid">
     <figure>
+      <img src="../img/clock/mono-fast-400x240_0001.png" alt="mono-fast-400x240 400x240" loading="lazy">
+      <figcaption>400x240</figcaption>
+    </figure>
+    <figure>
       <img src="../img/clock/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/mono-fast-128x64-odometer_0001.png" alt="mono-fast-128x64-odometer 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/clock/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
@@ -635,6 +707,10 @@ The clock mode is non-interactive and works on all panels regardless of input co
     <figure>
       <img src="../img/clock/mono-slow-240x240_0001.png" alt="mono-slow-240x240 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/clock/mono-slow-200x200_0001.png" alt="mono-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
     </figure>
     <figure>
       <img src="../img/clock/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" loading="lazy">
@@ -683,6 +759,8 @@ The clock mode is non-interactive and works on all panels regardless of input co
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

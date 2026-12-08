@@ -2,6 +2,14 @@
 
 The pop-squares mode renders a full-bleed grid of flat color cells that rest at a calm base color while a sparse scatter of cells gently pulses brighter and eases back. Inspired by the XScreenSaver "popsquares" hack, it evokes a supercomputer idling: banks of status cells, something always quietly ticking over somewhere, no urgency and no chaos. The base field is a slow drifting gradient so neighboring cells stay related — one cohesive system rather than random confetti — and each cell's pulse is driven by a per-cell hash with an irrational-period cycle, so the twinkle never falls into a visible repeating pattern.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_popsquares/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
@@ -398,5 +406,7 @@ On slow-refresh panels the pop-squares mode draws a single frozen frame (the cal
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 

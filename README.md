@@ -15,7 +15,7 @@ If you've ever bought a display HAT and spent an afternoon fighting Python libra
 
 - **Instant hardware support** – native drivers for common HATs, generic overrides for any panel on a supported controller chip — no code to write
 - **Multi-display** – drive up to 3 panels independently, each with its own mode
-- **Display modes** – dashboard, GPIO status, I2C device scanner, system info, clock, serial monitor, USB bench, ticker, image display
+- **Display modes** – dashboard, system info, CPU, load, storage, thermal, WiFi, USB bench, GPIO status and control, STEMMA/I2C device scanner, gauges, clock, QR codes, pager, ticker, schedule, serial monitor, ZMQ message display, image display, on-screen menu, boot progress, mode cycling, and attract-mode screensavers
 - **Runtime control** – switch modes, push text, query state via Unix socket or CLI — from your own scripts or userspace tools, no driver code required
 - **Input handling** – buttons and joystick mapped per-panel, or disabled for passive setups
 - **I2C scanning** – auto-detects STEMMA QT / QWIIC sensors and breakouts on I2C buses
@@ -26,19 +26,52 @@ If you've ever bought a display HAT and spent an afternoon fighting Python libra
 
 Named panels below get pin/button mappings out of the box. Support is really driven by the controller chip, not the product name — any board using one of these chips works with a generic override, no driver code needed.
 
-| Panel | Controller | Size | Input |
-|---|---|---|---|
-| `waveshare-1.3hat` | ST7789 | 240×240 | 3 keys + joystick |
-| `waveshare-1.44` | ST7735S | 128×128 | 3 keys + joystick |
-| `waveshare-2.2` | ST7789 | 320×240 | none (passive) |
-| `waveshare-1.3-oled-hat` | SH1106 | 128×64 | 3 keys + D-pad |
-| `waveshare-triple-screen` | ST7789 + 2×ST7735S | 240×240 + 2×160×80 | 2 keys |
-| `adafruit-2.13-ssd1680-landscape` | SSD1680 | 250×122 e-ink | 2 buttons |
-| `st7789-240x240` | ST7789 | 240×240 | none |
-| `st7789-240x135` | ST7789 | 240×135 | none |
-| `st7789-320x240` | ST7789 | 320×240 | none |
+### Waveshare
 
-Any panel using ST7789, ST7735S, SH1106, or SSD1680 should work — from Adafruit, Waveshare, Elecrow, or anywhere else — use a generic panel name and override pins/dimensions as needed. See [CONFIGURATION.md](CONFIGURATION.md) for GPIO pin tables and override options.
+| Panel | Controller | Display | Bus | Input |
+|---|---|---|---|---|
+| `waveshare-1.3hat` | ST7789 | 240×240 color LCD | SPI | 3 keys + joystick |
+| `waveshare-1.44` | ST7735S | 128×128 color LCD | SPI | 3 keys + joystick |
+| `waveshare-1.3-oled-hat` | SH1106 | 128×64 mono OLED | SPI | 3 keys + D-pad |
+| `waveshare-2.2` | ST7789 | 320×240 color LCD | SPI | none |
+| `waveshare-2.23-oled-hat-spi` / `-i2c` | SSD1305 | 128×32 mono OLED | SPI or I2C | none |
+| `waveshare-3.5-lcd-a` | ILI9486 | 480×320 color LCD | SPI | none (touch not yet supported) |
+| `waveshare-4.26-epaper` | EPD 4.26 | 800×480 mono e-paper | SPI | none |
+| `waveshare-triple-screen` | ST7789 + 2×ST7735S | 240×240 + 2×160×80 color LCD | SPI | 2 keys |
+
+### Adafruit
+
+| Panel | Controller | Display | Bus | Input |
+|---|---|---|---|---|
+| `adafruit-128x64-oled-bonnet` | SSD1306 | 128×64 mono OLED | I2C | 2 buttons + joystick |
+| `adafruit-1.3-tft-bonnet` | ST7789 | 240×240 color TFT | SPI | 2 buttons + joystick |
+| `adafruit-2.13-ssd1680` | SSD1680 | 122×250 mono e-ink bonnet | SPI | 2 buttons |
+| `adafruit-1.14-tft` | ST7789 | 240×135 color TFT | SPI | none |
+| `adafruit-1.28-round` | GC9A01A | 240×240 round color IPS | SPI | none |
+| `adafruit-1.3-oled-sh1106` | SH1106 | 128×64 mono OLED | SPI | none |
+| `adafruit-1.5-oled-ssd1351` | SSD1351 | 128×128 color OLED | SPI | none |
+| `adafruit-1.8-tft` | ST7735R | 128×160 color TFT | SPI | none |
+| `adafruit-2.4-ili9341` | ILI9341 | 240×320 color TFT | SPI | none (touch not yet supported) |
+| `adafruit-2.7-oled-ssd1325` | SSD1325 | 128×64 grayscale OLED | SPI | none |
+| `adafruit-1.54-ssd1681` | SSD1681 | 200×200 mono e-ink | SPI | none |
+| `adafruit-1.54-ssd1681-tricolor` | SSD1681 | 200×200 black/red/white e-ink | SPI | none |
+| `adafruit-2.13-featherwing` | SSD1680 | 250×122 mono e-ink | SPI | none |
+| `adafruit-2.13-breakout` | SSD1680 | 250×122 mono e-ink | SPI | none |
+| `adafruit-sharp-1.3` | Sharp Memory LCD | 168×144 mono | SPI | none |
+| `adafruit-sharp-2.7` | Sharp Memory LCD | 400×240 mono | SPI | none |
+| `adafruit-13x9-is31fl3741` | IS31FL3741 | 13×9 RGB LED matrix | I2C | none |
+| `adafruit-15x7-charlieplex` | IS31FL3731 | 15×7 LED matrix | I2C | none |
+| `adafruit-4120-charlieplex` | IS31FL3731 | 16×8 green LED matrix | I2C | none |
+
+### Generic
+
+| Panel | Controller | Display | Bus | Input |
+|---|---|---|---|---|
+| `st7789-240x240` | ST7789 | 240×240 color LCD | SPI | none |
+| `st7789-240x135` | ST7789 | 240×135 color LCD | SPI | none |
+| `st7789-320x240` | ST7789 | 320×240 color LCD | SPI | none |
+
+A board from any vendor that uses one of these controllers can run under the matching panel name with pins and dimensions overridden as needed. See [CONFIGURATION.md](CONFIGURATION.md) for GPIO pin tables and override options, and the [documentation site](https://databeast.github.io/cyberhud/getting-started/hardware/) for hardware identification and a page per panel.
 
 ## Building
 

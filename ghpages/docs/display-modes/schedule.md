@@ -2,6 +2,14 @@
 
 Shows the calendar event that is active right now, read from an iCalendar (`.ics`) source that can be a local file or a remote `http(s)` URL. When nothing is active, the mode previews the next upcoming event and how soon it starts. The display is a single "what's on now" card that adapts to the panel's capability and size.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/schedule/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -126,3 +134,182 @@ The mode is a read-only status view and needs no input controls — it updates i
 - [Configuration](../configuration/index.md) — persistent configuration options
 - [Clock](clock.md) — current time, date, and weekday display
 - [Ticker](ticker.md) — scrolling ticker display from external data feeds
+<!-- snapshot-gallery:start -->
+## Snapshots
+
+=== "Color Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/schedule/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-480x800_0001.png" alt="color-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    </div>
+
+=== "Color Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/schedule/color-slow-800x480_0001.png" alt="color-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-slow-480x800_0001.png" alt="color-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-slow-400x300_0001.png" alt="color-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-slow-200x200_0001.png" alt="color-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/color-slow-296x128_0001.png" alt="color-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    </div>
+
+=== "Grayscale Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/schedule/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/grayscale-fast-240x240_0001.png" alt="grayscale-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    </div>
+
+=== "Grayscale Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/schedule/grayscale-slow-800x480_0001.png" alt="grayscale-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/grayscale-slow-480x800_0001.png" alt="grayscale-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/grayscale-slow-400x300_0001.png" alt="grayscale-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/grayscale-slow-200x200_0001.png" alt="grayscale-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/grayscale-slow-296x128_0001.png" alt="grayscale-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    </div>
+
+=== "Mono Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/schedule/mono-fast-320x240_0001.png" alt="mono-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-fast-240x240_0001.png" alt="mono-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Mono Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/schedule/mono-slow-800x480_0001.png" alt="mono-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-slow-400x300_0001.png" alt="mono-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-slow-200x200_0001.png" alt="mono-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-slow-296x128_0001.png" alt="mono-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-slow-250x122_0001.png" alt="mono-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-slow-128x128_0001.png" alt="mono-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/schedule/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    </div>
+
+<!-- snapshot-gallery:end -->
+

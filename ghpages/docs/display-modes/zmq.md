@@ -2,6 +2,14 @@
 
 The zmq display mode subscribes to ZeroMQ message streams and renders incoming data on the panel display. It supports PUB/SUB and PULL socket types, optional JSON field extraction, and configurable line buffering for real-time message monitoring.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/zmq/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -318,6 +326,8 @@ No input controls (buttons or joystick) are required. The mode has no minimum re
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

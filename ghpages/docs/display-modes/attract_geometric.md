@@ -2,6 +2,14 @@
 
 The geometric mode renders clusters of semi-transparent rotating rectangles with sinusoidal fade cycles, distance-based glow effects, and drifting pseudocode text fragments. The effect is a 1:1 port of the website's geometric background animation into the CyberHUD display system, preserving all mathematical formulas, constants, and visual behavior from the original TypeScript source.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_geometric/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
@@ -125,6 +133,10 @@ On slow-refresh panels, the geometric mode produces a single static frame suitab
     <figure>
       <img src="../img/attract_geometric/color-fast-8x16_0001.png" alt="color-fast-8x16 8x16" loading="lazy">
       <figcaption>8x16</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/attract_geometric/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
     </figure>
     </div>
 
@@ -251,6 +263,10 @@ On slow-refresh panels, the geometric mode produces a single static frame suitab
     <figure>
       <img src="../img/attract_geometric/grayscale-fast-8x16_0001.png" alt="grayscale-fast-8x16 8x16" loading="lazy">
       <figcaption>8x16</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/attract_geometric/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -402,6 +418,8 @@ On slow-refresh panels, the geometric mode produces a single static frame suitab
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

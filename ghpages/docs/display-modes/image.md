@@ -2,6 +2,14 @@
 
 Displays a static image on the panel. Useful for splash screens, logos, or custom artwork rendered to the display framebuffer. Content is pushed via the CLI from an external image file.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/image/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -116,5 +124,7 @@ Image mode is non-interactive and works on all panels. Image rendering adapts to
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 

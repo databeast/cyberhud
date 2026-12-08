@@ -2,6 +2,14 @@
 
 The interactive on-display menu system. Provides navigation between available modes using hardware buttons. This is the default interactive mode for panels with input controls.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/menu/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -99,6 +107,94 @@ This is the default mode for panels that have input. When a panel has input enab
 <!-- snapshot-gallery:start -->
 ## Snapshots
 
+=== "Color Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/menu/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/color-fast-128x160_0001.png" alt="color-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
+    </figure>
+    </div>
+
+=== "Color Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/menu/color-slow-200x200_0001.png" alt="color-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    </div>
+
+=== "Grayscale Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/menu/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/grayscale-fast-16x8_0001.png" alt="grayscale-fast-16x8 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
+    </figure>
+    </div>
+
+=== "Mono Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/menu/mono-fast-400x240_0001.png" alt="mono-fast-400x240 400x240" loading="lazy">
+      <figcaption>400x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/mono-fast-168x144_0001.png" alt="mono-fast-168x144 168x144" loading="lazy">
+      <figcaption>168x144</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/menu/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
 === "Mono Slow"
 
     <div class="snapshot-grid">
@@ -109,5 +205,7 @@ This is the default mode for panels that have input. When a panel has input enab
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 

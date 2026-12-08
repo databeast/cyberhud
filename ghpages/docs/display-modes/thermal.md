@@ -2,6 +2,14 @@
 
 The thermal mode displays live temperature readings from the Linux kernel's thermal zone interface, rendering per-zone temperatures with history graphs, threshold-based color coding, and multiple visual styles. It provides dedicated thermal monitoring with configurable warning and critical thresholds, suitable for any panel size.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/thermal/color-fast-240x240-overview.gif" alt="color-fast-240x240-overview animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240-overview</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -73,10 +81,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-fast-480x800-avg-thermo_0001.png" alt="color-fast-480x800-avg-thermo 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
     </figure>
@@ -101,10 +105,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-480x800_0001.png" alt="color-fast-480x800 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-fast-480x320-detail_0001.png" alt="color-fast-480x320-detail 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -122,10 +122,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-fast-480x320-timegraph_0001.png" alt="color-fast-480x320-timegraph 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -153,10 +149,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-fast-320x240-detail_0001.png" alt="color-fast-320x240-detail 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -177,10 +169,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-fast-240x320-avg-thermo_0001.png" alt="color-fast-240x320-avg-thermo 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
@@ -197,15 +185,15 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
+      <img src="../img/thermal/color-fast-240x320-overview_0001.png" alt="color-fast-240x320-overview 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
       <img src="../img/thermal/color-fast-240x320-spark_0001.png" alt="color-fast-240x320-spark 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-fast-240x320-thermometer_0001.png" alt="color-fast-240x320-thermometer 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" loading="lazy">
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
@@ -229,8 +217,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
+      <img src="../img/thermal/color-fast-240x135-compact_0001.png" alt="color-fast-240x135-compact 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-fast-240x135-detail_0001.png" alt="color-fast-240x135-detail 240x135" loading="lazy">
@@ -253,11 +241,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
+      <img src="../img/thermal/color-fast-135x240-avg-thermo_0001.png" alt="color-fast-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-135x240-avg-thermo_0001.png" alt="color-fast-135x240-avg-thermo 135x240" loading="lazy">
+      <img src="../img/thermal/color-fast-135x240-compact_0001.png" alt="color-fast-135x240-compact 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -281,8 +269,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-135x240_0001.png" alt="color-fast-135x240 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
+      <img src="../img/thermal/color-fast-160x128-compact_0001.png" alt="color-fast-160x128-compact 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-fast-160x128-detail_0001.png" alt="color-fast-160x128-detail 160x128" loading="lazy">
@@ -305,11 +293,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-160x128_0001.png" alt="color-fast-160x128 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
+      <img src="../img/thermal/color-fast-128x160-avg-thermo_0001.png" alt="color-fast-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-128x160-avg-thermo_0001.png" alt="color-fast-128x160-avg-thermo 128x160" loading="lazy">
+      <img src="../img/thermal/color-fast-128x160-compact_0001.png" alt="color-fast-128x160-compact 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -325,6 +313,10 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
+      <img src="../img/thermal/color-fast-128x160-overview_0001.png" alt="color-fast-128x160-overview 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/thermal/color-fast-128x160-spark_0001.png" alt="color-fast-128x160-spark 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
@@ -333,8 +325,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-128x160_0001.png" alt="color-fast-128x160 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
+      <img src="../img/thermal/color-fast-128x128-compact_0001.png" alt="color-fast-128x128-compact 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-fast-128x128-detail_0001.png" alt="color-fast-128x128-detail 128x128" loading="lazy">
@@ -357,8 +349,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
+      <img src="../img/thermal/color-fast-160x80-compact_0001.png" alt="color-fast-160x80-compact 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-fast-160x80-detail_0001.png" alt="color-fast-160x80-detail 160x80" loading="lazy">
@@ -378,10 +370,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-fast-160x80-timegraph_0001.png" alt="color-fast-160x80-timegraph 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -408,10 +396,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <img src="../img/thermal/color-fast-80x160-thermometer_0001.png" alt="color-fast-80x160-thermometer 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
     </figure>
-    <figure>
-      <img src="../img/thermal/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
-    </figure>
     </div>
 
 === "Color Slow"
@@ -431,10 +415,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-800x480-overview_0001.png" alt="color-slow-800x480-overview 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-800x480_0001.png" alt="color-slow-800x480 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
@@ -462,10 +442,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-480x800_0001.png" alt="color-slow-480x800 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-slow-480x320-detail_0001.png" alt="color-slow-480x320-detail 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -479,10 +455,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-480x320-overview_0001.png" alt="color-slow-480x320-overview 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-480x320_0001.png" alt="color-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -510,10 +482,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-320x480_0001.png" alt="color-slow-320x480 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-slow-400x300-detail_0001.png" alt="color-slow-400x300-detail 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
@@ -527,10 +495,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-400x300-overview_0001.png" alt="color-slow-400x300-overview 400x300" loading="lazy">
-      <figcaption>400x300</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-400x300_0001.png" alt="color-slow-400x300 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
@@ -558,10 +522,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>300x400</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-300x400_0001.png" alt="color-slow-300x400 300x400" loading="lazy">
-      <figcaption>300x400</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-slow-320x240-detail_0001.png" alt="color-slow-320x240-detail 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -575,10 +535,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-320x240-overview_0001.png" alt="color-slow-320x240-overview 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-320x240_0001.png" alt="color-slow-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -606,10 +562,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-240x320_0001.png" alt="color-slow-240x320 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-slow-240x240-detail_0001.png" alt="color-slow-240x240-detail 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
@@ -626,8 +578,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-240x240_0001.png" alt="color-slow-240x240 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
+      <img src="../img/thermal/color-slow-264x176-compact_0001.png" alt="color-slow-264x176-compact 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-264x176-detail_0001.png" alt="color-slow-264x176-detail 264x176" loading="lazy">
@@ -646,11 +598,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>264x176</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-264x176_0001.png" alt="color-slow-264x176 264x176" loading="lazy">
-      <figcaption>264x176</figcaption>
+      <img src="../img/thermal/color-slow-176x264-avg-thermo_0001.png" alt="color-slow-176x264-avg-thermo 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-176x264-avg-thermo_0001.png" alt="color-slow-176x264-avg-thermo 176x264" loading="lazy">
+      <img src="../img/thermal/color-slow-176x264-compact_0001.png" alt="color-slow-176x264-compact 176x264" loading="lazy">
       <figcaption>176x264</figcaption>
     </figure>
     <figure>
@@ -674,8 +626,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>176x264</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-176x264_0001.png" alt="color-slow-176x264 176x264" loading="lazy">
-      <figcaption>176x264</figcaption>
+      <img src="../img/thermal/color-slow-200x200-compact_0001.png" alt="color-slow-200x200-compact 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-200x200-detail_0001.png" alt="color-slow-200x200-detail 200x200" loading="lazy">
@@ -694,8 +646,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>200x200</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-200x200_0001.png" alt="color-slow-200x200 200x200" loading="lazy">
-      <figcaption>200x200</figcaption>
+      <img src="../img/thermal/color-slow-296x128-compact_0001.png" alt="color-slow-296x128-compact 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-296x128-detail_0001.png" alt="color-slow-296x128-detail 296x128" loading="lazy">
@@ -714,11 +666,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>296x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-296x128_0001.png" alt="color-slow-296x128 296x128" loading="lazy">
-      <figcaption>296x128</figcaption>
+      <img src="../img/thermal/color-slow-128x296-avg-thermo_0001.png" alt="color-slow-128x296-avg-thermo 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-128x296-avg-thermo_0001.png" alt="color-slow-128x296-avg-thermo 128x296" loading="lazy">
+      <img src="../img/thermal/color-slow-128x296-compact_0001.png" alt="color-slow-128x296-compact 128x296" loading="lazy">
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
@@ -742,8 +694,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-128x296_0001.png" alt="color-slow-128x296 128x296" loading="lazy">
-      <figcaption>128x296</figcaption>
+      <img src="../img/thermal/color-slow-240x135-compact_0001.png" alt="color-slow-240x135-compact 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-240x135-detail_0001.png" alt="color-slow-240x135-detail 240x135" loading="lazy">
@@ -762,11 +714,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-240x135_0001.png" alt="color-slow-240x135 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
+      <img src="../img/thermal/color-slow-135x240-avg-thermo_0001.png" alt="color-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-135x240-avg-thermo_0001.png" alt="color-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <img src="../img/thermal/color-slow-135x240-compact_0001.png" alt="color-slow-135x240-compact 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -790,8 +742,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-135x240_0001.png" alt="color-slow-135x240 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
+      <img src="../img/thermal/color-slow-250x122-compact_0001.png" alt="color-slow-250x122-compact 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-250x122-detail_0001.png" alt="color-slow-250x122-detail 250x122" loading="lazy">
@@ -807,10 +759,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-250x122-overview_0001.png" alt="color-slow-250x122-overview 250x122" loading="lazy">
-      <figcaption>250x122</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-250x122_0001.png" alt="color-slow-250x122 250x122" loading="lazy">
       <figcaption>250x122</figcaption>
     </figure>
     <figure>
@@ -838,8 +786,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-122x250_0001.png" alt="color-slow-122x250 122x250" loading="lazy">
-      <figcaption>122x250</figcaption>
+      <img src="../img/thermal/color-slow-212x104-compact_0001.png" alt="color-slow-212x104-compact 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-212x104-detail_0001.png" alt="color-slow-212x104-detail 212x104" loading="lazy">
@@ -855,10 +803,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-212x104-overview_0001.png" alt="color-slow-212x104-overview 212x104" loading="lazy">
-      <figcaption>212x104</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-212x104_0001.png" alt="color-slow-212x104 212x104" loading="lazy">
       <figcaption>212x104</figcaption>
     </figure>
     <figure>
@@ -886,8 +830,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>104x212</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-104x212_0001.png" alt="color-slow-104x212 104x212" loading="lazy">
-      <figcaption>104x212</figcaption>
+      <img src="../img/thermal/color-slow-160x128-compact_0001.png" alt="color-slow-160x128-compact 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-160x128-detail_0001.png" alt="color-slow-160x128-detail 160x128" loading="lazy">
@@ -906,11 +850,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-160x128_0001.png" alt="color-slow-160x128 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
+      <img src="../img/thermal/color-slow-128x160-avg-thermo_0001.png" alt="color-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-128x160-avg-thermo_0001.png" alt="color-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <img src="../img/thermal/color-slow-128x160-compact_0001.png" alt="color-slow-128x160-compact 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -934,8 +878,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-128x160_0001.png" alt="color-slow-128x160 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
+      <img src="../img/thermal/color-slow-128x128-compact_0001.png" alt="color-slow-128x128-compact 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-128x128-detail_0001.png" alt="color-slow-128x128-detail 128x128" loading="lazy">
@@ -954,8 +898,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-128x128_0001.png" alt="color-slow-128x128 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
+      <img src="../img/thermal/color-slow-160x80-compact_0001.png" alt="color-slow-160x80-compact 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-160x80-detail_0001.png" alt="color-slow-160x80-detail 160x80" loading="lazy">
@@ -971,10 +915,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-160x80-overview_0001.png" alt="color-slow-160x80-overview 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-160x80_0001.png" alt="color-slow-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -1002,8 +942,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-80x160_0001.png" alt="color-slow-80x160 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
+      <img src="../img/thermal/color-slow-128x64-compact_0001.png" alt="color-slow-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-128x64-detail_0001.png" alt="color-slow-128x64-detail 128x64" loading="lazy">
@@ -1019,10 +959,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-128x64-overview_0001.png" alt="color-slow-128x64-overview 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-128x64_0001.png" alt="color-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
@@ -1050,23 +986,15 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-64x128_0001.png" alt="color-slow-64x128 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
+      <img src="../img/thermal/color-slow-128x32-compact_0001.png" alt="color-slow-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/color-slow-128x32-minimal_0001.png" alt="color-slow-128x32-minimal 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/color-slow-128x32_0001.png" alt="color-slow-128x32 128x32" loading="lazy">
-      <figcaption>128x32</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/color-slow-32x128-minimal_0001.png" alt="color-slow-32x128-minimal 32x128" loading="lazy">
-      <figcaption>32x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/color-slow-32x128_0001.png" alt="color-slow-32x128 32x128" loading="lazy">
       <figcaption>32x128</figcaption>
     </figure>
     </div>
@@ -1095,10 +1023,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-800x480_0001.png" alt="grayscale-fast-800x480 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-fast-480x800-avg-thermo_0001.png" alt="grayscale-fast-480x800-avg-thermo 480x800" loading="lazy">
       <figcaption>480x800</figcaption>
     </figure>
@@ -1123,10 +1047,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-480x800_0001.png" alt="grayscale-fast-480x800 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-fast-480x320-detail_0001.png" alt="grayscale-fast-480x320-detail 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -1144,10 +1064,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-fast-480x320-timegraph_0001.png" alt="grayscale-fast-480x320-timegraph 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -1175,10 +1091,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-320x480_0001.png" alt="grayscale-fast-320x480 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-fast-400x300-detail_0001.png" alt="grayscale-fast-400x300-detail 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
@@ -1191,11 +1103,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-400x300-timegraph_0001.png" alt="grayscale-fast-400x300-timegraph 400x300" loading="lazy">
+      <img src="../img/thermal/grayscale-fast-400x300-overview_0001.png" alt="grayscale-fast-400x300-overview 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-400x300_0001.png" alt="grayscale-fast-400x300 400x300" loading="lazy">
+      <img src="../img/thermal/grayscale-fast-400x300-timegraph_0001.png" alt="grayscale-fast-400x300-timegraph 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
@@ -1216,10 +1128,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-fast-320x240-timegraph_0001.png" alt="grayscale-fast-320x240-timegraph 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -1247,10 +1155,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-240x320_0001.png" alt="grayscale-fast-240x320 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-fast-240x240-detail_0001.png" alt="grayscale-fast-240x240-detail 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
@@ -1271,8 +1175,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-240x240_0001.png" alt="grayscale-fast-240x240 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
+      <img src="../img/thermal/grayscale-fast-240x135-compact_0001.png" alt="grayscale-fast-240x135-compact 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-fast-240x135-detail_0001.png" alt="grayscale-fast-240x135-detail 240x135" loading="lazy">
@@ -1295,11 +1199,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
+      <img src="../img/thermal/grayscale-fast-135x240-avg-thermo_0001.png" alt="grayscale-fast-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-135x240-avg-thermo_0001.png" alt="grayscale-fast-135x240-avg-thermo 135x240" loading="lazy">
+      <img src="../img/thermal/grayscale-fast-135x240-compact_0001.png" alt="grayscale-fast-135x240-compact 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -1323,8 +1227,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-135x240_0001.png" alt="grayscale-fast-135x240 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
+      <img src="../img/thermal/grayscale-fast-160x128-compact_0001.png" alt="grayscale-fast-160x128-compact 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-fast-160x128-detail_0001.png" alt="grayscale-fast-160x128-detail 160x128" loading="lazy">
@@ -1347,11 +1251,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-160x128_0001.png" alt="grayscale-fast-160x128 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
+      <img src="../img/thermal/grayscale-fast-128x160-avg-thermo_0001.png" alt="grayscale-fast-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-128x160-avg-thermo_0001.png" alt="grayscale-fast-128x160-avg-thermo 128x160" loading="lazy">
+      <img src="../img/thermal/grayscale-fast-128x160-compact_0001.png" alt="grayscale-fast-128x160-compact 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -1375,8 +1279,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-128x160_0001.png" alt="grayscale-fast-128x160 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
+      <img src="../img/thermal/grayscale-fast-128x128-compact_0001.png" alt="grayscale-fast-128x128-compact 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-fast-128x128-detail_0001.png" alt="grayscale-fast-128x128-detail 128x128" loading="lazy">
@@ -1399,8 +1303,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
+      <img src="../img/thermal/grayscale-fast-160x80-compact_0001.png" alt="grayscale-fast-160x80-compact 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-fast-160x80-detail_0001.png" alt="grayscale-fast-160x80-detail 160x80" loading="lazy">
@@ -1420,10 +1324,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-fast-160x80-timegraph_0001.png" alt="grayscale-fast-160x80-timegraph 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-fast-160x80_0001.png" alt="grayscale-fast-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -1451,8 +1351,12 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
+      <img src="../img/thermal/grayscale-fast-128x64-compact_0001.png" alt="grayscale-fast-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x64-overview_0001.png" alt="grayscale-fast-128x64-overview 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
     </figure>
     </div>
 
@@ -1473,10 +1377,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-800x480-overview_0001.png" alt="grayscale-slow-800x480-overview 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-800x480_0001.png" alt="grayscale-slow-800x480 800x480" loading="lazy">
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
@@ -1504,10 +1404,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>480x800</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-480x800_0001.png" alt="grayscale-slow-480x800 480x800" loading="lazy">
-      <figcaption>480x800</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-slow-480x320-detail_0001.png" alt="grayscale-slow-480x320-detail 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -1521,10 +1417,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-480x320-overview_0001.png" alt="grayscale-slow-480x320-overview 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-480x320_0001.png" alt="grayscale-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -1552,10 +1444,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-320x480_0001.png" alt="grayscale-slow-320x480 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-slow-400x300-detail_0001.png" alt="grayscale-slow-400x300-detail 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
@@ -1569,10 +1457,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-400x300-overview_0001.png" alt="grayscale-slow-400x300-overview 400x300" loading="lazy">
-      <figcaption>400x300</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-400x300_0001.png" alt="grayscale-slow-400x300 400x300" loading="lazy">
       <figcaption>400x300</figcaption>
     </figure>
     <figure>
@@ -1600,10 +1484,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>300x400</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-300x400_0001.png" alt="grayscale-slow-300x400 300x400" loading="lazy">
-      <figcaption>300x400</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-slow-320x240-detail_0001.png" alt="grayscale-slow-320x240-detail 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -1617,10 +1497,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-320x240-overview_0001.png" alt="grayscale-slow-320x240-overview 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-320x240_0001.png" alt="grayscale-slow-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -1648,10 +1524,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-240x320_0001.png" alt="grayscale-slow-240x320 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-slow-240x240-detail_0001.png" alt="grayscale-slow-240x240-detail 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
@@ -1668,8 +1540,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-240x240_0001.png" alt="grayscale-slow-240x240 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
+      <img src="../img/thermal/grayscale-slow-264x176-compact_0001.png" alt="grayscale-slow-264x176-compact 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-264x176-detail_0001.png" alt="grayscale-slow-264x176-detail 264x176" loading="lazy">
@@ -1688,11 +1560,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>264x176</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-264x176_0001.png" alt="grayscale-slow-264x176 264x176" loading="lazy">
-      <figcaption>264x176</figcaption>
+      <img src="../img/thermal/grayscale-slow-176x264-avg-thermo_0001.png" alt="grayscale-slow-176x264-avg-thermo 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-176x264-avg-thermo_0001.png" alt="grayscale-slow-176x264-avg-thermo 176x264" loading="lazy">
+      <img src="../img/thermal/grayscale-slow-176x264-compact_0001.png" alt="grayscale-slow-176x264-compact 176x264" loading="lazy">
       <figcaption>176x264</figcaption>
     </figure>
     <figure>
@@ -1716,8 +1588,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>176x264</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-176x264_0001.png" alt="grayscale-slow-176x264 176x264" loading="lazy">
-      <figcaption>176x264</figcaption>
+      <img src="../img/thermal/grayscale-slow-200x200-compact_0001.png" alt="grayscale-slow-200x200-compact 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-200x200-detail_0001.png" alt="grayscale-slow-200x200-detail 200x200" loading="lazy">
@@ -1736,8 +1608,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>200x200</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-200x200_0001.png" alt="grayscale-slow-200x200 200x200" loading="lazy">
-      <figcaption>200x200</figcaption>
+      <img src="../img/thermal/grayscale-slow-296x128-compact_0001.png" alt="grayscale-slow-296x128-compact 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-296x128-detail_0001.png" alt="grayscale-slow-296x128-detail 296x128" loading="lazy">
@@ -1752,11 +1624,15 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>296x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-296x128_0001.png" alt="grayscale-slow-296x128 296x128" loading="lazy">
+      <img src="../img/thermal/grayscale-slow-296x128-overview_0001.png" alt="grayscale-slow-296x128-overview 296x128" loading="lazy">
       <figcaption>296x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-128x296-avg-thermo_0001.png" alt="grayscale-slow-128x296-avg-thermo 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x296-compact_0001.png" alt="grayscale-slow-128x296-compact 128x296" loading="lazy">
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
@@ -1780,8 +1656,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x296</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-128x296_0001.png" alt="grayscale-slow-128x296 128x296" loading="lazy">
-      <figcaption>128x296</figcaption>
+      <img src="../img/thermal/grayscale-slow-240x135-compact_0001.png" alt="grayscale-slow-240x135-compact 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-240x135-detail_0001.png" alt="grayscale-slow-240x135-detail 240x135" loading="lazy">
@@ -1800,11 +1676,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-240x135_0001.png" alt="grayscale-slow-240x135 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
+      <img src="../img/thermal/grayscale-slow-135x240-avg-thermo_0001.png" alt="grayscale-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-135x240-avg-thermo_0001.png" alt="grayscale-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <img src="../img/thermal/grayscale-slow-135x240-compact_0001.png" alt="grayscale-slow-135x240-compact 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -1828,8 +1704,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-135x240_0001.png" alt="grayscale-slow-135x240 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
+      <img src="../img/thermal/grayscale-slow-250x122-compact_0001.png" alt="grayscale-slow-250x122-compact 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-250x122-detail_0001.png" alt="grayscale-slow-250x122-detail 250x122" loading="lazy">
@@ -1845,10 +1721,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-250x122-overview_0001.png" alt="grayscale-slow-250x122-overview 250x122" loading="lazy">
-      <figcaption>250x122</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-250x122_0001.png" alt="grayscale-slow-250x122 250x122" loading="lazy">
       <figcaption>250x122</figcaption>
     </figure>
     <figure>
@@ -1876,8 +1748,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>122x250</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-122x250_0001.png" alt="grayscale-slow-122x250 122x250" loading="lazy">
-      <figcaption>122x250</figcaption>
+      <img src="../img/thermal/grayscale-slow-212x104-compact_0001.png" alt="grayscale-slow-212x104-compact 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-212x104-detail_0001.png" alt="grayscale-slow-212x104-detail 212x104" loading="lazy">
@@ -1893,10 +1765,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-212x104-overview_0001.png" alt="grayscale-slow-212x104-overview 212x104" loading="lazy">
-      <figcaption>212x104</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-212x104_0001.png" alt="grayscale-slow-212x104 212x104" loading="lazy">
       <figcaption>212x104</figcaption>
     </figure>
     <figure>
@@ -1924,8 +1792,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>104x212</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-104x212_0001.png" alt="grayscale-slow-104x212 104x212" loading="lazy">
-      <figcaption>104x212</figcaption>
+      <img src="../img/thermal/grayscale-slow-160x128-compact_0001.png" alt="grayscale-slow-160x128-compact 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-160x128-detail_0001.png" alt="grayscale-slow-160x128-detail 160x128" loading="lazy">
@@ -1944,11 +1812,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-160x128_0001.png" alt="grayscale-slow-160x128 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
+      <img src="../img/thermal/grayscale-slow-128x160-avg-thermo_0001.png" alt="grayscale-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-128x160-avg-thermo_0001.png" alt="grayscale-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <img src="../img/thermal/grayscale-slow-128x160-compact_0001.png" alt="grayscale-slow-128x160-compact 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -1972,8 +1840,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-128x160_0001.png" alt="grayscale-slow-128x160 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
+      <img src="../img/thermal/grayscale-slow-128x128-compact_0001.png" alt="grayscale-slow-128x128-compact 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-128x128-detail_0001.png" alt="grayscale-slow-128x128-detail 128x128" loading="lazy">
@@ -1992,8 +1860,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-128x128_0001.png" alt="grayscale-slow-128x128 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
+      <img src="../img/thermal/grayscale-slow-160x80-compact_0001.png" alt="grayscale-slow-160x80-compact 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-160x80-detail_0001.png" alt="grayscale-slow-160x80-detail 160x80" loading="lazy">
@@ -2009,10 +1877,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-160x80-overview_0001.png" alt="grayscale-slow-160x80-overview 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-160x80_0001.png" alt="grayscale-slow-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -2040,8 +1904,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-80x160_0001.png" alt="grayscale-slow-80x160 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
+      <img src="../img/thermal/grayscale-slow-128x64-compact_0001.png" alt="grayscale-slow-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-128x64-detail_0001.png" alt="grayscale-slow-128x64-detail 128x64" loading="lazy">
@@ -2057,10 +1921,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-128x64-overview_0001.png" alt="grayscale-slow-128x64-overview 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-128x64_0001.png" alt="grayscale-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
@@ -2088,23 +1948,15 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-64x128_0001.png" alt="grayscale-slow-64x128 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
+      <img src="../img/thermal/grayscale-slow-128x32-compact_0001.png" alt="grayscale-slow-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/grayscale-slow-128x32-minimal_0001.png" alt="grayscale-slow-128x32-minimal 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/grayscale-slow-128x32_0001.png" alt="grayscale-slow-128x32 128x32" loading="lazy">
-      <figcaption>128x32</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/grayscale-slow-32x128-minimal_0001.png" alt="grayscale-slow-32x128-minimal 32x128" loading="lazy">
-      <figcaption>32x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/grayscale-slow-32x128_0001.png" alt="grayscale-slow-32x128 32x128" loading="lazy">
       <figcaption>32x128</figcaption>
     </figure>
     </div>
@@ -2112,6 +1964,26 @@ Each style automatically selects the best bitmap font for the available panel sp
 === "Mono Fast"
 
     <div class="snapshot-grid">
+    <figure>
+      <img src="../img/thermal/mono-fast-400x240-overview_0001.png" alt="mono-fast-400x240-overview 400x240" loading="lazy">
+      <figcaption>400x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-168x144-compact_0001.png" alt="mono-fast-168x144-compact 168x144" loading="lazy">
+      <figcaption>168x144</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-168x144-overview_0001.png" alt="mono-fast-168x144-overview 168x144" loading="lazy">
+      <figcaption>168x144</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x128-compact_0001.png" alt="mono-fast-128x128-compact 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x128-detail_0001.png" alt="mono-fast-128x128-detail 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
     <figure>
       <img src="../img/thermal/mono-fast-128x128-graph_0001.png" alt="mono-fast-128x128-graph 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
@@ -2129,8 +2001,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
+      <img src="../img/thermal/mono-fast-128x64-compact_0001.png" alt="mono-fast-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/mono-fast-128x64-detail_0001.png" alt="mono-fast-128x64-detail 128x64" loading="lazy">
@@ -2150,10 +2022,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/mono-fast-128x64-timegraph_0001.png" alt="mono-fast-128x64-timegraph 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
@@ -2181,23 +2049,15 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-fast-64x128_0001.png" alt="mono-fast-64x128 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
+      <img src="../img/thermal/mono-fast-128x32-compact_0001.png" alt="mono-fast-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/mono-fast-128x32-minimal_0001.png" alt="mono-fast-128x32-minimal 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
-      <figcaption>128x32</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/mono-fast-32x128-minimal_0001.png" alt="mono-fast-32x128-minimal 32x128" loading="lazy">
-      <figcaption>32x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/mono-fast-32x128_0001.png" alt="mono-fast-32x128 32x128" loading="lazy">
       <figcaption>32x128</figcaption>
     </figure>
     </div>
@@ -2222,10 +2082,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-800x480_0001.png" alt="mono-slow-800x480 800x480" loading="lazy">
-      <figcaption>800x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/mono-slow-480x320-detail_0001.png" alt="mono-slow-480x320-detail 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
@@ -2239,10 +2095,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-480x320-overview_0001.png" alt="mono-slow-480x320-overview 480x320" loading="lazy">
-      <figcaption>480x320</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/mono-slow-480x320_0001.png" alt="mono-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
@@ -2270,10 +2122,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-320x480_0001.png" alt="mono-slow-320x480 320x480" loading="lazy">
-      <figcaption>320x480</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/mono-slow-320x240-detail_0001.png" alt="mono-slow-320x240-detail 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -2287,10 +2135,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-320x240-overview_0001.png" alt="mono-slow-320x240-overview 320x240" loading="lazy">
-      <figcaption>320x240</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/mono-slow-320x240_0001.png" alt="mono-slow-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
     <figure>
@@ -2318,10 +2162,6 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x320</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-240x320_0001.png" alt="mono-slow-240x320 240x320" loading="lazy">
-      <figcaption>240x320</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/mono-slow-240x240-detail_0001.png" alt="mono-slow-240x240-detail 240x240" loading="lazy">
       <figcaption>240x240</figcaption>
     </figure>
@@ -2338,8 +2178,16 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-240x240_0001.png" alt="mono-slow-240x240 240x240" loading="lazy">
-      <figcaption>240x240</figcaption>
+      <img src="../img/thermal/mono-slow-200x200-compact_0001.png" alt="mono-slow-200x200-compact 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-200x200-overview_0001.png" alt="mono-slow-200x200-overview 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x135-compact_0001.png" alt="mono-slow-240x135-compact 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-240x135-detail_0001.png" alt="mono-slow-240x135-detail 240x135" loading="lazy">
@@ -2358,11 +2206,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" loading="lazy">
-      <figcaption>240x135</figcaption>
+      <img src="../img/thermal/mono-slow-135x240-avg-thermo_0001.png" alt="mono-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-135x240-avg-thermo_0001.png" alt="mono-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <img src="../img/thermal/mono-slow-135x240-compact_0001.png" alt="mono-slow-135x240-compact 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
@@ -2386,8 +2234,20 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>135x240</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-135x240_0001.png" alt="mono-slow-135x240 135x240" loading="lazy">
-      <figcaption>135x240</figcaption>
+      <img src="../img/thermal/mono-slow-250x122-compact_0001.png" alt="mono-slow-250x122-compact 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-250x122-overview_0001.png" alt="mono-slow-250x122-overview 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-122x250-overview_0001.png" alt="mono-slow-122x250-overview 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x128-compact_0001.png" alt="mono-slow-160x128-compact 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-160x128-detail_0001.png" alt="mono-slow-160x128-detail 160x128" loading="lazy">
@@ -2406,11 +2266,11 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>160x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-160x128_0001.png" alt="mono-slow-160x128 160x128" loading="lazy">
-      <figcaption>160x128</figcaption>
+      <img src="../img/thermal/mono-slow-128x160-avg-thermo_0001.png" alt="mono-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-128x160-avg-thermo_0001.png" alt="mono-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <img src="../img/thermal/mono-slow-128x160-compact_0001.png" alt="mono-slow-128x160-compact 128x160" loading="lazy">
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
@@ -2434,8 +2294,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-128x160_0001.png" alt="mono-slow-128x160 128x160" loading="lazy">
-      <figcaption>128x160</figcaption>
+      <img src="../img/thermal/mono-slow-128x128-compact_0001.png" alt="mono-slow-128x128-compact 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-128x128-detail_0001.png" alt="mono-slow-128x128-detail 128x128" loading="lazy">
@@ -2454,8 +2314,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-128x128_0001.png" alt="mono-slow-128x128 128x128" loading="lazy">
-      <figcaption>128x128</figcaption>
+      <img src="../img/thermal/mono-slow-160x80-compact_0001.png" alt="mono-slow-160x80-compact 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-160x80-detail_0001.png" alt="mono-slow-160x80-detail 160x80" loading="lazy">
@@ -2471,10 +2331,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-160x80-overview_0001.png" alt="mono-slow-160x80-overview 160x80" loading="lazy">
-      <figcaption>160x80</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/mono-slow-160x80_0001.png" alt="mono-slow-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
@@ -2502,8 +2358,8 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>80x160</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-80x160_0001.png" alt="mono-slow-80x160 80x160" loading="lazy">
-      <figcaption>80x160</figcaption>
+      <img src="../img/thermal/mono-slow-128x64-compact_0001.png" alt="mono-slow-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-128x64-detail_0001.png" alt="mono-slow-128x64-detail 128x64" loading="lazy">
@@ -2519,10 +2375,6 @@ Each style automatically selects the best bitmap font for the available panel sp
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-128x64-overview_0001.png" alt="mono-slow-128x64-overview 128x64" loading="lazy">
-      <figcaption>128x64</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
@@ -2550,28 +2402,22 @@ Each style automatically selects the best bitmap font for the available panel sp
       <figcaption>64x128</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-64x128_0001.png" alt="mono-slow-64x128 64x128" loading="lazy">
-      <figcaption>64x128</figcaption>
+      <img src="../img/thermal/mono-slow-128x32-compact_0001.png" alt="mono-slow-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
     </figure>
     <figure>
       <img src="../img/thermal/mono-slow-128x32-minimal_0001.png" alt="mono-slow-128x32-minimal 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
     <figure>
-      <img src="../img/thermal/mono-slow-128x32_0001.png" alt="mono-slow-128x32 128x32" loading="lazy">
-      <figcaption>128x32</figcaption>
-    </figure>
-    <figure>
       <img src="../img/thermal/mono-slow-32x128-minimal_0001.png" alt="mono-slow-32x128-minimal 32x128" loading="lazy">
-      <figcaption>32x128</figcaption>
-    </figure>
-    <figure>
-      <img src="../img/thermal/mono-slow-32x128_0001.png" alt="mono-slow-32x128 32x128" loading="lazy">
       <figcaption>32x128</figcaption>
     </figure>
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

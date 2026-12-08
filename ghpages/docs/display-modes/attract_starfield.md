@@ -2,6 +2,14 @@
 
 The starfield mode renders a perspective depth starfield effect where stars emanate from a central vanishing point and accelerate toward panel edges, simulating forward motion through space. Stars are drawn as single-pixel or short-trail sprites with speed and trail length proportional to distance from the center.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/attract_starfield/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
@@ -396,6 +404,8 @@ On slow-refresh panels the starfield mode draws one arrangement of stars at vary
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 

@@ -2,6 +2,14 @@
 
 Live serial communication monitor. Displays incoming serial data as scrolling text lines with ANSI color support, throughput visualization, and error guidance. Connects automatically to USB serial devices and presents a single console instrument panel that adapts to the panel's capability and size, with a `raw` toggle for chrome-free output.
 
+<!-- snapshot-hero:start -->
+<figure class="mode-hero">
+  <img src="../img/serial/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
+  <figcaption>color-fast-240x240</figcaption>
+</figure>
+<!-- snapshot-hero:end -->
+
+
 ## Quick Start
 
 ```sh
@@ -277,12 +285,20 @@ On fast-refresh panels the instrument panel renders continuously (the LED and th
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
+      <img src="../img/serial/color-fast-128x160_0001.png" alt="color-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/serial/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
     </figure>
     <figure>
       <img src="../img/serial/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/serial/color-fast-13x9_0001.png" alt="color-fast-13x9 13x9" loading="lazy">
+      <figcaption>13x9</figcaption>
     </figure>
     </div>
 
@@ -381,6 +397,14 @@ On fast-refresh panels the instrument panel renders continuously (the LED and th
     <figure>
       <img src="../img/serial/grayscale-fast-160x80_0001.png" alt="grayscale-fast-160x80 160x80" loading="lazy">
       <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/serial/grayscale-fast-16x8_0001.png" alt="grayscale-fast-16x8 16x8" loading="lazy">
+      <figcaption>16x8</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/serial/grayscale-fast-15x7_0001.png" alt="grayscale-fast-15x7 15x7" loading="lazy">
+      <figcaption>15x7</figcaption>
     </figure>
     </div>
 
@@ -532,5 +556,7 @@ On fast-refresh panels the instrument panel renders continuously (the LED and th
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
