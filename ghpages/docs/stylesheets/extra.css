@@ -248,19 +248,16 @@
 /* Largest animation of the mode, under the page title (docsnap hero). */
 .md-typeset .mode-hero {
   margin: 1.5em 0 2em;
+  text-align: center;
 }
 
 .md-typeset .mode-hero img {
+  display: block;
+  margin: 0 auto;
   height: auto;
   image-rendering: pixelated;
   background: #000;
   border-radius: 3px;
-}
-
-.md-typeset .mode-hero figcaption {
-  font-family: var(--md-code-font-family);
-  font-size: 0.65rem;
-  color: var(--md-default-fg-color--light);
 }
 
 /* ---------- Home page ---------- */

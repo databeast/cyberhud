@@ -80,15 +80,13 @@ func GenerateHero(files []string, imgRelPath string) string {
 	if !ok {
 		return ""
 	}
-	style := strings.TrimSuffix(g.filename, ".gif")
 	var sb strings.Builder
 	sb.WriteString(heroStartMarker + "\n")
 	sb.WriteString("<figure class=\"mode-hero\">\n")
 	// Shown at twice native size (pixel-doubled), shrunk to the column if
 	// that is wider.
-	sb.WriteString(fmt.Sprintf("  <img src=\"%s%s\" alt=\"%s animation\" width=\"%d\" height=\"%d\" style=\"width:min(100%%,%dpx)\">\n",
-		imgRelPath, g.filename, style, g.width, g.height, 2*g.width))
-	sb.WriteString(fmt.Sprintf("  <figcaption>%s</figcaption>\n", style))
+	sb.WriteString(fmt.Sprintf("  <img src=\"%s%s\" alt=\"Animated preview of this display mode\" width=\"%d\" height=\"%d\" style=\"width:min(100%%,%dpx)\">\n",
+		imgRelPath, g.filename, g.width, g.height, 2*g.width))
 	sb.WriteString("</figure>\n")
 	sb.WriteString(heroEndMarker + "\n")
 	return sb.String()
