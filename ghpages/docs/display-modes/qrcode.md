@@ -825,3 +825,4 @@ A small panel draws the code at one pixel per module, which a phone reads only a
 <!-- snapshot-gallery:end -->
 
 
+

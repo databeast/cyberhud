@@ -426,3 +426,4 @@ On slow-refresh panels the waveform mode draws one frozen slice of the signal as
 
 
 
+

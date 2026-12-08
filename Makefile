@@ -182,7 +182,10 @@ gifs:
 sizzle-reel:
 	go run ./buildtools/sizzlereel
 
+# GIFs must be rendered after the PNGs (the PNG tests clear snapshots/), so
+# they run in the recipe rather than as a parallel-safe prerequisite.
 collect-snapshots: snapshots
+	$(MAKE) gifs
 	go run ./buildtools/docsnap/collect
 
 generate-gallery:

@@ -410,3 +410,4 @@ On slow-refresh panels the pop-squares mode draws a single frozen frame (the cal
 
 
 
+

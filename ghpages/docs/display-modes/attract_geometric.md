@@ -426,3 +426,4 @@ On slow-refresh panels, the geometric mode produces a single static frame suitab
 
 
 
+
