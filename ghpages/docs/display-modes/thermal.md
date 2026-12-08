@@ -49,72 +49,2531 @@ Each style automatically selects the best bitmap font for the available panel sp
 <!-- snapshot-gallery:start -->
 ## Snapshots
 
-### Color
+=== "Color Fast"
 
-<div class="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;">
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/thermal/color-fast-800x480-detail_0001.png" alt="color-fast-800x480-detail 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-800x480-graph_0001.png" alt="color-fast-800x480-graph 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-800x480-minimal_0001.png" alt="color-fast-800x480-minimal 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-800x480-overview_0001.png" alt="color-fast-800x480-overview 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-800x480-timegraph_0001.png" alt="color-fast-800x480-timegraph 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x800-avg-thermo_0001.png" alt="color-fast-480x800-avg-thermo 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x800-heatmap_0001.png" alt="color-fast-480x800-heatmap 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x800-leds_0001.png" alt="color-fast-480x800-leds 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x800-minimal_0001.png" alt="color-fast-480x800-minimal 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x800-spark_0001.png" alt="color-fast-480x800-spark 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x800-thermometer_0001.png" alt="color-fast-480x800-thermometer 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x800_0001.png" alt="color-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x320-detail_0001.png" alt="color-fast-480x320-detail 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x320-graph_0001.png" alt="color-fast-480x320-graph 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x320-minimal_0001.png" alt="color-fast-480x320-minimal 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x320-overview_0001.png" alt="color-fast-480x320-overview 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x320-timegraph_0001.png" alt="color-fast-480x320-timegraph 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x480-avg-thermo_0001.png" alt="color-fast-320x480-avg-thermo 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x480-heatmap_0001.png" alt="color-fast-320x480-heatmap 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x480-leds_0001.png" alt="color-fast-320x480-leds 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x480-minimal_0001.png" alt="color-fast-320x480-minimal 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x480-spark_0001.png" alt="color-fast-320x480-spark 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x480-thermometer_0001.png" alt="color-fast-320x480-thermometer 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x240-detail_0001.png" alt="color-fast-320x240-detail 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x240-graph_0001.png" alt="color-fast-320x240-graph 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x240-minimal_0001.png" alt="color-fast-320x240-minimal 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x240-overview_0001.png" alt="color-fast-320x240-overview 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x240-timegraph_0001.png" alt="color-fast-320x240-timegraph 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x320-avg-thermo_0001.png" alt="color-fast-240x320-avg-thermo 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x320-heatmap_0001.png" alt="color-fast-240x320-heatmap 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x320-leds_0001.png" alt="color-fast-240x320-leds 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x320-minimal_0001.png" alt="color-fast-240x320-minimal 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x320-spark_0001.png" alt="color-fast-240x320-spark 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x320-thermometer_0001.png" alt="color-fast-240x320-thermometer 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x240-detail_0001.png" alt="color-fast-240x240-detail 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x240-graph_0001.png" alt="color-fast-240x240-graph 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x240-minimal_0001.png" alt="color-fast-240x240-minimal 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x240-overview_0001.png" alt="color-fast-240x240-overview 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x240-timegraph_0001.png" alt="color-fast-240x240-timegraph 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x135-detail_0001.png" alt="color-fast-240x135-detail 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x135-graph_0001.png" alt="color-fast-240x135-graph 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x135-minimal_0001.png" alt="color-fast-240x135-minimal 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x135-overview_0001.png" alt="color-fast-240x135-overview 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x135-timegraph_0001.png" alt="color-fast-240x135-timegraph 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-135x240-avg-thermo_0001.png" alt="color-fast-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-135x240-heatmap_0001.png" alt="color-fast-135x240-heatmap 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-135x240-leds_0001.png" alt="color-fast-135x240-leds 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-135x240-minimal_0001.png" alt="color-fast-135x240-minimal 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-135x240-spark_0001.png" alt="color-fast-135x240-spark 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-135x240-thermometer_0001.png" alt="color-fast-135x240-thermometer 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-135x240_0001.png" alt="color-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x128-detail_0001.png" alt="color-fast-160x128-detail 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x128-graph_0001.png" alt="color-fast-160x128-graph 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x128-minimal_0001.png" alt="color-fast-160x128-minimal 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x128-overview_0001.png" alt="color-fast-160x128-overview 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x128-timegraph_0001.png" alt="color-fast-160x128-timegraph 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x128_0001.png" alt="color-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x160-avg-thermo_0001.png" alt="color-fast-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x160-heatmap_0001.png" alt="color-fast-128x160-heatmap 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x160-leds_0001.png" alt="color-fast-128x160-leds 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x160-minimal_0001.png" alt="color-fast-128x160-minimal 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x160-spark_0001.png" alt="color-fast-128x160-spark 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x160-thermometer_0001.png" alt="color-fast-128x160-thermometer 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x160_0001.png" alt="color-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x128-detail_0001.png" alt="color-fast-128x128-detail 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x128-graph_0001.png" alt="color-fast-128x128-graph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x128-minimal_0001.png" alt="color-fast-128x128-minimal 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x128-overview_0001.png" alt="color-fast-128x128-overview 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x128-timegraph_0001.png" alt="color-fast-128x128-timegraph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x80-detail_0001.png" alt="color-fast-160x80-detail 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x80-graph_0001.png" alt="color-fast-160x80-graph 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x80-minimal_0001.png" alt="color-fast-160x80-minimal 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x80-overview_0001.png" alt="color-fast-160x80-overview 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x80-timegraph_0001.png" alt="color-fast-160x80-timegraph 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-80x160-avg-thermo_0001.png" alt="color-fast-80x160-avg-thermo 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-80x160-heatmap_0001.png" alt="color-fast-80x160-heatmap 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-80x160-leds_0001.png" alt="color-fast-80x160-leds 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-80x160-minimal_0001.png" alt="color-fast-80x160-minimal 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-80x160-spark_0001.png" alt="color-fast-80x160-spark 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-80x160-thermometer_0001.png" alt="color-fast-80x160-thermometer 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    </div>
 
-<figure>
-  <img src="../img/thermal/color-fast-240x320-avg-thermo_0001.png" alt="color-fast-240x320-avg-thermo 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
+=== "Color Slow"
 
-<figure>
-  <img src="../img/thermal/color-fast-240x320-heatmap_0001.png" alt="color-fast-240x320-heatmap 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/thermal/color-slow-800x480-detail_0001.png" alt="color-slow-800x480-detail 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-800x480-graph_0001.png" alt="color-slow-800x480-graph 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-800x480-minimal_0001.png" alt="color-slow-800x480-minimal 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-800x480-overview_0001.png" alt="color-slow-800x480-overview 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-800x480_0001.png" alt="color-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x800-avg-thermo_0001.png" alt="color-slow-480x800-avg-thermo 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x800-heatmap_0001.png" alt="color-slow-480x800-heatmap 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x800-leds_0001.png" alt="color-slow-480x800-leds 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x800-minimal_0001.png" alt="color-slow-480x800-minimal 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x800-spark_0001.png" alt="color-slow-480x800-spark 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x800-thermometer_0001.png" alt="color-slow-480x800-thermometer 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x800_0001.png" alt="color-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x320-detail_0001.png" alt="color-slow-480x320-detail 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x320-graph_0001.png" alt="color-slow-480x320-graph 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x320-minimal_0001.png" alt="color-slow-480x320-minimal 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x320-overview_0001.png" alt="color-slow-480x320-overview 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-480x320_0001.png" alt="color-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x480-avg-thermo_0001.png" alt="color-slow-320x480-avg-thermo 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x480-heatmap_0001.png" alt="color-slow-320x480-heatmap 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x480-leds_0001.png" alt="color-slow-320x480-leds 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x480-minimal_0001.png" alt="color-slow-320x480-minimal 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x480-spark_0001.png" alt="color-slow-320x480-spark 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x480-thermometer_0001.png" alt="color-slow-320x480-thermometer 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x480_0001.png" alt="color-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-400x300-detail_0001.png" alt="color-slow-400x300-detail 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-400x300-graph_0001.png" alt="color-slow-400x300-graph 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-400x300-minimal_0001.png" alt="color-slow-400x300-minimal 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-400x300-overview_0001.png" alt="color-slow-400x300-overview 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-400x300_0001.png" alt="color-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-300x400-avg-thermo_0001.png" alt="color-slow-300x400-avg-thermo 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-300x400-heatmap_0001.png" alt="color-slow-300x400-heatmap 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-300x400-leds_0001.png" alt="color-slow-300x400-leds 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-300x400-minimal_0001.png" alt="color-slow-300x400-minimal 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-300x400-spark_0001.png" alt="color-slow-300x400-spark 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-300x400-thermometer_0001.png" alt="color-slow-300x400-thermometer 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-300x400_0001.png" alt="color-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x240-detail_0001.png" alt="color-slow-320x240-detail 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x240-graph_0001.png" alt="color-slow-320x240-graph 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x240-minimal_0001.png" alt="color-slow-320x240-minimal 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x240-overview_0001.png" alt="color-slow-320x240-overview 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-320x240_0001.png" alt="color-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x320-avg-thermo_0001.png" alt="color-slow-240x320-avg-thermo 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x320-heatmap_0001.png" alt="color-slow-240x320-heatmap 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x320-leds_0001.png" alt="color-slow-240x320-leds 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x320-minimal_0001.png" alt="color-slow-240x320-minimal 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x320-spark_0001.png" alt="color-slow-240x320-spark 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x320-thermometer_0001.png" alt="color-slow-240x320-thermometer 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x320_0001.png" alt="color-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x240-detail_0001.png" alt="color-slow-240x240-detail 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x240-graph_0001.png" alt="color-slow-240x240-graph 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x240-minimal_0001.png" alt="color-slow-240x240-minimal 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x240-overview_0001.png" alt="color-slow-240x240-overview 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x240_0001.png" alt="color-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-264x176-detail_0001.png" alt="color-slow-264x176-detail 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-264x176-graph_0001.png" alt="color-slow-264x176-graph 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-264x176-minimal_0001.png" alt="color-slow-264x176-minimal 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-264x176-overview_0001.png" alt="color-slow-264x176-overview 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-264x176_0001.png" alt="color-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-176x264-avg-thermo_0001.png" alt="color-slow-176x264-avg-thermo 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-176x264-heatmap_0001.png" alt="color-slow-176x264-heatmap 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-176x264-leds_0001.png" alt="color-slow-176x264-leds 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-176x264-minimal_0001.png" alt="color-slow-176x264-minimal 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-176x264-spark_0001.png" alt="color-slow-176x264-spark 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-176x264-thermometer_0001.png" alt="color-slow-176x264-thermometer 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-176x264_0001.png" alt="color-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-200x200-detail_0001.png" alt="color-slow-200x200-detail 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-200x200-graph_0001.png" alt="color-slow-200x200-graph 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-200x200-minimal_0001.png" alt="color-slow-200x200-minimal 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-200x200-overview_0001.png" alt="color-slow-200x200-overview 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-200x200_0001.png" alt="color-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-296x128-detail_0001.png" alt="color-slow-296x128-detail 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-296x128-graph_0001.png" alt="color-slow-296x128-graph 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-296x128-minimal_0001.png" alt="color-slow-296x128-minimal 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-296x128-overview_0001.png" alt="color-slow-296x128-overview 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-296x128_0001.png" alt="color-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x296-avg-thermo_0001.png" alt="color-slow-128x296-avg-thermo 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x296-heatmap_0001.png" alt="color-slow-128x296-heatmap 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x296-leds_0001.png" alt="color-slow-128x296-leds 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x296-minimal_0001.png" alt="color-slow-128x296-minimal 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x296-spark_0001.png" alt="color-slow-128x296-spark 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x296-thermometer_0001.png" alt="color-slow-128x296-thermometer 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x296_0001.png" alt="color-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x135-detail_0001.png" alt="color-slow-240x135-detail 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x135-graph_0001.png" alt="color-slow-240x135-graph 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x135-minimal_0001.png" alt="color-slow-240x135-minimal 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x135-overview_0001.png" alt="color-slow-240x135-overview 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-240x135_0001.png" alt="color-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-135x240-avg-thermo_0001.png" alt="color-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-135x240-heatmap_0001.png" alt="color-slow-135x240-heatmap 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-135x240-leds_0001.png" alt="color-slow-135x240-leds 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-135x240-minimal_0001.png" alt="color-slow-135x240-minimal 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-135x240-spark_0001.png" alt="color-slow-135x240-spark 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-135x240-thermometer_0001.png" alt="color-slow-135x240-thermometer 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-135x240_0001.png" alt="color-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-250x122-detail_0001.png" alt="color-slow-250x122-detail 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-250x122-graph_0001.png" alt="color-slow-250x122-graph 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-250x122-minimal_0001.png" alt="color-slow-250x122-minimal 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-250x122-overview_0001.png" alt="color-slow-250x122-overview 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-250x122_0001.png" alt="color-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-122x250-avg-thermo_0001.png" alt="color-slow-122x250-avg-thermo 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-122x250-heatmap_0001.png" alt="color-slow-122x250-heatmap 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-122x250-leds_0001.png" alt="color-slow-122x250-leds 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-122x250-minimal_0001.png" alt="color-slow-122x250-minimal 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-122x250-spark_0001.png" alt="color-slow-122x250-spark 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-122x250-thermometer_0001.png" alt="color-slow-122x250-thermometer 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-122x250_0001.png" alt="color-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-212x104-detail_0001.png" alt="color-slow-212x104-detail 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-212x104-graph_0001.png" alt="color-slow-212x104-graph 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-212x104-minimal_0001.png" alt="color-slow-212x104-minimal 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-212x104-overview_0001.png" alt="color-slow-212x104-overview 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-212x104_0001.png" alt="color-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-104x212-avg-thermo_0001.png" alt="color-slow-104x212-avg-thermo 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-104x212-heatmap_0001.png" alt="color-slow-104x212-heatmap 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-104x212-leds_0001.png" alt="color-slow-104x212-leds 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-104x212-minimal_0001.png" alt="color-slow-104x212-minimal 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-104x212-spark_0001.png" alt="color-slow-104x212-spark 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-104x212-thermometer_0001.png" alt="color-slow-104x212-thermometer 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-104x212_0001.png" alt="color-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x128-detail_0001.png" alt="color-slow-160x128-detail 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x128-graph_0001.png" alt="color-slow-160x128-graph 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x128-minimal_0001.png" alt="color-slow-160x128-minimal 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x128-overview_0001.png" alt="color-slow-160x128-overview 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x128_0001.png" alt="color-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x160-avg-thermo_0001.png" alt="color-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x160-heatmap_0001.png" alt="color-slow-128x160-heatmap 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x160-leds_0001.png" alt="color-slow-128x160-leds 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x160-minimal_0001.png" alt="color-slow-128x160-minimal 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x160-spark_0001.png" alt="color-slow-128x160-spark 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x160-thermometer_0001.png" alt="color-slow-128x160-thermometer 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x160_0001.png" alt="color-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x128-detail_0001.png" alt="color-slow-128x128-detail 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x128-graph_0001.png" alt="color-slow-128x128-graph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x128-minimal_0001.png" alt="color-slow-128x128-minimal 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x128-overview_0001.png" alt="color-slow-128x128-overview 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x128_0001.png" alt="color-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x80-detail_0001.png" alt="color-slow-160x80-detail 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x80-graph_0001.png" alt="color-slow-160x80-graph 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x80-minimal_0001.png" alt="color-slow-160x80-minimal 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x80-overview_0001.png" alt="color-slow-160x80-overview 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-160x80_0001.png" alt="color-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-80x160-avg-thermo_0001.png" alt="color-slow-80x160-avg-thermo 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-80x160-heatmap_0001.png" alt="color-slow-80x160-heatmap 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-80x160-leds_0001.png" alt="color-slow-80x160-leds 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-80x160-minimal_0001.png" alt="color-slow-80x160-minimal 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-80x160-spark_0001.png" alt="color-slow-80x160-spark 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-80x160-thermometer_0001.png" alt="color-slow-80x160-thermometer 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-80x160_0001.png" alt="color-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x64-detail_0001.png" alt="color-slow-128x64-detail 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x64-graph_0001.png" alt="color-slow-128x64-graph 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x64-minimal_0001.png" alt="color-slow-128x64-minimal 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x64-overview_0001.png" alt="color-slow-128x64-overview 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x64_0001.png" alt="color-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-64x128-avg-thermo_0001.png" alt="color-slow-64x128-avg-thermo 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-64x128-heatmap_0001.png" alt="color-slow-64x128-heatmap 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-64x128-leds_0001.png" alt="color-slow-64x128-leds 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-64x128-minimal_0001.png" alt="color-slow-64x128-minimal 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-64x128-spark_0001.png" alt="color-slow-64x128-spark 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-64x128-thermometer_0001.png" alt="color-slow-64x128-thermometer 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-64x128_0001.png" alt="color-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x32-minimal_0001.png" alt="color-slow-128x32-minimal 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-128x32_0001.png" alt="color-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-32x128-minimal_0001.png" alt="color-slow-32x128-minimal 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/color-slow-32x128_0001.png" alt="color-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    </div>
 
-<figure>
-  <img src="../img/thermal/color-fast-240x320-leds_0001.png" alt="color-fast-240x320-leds 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
+=== "Grayscale Fast"
 
-<figure>
-  <img src="../img/thermal/color-fast-240x320-spark_0001.png" alt="color-fast-240x320-spark 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/thermal/grayscale-fast-800x480-detail_0001.png" alt="grayscale-fast-800x480-detail 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-800x480-graph_0001.png" alt="grayscale-fast-800x480-graph 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-800x480-minimal_0001.png" alt="grayscale-fast-800x480-minimal 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-800x480-overview_0001.png" alt="grayscale-fast-800x480-overview 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-800x480-timegraph_0001.png" alt="grayscale-fast-800x480-timegraph 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-800x480_0001.png" alt="grayscale-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x800-avg-thermo_0001.png" alt="grayscale-fast-480x800-avg-thermo 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x800-heatmap_0001.png" alt="grayscale-fast-480x800-heatmap 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x800-leds_0001.png" alt="grayscale-fast-480x800-leds 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x800-minimal_0001.png" alt="grayscale-fast-480x800-minimal 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x800-spark_0001.png" alt="grayscale-fast-480x800-spark 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x800-thermometer_0001.png" alt="grayscale-fast-480x800-thermometer 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x800_0001.png" alt="grayscale-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x320-detail_0001.png" alt="grayscale-fast-480x320-detail 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x320-graph_0001.png" alt="grayscale-fast-480x320-graph 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x320-minimal_0001.png" alt="grayscale-fast-480x320-minimal 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x320-overview_0001.png" alt="grayscale-fast-480x320-overview 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x320-timegraph_0001.png" alt="grayscale-fast-480x320-timegraph 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x480-avg-thermo_0001.png" alt="grayscale-fast-320x480-avg-thermo 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x480-heatmap_0001.png" alt="grayscale-fast-320x480-heatmap 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x480-leds_0001.png" alt="grayscale-fast-320x480-leds 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x480-minimal_0001.png" alt="grayscale-fast-320x480-minimal 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x480-spark_0001.png" alt="grayscale-fast-320x480-spark 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x480-thermometer_0001.png" alt="grayscale-fast-320x480-thermometer 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x480_0001.png" alt="grayscale-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-400x300-detail_0001.png" alt="grayscale-fast-400x300-detail 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-400x300-graph_0001.png" alt="grayscale-fast-400x300-graph 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-400x300-minimal_0001.png" alt="grayscale-fast-400x300-minimal 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-400x300-timegraph_0001.png" alt="grayscale-fast-400x300-timegraph 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-400x300_0001.png" alt="grayscale-fast-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x240-detail_0001.png" alt="grayscale-fast-320x240-detail 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x240-graph_0001.png" alt="grayscale-fast-320x240-graph 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x240-minimal_0001.png" alt="grayscale-fast-320x240-minimal 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x240-overview_0001.png" alt="grayscale-fast-320x240-overview 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x240-timegraph_0001.png" alt="grayscale-fast-320x240-timegraph 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x320-avg-thermo_0001.png" alt="grayscale-fast-240x320-avg-thermo 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x320-heatmap_0001.png" alt="grayscale-fast-240x320-heatmap 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x320-leds_0001.png" alt="grayscale-fast-240x320-leds 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x320-minimal_0001.png" alt="grayscale-fast-240x320-minimal 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x320-spark_0001.png" alt="grayscale-fast-240x320-spark 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x320-thermometer_0001.png" alt="grayscale-fast-240x320-thermometer 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x320_0001.png" alt="grayscale-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x240-detail_0001.png" alt="grayscale-fast-240x240-detail 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x240-graph_0001.png" alt="grayscale-fast-240x240-graph 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x240-minimal_0001.png" alt="grayscale-fast-240x240-minimal 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x240-overview_0001.png" alt="grayscale-fast-240x240-overview 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x240-timegraph_0001.png" alt="grayscale-fast-240x240-timegraph 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x240_0001.png" alt="grayscale-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x135-detail_0001.png" alt="grayscale-fast-240x135-detail 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x135-graph_0001.png" alt="grayscale-fast-240x135-graph 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x135-minimal_0001.png" alt="grayscale-fast-240x135-minimal 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x135-overview_0001.png" alt="grayscale-fast-240x135-overview 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x135-timegraph_0001.png" alt="grayscale-fast-240x135-timegraph 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-135x240-avg-thermo_0001.png" alt="grayscale-fast-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-135x240-heatmap_0001.png" alt="grayscale-fast-135x240-heatmap 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-135x240-leds_0001.png" alt="grayscale-fast-135x240-leds 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-135x240-minimal_0001.png" alt="grayscale-fast-135x240-minimal 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-135x240-spark_0001.png" alt="grayscale-fast-135x240-spark 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-135x240-thermometer_0001.png" alt="grayscale-fast-135x240-thermometer 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-135x240_0001.png" alt="grayscale-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x128-detail_0001.png" alt="grayscale-fast-160x128-detail 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x128-graph_0001.png" alt="grayscale-fast-160x128-graph 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x128-minimal_0001.png" alt="grayscale-fast-160x128-minimal 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x128-overview_0001.png" alt="grayscale-fast-160x128-overview 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x128-timegraph_0001.png" alt="grayscale-fast-160x128-timegraph 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x128_0001.png" alt="grayscale-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x160-avg-thermo_0001.png" alt="grayscale-fast-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x160-heatmap_0001.png" alt="grayscale-fast-128x160-heatmap 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x160-leds_0001.png" alt="grayscale-fast-128x160-leds 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x160-minimal_0001.png" alt="grayscale-fast-128x160-minimal 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x160-spark_0001.png" alt="grayscale-fast-128x160-spark 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x160-thermometer_0001.png" alt="grayscale-fast-128x160-thermometer 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x160_0001.png" alt="grayscale-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x128-detail_0001.png" alt="grayscale-fast-128x128-detail 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x128-graph_0001.png" alt="grayscale-fast-128x128-graph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x128-minimal_0001.png" alt="grayscale-fast-128x128-minimal 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x128-overview_0001.png" alt="grayscale-fast-128x128-overview 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x128-timegraph_0001.png" alt="grayscale-fast-128x128-timegraph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x80-detail_0001.png" alt="grayscale-fast-160x80-detail 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x80-graph_0001.png" alt="grayscale-fast-160x80-graph 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x80-minimal_0001.png" alt="grayscale-fast-160x80-minimal 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x80-overview_0001.png" alt="grayscale-fast-160x80-overview 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x80-timegraph_0001.png" alt="grayscale-fast-160x80-timegraph 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-160x80_0001.png" alt="grayscale-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-80x160-avg-thermo_0001.png" alt="grayscale-fast-80x160-avg-thermo 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-80x160-heatmap_0001.png" alt="grayscale-fast-80x160-heatmap 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-80x160-leds_0001.png" alt="grayscale-fast-80x160-leds 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-80x160-minimal_0001.png" alt="grayscale-fast-80x160-minimal 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-80x160-spark_0001.png" alt="grayscale-fast-80x160-spark 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-80x160-thermometer_0001.png" alt="grayscale-fast-80x160-thermometer 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    </div>
 
-<figure>
-  <img src="../img/thermal/color-fast-240x320-thermometer_0001.png" alt="color-fast-240x320-thermometer 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
+=== "Grayscale Slow"
 
-<figure>
-  <img src="../img/thermal/color-fast-320x240-overview_0001.png" alt="color-fast-320x240-overview 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/thermal/grayscale-slow-800x480-detail_0001.png" alt="grayscale-slow-800x480-detail 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-800x480-graph_0001.png" alt="grayscale-slow-800x480-graph 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-800x480-minimal_0001.png" alt="grayscale-slow-800x480-minimal 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-800x480-overview_0001.png" alt="grayscale-slow-800x480-overview 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-800x480_0001.png" alt="grayscale-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x800-avg-thermo_0001.png" alt="grayscale-slow-480x800-avg-thermo 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x800-heatmap_0001.png" alt="grayscale-slow-480x800-heatmap 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x800-leds_0001.png" alt="grayscale-slow-480x800-leds 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x800-minimal_0001.png" alt="grayscale-slow-480x800-minimal 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x800-spark_0001.png" alt="grayscale-slow-480x800-spark 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x800-thermometer_0001.png" alt="grayscale-slow-480x800-thermometer 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x800_0001.png" alt="grayscale-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x320-detail_0001.png" alt="grayscale-slow-480x320-detail 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x320-graph_0001.png" alt="grayscale-slow-480x320-graph 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x320-minimal_0001.png" alt="grayscale-slow-480x320-minimal 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x320-overview_0001.png" alt="grayscale-slow-480x320-overview 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-480x320_0001.png" alt="grayscale-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x480-avg-thermo_0001.png" alt="grayscale-slow-320x480-avg-thermo 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x480-heatmap_0001.png" alt="grayscale-slow-320x480-heatmap 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x480-leds_0001.png" alt="grayscale-slow-320x480-leds 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x480-minimal_0001.png" alt="grayscale-slow-320x480-minimal 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x480-spark_0001.png" alt="grayscale-slow-320x480-spark 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x480-thermometer_0001.png" alt="grayscale-slow-320x480-thermometer 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x480_0001.png" alt="grayscale-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-400x300-detail_0001.png" alt="grayscale-slow-400x300-detail 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-400x300-graph_0001.png" alt="grayscale-slow-400x300-graph 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-400x300-minimal_0001.png" alt="grayscale-slow-400x300-minimal 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-400x300-overview_0001.png" alt="grayscale-slow-400x300-overview 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-400x300_0001.png" alt="grayscale-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-300x400-avg-thermo_0001.png" alt="grayscale-slow-300x400-avg-thermo 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-300x400-heatmap_0001.png" alt="grayscale-slow-300x400-heatmap 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-300x400-leds_0001.png" alt="grayscale-slow-300x400-leds 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-300x400-minimal_0001.png" alt="grayscale-slow-300x400-minimal 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-300x400-spark_0001.png" alt="grayscale-slow-300x400-spark 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-300x400-thermometer_0001.png" alt="grayscale-slow-300x400-thermometer 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-300x400_0001.png" alt="grayscale-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x240-detail_0001.png" alt="grayscale-slow-320x240-detail 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x240-graph_0001.png" alt="grayscale-slow-320x240-graph 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x240-minimal_0001.png" alt="grayscale-slow-320x240-minimal 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x240-overview_0001.png" alt="grayscale-slow-320x240-overview 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-320x240_0001.png" alt="grayscale-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x320-avg-thermo_0001.png" alt="grayscale-slow-240x320-avg-thermo 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x320-heatmap_0001.png" alt="grayscale-slow-240x320-heatmap 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x320-leds_0001.png" alt="grayscale-slow-240x320-leds 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x320-minimal_0001.png" alt="grayscale-slow-240x320-minimal 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x320-spark_0001.png" alt="grayscale-slow-240x320-spark 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x320-thermometer_0001.png" alt="grayscale-slow-240x320-thermometer 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x320_0001.png" alt="grayscale-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x240-detail_0001.png" alt="grayscale-slow-240x240-detail 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x240-graph_0001.png" alt="grayscale-slow-240x240-graph 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x240-minimal_0001.png" alt="grayscale-slow-240x240-minimal 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x240-overview_0001.png" alt="grayscale-slow-240x240-overview 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x240_0001.png" alt="grayscale-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-264x176-detail_0001.png" alt="grayscale-slow-264x176-detail 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-264x176-graph_0001.png" alt="grayscale-slow-264x176-graph 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-264x176-minimal_0001.png" alt="grayscale-slow-264x176-minimal 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-264x176-overview_0001.png" alt="grayscale-slow-264x176-overview 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-264x176_0001.png" alt="grayscale-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-176x264-avg-thermo_0001.png" alt="grayscale-slow-176x264-avg-thermo 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-176x264-heatmap_0001.png" alt="grayscale-slow-176x264-heatmap 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-176x264-leds_0001.png" alt="grayscale-slow-176x264-leds 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-176x264-minimal_0001.png" alt="grayscale-slow-176x264-minimal 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-176x264-spark_0001.png" alt="grayscale-slow-176x264-spark 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-176x264-thermometer_0001.png" alt="grayscale-slow-176x264-thermometer 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-176x264_0001.png" alt="grayscale-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-200x200-detail_0001.png" alt="grayscale-slow-200x200-detail 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-200x200-graph_0001.png" alt="grayscale-slow-200x200-graph 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-200x200-minimal_0001.png" alt="grayscale-slow-200x200-minimal 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-200x200-overview_0001.png" alt="grayscale-slow-200x200-overview 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-200x200_0001.png" alt="grayscale-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-296x128-detail_0001.png" alt="grayscale-slow-296x128-detail 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-296x128-graph_0001.png" alt="grayscale-slow-296x128-graph 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-296x128-minimal_0001.png" alt="grayscale-slow-296x128-minimal 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-296x128_0001.png" alt="grayscale-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x296-avg-thermo_0001.png" alt="grayscale-slow-128x296-avg-thermo 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x296-heatmap_0001.png" alt="grayscale-slow-128x296-heatmap 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x296-leds_0001.png" alt="grayscale-slow-128x296-leds 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x296-minimal_0001.png" alt="grayscale-slow-128x296-minimal 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x296-spark_0001.png" alt="grayscale-slow-128x296-spark 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x296-thermometer_0001.png" alt="grayscale-slow-128x296-thermometer 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x296_0001.png" alt="grayscale-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x135-detail_0001.png" alt="grayscale-slow-240x135-detail 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x135-graph_0001.png" alt="grayscale-slow-240x135-graph 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x135-minimal_0001.png" alt="grayscale-slow-240x135-minimal 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x135-overview_0001.png" alt="grayscale-slow-240x135-overview 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-240x135_0001.png" alt="grayscale-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-135x240-avg-thermo_0001.png" alt="grayscale-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-135x240-heatmap_0001.png" alt="grayscale-slow-135x240-heatmap 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-135x240-leds_0001.png" alt="grayscale-slow-135x240-leds 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-135x240-minimal_0001.png" alt="grayscale-slow-135x240-minimal 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-135x240-spark_0001.png" alt="grayscale-slow-135x240-spark 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-135x240-thermometer_0001.png" alt="grayscale-slow-135x240-thermometer 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-135x240_0001.png" alt="grayscale-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-250x122-detail_0001.png" alt="grayscale-slow-250x122-detail 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-250x122-graph_0001.png" alt="grayscale-slow-250x122-graph 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-250x122-minimal_0001.png" alt="grayscale-slow-250x122-minimal 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-250x122-overview_0001.png" alt="grayscale-slow-250x122-overview 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-250x122_0001.png" alt="grayscale-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-122x250-avg-thermo_0001.png" alt="grayscale-slow-122x250-avg-thermo 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-122x250-heatmap_0001.png" alt="grayscale-slow-122x250-heatmap 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-122x250-leds_0001.png" alt="grayscale-slow-122x250-leds 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-122x250-minimal_0001.png" alt="grayscale-slow-122x250-minimal 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-122x250-spark_0001.png" alt="grayscale-slow-122x250-spark 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-122x250-thermometer_0001.png" alt="grayscale-slow-122x250-thermometer 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-122x250_0001.png" alt="grayscale-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-212x104-detail_0001.png" alt="grayscale-slow-212x104-detail 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-212x104-graph_0001.png" alt="grayscale-slow-212x104-graph 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-212x104-minimal_0001.png" alt="grayscale-slow-212x104-minimal 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-212x104-overview_0001.png" alt="grayscale-slow-212x104-overview 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-212x104_0001.png" alt="grayscale-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-104x212-avg-thermo_0001.png" alt="grayscale-slow-104x212-avg-thermo 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-104x212-heatmap_0001.png" alt="grayscale-slow-104x212-heatmap 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-104x212-leds_0001.png" alt="grayscale-slow-104x212-leds 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-104x212-minimal_0001.png" alt="grayscale-slow-104x212-minimal 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-104x212-spark_0001.png" alt="grayscale-slow-104x212-spark 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-104x212-thermometer_0001.png" alt="grayscale-slow-104x212-thermometer 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-104x212_0001.png" alt="grayscale-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x128-detail_0001.png" alt="grayscale-slow-160x128-detail 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x128-graph_0001.png" alt="grayscale-slow-160x128-graph 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x128-minimal_0001.png" alt="grayscale-slow-160x128-minimal 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x128-overview_0001.png" alt="grayscale-slow-160x128-overview 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x128_0001.png" alt="grayscale-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x160-avg-thermo_0001.png" alt="grayscale-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x160-heatmap_0001.png" alt="grayscale-slow-128x160-heatmap 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x160-leds_0001.png" alt="grayscale-slow-128x160-leds 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x160-minimal_0001.png" alt="grayscale-slow-128x160-minimal 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x160-spark_0001.png" alt="grayscale-slow-128x160-spark 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x160-thermometer_0001.png" alt="grayscale-slow-128x160-thermometer 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x160_0001.png" alt="grayscale-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x128-detail_0001.png" alt="grayscale-slow-128x128-detail 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x128-graph_0001.png" alt="grayscale-slow-128x128-graph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x128-minimal_0001.png" alt="grayscale-slow-128x128-minimal 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x128-overview_0001.png" alt="grayscale-slow-128x128-overview 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x128_0001.png" alt="grayscale-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x80-detail_0001.png" alt="grayscale-slow-160x80-detail 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x80-graph_0001.png" alt="grayscale-slow-160x80-graph 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x80-minimal_0001.png" alt="grayscale-slow-160x80-minimal 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x80-overview_0001.png" alt="grayscale-slow-160x80-overview 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-160x80_0001.png" alt="grayscale-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-80x160-avg-thermo_0001.png" alt="grayscale-slow-80x160-avg-thermo 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-80x160-heatmap_0001.png" alt="grayscale-slow-80x160-heatmap 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-80x160-leds_0001.png" alt="grayscale-slow-80x160-leds 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-80x160-minimal_0001.png" alt="grayscale-slow-80x160-minimal 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-80x160-spark_0001.png" alt="grayscale-slow-80x160-spark 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-80x160-thermometer_0001.png" alt="grayscale-slow-80x160-thermometer 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-80x160_0001.png" alt="grayscale-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x64-detail_0001.png" alt="grayscale-slow-128x64-detail 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x64-graph_0001.png" alt="grayscale-slow-128x64-graph 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x64-minimal_0001.png" alt="grayscale-slow-128x64-minimal 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x64-overview_0001.png" alt="grayscale-slow-128x64-overview 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x64_0001.png" alt="grayscale-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-64x128-avg-thermo_0001.png" alt="grayscale-slow-64x128-avg-thermo 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-64x128-heatmap_0001.png" alt="grayscale-slow-64x128-heatmap 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-64x128-leds_0001.png" alt="grayscale-slow-64x128-leds 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-64x128-minimal_0001.png" alt="grayscale-slow-64x128-minimal 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-64x128-spark_0001.png" alt="grayscale-slow-64x128-spark 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-64x128-thermometer_0001.png" alt="grayscale-slow-64x128-thermometer 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-64x128_0001.png" alt="grayscale-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x32-minimal_0001.png" alt="grayscale-slow-128x32-minimal 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-128x32_0001.png" alt="grayscale-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-32x128-minimal_0001.png" alt="grayscale-slow-32x128-minimal 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/grayscale-slow-32x128_0001.png" alt="grayscale-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    </div>
 
-<figure>
-  <img src="../img/thermal/color-fast-320x240-timegraph_0001.png" alt="color-fast-320x240-timegraph 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
+=== "Mono Fast"
 
-</div>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/thermal/mono-fast-128x128-graph_0001.png" alt="mono-fast-128x128-graph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x128-minimal_0001.png" alt="mono-fast-128x128-minimal 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x128-overview_0001.png" alt="mono-fast-128x128-overview 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x128-timegraph_0001.png" alt="mono-fast-128x128-timegraph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x64-detail_0001.png" alt="mono-fast-128x64-detail 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x64-graph_0001.png" alt="mono-fast-128x64-graph 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x64-minimal_0001.png" alt="mono-fast-128x64-minimal 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x64-overview_0001.png" alt="mono-fast-128x64-overview 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x64-timegraph_0001.png" alt="mono-fast-128x64-timegraph 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-64x128-avg-thermo_0001.png" alt="mono-fast-64x128-avg-thermo 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-64x128-heatmap_0001.png" alt="mono-fast-64x128-heatmap 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-64x128-leds_0001.png" alt="mono-fast-64x128-leds 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-64x128-minimal_0001.png" alt="mono-fast-64x128-minimal 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-64x128-spark_0001.png" alt="mono-fast-64x128-spark 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-64x128-thermometer_0001.png" alt="mono-fast-64x128-thermometer 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-64x128_0001.png" alt="mono-fast-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x32-minimal_0001.png" alt="mono-fast-128x32-minimal 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-32x128-minimal_0001.png" alt="mono-fast-32x128-minimal 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-fast-32x128_0001.png" alt="mono-fast-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    </div>
 
-### Grayscale
+=== "Mono Slow"
 
-<figure>
-  <img src="../img/thermal/grayscale-slow-296x128_0001.png" alt="grayscale-slow-296x128 296x128" style="max-width:320px;width:100%;">
-  <figcaption>296x128</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/thermal/grayscale-fast-400x300_0001.png" alt="grayscale-fast-400x300 400x300" style="max-width:320px;width:100%;">
-  <figcaption>400x300</figcaption>
-</figure>
-
-### Mono
-
-<figure>
-  <img src="../img/thermal/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/thermal/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" style="max-width:320px;width:100%;">
-  <figcaption>128x128</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/thermal/mono-slow-800x480-detail_0001.png" alt="mono-slow-800x480-detail 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-800x480-graph_0001.png" alt="mono-slow-800x480-graph 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-800x480-minimal_0001.png" alt="mono-slow-800x480-minimal 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-800x480-overview_0001.png" alt="mono-slow-800x480-overview 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-800x480_0001.png" alt="mono-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-480x320-detail_0001.png" alt="mono-slow-480x320-detail 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-480x320-graph_0001.png" alt="mono-slow-480x320-graph 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-480x320-minimal_0001.png" alt="mono-slow-480x320-minimal 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-480x320-overview_0001.png" alt="mono-slow-480x320-overview 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-480x320_0001.png" alt="mono-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x480-avg-thermo_0001.png" alt="mono-slow-320x480-avg-thermo 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x480-heatmap_0001.png" alt="mono-slow-320x480-heatmap 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x480-leds_0001.png" alt="mono-slow-320x480-leds 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x480-minimal_0001.png" alt="mono-slow-320x480-minimal 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x480-spark_0001.png" alt="mono-slow-320x480-spark 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x480-thermometer_0001.png" alt="mono-slow-320x480-thermometer 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x480_0001.png" alt="mono-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x240-detail_0001.png" alt="mono-slow-320x240-detail 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x240-graph_0001.png" alt="mono-slow-320x240-graph 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x240-minimal_0001.png" alt="mono-slow-320x240-minimal 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x240-overview_0001.png" alt="mono-slow-320x240-overview 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-320x240_0001.png" alt="mono-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x320-avg-thermo_0001.png" alt="mono-slow-240x320-avg-thermo 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x320-heatmap_0001.png" alt="mono-slow-240x320-heatmap 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x320-leds_0001.png" alt="mono-slow-240x320-leds 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x320-minimal_0001.png" alt="mono-slow-240x320-minimal 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x320-spark_0001.png" alt="mono-slow-240x320-spark 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x320-thermometer_0001.png" alt="mono-slow-240x320-thermometer 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x320_0001.png" alt="mono-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x240-detail_0001.png" alt="mono-slow-240x240-detail 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x240-graph_0001.png" alt="mono-slow-240x240-graph 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x240-minimal_0001.png" alt="mono-slow-240x240-minimal 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x240-overview_0001.png" alt="mono-slow-240x240-overview 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x240_0001.png" alt="mono-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x135-detail_0001.png" alt="mono-slow-240x135-detail 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x135-graph_0001.png" alt="mono-slow-240x135-graph 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x135-minimal_0001.png" alt="mono-slow-240x135-minimal 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x135-overview_0001.png" alt="mono-slow-240x135-overview 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-135x240-avg-thermo_0001.png" alt="mono-slow-135x240-avg-thermo 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-135x240-heatmap_0001.png" alt="mono-slow-135x240-heatmap 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-135x240-leds_0001.png" alt="mono-slow-135x240-leds 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-135x240-minimal_0001.png" alt="mono-slow-135x240-minimal 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-135x240-spark_0001.png" alt="mono-slow-135x240-spark 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-135x240-thermometer_0001.png" alt="mono-slow-135x240-thermometer 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-135x240_0001.png" alt="mono-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x128-detail_0001.png" alt="mono-slow-160x128-detail 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x128-graph_0001.png" alt="mono-slow-160x128-graph 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x128-minimal_0001.png" alt="mono-slow-160x128-minimal 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x128-overview_0001.png" alt="mono-slow-160x128-overview 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x128_0001.png" alt="mono-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x160-avg-thermo_0001.png" alt="mono-slow-128x160-avg-thermo 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x160-heatmap_0001.png" alt="mono-slow-128x160-heatmap 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x160-leds_0001.png" alt="mono-slow-128x160-leds 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x160-minimal_0001.png" alt="mono-slow-128x160-minimal 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x160-spark_0001.png" alt="mono-slow-128x160-spark 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x160-thermometer_0001.png" alt="mono-slow-128x160-thermometer 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x160_0001.png" alt="mono-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x128-detail_0001.png" alt="mono-slow-128x128-detail 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x128-graph_0001.png" alt="mono-slow-128x128-graph 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x128-minimal_0001.png" alt="mono-slow-128x128-minimal 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x128-overview_0001.png" alt="mono-slow-128x128-overview 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x128_0001.png" alt="mono-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x80-detail_0001.png" alt="mono-slow-160x80-detail 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x80-graph_0001.png" alt="mono-slow-160x80-graph 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x80-minimal_0001.png" alt="mono-slow-160x80-minimal 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x80-overview_0001.png" alt="mono-slow-160x80-overview 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-160x80_0001.png" alt="mono-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-80x160-avg-thermo_0001.png" alt="mono-slow-80x160-avg-thermo 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-80x160-heatmap_0001.png" alt="mono-slow-80x160-heatmap 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-80x160-leds_0001.png" alt="mono-slow-80x160-leds 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-80x160-minimal_0001.png" alt="mono-slow-80x160-minimal 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-80x160-spark_0001.png" alt="mono-slow-80x160-spark 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-80x160-thermometer_0001.png" alt="mono-slow-80x160-thermometer 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-80x160_0001.png" alt="mono-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x64-detail_0001.png" alt="mono-slow-128x64-detail 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x64-graph_0001.png" alt="mono-slow-128x64-graph 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x64-minimal_0001.png" alt="mono-slow-128x64-minimal 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x64-overview_0001.png" alt="mono-slow-128x64-overview 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-64x128-avg-thermo_0001.png" alt="mono-slow-64x128-avg-thermo 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-64x128-heatmap_0001.png" alt="mono-slow-64x128-heatmap 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-64x128-leds_0001.png" alt="mono-slow-64x128-leds 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-64x128-minimal_0001.png" alt="mono-slow-64x128-minimal 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-64x128-spark_0001.png" alt="mono-slow-64x128-spark 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-64x128-thermometer_0001.png" alt="mono-slow-64x128-thermometer 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-64x128_0001.png" alt="mono-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x32-minimal_0001.png" alt="mono-slow-128x32-minimal 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-128x32_0001.png" alt="mono-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-32x128-minimal_0001.png" alt="mono-slow-32x128-minimal 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/thermal/mono-slow-32x128_0001.png" alt="mono-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
+    </div>
 
 <!-- snapshot-gallery:end -->
+
+
 
 
 ## Options

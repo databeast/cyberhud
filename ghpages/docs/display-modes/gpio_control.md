@@ -140,352 +140,300 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
 <!-- snapshot-gallery:start -->
 ## Snapshots
 
-### Color
-
-<div class="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;">
-
-<figure>
-  <img src="../img/gpio_control/color-fast-128x32_0001.png" alt="color-fast-128x32 128x32" style="max-width:320px;width:100%;">
-  <figcaption>128x32</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-128x32_0001.png" alt="color-slow-128x32 128x32" style="max-width:320px;width:100%;">
-  <figcaption>128x32</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-128x64_0001.png" alt="color-fast-128x64 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-128x64_0001.png" alt="color-slow-128x64 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-128x128_0001.png" alt="color-slow-128x128 128x128" style="max-width:320px;width:100%;">
-  <figcaption>128x128</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" style="max-width:320px;width:100%;">
-  <figcaption>128x128</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" style="max-width:320px;width:100%;">
-  <figcaption>160x80</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-160x80_0001.png" alt="color-slow-160x80 160x80" style="max-width:320px;width:100%;">
-  <figcaption>160x80</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" style="max-width:320px;width:100%;">
-  <figcaption>240x135</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-240x135_0001.png" alt="color-slow-240x135 240x135" style="max-width:320px;width:100%;">
-  <figcaption>240x135</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" style="max-width:320px;width:100%;">
-  <figcaption>240x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-240x240_0001.png" alt="color-slow-240x240 240x240" style="max-width:320px;width:100%;">
-  <figcaption>240x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-240x320_0001.png" alt="color-slow-240x320 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-320x240_0001.png" alt="color-slow-320x240 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" style="max-width:320px;width:100%;">
-  <figcaption>320x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-320x480_0001.png" alt="color-slow-320x480 320x480" style="max-width:320px;width:100%;">
-  <figcaption>320x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" style="max-width:320px;width:100%;">
-  <figcaption>480x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-480x320_0001.png" alt="color-slow-480x320 480x320" style="max-width:320px;width:100%;">
-  <figcaption>480x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" style="max-width:320px;width:100%;">
-  <figcaption>800x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/color-slow-800x480_0001.png" alt="color-slow-800x480 800x480" style="max-width:320px;width:100%;">
-  <figcaption>800x480</figcaption>
-</figure>
-
-</div>
-
-### Grayscale
-
-<div class="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;">
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-128x32_0001.png" alt="grayscale-fast-128x32 128x32" style="max-width:320px;width:100%;">
-  <figcaption>128x32</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-128x32_0001.png" alt="grayscale-slow-128x32 128x32" style="max-width:320px;width:100%;">
-  <figcaption>128x32</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-128x64_0001.png" alt="grayscale-slow-128x64 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-128x128_0001.png" alt="grayscale-slow-128x128 128x128" style="max-width:320px;width:100%;">
-  <figcaption>128x128</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" style="max-width:320px;width:100%;">
-  <figcaption>128x128</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-160x80_0001.png" alt="grayscale-fast-160x80 160x80" style="max-width:320px;width:100%;">
-  <figcaption>160x80</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-160x80_0001.png" alt="grayscale-slow-160x80 160x80" style="max-width:320px;width:100%;">
-  <figcaption>160x80</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" style="max-width:320px;width:100%;">
-  <figcaption>240x135</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-240x135_0001.png" alt="grayscale-slow-240x135 240x135" style="max-width:320px;width:100%;">
-  <figcaption>240x135</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-240x240_0001.png" alt="grayscale-fast-240x240 240x240" style="max-width:320px;width:100%;">
-  <figcaption>240x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-240x240_0001.png" alt="grayscale-slow-240x240 240x240" style="max-width:320px;width:100%;">
-  <figcaption>240x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-240x320_0001.png" alt="grayscale-fast-240x320 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-240x320_0001.png" alt="grayscale-slow-240x320 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-320x240_0001.png" alt="grayscale-slow-320x240 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-320x480_0001.png" alt="grayscale-fast-320x480 320x480" style="max-width:320px;width:100%;">
-  <figcaption>320x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-320x480_0001.png" alt="grayscale-slow-320x480 320x480" style="max-width:320px;width:100%;">
-  <figcaption>320x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" style="max-width:320px;width:100%;">
-  <figcaption>480x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-480x320_0001.png" alt="grayscale-slow-480x320 480x320" style="max-width:320px;width:100%;">
-  <figcaption>480x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-fast-800x480_0001.png" alt="grayscale-fast-800x480 800x480" style="max-width:320px;width:100%;">
-  <figcaption>800x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/grayscale-slow-800x480_0001.png" alt="grayscale-slow-800x480 800x480" style="max-width:320px;width:100%;">
-  <figcaption>800x480</figcaption>
-</figure>
-
-</div>
-
-### Mono
-
-<div class="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;">
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" style="max-width:320px;width:100%;">
-  <figcaption>128x32</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-128x32_0001.png" alt="mono-slow-128x32 128x32" style="max-width:320px;width:100%;">
-  <figcaption>128x32</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-128x128_0001.png" alt="mono-slow-128x128 128x128" style="max-width:320px;width:100%;">
-  <figcaption>128x128</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" style="max-width:320px;width:100%;">
-  <figcaption>128x128</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-160x80_0001.png" alt="mono-fast-160x80 160x80" style="max-width:320px;width:100%;">
-  <figcaption>160x80</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-160x80_0001.png" alt="mono-slow-160x80 160x80" style="max-width:320px;width:100%;">
-  <figcaption>160x80</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-240x135_0001.png" alt="mono-fast-240x135 240x135" style="max-width:320px;width:100%;">
-  <figcaption>240x135</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" style="max-width:320px;width:100%;">
-  <figcaption>240x135</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-240x240_0001.png" alt="mono-fast-240x240 240x240" style="max-width:320px;width:100%;">
-  <figcaption>240x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-240x240_0001.png" alt="mono-slow-240x240 240x240" style="max-width:320px;width:100%;">
-  <figcaption>240x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-240x320_0001.png" alt="mono-fast-240x320 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-240x320_0001.png" alt="mono-slow-240x320 240x320" style="max-width:320px;width:100%;">
-  <figcaption>240x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-320x240_0001.png" alt="mono-fast-320x240 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-320x240_0001.png" alt="mono-slow-320x240 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-320x480_0001.png" alt="mono-fast-320x480 320x480" style="max-width:320px;width:100%;">
-  <figcaption>320x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-320x480_0001.png" alt="mono-slow-320x480 320x480" style="max-width:320px;width:100%;">
-  <figcaption>320x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-480x320_0001.png" alt="mono-fast-480x320 480x320" style="max-width:320px;width:100%;">
-  <figcaption>480x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-480x320_0001.png" alt="mono-slow-480x320 480x320" style="max-width:320px;width:100%;">
-  <figcaption>480x320</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-fast-800x480_0001.png" alt="mono-fast-800x480 800x480" style="max-width:320px;width:100%;">
-  <figcaption>800x480</figcaption>
-</figure>
-
-<figure>
-  <img src="../img/gpio_control/mono-slow-800x480_0001.png" alt="mono-slow-800x480 800x480" style="max-width:320px;width:100%;">
-  <figcaption>800x480</figcaption>
-</figure>
-
-</div>
+=== "Color Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/gpio_control/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-160x80_0001.png" alt="color-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-128x64_0001.png" alt="color-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-128x32_0001.png" alt="color-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Color Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/gpio_control/color-slow-800x480_0001.png" alt="color-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-480x320_0001.png" alt="color-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-320x480_0001.png" alt="color-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-320x240_0001.png" alt="color-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-240x320_0001.png" alt="color-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-240x240_0001.png" alt="color-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-240x135_0001.png" alt="color-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-128x128_0001.png" alt="color-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-160x80_0001.png" alt="color-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-128x64_0001.png" alt="color-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-128x32_0001.png" alt="color-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Grayscale Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-800x480_0001.png" alt="grayscale-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-320x480_0001.png" alt="grayscale-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-240x320_0001.png" alt="grayscale-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-240x240_0001.png" alt="grayscale-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-160x80_0001.png" alt="grayscale-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-128x32_0001.png" alt="grayscale-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Grayscale Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-800x480_0001.png" alt="grayscale-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-480x320_0001.png" alt="grayscale-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-320x480_0001.png" alt="grayscale-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-320x240_0001.png" alt="grayscale-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-240x320_0001.png" alt="grayscale-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-240x240_0001.png" alt="grayscale-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-240x135_0001.png" alt="grayscale-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-128x128_0001.png" alt="grayscale-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-160x80_0001.png" alt="grayscale-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-128x64_0001.png" alt="grayscale-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-128x32_0001.png" alt="grayscale-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Mono Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/gpio_control/mono-fast-800x480_0001.png" alt="mono-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-480x320_0001.png" alt="mono-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-320x480_0001.png" alt="mono-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-320x240_0001.png" alt="mono-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-240x320_0001.png" alt="mono-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-240x240_0001.png" alt="mono-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-240x135_0001.png" alt="mono-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-160x80_0001.png" alt="mono-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Mono Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/gpio_control/mono-slow-800x480_0001.png" alt="mono-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-480x320_0001.png" alt="mono-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-320x480_0001.png" alt="mono-slow-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-320x240_0001.png" alt="mono-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-240x320_0001.png" alt="mono-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-240x240_0001.png" alt="mono-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-128x128_0001.png" alt="mono-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-160x80_0001.png" alt="mono-slow-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-128x32_0001.png" alt="mono-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
 
 <!-- snapshot-gallery:end -->
+
+

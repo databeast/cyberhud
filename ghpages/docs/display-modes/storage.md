@@ -33,7 +33,977 @@ Style names follow the pattern `<capability-prefix>-<width>x<height>[-<variant>]
 Each style automatically selects the best bitmap font for the available panel space.
 
 <!-- snapshot-gallery:start -->
+## Snapshots
+
+=== "Color Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/storage/color-fast-800x480-bars_0001.png" alt="color-fast-800x480-bars 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-800x480-focus_0001.png" alt="color-fast-800x480-focus 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-800x480_0001.png" alt="color-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-480x320-bars_0001.png" alt="color-fast-480x320-bars 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-480x320-focus_0001.png" alt="color-fast-480x320-focus 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-320x240-bars_0001.png" alt="color-fast-320x240-bars 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-320x240-focus_0001.png" alt="color-fast-320x240-focus 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-240x320-bars_0001.png" alt="color-fast-240x320-bars 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-240x320-focus_0001.png" alt="color-fast-240x320-focus 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-240x320_0001.png" alt="color-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-240x240-bars_0001.png" alt="color-fast-240x240-bars 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-240x240-focus_0001.png" alt="color-fast-240x240-focus 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-200x200-bars_0001.png" alt="color-fast-200x200-bars 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-200x200-focus_0001.png" alt="color-fast-200x200-focus 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-200x200_0001.png" alt="color-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x296-bars_0001.png" alt="color-fast-128x296-bars 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x296-focus_0001.png" alt="color-fast-128x296-focus 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x296_0001.png" alt="color-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-135x240-bars_0001.png" alt="color-fast-135x240-bars 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-135x240-focus_0001.png" alt="color-fast-135x240-focus 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-135x240_0001.png" alt="color-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-122x250-bars_0001.png" alt="color-fast-122x250-bars 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-122x250-focus_0001.png" alt="color-fast-122x250-focus 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-122x250_0001.png" alt="color-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-160x128-bars_0001.png" alt="color-fast-160x128-bars 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-160x128-focus_0001.png" alt="color-fast-160x128-focus 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-160x128_0001.png" alt="color-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x128-bars_0001.png" alt="color-fast-128x128-bars 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x128-focus_0001.png" alt="color-fast-128x128-focus 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x64-bars_0001.png" alt="color-fast-128x64-bars 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x64-focus_0001.png" alt="color-fast-128x64-focus 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x64_0001.png" alt="color-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x32-bars_0001.png" alt="color-fast-128x32-bars 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x32-focus_0001.png" alt="color-fast-128x32-focus 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-fast-128x32_0001.png" alt="color-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Color Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/storage/color-slow-800x480-bars_0001.png" alt="color-slow-800x480-bars 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-800x480-focus_0001.png" alt="color-slow-800x480-focus 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-800x480_0001.png" alt="color-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-480x320-bars_0001.png" alt="color-slow-480x320-bars 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-480x320-focus_0001.png" alt="color-slow-480x320-focus 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-480x320_0001.png" alt="color-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-320x240-bars_0001.png" alt="color-slow-320x240-bars 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-320x240-focus_0001.png" alt="color-slow-320x240-focus 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-320x240_0001.png" alt="color-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-240x320-bars_0001.png" alt="color-slow-240x320-bars 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-240x320-focus_0001.png" alt="color-slow-240x320-focus 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-240x320_0001.png" alt="color-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-240x240-bars_0001.png" alt="color-slow-240x240-bars 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-240x240-focus_0001.png" alt="color-slow-240x240-focus 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-240x240_0001.png" alt="color-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-200x200-bars_0001.png" alt="color-slow-200x200-bars 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-200x200-focus_0001.png" alt="color-slow-200x200-focus 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-200x200_0001.png" alt="color-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x296-bars_0001.png" alt="color-slow-128x296-bars 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x296-focus_0001.png" alt="color-slow-128x296-focus 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x296_0001.png" alt="color-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-135x240-bars_0001.png" alt="color-slow-135x240-bars 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-135x240-focus_0001.png" alt="color-slow-135x240-focus 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-135x240_0001.png" alt="color-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-122x250-bars_0001.png" alt="color-slow-122x250-bars 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-122x250-focus_0001.png" alt="color-slow-122x250-focus 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-122x250_0001.png" alt="color-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-160x128-bars_0001.png" alt="color-slow-160x128-bars 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-160x128-focus_0001.png" alt="color-slow-160x128-focus 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-160x128_0001.png" alt="color-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x128-bars_0001.png" alt="color-slow-128x128-bars 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x128-focus_0001.png" alt="color-slow-128x128-focus 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x128_0001.png" alt="color-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x64-bars_0001.png" alt="color-slow-128x64-bars 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x64-focus_0001.png" alt="color-slow-128x64-focus 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x64_0001.png" alt="color-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x32-bars_0001.png" alt="color-slow-128x32-bars 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x32-focus_0001.png" alt="color-slow-128x32-focus 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/color-slow-128x32_0001.png" alt="color-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Grayscale Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/storage/grayscale-fast-800x480-bars_0001.png" alt="grayscale-fast-800x480-bars 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-800x480-focus_0001.png" alt="grayscale-fast-800x480-focus 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-800x480_0001.png" alt="grayscale-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-480x320-bars_0001.png" alt="grayscale-fast-480x320-bars 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-480x320-focus_0001.png" alt="grayscale-fast-480x320-focus 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-320x240-bars_0001.png" alt="grayscale-fast-320x240-bars 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-320x240-focus_0001.png" alt="grayscale-fast-320x240-focus 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-240x320-bars_0001.png" alt="grayscale-fast-240x320-bars 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-240x320-focus_0001.png" alt="grayscale-fast-240x320-focus 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-240x320_0001.png" alt="grayscale-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-240x240-bars_0001.png" alt="grayscale-fast-240x240-bars 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-240x240-focus_0001.png" alt="grayscale-fast-240x240-focus 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-240x240_0001.png" alt="grayscale-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-200x200-bars_0001.png" alt="grayscale-fast-200x200-bars 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-200x200-focus_0001.png" alt="grayscale-fast-200x200-focus 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-200x200_0001.png" alt="grayscale-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x296-bars_0001.png" alt="grayscale-fast-128x296-bars 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x296-focus_0001.png" alt="grayscale-fast-128x296-focus 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x296_0001.png" alt="grayscale-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-135x240-bars_0001.png" alt="grayscale-fast-135x240-bars 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-135x240-focus_0001.png" alt="grayscale-fast-135x240-focus 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-135x240_0001.png" alt="grayscale-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-122x250-bars_0001.png" alt="grayscale-fast-122x250-bars 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-122x250-focus_0001.png" alt="grayscale-fast-122x250-focus 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-122x250_0001.png" alt="grayscale-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-160x128-bars_0001.png" alt="grayscale-fast-160x128-bars 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-160x128-focus_0001.png" alt="grayscale-fast-160x128-focus 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-160x128_0001.png" alt="grayscale-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x128-bars_0001.png" alt="grayscale-fast-128x128-bars 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x128-focus_0001.png" alt="grayscale-fast-128x128-focus 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x64-bars_0001.png" alt="grayscale-fast-128x64-bars 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x64-focus_0001.png" alt="grayscale-fast-128x64-focus 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x32-bars_0001.png" alt="grayscale-fast-128x32-bars 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x32-focus_0001.png" alt="grayscale-fast-128x32-focus 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-fast-128x32_0001.png" alt="grayscale-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Grayscale Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/storage/grayscale-slow-800x480-bars_0001.png" alt="grayscale-slow-800x480-bars 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-800x480-focus_0001.png" alt="grayscale-slow-800x480-focus 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-800x480_0001.png" alt="grayscale-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-480x320-bars_0001.png" alt="grayscale-slow-480x320-bars 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-480x320-focus_0001.png" alt="grayscale-slow-480x320-focus 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-480x320_0001.png" alt="grayscale-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-320x240-bars_0001.png" alt="grayscale-slow-320x240-bars 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-320x240-focus_0001.png" alt="grayscale-slow-320x240-focus 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-320x240_0001.png" alt="grayscale-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-240x320-bars_0001.png" alt="grayscale-slow-240x320-bars 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-240x320-focus_0001.png" alt="grayscale-slow-240x320-focus 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-240x320_0001.png" alt="grayscale-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-240x240-bars_0001.png" alt="grayscale-slow-240x240-bars 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-240x240-focus_0001.png" alt="grayscale-slow-240x240-focus 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-240x240_0001.png" alt="grayscale-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-200x200-bars_0001.png" alt="grayscale-slow-200x200-bars 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-200x200-focus_0001.png" alt="grayscale-slow-200x200-focus 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-200x200_0001.png" alt="grayscale-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x296-bars_0001.png" alt="grayscale-slow-128x296-bars 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x296-focus_0001.png" alt="grayscale-slow-128x296-focus 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x296_0001.png" alt="grayscale-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-135x240-bars_0001.png" alt="grayscale-slow-135x240-bars 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-135x240-focus_0001.png" alt="grayscale-slow-135x240-focus 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-135x240_0001.png" alt="grayscale-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-122x250-bars_0001.png" alt="grayscale-slow-122x250-bars 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-122x250-focus_0001.png" alt="grayscale-slow-122x250-focus 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-122x250_0001.png" alt="grayscale-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-160x128-bars_0001.png" alt="grayscale-slow-160x128-bars 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-160x128-focus_0001.png" alt="grayscale-slow-160x128-focus 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-160x128_0001.png" alt="grayscale-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x128-bars_0001.png" alt="grayscale-slow-128x128-bars 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x128-focus_0001.png" alt="grayscale-slow-128x128-focus 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x128_0001.png" alt="grayscale-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x64-bars_0001.png" alt="grayscale-slow-128x64-bars 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x64-focus_0001.png" alt="grayscale-slow-128x64-focus 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x64_0001.png" alt="grayscale-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x32-bars_0001.png" alt="grayscale-slow-128x32-bars 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x32-focus_0001.png" alt="grayscale-slow-128x32-focus 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/grayscale-slow-128x32_0001.png" alt="grayscale-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Mono Fast"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/storage/mono-fast-800x480-bars_0001.png" alt="mono-fast-800x480-bars 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-800x480-focus_0001.png" alt="mono-fast-800x480-focus 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-800x480_0001.png" alt="mono-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-480x320-bars_0001.png" alt="mono-fast-480x320-bars 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-480x320-focus_0001.png" alt="mono-fast-480x320-focus 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-480x320_0001.png" alt="mono-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-320x240-bars_0001.png" alt="mono-fast-320x240-bars 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-320x240-focus_0001.png" alt="mono-fast-320x240-focus 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-320x240_0001.png" alt="mono-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-240x320-bars_0001.png" alt="mono-fast-240x320-bars 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-240x320-focus_0001.png" alt="mono-fast-240x320-focus 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-240x320_0001.png" alt="mono-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-240x240-bars_0001.png" alt="mono-fast-240x240-bars 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-240x240-focus_0001.png" alt="mono-fast-240x240-focus 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-240x240_0001.png" alt="mono-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-200x200-bars_0001.png" alt="mono-fast-200x200-bars 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-200x200-focus_0001.png" alt="mono-fast-200x200-focus 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-200x200_0001.png" alt="mono-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x296-bars_0001.png" alt="mono-fast-128x296-bars 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x296-focus_0001.png" alt="mono-fast-128x296-focus 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x296_0001.png" alt="mono-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-135x240-bars_0001.png" alt="mono-fast-135x240-bars 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-135x240-focus_0001.png" alt="mono-fast-135x240-focus 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-135x240_0001.png" alt="mono-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-122x250-bars_0001.png" alt="mono-fast-122x250-bars 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-122x250-focus_0001.png" alt="mono-fast-122x250-focus 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-122x250_0001.png" alt="mono-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-160x128-bars_0001.png" alt="mono-fast-160x128-bars 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-160x128-focus_0001.png" alt="mono-fast-160x128-focus 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-160x128_0001.png" alt="mono-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x128-bars_0001.png" alt="mono-fast-128x128-bars 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x128-focus_0001.png" alt="mono-fast-128x128-focus 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x64-bars_0001.png" alt="mono-fast-128x64-bars 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x64-focus_0001.png" alt="mono-fast-128x64-focus 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x32-bars_0001.png" alt="mono-fast-128x32-bars 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x32-focus_0001.png" alt="mono-fast-128x32-focus 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
+=== "Mono Slow"
+
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/storage/mono-slow-800x480-bars_0001.png" alt="mono-slow-800x480-bars 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-800x480-focus_0001.png" alt="mono-slow-800x480-focus 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-800x480_0001.png" alt="mono-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-480x320-bars_0001.png" alt="mono-slow-480x320-bars 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-480x320-focus_0001.png" alt="mono-slow-480x320-focus 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-480x320_0001.png" alt="mono-slow-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-320x240-bars_0001.png" alt="mono-slow-320x240-bars 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-320x240-focus_0001.png" alt="mono-slow-320x240-focus 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-320x240_0001.png" alt="mono-slow-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-240x320-bars_0001.png" alt="mono-slow-240x320-bars 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-240x320-focus_0001.png" alt="mono-slow-240x320-focus 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-240x320_0001.png" alt="mono-slow-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-240x240-bars_0001.png" alt="mono-slow-240x240-bars 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-240x240-focus_0001.png" alt="mono-slow-240x240-focus 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-240x240_0001.png" alt="mono-slow-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-200x200-bars_0001.png" alt="mono-slow-200x200-bars 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-200x200-focus_0001.png" alt="mono-slow-200x200-focus 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-200x200_0001.png" alt="mono-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x296-bars_0001.png" alt="mono-slow-128x296-bars 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x296-focus_0001.png" alt="mono-slow-128x296-focus 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x296_0001.png" alt="mono-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-135x240-bars_0001.png" alt="mono-slow-135x240-bars 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-135x240-focus_0001.png" alt="mono-slow-135x240-focus 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-135x240_0001.png" alt="mono-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-122x250-bars_0001.png" alt="mono-slow-122x250-bars 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-122x250-focus_0001.png" alt="mono-slow-122x250-focus 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-122x250_0001.png" alt="mono-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-160x128-bars_0001.png" alt="mono-slow-160x128-bars 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-160x128-focus_0001.png" alt="mono-slow-160x128-focus 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-160x128_0001.png" alt="mono-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x128-bars_0001.png" alt="mono-slow-128x128-bars 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x128-focus_0001.png" alt="mono-slow-128x128-focus 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x128_0001.png" alt="mono-slow-128x128 128x128" loading="lazy">
+      <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x64-bars_0001.png" alt="mono-slow-128x64-bars 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x64-focus_0001.png" alt="mono-slow-128x64-focus 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x32-bars_0001.png" alt="mono-slow-128x32-bars 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x32-focus_0001.png" alt="mono-slow-128x32-focus 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/storage/mono-slow-128x32_0001.png" alt="mono-slow-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    </div>
+
 <!-- snapshot-gallery:end -->
+
+
 
 ## Options
 

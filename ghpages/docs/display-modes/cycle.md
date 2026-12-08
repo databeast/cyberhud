@@ -134,11 +134,15 @@ Cycle mode works on all panels. It produces a static placeholder display and doe
 <!-- snapshot-gallery:start -->
 ## Snapshots
 
-### Mono
+=== "Mono Fast"
 
-<figure>
-  <img src="../img/cycle/mono-fast-128x64-placeholder_0001.png" alt="mono-fast-128x64-placeholder 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/cycle/mono-fast-128x64-placeholder_0001.png" alt="mono-fast-128x64-placeholder 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    </div>
 
 <!-- snapshot-gallery:end -->
+
+

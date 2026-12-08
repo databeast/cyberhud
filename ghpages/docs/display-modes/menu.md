@@ -99,11 +99,15 @@ This is the default mode for panels that have input. When a panel has input enab
 <!-- snapshot-gallery:start -->
 ## Snapshots
 
-### Mono
+=== "Mono Slow"
 
-<figure>
-  <img src="../img/menu/mono-slow-800x480_0001.png" alt="mono-slow-800x480 800x480" style="max-width:320px;width:100%;">
-  <figcaption>800x480</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/menu/mono-slow-800x480_0001.png" alt="mono-slow-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    </div>
 
 <!-- snapshot-gallery:end -->
+
+

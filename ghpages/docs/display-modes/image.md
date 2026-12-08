@@ -93,23 +93,28 @@ Image mode is non-interactive and works on all panels. Image rendering adapts to
 <!-- snapshot-gallery:start -->
 ## Snapshots
 
-### Color
+=== "Color Fast"
 
-<figure>
-  <img src="../img/image/color-fast-240x240-scale-bordered_0001.png" alt="color-fast-240x240-scale-bordered 240x240" style="max-width:320px;width:100%;">
-  <figcaption>240x240</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/image/color-fast-320x240-stretch_0001.png" alt="color-fast-320x240-stretch 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/image/color-fast-240x240-scale-bordered_0001.png" alt="color-fast-240x240-scale-bordered 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    </div>
 
-<figure>
-  <img src="../img/image/color-fast-320x240-stretch_0001.png" alt="color-fast-320x240-stretch 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
+=== "Mono Fast"
 
-### Mono
-
-<figure>
-  <img src="../img/image/mono-fast-128x64-truncate_0001.png" alt="mono-fast-128x64-truncate 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/image/mono-fast-128x64-truncate_0001.png" alt="mono-fast-128x64-truncate 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    </div>
 
 <!-- snapshot-gallery:end -->
+
+

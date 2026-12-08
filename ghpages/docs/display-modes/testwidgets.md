@@ -41,23 +41,28 @@ Test widgets is non-interactive and ignores all input actions. Works on all pane
 <!-- snapshot-gallery:start -->
 ## Snapshots
 
-### Color
+=== "Color Fast"
 
-<figure>
-  <img src="../img/testwidgets/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" style="max-width:320px;width:100%;">
-  <figcaption>240x240</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/testwidgets/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/testwidgets/color-fast-240x240_0001.png" alt="color-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    </div>
 
-<figure>
-  <img src="../img/testwidgets/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" style="max-width:320px;width:100%;">
-  <figcaption>320x240</figcaption>
-</figure>
+=== "Mono Fast"
 
-### Mono
-
-<figure>
-  <img src="../img/testwidgets/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" style="max-width:320px;width:100%;">
-  <figcaption>128x64</figcaption>
-</figure>
+    <div class="snapshot-grid">
+    <figure>
+      <img src="../img/testwidgets/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    </div>
 
 <!-- snapshot-gallery:end -->
+
+

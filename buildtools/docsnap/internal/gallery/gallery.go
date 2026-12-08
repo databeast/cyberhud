@@ -89,21 +89,53 @@ type imageEntry struct {
 	height    int
 }
 
+// capabilityTabs lists the display-capability style prefixes in the order
+// their gallery tabs appear, with each tab's label. A snapshot belongs to the
+// tab of its longest matching prefix, so "color-fast-" wins over "color-".
+var capabilityTabs = []struct {
+	prefix string
+	label  string
+}{
+	{"color-fast-", "Color Fast"},
+	{"color-slow-", "Color Slow"},
+	{"grayscale-fast-", "Grayscale Fast"},
+	{"grayscale-slow-", "Grayscale Slow"},
+	{"mono-fast-", "Mono Fast"},
+	{"mono-slow-", "Mono Slow"},
+	{"color-", "Color"},
+	{"mono-", "Mono"},
+}
+
+// capabilityTab returns the index into capabilityTabs for a snapshot
+// filename, or -1 if no capability prefix matches.
+func capabilityTab(filename string) int {
+	best, bestLen := -1, 0
+	for i, t := range capabilityTabs {
+		if strings.HasPrefix(filename, t.prefix) && len(t.prefix) > bestLen {
+			best, bestLen = i, len(t.prefix)
+		}
+	}
+	return best
+}
+
 // GenerateGallery produces the markdown gallery section for a mode given its
-// list of collected image filenames and the relative path from the page to images.
+// list of collected image filenames and the relative path from the page to
+// images. Each display capability (color-fast, mono-slow, ...) gets its own
+// content tab (pymdownx.tabbed), so a page shows one capability at a time.
 func GenerateGallery(imageFiles []string, imgRelPath string) string {
-	// Group images by category, skipping unrecognized files and unparseable dimensions.
-	groups := make(map[string][]imageEntry)
+	// Group images by capability tab, skipping unrecognized files and
+	// unparseable dimensions.
+	groups := make(map[int][]imageEntry)
 	for _, f := range imageFiles {
-		cat := CategoryFromFilename(f)
-		if cat == "" {
+		tab := capabilityTab(f)
+		if tab < 0 {
 			continue
 		}
 		w, h, ok := DimensionsFromFilename(f)
 		if !ok {
 			continue
 		}
-		groups[cat] = append(groups[cat], imageEntry{
+		groups[tab] = append(groups[tab], imageEntry{
 			filename:  f,
 			styleName: StyleNameFromFilename(f),
 			width:     w,
@@ -116,56 +148,46 @@ func GenerateGallery(imageFiles []string, imgRelPath string) string {
 		return ""
 	}
 
-	// Sort category names alphabetically.
-	cats := make([]string, 0, len(groups))
-	for c := range groups {
-		cats = append(cats, c)
-	}
-	sort.Strings(cats)
-
-	// Sort images within each category by width ascending, then height ascending.
-	for _, c := range cats {
-		sort.Slice(groups[c], func(i, j int) bool {
-			if groups[c][i].width != groups[c][j].width {
-				return groups[c][i].width < groups[c][j].width
-			}
-			return groups[c][i].height < groups[c][j].height
-		})
-	}
-
 	// Build the gallery markdown.
 	var sb strings.Builder
 	sb.WriteString("<!-- snapshot-gallery:start -->\n")
 	sb.WriteString("## Snapshots\n")
 
-	for _, cat := range cats {
-		entries := groups[cat]
-		sb.WriteString("\n")
-		sb.WriteString(fmt.Sprintf("### %s\n", cat))
-
-		useGrid := len(entries) > 6
-		if useGrid {
-			sb.WriteString("\n")
-			sb.WriteString("<div class=\"grid\" style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;\">\n")
+	for tab := range capabilityTabs {
+		entries, ok := groups[tab]
+		if !ok {
+			continue
 		}
 
+		// Largest resolution first: by pixel area, then width, both
+		// descending, then filename for a stable order.
+		sort.Slice(entries, func(i, j int) bool {
+			ai, aj := entries[i].width*entries[i].height, entries[j].width*entries[j].height
+			if ai != aj {
+				return ai > aj
+			}
+			if entries[i].width != entries[j].width {
+				return entries[i].width > entries[j].width
+			}
+			return entries[i].filename < entries[j].filename
+		})
+
+		sb.WriteString("\n")
+		sb.WriteString(fmt.Sprintf("=== \"%s\"\n", capabilityTabs[tab].label))
+		sb.WriteString("\n")
+		sb.WriteString("    <div class=\"snapshot-grid\">\n")
+
 		for _, img := range entries {
-			sb.WriteString("\n")
-			sb.WriteString("<figure>\n")
 			src := imgRelPath + img.filename
 			alt := fmt.Sprintf("%s %dx%d", img.styleName, img.width, img.height)
 			dimCaption := strconv.Itoa(img.width) + "x" + strconv.Itoa(img.height)
-			sb.WriteString(fmt.Sprintf("  <img src=\"%s\" alt=\"%s\" style=\"max-width:320px;width:100%%;\">", src, alt))
-			sb.WriteString("\n")
-			sb.WriteString(fmt.Sprintf("  <figcaption>%s</figcaption>", dimCaption))
-			sb.WriteString("\n")
-			sb.WriteString("</figure>\n")
+			sb.WriteString("    <figure>\n")
+			sb.WriteString(fmt.Sprintf("      <img src=\"%s\" alt=\"%s\" loading=\"lazy\">\n", src, alt))
+			sb.WriteString(fmt.Sprintf("      <figcaption>%s</figcaption>\n", dimCaption))
+			sb.WriteString("    </figure>\n")
 		}
 
-		if useGrid {
-			sb.WriteString("\n")
-			sb.WriteString("</div>\n")
-		}
+		sb.WriteString("    </div>\n")
 	}
 
 	sb.WriteString("\n")
