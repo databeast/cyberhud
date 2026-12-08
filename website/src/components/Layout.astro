@@ -28,6 +28,53 @@ const {
     canonicalUrl = 'https://cyberhud.io',
 } = Astro.props;
 const ogImageUrl = new URL(siteConfig.ogImage, canonicalUrl).href;
+
+// Structured data (schema.org) so search engines and LLM crawlers can read
+// what CyberHUD is without inferring it from the page layout.
+const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+        {
+            '@type': 'WebSite',
+            '@id': 'https://cyberhud.io/#website',
+            url: 'https://cyberhud.io/',
+            name: siteConfig.projectName,
+            description,
+            author: {'@id': 'https://cyberhud.io/#author'},
+            publisher: {'@id': 'https://cyberhud.io/#author'},
+        },
+        {
+            '@type': 'Person',
+            '@id': 'https://cyberhud.io/#author',
+            name: siteConfig.author.name,
+            alternateName: siteConfig.author.handle,
+            url: siteConfig.author.github,
+            sameAs: [siteConfig.author.github],
+        },
+        {
+            '@type': 'SoftwareApplication',
+            '@id': 'https://cyberhud.io/#software',
+            name: siteConfig.projectName,
+            description: siteConfig.longDescription,
+            url: 'https://cyberhud.io/',
+            image: ogImageUrl,
+            applicationCategory: 'UtilitiesApplication',
+            applicationSubCategory: 'Display driver daemon',
+            operatingSystem: 'Linux (Raspberry Pi OS, Debian)',
+            license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+            isAccessibleForFree: true,
+            offers: {'@type': 'Offer', price: '0', priceCurrency: 'USD'},
+            downloadUrl: siteConfig.links.releases,
+            installUrl: siteConfig.links.install,
+            softwareHelp: siteConfig.links.docs,
+            sameAs: [siteConfig.links.github],
+            author: {'@id': 'https://cyberhud.io/#author'},
+            creator: {'@id': 'https://cyberhud.io/#author'},
+            copyrightHolder: {'@id': 'https://cyberhud.io/#author'},
+            keywords: siteConfig.keywords.join(', '),
+        },
+    ],
+};
 ---
 
 <!doctype html>
@@ -37,8 +84,15 @@ const ogImageUrl = new URL(siteConfig.ogImage, canonicalUrl).href;
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>{title}</title>
     <meta name="description" content={description}/>
+    <meta name="author" content={`${siteConfig.author.name} (${siteConfig.author.handle})`}/>
+    <link rel="author" href={siteConfig.author.github}/>
+    <link rel="canonical" href={canonicalUrl}/>
+    <link rel="sitemap" href="/sitemap-index.xml"/>
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="CyberHUD summary for LLMs"/>
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)}/>
 
     <!-- Open Graph -->
+    <meta property="og:site_name" content={siteConfig.projectName}/>
     <meta property="og:title" content={title}/>
     <meta property="og:description" content={description}/>
     <meta property="og:image" content={ogImageUrl}/>

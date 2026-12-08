@@ -1,0 +1,31 @@
+# CyberHUD
+
+> CyberHUD is an open-source (GPL-3.0) Linux daemon, `cyberhudd`, with a CLI client, `cyberhudctl`, that drives small SPI and I2C displays on Raspberry Pi and other GPIO boards. It turns display HATs, Bonnets and breakouts into working dashboards and status screens with a JSON config and no driver code.
+
+CyberHUD ships as two Go binaries with no Python or runtime dependencies. It supports color LCD and OLED panels, e-paper, Sharp memory LCDs and LED matrices from Waveshare, Adafruit and others. Boards with a built-in profile work by panel name. Other boards that use a supported controller work through a generic profile with pin and size overrides. One daemon can drive up to three panels, each split into regions that run their own display mode.
+
+Display modes include a system dashboard, CPU, load, storage, thermal, WiFi, USB, GPIO status and control, a STEMMA QT / Qwiic I2C device scanner, gauges, a clock, QR codes, a pager, a ticker, a schedule, a serial monitor, ZeroMQ messages, images, an on-screen menu, systemd boot progress and mode cycling, plus animated attract-mode screensavers. Modes are switched and fed data at runtime through `cyberhudctl` or a line-based Unix socket protocol.
+
+Supported display controllers: ST7789, ST7735S, GC9A01A, ILI9341, ILI9486 (color LCD); SH1106, SSD1305, SSD1306, SSD1325, SSD1351 (OLED); SSD1680, SSD1681, SSD1681 tri-color, UC8179, Waveshare EPD 4.26 (e-paper); Sharp Memory LCD; HT16K33, IS31FL3731, IS31FL3741, MAX7219 (LED matrix).
+
+## Docs
+
+- [Getting started](https://databeast.github.io/cyberhud/getting-started/): setup, hardware identification, first run
+- [Setup](https://databeast.github.io/cyberhud/getting-started/setup/): installing the release binary or Debian package
+- [Hardware identification](https://databeast.github.io/cyberhud/getting-started/hardware/): finding your panel and its controller
+- [Configuration](https://databeast.github.io/cyberhud/configuration/): JSON config, schema reference, systemd
+- [Display modes](https://databeast.github.io/cyberhud/display-modes/): every built-in mode with options and snapshots
+- [CLI usage](https://databeast.github.io/cyberhud/getting-started/cli/): `cyberhudctl` commands
+- [Console protocol](https://databeast.github.io/cyberhud/reference/console/): the Unix socket line protocol
+
+## Source
+
+CyberHUD is created and maintained by Conrad Constantine ([databeast on GitHub](https://github.com/databeast)).
+
+- [GitHub repository](https://github.com/databeast/cyberhud): source code, issues
+- [Releases](https://github.com/databeast/cyberhud/releases): prebuilt binaries and Debian packages
+
+## Optional
+
+- [Architecture](https://databeast.github.io/cyberhud/reference/architecture/): how the daemon, regions and render loop fit together
+- [FAQ](https://databeast.github.io/cyberhud/faq/)
