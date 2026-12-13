@@ -1,0 +1,49 @@
+cyberhud (0.8.0-1) unstable; urgency=medium
+
+  * Core code complete: screen effects engine (glow, CRT, glitch, scanlines)
+    and shared animated text effects (fade, decrypt, typewriter, dissolve).
+  * Many new thematic attract modes, including the hacking-scene set,
+    slogans with more varied wording, and a website sizzle-reel generator.
+  * Borders and backdrops are now universal decorations available to every
+    display mode.
+  * Split the system mode into separate cpu and load modes.
+  * Restyled storage and pager modes; updated thermal, stemma-i2c and
+    slogans modes and their widgets.
+  * Virtual wallclock provided to all modes; GIF output added to the
+    snapshot test harness.
+  * Reworked text formatting and row-fit tools so rows scale properly.
+  * Force LF line endings on Linux deploy files (fixes dpkg-buildpackage
+    and maintainer scripts when built from a Windows checkout).
+
+ -- CyberHUD Maintainers <conrad@1211.net>  Sat, 05 Dec 2026 17:20:04 -0800
+
+cyberhud (0.2.5-1) unstable; urgency=medium
+
+  * Fix render pipeline bugs with input-capable display modes.
+
+ -- CyberHUD Maintainers <conrad@1211.net>  Sat, 07 Nov 2026 00:43:01 -0800
+
+cyberhud (0.2.2-1) unstable; urgency=medium
+
+  * Add more display modes.
+
+ -- CyberHUD Maintainers <conrad@1211.net>  Fri, 06 Nov 2026 12:53:49 -0800
+
+cyberhud (0.2.1-1) unstable; urgency=medium
+
+  * Extend hardware support for Adafruit display panels.
+
+ -- CyberHUD Maintainers <conrad@1211.net>  Fri, 06 Nov 2026 10:57:46 -0800
+
+cyberhud (0.2.0-1) unstable; urgency=medium
+
+  * Thermal mode layout adjustments.
+  * Dependency sweep.
+
+ -- CyberHUD Maintainers <conrad@1211.net>  Thu, 05 Nov 2026 21:47:33 -0800
+
+cyberhud (0.1.0-1) unstable; urgency=medium
+
+  * Initial Debian packaging.
+
+ -- CyberHUD Maintainers <conrad@1211.net>  Sun, 16 Aug 2026 23:55:46 -0700

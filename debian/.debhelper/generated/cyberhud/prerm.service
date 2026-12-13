@@ -1,0 +1,10 @@
+# Automatically added by dh_installsystemd/14.5ubuntu1
+if [ -z "$DPKG_ROOT" ] && [ "$1" = remove ] && [ -d /run/systemd/system ] ; then
+	deb-systemd-invoke stop 'cyberhudd.service' >/dev/null || true
+fi
+# End automatically added section
+# Automatically added by dh_installsystemd/14.5ubuntu1
+if [ -z "$DPKG_ROOT" ] && [ "$1" = remove ] && [ -d /run/systemd/system ] ; then
+	deb-systemd-invoke stop 'cyberhudweb.service' >/dev/null || true
+fi
+# End automatically added section

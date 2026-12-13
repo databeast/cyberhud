@@ -19,7 +19,6 @@ DEB_MAINTAINER ?= CyberHUD Maintainers <conrad@1211.net>
 DEB_VERSION    ?= $(VERSION)-$(RELEASE)
 
 DISTDIR      ?= dist
-FONTGEN_DIR   := buildtools/fontgen
 FONT_PKG      := ./display/surface/fonts/...
 ICONGEN_DIR   := buildtools/gen-icons
 MATERIAL_BASE := https://raw.githubusercontent.com/google/material-design-icons/master/variablefont
@@ -232,7 +231,7 @@ website-clean:
 
 clean-fonts:
 	rm -f display/surface/fonts/gen_*.go
-	rm -rf $(FONTGEN_DIR)/.cache
+	rm -rf tools/fontgen/.cache
 
 clean-icons:
 	rm -f display/surface/fonts/gen_material_icons*.go

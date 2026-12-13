@@ -1,0 +1,14 @@
+Package: cyberhud
+Version: 0.8.0-1
+Architecture: arm64
+Maintainer: CyberHUD Maintainers <conrad@1211.net>
+Installed-Size: 29215
+Depends: debconf (>= 0.5) | debconf-2.0, adduser, systemd
+Section: utils
+Priority: optional
+Homepage: https://github.com/databeast/cyberhud
+Description: CyberHUD daemon and for GPIO-driven small-form Display Devices.
+ cyberhudd provides a systemd-managed daemon (controllable via CLI and UNIX socket) to
+ drive and direct output to a number of commonly available small-form-factor display Devices
+ (commonly referred to as PI HAT's) to allow no-code utilization of them for system monitoring,
+ information display, or just plain cool factor attract-mode sillyness.

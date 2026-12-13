@@ -1,14 +1,13 @@
 #!/bin/sh
 set -e
 
-SERVICE_NAME="cyberhudd.service"
 SERVICE_USER="cyberhud"
 SERVICE_GROUP="cyberhud"
 SERVICE_HOME="/var/lib/cyberhud"
 LEGACY_UNIT_PATH="/etc/systemd/system/cyberhudd.service"
 CONFIG_FILE="/etc/cyberhudd.json"
 
-. /usr/share/debconf/confmodule || true
+. /usr/share/debconf/confmodule
 
 ensure_service_user() {
     if ! getent group "$SERVICE_GROUP" >/dev/null 2>&1; then
@@ -22,7 +21,6 @@ ensure_service_user() {
 }
 
 ensure_group_membership() {
-    changed="0"
     groups="gpio spi i2c"
     for dev in /dev/gpiochip0 /dev/gpiochip1 /dev/spidev0.0 /dev/i2c-1; do
         if [ -e "$dev" ] && command -v stat >/dev/null 2>&1; then
@@ -34,14 +32,9 @@ ensure_group_membership() {
     done
     for grp in $groups; do
         if getent group "$grp" >/dev/null 2>&1; then
-            if adduser --quiet "$SERVICE_USER" "$grp" >/dev/null 2>&1; then
-                changed="1"
-            fi
+            adduser --quiet "$SERVICE_USER" "$grp" >/dev/null 2>&1 || true
         fi
     done
-    if [ "$changed" = "1" ]; then
-        touch /run/cyberhudd-needs-restart || true
-    fi
 }
 
 ensure_service_home() {
@@ -62,12 +55,8 @@ migrate_legacy_unit() {
 }
 
 add_configured_socket_users() {
-    users=""
-    if command -v db_get >/dev/null 2>&1; then
-        db_get cyberhud/socket-users || true
-        users="$RET"
-    fi
-    users=$(printf '%s' "$users" | tr ',' ' ')
+    db_get cyberhud/socket-users || true
+    users=$(printf '%s' "$RET" | tr ',' ' ')
     for name in $users; do
         user=$(printf '%s' "$name" | tr -d '[:space:]')
         if [ -z "$user" ]; then
@@ -80,44 +69,20 @@ add_configured_socket_users() {
 }
 
 write_panel_config() {
-    panel=""
-    if command -v db_get >/dev/null 2>&1; then
-        db_get cyberhud/panel || true
-        panel="$RET"
-    fi
+    db_get cyberhud/panel || true
+    panel="$RET"
     if [ -z "$panel" ] || [ "$panel" = "none" ]; then
         return 0
     fi
     if [ ! -f "$CONFIG_FILE" ]; then
         printf '{\n  "display": {\n    "panel": "%s"\n  }\n}\n' "$panel" > "$CONFIG_FILE"
         chmod 0644 "$CONFIG_FILE"
-        touch /run/cyberhudd-needs-restart || true
         return 0
     fi
     # Existing config: change only the panel value and keep everything else
     # the admin put there. A config without a panel key is left untouched.
     if grep -q '"panel"[[:space:]]*:' "$CONFIG_FILE"; then
-        current=$(sed -n 's/.*"panel"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG_FILE" | head -n1)
-        if [ "$current" != "$panel" ]; then
-            sed -i "s/\(\"panel\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"/\1${panel}\"/" "$CONFIG_FILE"
-            touch /run/cyberhudd-needs-restart || true
-        fi
-    fi
-}
-
-reload_and_start_service() {
-    if ! command -v systemctl >/dev/null 2>&1 || [ ! -d /run/systemd/system ]; then
-        return 0
-    fi
-    systemctl daemon-reload || true
-    systemctl enable "$SERVICE_NAME" >/dev/null 2>&1 || true
-    if [ -f /run/cyberhudd-needs-restart ]; then
-        rm -f /run/cyberhudd-needs-restart
-        systemctl restart "$SERVICE_NAME" >/dev/null 2>&1 || systemctl start "$SERVICE_NAME" >/dev/null 2>&1 || true
-    elif [ -n "${2:-}" ]; then
-        systemctl try-restart "$SERVICE_NAME" >/dev/null 2>&1 || systemctl start "$SERVICE_NAME" >/dev/null 2>&1 || true
-    else
-        systemctl start "$SERVICE_NAME" >/dev/null 2>&1 || true
+        sed -i "s/\(\"panel\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"/\1${panel}\"/" "$CONFIG_FILE"
     fi
 }
 
@@ -129,8 +94,14 @@ case "$1" in
         ensure_service_home
         migrate_legacy_unit
         write_panel_config
-        reload_and_start_service "$@"
         ;;
 esac
+
+# Release debconf's hold on stdout before debhelper starts the daemon.
+db_stop
+
+# debhelper snippets: systemd unit enable/start (restart on upgrade and
+# dpkg-reconfigure). They must run after the config file is written above.
+#DEBHELPER#
 
 exit 0

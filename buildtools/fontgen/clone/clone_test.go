@@ -117,6 +117,49 @@ func TestEnsureRepoPullsExisting(t *testing.T) {
 	}
 }
 
+// TestEnsureRepoUpdatesDirtyCache verifies that local modifications in the
+// cached clone do not block picking up a new upstream commit.
+func TestEnsureRepoUpdatesDirtyCache(t *testing.T) {
+	bareRepo := setupBareRepo(t)
+	cacheDir := filepath.Join(t.TempDir(), "cache", "repo")
+
+	cfg := RepoConfig{
+		URL:      bareRepo,
+		CacheDir: cacheDir,
+	}
+	if err := EnsureRepo(cfg); err != nil {
+		t.Fatalf("initial EnsureRepo failed: %v", err)
+	}
+
+	// Dirty the cache the way a line-ending rewrite would.
+	if err := os.WriteFile(filepath.Join(cacheDir, "README.md"), []byte("# test\r\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Push an upstream change to the same file.
+	workDir := t.TempDir()
+	run(t, workDir, "git", "clone", bareRepo, ".")
+	run(t, workDir, "git", "config", "user.email", "test@test.com")
+	run(t, workDir, "git", "config", "user.name", "Test")
+	if err := os.WriteFile(filepath.Join(workDir, "README.md"), []byte("# updated\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	run(t, workDir, "git", "commit", "-am", "update readme")
+	run(t, workDir, "git", "push", "origin", "HEAD")
+
+	if err := EnsureRepo(cfg); err != nil {
+		t.Fatalf("second EnsureRepo failed: %v", err)
+	}
+
+	got, err := os.ReadFile(filepath.Join(cacheDir, "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "# updated\n" {
+		t.Fatalf("dirty cache was not updated to upstream; README.md = %q", got)
+	}
+}
+
 // TestEnsureRepoFailsNoCache verifies that when the URL is invalid and
 // no cache exists, EnsureRepo returns an error with a descriptive message.
 func TestEnsureRepoFailsNoCache(t *testing.T) {

@@ -42,16 +42,23 @@ func cloneRepo(cfg RepoConfig) error {
 	return nil
 }
 
-// pullRepo performs a git pull in the existing cache directory.
-// If the pull fails (e.g. network unavailable), it prints a warning to stderr
-// and returns nil so the pipeline continues with stale cache.
+// pullRepo updates the existing cache directory to the remote's current head.
+// The cache is a disposable mirror, so it fetches and hard-resets instead of
+// pulling: local churn in the clone (e.g. line-ending rewrites on a Windows
+// mount) must not block updates. If the update fails, it prints git's own
+// error to stderr and returns nil so the pipeline continues with stale cache.
 func pullRepo(cfg RepoConfig) error {
-	cmd := exec.Command("git", "-C", cfg.CacheDir, "pull")
-	_, err := cmd.CombinedOutput()
-	if err != nil {
-		repoName := filepath.Base(cfg.CacheDir)
-		fmt.Fprintf(os.Stderr, "fontgen: warning: network unavailable, using cached %s\n", repoName)
-		return nil
+	steps := [][]string{
+		{"-C", cfg.CacheDir, "fetch", "--depth=1", "origin", "HEAD"},
+		{"-C", cfg.CacheDir, "reset", "--hard", "FETCH_HEAD"},
+	}
+	for _, args := range steps {
+		out, err := exec.Command("git", args...).CombinedOutput()
+		if err != nil {
+			repoName := filepath.Base(cfg.CacheDir)
+			fmt.Fprintf(os.Stderr, "fontgen: warning: cannot update cached %s (%s), using it as-is\n", repoName, firstLine(out, err))
+			return nil
+		}
 	}
 	return nil
 }

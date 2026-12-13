@@ -1,0 +1,7 @@
+ff29cd335203f217d6992e61d38cae90  lib/systemd/system/cyberhudd.service
+fd3133a0118db33c5e16c67629de61d4  lib/systemd/system/cyberhudweb.service
+8c58e529573ddff690134da130f57926  usr/bin/cyberhudctl
+47889a4b95b3524e7fb2b9aac19b197e  usr/bin/cyberhudd
+d178185ad4ccba267f64bb8709127286  usr/bin/cyberhudweb
+e85ad5051e25a90fb919f6e59c3bc338  usr/share/doc/cyberhud/changelog.Debian.gz
+b50f438d929bc3fff6ba2b1d04b7cb5f  usr/share/doc/cyberhud/copyright

@@ -2,6 +2,16 @@
 
 export DH_VERBOSE = 1
 
+# debhelper points HOME into debian/.debhelper, so Go's module cache and any
+# auto-downloaded toolchain land there. Go extracts them read-only by default,
+# which makes dh_clean's `rm -rf debian/.debhelper` fail on the next build.
+export GOFLAGS := -modcacherw
+
+# Static binaries on every arch. Cross-builds already get this implicitly (no
+# cross C compiler); native builds would otherwise link libc dynamically
+# without the package declaring that dependency.
+export CGO_ENABLED := 0
+
 VERSION := $(shell dpkg-parsechangelog -S Version)
 TARGET_GOARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
 
@@ -15,6 +25,41 @@ override_dh_auto_build:
 	GOOS=linux GOARCH=$(TARGET_GOARCH) go build -trimpath -ldflags="-s -w" -o cyberhudweb ./cmd/cyberhudweb
 
 override_dh_auto_install:
+	:
+
+# The install list lives here rather than in debian/cyberhud.install: on a
+# filesystem that reports every file as executable (e.g. a Windows drive under
+# WSL), debhelper would try to run that file as a script.
+override_dh_install:
+	dh_install cyberhudd cyberhudctl cyberhudweb usr/bin/
+	dh_install systemd/cyberhudd.service systemd/cyberhudweb.service lib/systemd/system/
+
+# Never run the repo's top-level `make clean`: it deletes the generated fonts
+# and the downloaded font/icon caches in the developer's working tree.
+# override_dh_clean below removes the only artifacts this build produces.
+override_dh_auto_clean:
+	:
+
+# Tests run as their own CI step before packaging. Running them here repeats
+# the full suite and, for arm64 cross-builds, executes foreign binaries.
+override_dh_auto_test:
+	:
+
+# The Go binaries are built with -s -w, so there are no symbols or debug info
+# to strip or compress. Skipping these also avoids needing the target arch's
+# cross binutils (aarch64-linux-gnu-strip) on the build host.
+override_dh_strip:
+	:
+
+override_dh_dwz:
+	:
+
+# CGO_ENABLED=0 makes every binary static: no shared libraries to export or
+# depend on, and no need for the target arch's objdump.
+override_dh_makeshlibs:
+	:
+
+override_dh_shlibdeps:
 	:
 
 # The web control UI is optional and unauthenticated, so it must NOT be enabled
