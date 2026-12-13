@@ -10,6 +10,32 @@ Description: Display panel attached to this device
  Choose "none" to skip for now. The service stays stopped until you run
  "dpkg-reconfigure cyberhud" or create /etc/cyberhudd.json yourself.
 
+Template: cyberhud/web-enable
+Type: boolean
+Default: false
+Description: Start the web control UI automatically?
+ cyberhudweb is a browser UI for controlling the display. It has no
+ authentication: anyone who can reach its address can drive the display.
+ .
+ If enabled, the cyberhudweb service starts now and at every boot.
+
+Template: cyberhud/web-addr
+Type: string
+Default: 127.0.0.1:8080
+Description: Address for the web control UI to listen on
+ Enter host:port. 127.0.0.1:8080 is reachable only from this machine. Use
+ 0.0.0.0:8080 to listen on all interfaces so other machines on the network
+ can reach it; there is no authentication, so only do this on a trusted
+ network.
+ .
+ The port must be between 1024 and 65535.
+
+Template: cyberhud/web-addr-invalid
+Type: error
+Description: Invalid web UI address
+ "${addr}" is not a valid host:port with a port between 1024 and 65535.
+ Examples: 127.0.0.1:8080, 0.0.0.0:8080, 192.168.1.20:9000.
+
 Template: cyberhud/socket-users
 Type: string
 Default:

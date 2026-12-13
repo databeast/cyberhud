@@ -46,8 +46,16 @@ sudo apt install ./cyberhud_<version>-1_arm64.deb
 ```
 
 The package installs `cyberhudd`, `cyberhudctl`, and `cyberhudweb` to `/usr/bin` and
-enables the `cyberhudd` service. The service needs a panel configured before it can
-start; see [Systemd Integration](../configuration/systemd.md).
+enables the `cyberhudd` service. During install it asks:
+
+- which display panel is attached (written to `/etc/cyberhudd.json`)
+- which local users may use `cyberhudctl` (added to the `cyberhud` group; takes effect at their next login)
+- whether to start the `cyberhudweb` web UI automatically, and which `host:port` it listens on
+  (written to `/etc/default/cyberhudweb`). Use `0.0.0.0:8080` on a headless machine so you
+  can reach it from another computer. The web UI has no authentication.
+
+Change any of these later with `sudo dpkg-reconfigure cyberhud`. See
+[Systemd Integration](../configuration/systemd.md).
 
 ### From Source
 

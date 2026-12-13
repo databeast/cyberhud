@@ -64,6 +64,21 @@ type EditField struct {
 	Value string // current value (falls back to Default when unknown)
 }
 
+// NumberInput reports whether the field can render as a browser number input.
+// Numeric options may also accept keywords (decoration ints take "auto"); a
+// number input cannot hold those and would submit an empty value, so such
+// fields fall back to a text input.
+func (f EditField) NumberInput() bool {
+	if f.Type != "int" && f.Type != "float" {
+		return false
+	}
+	if f.Value == "" {
+		return true
+	}
+	_, err := strconv.ParseFloat(f.Value, 64)
+	return err == nil
+}
+
 // ModeRef is one available mode for a region, with human-facing metadata when
 // the daemon provides it (from "display modes").
 type ModeRef struct {

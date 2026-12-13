@@ -405,6 +405,69 @@ func TestConfigApplyUncheckedBoolSendsFalse(t *testing.T) {
 	}
 }
 
+func TestConfigApplySendsOnlyChangedFields(t *testing.T) {
+	ff := &fakeFetcher{state: twoRegionState()}
+	srv := NewServer(ff)
+
+	// wallpaper_angle is untouched (still "auto"); a resend would be rejected
+	// by the daemon and fail the whole apply. Only time_format changed.
+	form := url.Values{
+		"mode":                 {"clock"},
+		"opt.time_format":      {"12h"},
+		"orig.time_format":     {"24h"},
+		"opt.wallpaper_angle":  {"auto"},
+		"orig.wallpaper_angle": {"auto"},
+		"bool.show_border":     {"1"},
+		"opt.show_border":      {"true"},
+		"orig.show_border":     {"true"},
+	}
+	req := httptest.NewRequest(http.MethodPost, "/config", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+
+	if len(ff.sent) != 1 || ff.sent[0] != "display clock time_format=12h" {
+		t.Fatalf("sent = %v, want [display clock time_format=12h]", ff.sent)
+	}
+}
+
+func TestConfigApplyNoChangesSendsNothing(t *testing.T) {
+	ff := &fakeFetcher{state: twoRegionState()}
+	srv := NewServer(ff)
+
+	form := url.Values{
+		"mode":             {"clock"},
+		"opt.time_format":  {"24h"},
+		"orig.time_format": {"24h"},
+	}
+	req := httptest.NewRequest(http.MethodPost, "/config", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+
+	if len(ff.sent) != 0 {
+		t.Fatalf("unchanged form should send nothing, got %v", ff.sent)
+	}
+}
+
+func TestEditFieldNumberInput(t *testing.T) {
+	cases := []struct {
+		f    EditField
+		want bool
+	}{
+		{EditField{Option: Option{Type: "int"}, Value: "45"}, true},
+		{EditField{Option: Option{Type: "float"}, Value: "0.5"}, true},
+		{EditField{Option: Option{Type: "int"}, Value: ""}, true},
+		{EditField{Option: Option{Type: "int"}, Value: "auto"}, false},
+		{EditField{Option: Option{Type: "string"}, Value: "1"}, false},
+	}
+	for _, c := range cases {
+		if got := c.f.NumberInput(); got != c.want {
+			t.Errorf("NumberInput(%s %q) = %v, want %v", c.f.Type, c.f.Value, got, c.want)
+		}
+	}
+}
+
 func TestConfigApplyMissingModeIsRejected(t *testing.T) {
 	ff := &fakeFetcher{state: twoRegionState()}
 	srv := NewServer(ff)

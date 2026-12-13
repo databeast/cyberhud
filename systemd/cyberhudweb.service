@@ -8,11 +8,13 @@ After=cyberhudd.service
 
 [Service]
 Type=simple
-# Bind to loopback by default. This is a Pi-local tool with no authentication:
-# binding the address IS the access control. To expose it on the LAN, override
-# with a drop-in that sets a different -addr (e.g. 0.0.0.0:8080), understanding
-# that anyone who can reach that address can drive the display.
-ExecStart=/usr/bin/cyberhudweb -socket /run/cyberhudd/console.sock -addr 127.0.0.1:8080
+# Bind to loopback unless /etc/default/cyberhudweb says otherwise. The package
+# sets CYBERHUDWEB_ADDR there from debconf (dpkg-reconfigure cyberhud). This
+# tool has no authentication: binding the address IS the access control, so
+# anyone who can reach a non-loopback address can drive the display.
+Environment=CYBERHUDWEB_ADDR=127.0.0.1:8080
+EnvironmentFile=-/etc/default/cyberhudweb
+ExecStart=/usr/bin/cyberhudweb -socket /run/cyberhudd/console.sock -addr ${CYBERHUDWEB_ADDR}
 Restart=on-failure
 RestartSec=5s
 
