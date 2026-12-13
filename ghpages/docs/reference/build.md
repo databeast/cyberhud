@@ -42,7 +42,7 @@ Builds arm64 and amd64 `.deb` packages and, on tagged builds, publishes them as 
 
 1. Check out repository
 2. Set up Go (version from `go.mod`)
-3. Derive package version from manual input, tag (without the leading `v`), or `0.1.0-dev.<run number>`
+3. Derive package version from manual input, tag (without the leading `v`), or `0.8.0-dev.<run number>`
 4. Install Debian packaging dependencies (`debhelper`, `dpkg-dev`, `fakeroot`; plus `crossbuild-essential-arm64` for arm64)
 5. Run code generation (`make generate`)
 6. Run tests (`go test ./...`)

@@ -9,7 +9,7 @@ BINDIR    ?= $(PREFIX)/bin
 SVCDIR    ?= /lib/systemd/system
 
 PKGNAME      ?= cyberhud
-VERSION      ?= 0.1.0
+VERSION      ?= 0.8.0
 RELEASE      ?= 1
 ARCH         ?= $(GOARCH_PI)
 MAINTAINER   ?= CyberHUD Maintainers
@@ -158,8 +158,13 @@ service-status:
 
 prepare-debian:
 	chmod +x debian/rules debian/cyberhud.config debian/cyberhud.postinst debian/cyberhud.prerm debian/cyberhud.postrm
-	@d=$$(date -R); \
-	printf "cyberhud (%s) unstable; urgency=medium\n\n  * Automated package build.\n\n -- %s  %s\n" "$(DEB_VERSION)" "$(DEB_MAINTAINER)" "$$d" > debian/changelog
+	@if head -n1 debian/changelog | grep -qF "cyberhud ($(DEB_VERSION))"; then \
+		echo "debian/changelog already has $(DEB_VERSION)"; \
+	else \
+		d=$$(date -R); \
+		{ printf "cyberhud (%s) unstable; urgency=medium\n\n  * Automated package build.\n\n -- %s  %s\n\n" "$(DEB_VERSION)" "$(DEB_MAINTAINER)" "$$d"; cat debian/changelog; } > debian/changelog.new && \
+		mv debian/changelog.new debian/changelog; \
+	fi
 
 deb: prepare-debian
 	TARGET_GOARCH=$(ARCH) dpkg-buildpackage -us -uc -b -a$(ARCH)

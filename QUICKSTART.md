@@ -69,7 +69,7 @@ go build -o cyberhudctl ./cmd/cyberhudctl
 ### From Debian Package
 
 ```sh
-sudo apt install ./dist/cyberhud_0.1.0-1_arm64.deb
+sudo apt install ./dist/cyberhud_0.8.0-1_arm64.deb
 ```
 
 (See [Building](README.md#building) for package build instructions.)

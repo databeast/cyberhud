@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Override package version (defaults to tag without v, or 0.1.0-dev.<run number>)"
+        description: "Override package version (defaults to tag without v, or 0.8.0-dev.<run number>)"
         required: false
         type: string
 
@@ -48,7 +48,7 @@ jobs:
           elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             version="${GITHUB_REF_NAME#v}"
           else
-            version="0.1.0-dev.${GITHUB_RUN_NUMBER}"
+            version="0.8.0-dev.${GITHUB_RUN_NUMBER}"
           fi
 
           release="1"
