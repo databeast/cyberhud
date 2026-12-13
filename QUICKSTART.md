@@ -73,7 +73,7 @@ sudo apt install ./dist/cyberhud_0.8.0-1_arm64.deb
 ```
 
 (See [Building](README.md#building) for package build instructions.)
-The installed service needs a panel configured before it can start; see [Systemd Integration](ghpages/docs/configuration/systemd.md).
+The install asks which panel is attached; run `sudo dpkg-reconfigure cyberhud` to change it later. See [Systemd Integration](ghpages/docs/configuration/systemd.md).
 
 ## Step 4: First Run
 

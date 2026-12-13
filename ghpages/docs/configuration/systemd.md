@@ -2,11 +2,19 @@
 
 Run the CyberHUD daemon as a systemd service with a custom configuration file. This page covers creating a systemd override, reloading the service, and verifying it's running correctly.
 
-The installed service does not select a panel or load a config file by default. It cannot start until a panel is supplied via `-panel` or a config file containing `display.panel`.
+The Debian package asks which display panel is attached during install and writes it to `/etc/cyberhudd.json` as `display.panel`. The installed service runs `cyberhudd -config /etc/cyberhudd.json` and is skipped, not failed, until that file exists.
+
+To change the panel later, or to pick one after choosing "none" at install time:
+
+```sh
+sudo dpkg-reconfigure cyberhud
+```
+
+This updates only the `panel` value in `/etc/cyberhudd.json` and restarts the service. Other settings you've added to the file are kept. Run `cyberhudd -list-panels` to see the supported panel names.
 
 ## Creating a Systemd Override
 
-To use a config file with the systemd service, create a drop-in override:
+To use a different config file path or add CLI flags, create a drop-in override:
 
 ```sh
 sudo systemctl edit cyberhudd.service

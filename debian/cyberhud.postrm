@@ -5,5 +5,12 @@ if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
     systemctl daemon-reload >/dev/null 2>&1 || true
 fi
 
-exit 0
+if [ "$1" = "purge" ]; then
+    rm -f /etc/cyberhudd.json
+    if [ -e /usr/share/debconf/confmodule ]; then
+        . /usr/share/debconf/confmodule
+        db_purge || true
+    fi
+fi
 
+exit 0

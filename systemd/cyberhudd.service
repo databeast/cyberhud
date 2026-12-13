@@ -1,10 +1,13 @@
 [Unit]
 Description=CyberHUD hardware daemon (GPIO, STEMMA QT / QWIIC, and display)
 Documentation=https://github.com/databeast/cyberhud
+# The panel is chosen at install time (dpkg-reconfigure cyberhud) and written
+# here. Until it exists the unit is skipped rather than failing.
+ConditionPathExists=/etc/cyberhudd.json
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/cyberhudd
+ExecStart=/usr/bin/cyberhudd -config /etc/cyberhudd.json
 Restart=on-failure
 RestartSec=5s
 

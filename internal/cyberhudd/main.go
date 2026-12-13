@@ -18,11 +18,13 @@
 //	-nodisplay        skip display/input init             (useful for headless testing)
 //	-noinput          disable GPIO buttons/joystick       (useful for display-only panels)
 //	-panel            select a built-in display panel
+//	-list-panels      print built-in panel names and exit
 package cyberhudd
 
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -93,7 +95,15 @@ func Main() {
 	inputLeft := flag.String("input-left", "", "override GPIO pin name for D-pad left")
 	inputRight := flag.String("input-right", "", "override GPIO pin name for D-pad right")
 	inputPress := flag.String("input-press", "", "override GPIO pin name for D-pad press")
+	listPanels := flag.Bool("list-panels", false,
+		"print the built-in panel names, one per line, and exit")
 	flag.Parse()
+	if *listPanels {
+		for _, name := range panels.Names() {
+			fmt.Println(name)
+		}
+		return
+	}
 	seen := visitedFlags()
 
 	cfg, err := loadConfig(*configPath)

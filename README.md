@@ -91,7 +91,7 @@ make deb VERSION=0.8.0
 sudo apt install ./dist/cyberhud_0.8.0-1_arm64.deb
 ```
 
-The `.deb` installs both binaries, a systemd service, and a `cyberhud` system user. Configure the service with a panel before it can start; see [Systemd Integration](ghpages/docs/configuration/systemd.md). The GitHub Actions workflow at `.github/workflows/deb.yml` cross-builds arm64 packages automatically on tags.
+The `.deb` installs both binaries, a systemd service, and a `cyberhud` system user. The install asks which panel is attached and writes `/etc/cyberhudd.json`; run `sudo dpkg-reconfigure cyberhud` to change it. See [Systemd Integration](ghpages/docs/configuration/systemd.md). The GitHub Actions workflow at `.github/workflows/deb.yml` cross-builds arm64 packages automatically on tags.
 
 ## Running
 

@@ -6,6 +6,7 @@ SERVICE_USER="cyberhud"
 SERVICE_GROUP="cyberhud"
 SERVICE_HOME="/var/lib/cyberhud"
 LEGACY_UNIT_PATH="/etc/systemd/system/cyberhudd.service"
+CONFIG_FILE="/etc/cyberhudd.json"
 
 . /usr/share/debconf/confmodule || true
 
@@ -78,6 +79,32 @@ add_configured_socket_users() {
     done
 }
 
+write_panel_config() {
+    panel=""
+    if command -v db_get >/dev/null 2>&1; then
+        db_get cyberhud/panel || true
+        panel="$RET"
+    fi
+    if [ -z "$panel" ] || [ "$panel" = "none" ]; then
+        return 0
+    fi
+    if [ ! -f "$CONFIG_FILE" ]; then
+        printf '{\n  "display": {\n    "panel": "%s"\n  }\n}\n' "$panel" > "$CONFIG_FILE"
+        chmod 0644 "$CONFIG_FILE"
+        touch /run/cyberhudd-needs-restart || true
+        return 0
+    fi
+    # Existing config: change only the panel value and keep everything else
+    # the admin put there. A config without a panel key is left untouched.
+    if grep -q '"panel"[[:space:]]*:' "$CONFIG_FILE"; then
+        current=$(sed -n 's/.*"panel"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG_FILE" | head -n1)
+        if [ "$current" != "$panel" ]; then
+            sed -i "s/\(\"panel\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"/\1${panel}\"/" "$CONFIG_FILE"
+            touch /run/cyberhudd-needs-restart || true
+        fi
+    fi
+}
+
 reload_and_start_service() {
     if ! command -v systemctl >/dev/null 2>&1 || [ ! -d /run/systemd/system ]; then
         return 0
@@ -101,6 +128,7 @@ case "$1" in
         add_configured_socket_users
         ensure_service_home
         migrate_legacy_unit
+        write_panel_config
         reload_and_start_service "$@"
         ;;
 esac
