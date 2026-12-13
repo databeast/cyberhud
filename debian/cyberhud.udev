@@ -1,0 +1,8 @@
+# Give the cyberhud service account read/write access to the hardware buses
+# cyberhudd drives. Access is granted with an ACL so the device's existing
+# owner and group (e.g. Raspberry Pi OS's gpio/spi/i2c groups) are untouched
+# and any users already relying on them keep working.
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", RUN+="/usr/bin/setfacl -m g:cyberhud:rw $devnode"
+SUBSYSTEM=="spidev", KERNEL=="spidev*", RUN+="/usr/bin/setfacl -m g:cyberhud:rw $devnode"
+SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", RUN+="/usr/bin/setfacl -m g:cyberhud:rw $devnode"
+KERNEL=="gpiomem*", RUN+="/usr/bin/setfacl -m g:cyberhud:rw $devnode"

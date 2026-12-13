@@ -45,6 +45,20 @@ ensure_service_home() {
     chmod 0750 "$SERVICE_HOME"
 }
 
+# Apply the package's udev rule (ACLs for the cyberhud group on GPIO, SPI,
+# I2C and gpiomem devices) to devices that already exist, so the daemon has
+# access as soon as debhelper starts it instead of after the next reboot.
+apply_device_access() {
+    if ! command -v udevadm >/dev/null 2>&1 || [ ! -d /run/udev ]; then
+        return 0
+    fi
+    udevadm control --reload-rules || true
+    udevadm trigger --action=change \
+        --subsystem-match=gpio --subsystem-match=spidev --subsystem-match=i2c-dev || true
+    udevadm trigger --action=change --sysname-match='gpiomem*' || true
+    udevadm settle || true
+}
+
 migrate_legacy_unit() {
     if [ ! -f "$LEGACY_UNIT_PATH" ]; then
         return 0
@@ -131,6 +145,7 @@ case "$1" in
         ensure_group_membership
         add_configured_socket_users
         ensure_service_home
+        apply_device_access
         migrate_legacy_unit
         write_panel_config
         write_web_defaults

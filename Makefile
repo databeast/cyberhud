@@ -9,7 +9,7 @@ BINDIR    ?= $(PREFIX)/bin
 SVCDIR    ?= /lib/systemd/system
 
 PKGNAME      ?= cyberhud
-VERSION      ?= 0.8.0
+VERSION      ?= 0.8.1
 RELEASE      ?= 1
 ARCH         ?= $(GOARCH_PI)
 MAINTAINER   ?= CyberHUD Maintainers
