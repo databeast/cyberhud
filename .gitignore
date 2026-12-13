@@ -52,7 +52,6 @@ ghpages/docs/display-modes/img/
 display/modes/**/snapshots/
 node_modules
 
-
 # Website build output and dependencies
 website/node_modules/
 
@@ -64,6 +63,12 @@ ghpages/site/
 # Kiro: ignore local specs, but track shared skills (and other config)
 .kiro/specs/
 
-
 # graphify knowledge-graph output (generated locally, rebuilt via `graphify build .`)
 graphify-out/
+
+debian/cyberhud
+debian/files
+cyberhudweb
+cyberhudctl
+cyberhudd
+
