@@ -6,6 +6,8 @@ SERVICE_GROUP="cyberhud"
 SERVICE_HOME="/var/lib/cyberhud"
 LEGACY_UNIT_PATH="/etc/systemd/system/cyberhudd.service"
 CONFIG_FILE="/etc/cyberhudd.json"
+WEB_DEFAULTS="/etc/default/cyberhudweb"
+WEB_UNIT="cyberhudweb.service"
 
 . /usr/share/debconf/confmodule
 
@@ -86,6 +88,43 @@ write_panel_config() {
     fi
 }
 
+write_web_defaults() {
+    db_get cyberhud/web-enable || true
+    WEB_ENABLE="$RET"
+    db_get cyberhud/web-addr || true
+    addr="$RET"
+    if [ -z "$addr" ]; then
+        return 0
+    fi
+    # Change only CYBERHUDWEB_ADDR and keep anything else the admin put in
+    # the file. The unit falls back to 127.0.0.1:8080 if the file is absent.
+    if [ -f "$WEB_DEFAULTS" ] && grep -q '^CYBERHUDWEB_ADDR=' "$WEB_DEFAULTS"; then
+        sed -i "s|^CYBERHUDWEB_ADDR=.*|CYBERHUDWEB_ADDR=${addr}|" "$WEB_DEFAULTS"
+    else
+        printf '# Address cyberhudweb listens on (host:port). Set by debconf;\n# change with: dpkg-reconfigure cyberhud\nCYBERHUDWEB_ADDR=%s\n' "$addr" >> "$WEB_DEFAULTS"
+        chmod 0644 "$WEB_DEFAULTS"
+    fi
+}
+
+# Enable or disable cyberhudweb to match the debconf answer. The answer is
+# seeded from the unit's current state, so this never undoes a manual change
+# unless the admin answered differently.
+apply_web_enable() {
+    if [ "$WEB_ENABLE" = "true" ]; then
+        deb-systemd-helper enable "$WEB_UNIT" >/dev/null || true
+        if [ -d /run/systemd/system ]; then
+            deb-systemd-invoke restart "$WEB_UNIT" >/dev/null || true
+        fi
+    elif deb-systemd-helper is-enabled "$WEB_UNIT" >/dev/null 2>&1; then
+        deb-systemd-helper disable "$WEB_UNIT" >/dev/null || true
+        if [ -d /run/systemd/system ]; then
+            deb-systemd-invoke stop "$WEB_UNIT" >/dev/null || true
+        fi
+    fi
+}
+
+WEB_ENABLE=""
+
 case "$1" in
     configure)
         ensure_service_user
@@ -94,6 +133,7 @@ case "$1" in
         ensure_service_home
         migrate_legacy_unit
         write_panel_config
+        write_web_defaults
         ;;
 esac
 
@@ -103,5 +143,9 @@ db_stop
 # debhelper snippets: systemd unit enable/start (restart on upgrade and
 # dpkg-reconfigure). They must run after the config file is written above.
 #DEBHELPER#
+
+if [ "$1" = "configure" ]; then
+    apply_web_enable
+fi
 
 exit 0

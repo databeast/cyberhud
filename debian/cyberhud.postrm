@@ -2,7 +2,7 @@
 set -e
 
 if [ "$1" = "purge" ]; then
-    rm -f /etc/cyberhudd.json
+    rm -f /etc/cyberhudd.json /etc/default/cyberhudweb
 fi
 
 # debhelper snippets: systemd daemon-reload and purge of unit enable state,
