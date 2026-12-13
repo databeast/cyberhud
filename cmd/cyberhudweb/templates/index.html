@@ -132,17 +132,18 @@
                 {{range $fields}}
                 <label class="field" title="{{.Summary}}">
                   <span class="field-key">{{.Key}}</span>
-                  {{if eq .Type "bool"}}
-                    <input type="hidden" name="bool.{{.Key}}" value="1">
-                    <input type="checkbox" name="opt.{{.Key}}" value="true"{{if eq (lower .Value) "true"}} checked{{end}}>
-                  {{else if .Allowed}}
+                  <input type="hidden" name="orig.{{.Key}}" value="{{.Value}}">
+                  {{if .Allowed}}
                     <select name="opt.{{.Key}}">
                       {{$v := .Value}}
                       {{range .Allowed}}
                       <option value="{{.}}"{{if eq . $v}} selected{{end}}>{{.}}</option>
                       {{end}}
                     </select>
-                  {{else if or (eq .Type "int") (eq .Type "float")}}
+                  {{else if eq .Type "bool"}}
+                    <input type="hidden" name="bool.{{.Key}}" value="1">
+                    <input type="checkbox" name="opt.{{.Key}}" value="true"{{if eq (lower .Value) "true"}} checked{{end}}>
+                  {{else if .NumberInput}}
                     <input type="number" name="opt.{{.Key}}" value="{{.Value}}"{{if eq .Type "float"}} step="any"{{end}}>
                   {{else}}
                     <input type="text" name="opt.{{.Key}}" value="{{.Value}}">

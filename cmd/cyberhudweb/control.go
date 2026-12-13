@@ -55,7 +55,7 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 	// to know a bool option was present and should be sent as false when absent.
 	pairs := collectConfigPairs(r)
 	if len(pairs) == 0 {
-		s.redirectNotice(w, r, "no options to apply")
+		s.redirectNotice(w, r, "no changes to apply")
 		return
 	}
 
@@ -67,9 +67,20 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 // number, and select inputs arrive as "opt.<key>". Bool options arrive as a
 // hidden "bool.<key>" marker (always present) plus a checkbox "opt.<key>" that
 // is present only when checked.
+//
+// The editor also posts each field's prefilled value as "orig.<key>". A field
+// whose value equals its orig is unchanged and is not sent, so applying one
+// edit never re-validates (or rewrites) every other option of the mode.
 func collectConfigPairs(r *http.Request) []string {
 	var pairs []string
 	seen := map[string]bool{}
+	add := func(key, val string) {
+		seen[key] = true
+		if orig, ok := r.Form["orig."+key]; ok && len(orig) > 0 && strings.TrimSpace(orig[0]) == val {
+			return
+		}
+		pairs = append(pairs, key+"="+val)
+	}
 
 	// Bool options first, driven by their marker so unchecked boxes send false.
 	for key := range r.Form {
@@ -82,8 +93,7 @@ func collectConfigPairs(r *http.Request) []string {
 		if r.FormValue("opt."+optKey) != "" {
 			val = "true"
 		}
-		pairs = append(pairs, optKey+"="+val)
-		seen[optKey] = true
+		add(optKey, val)
 	}
 
 	// Non-bool options.
@@ -96,8 +106,7 @@ func collectConfigPairs(r *http.Request) []string {
 		if seen[optKey] {
 			continue // already handled as a bool
 		}
-		val := strings.TrimSpace(r.FormValue(key))
-		pairs = append(pairs, optKey+"="+val)
+		add(optKey, strings.TrimSpace(r.FormValue(key)))
 	}
 	return pairs
 }
