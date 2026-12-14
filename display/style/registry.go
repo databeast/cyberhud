@@ -341,14 +341,23 @@ func resolveStyle[S any, P catalog.ConfigPolicy](
 	}
 
 	// 2. Alias resolution via compound key (product/screen fallback to product-only).
+	//
+	// An alias names the style chosen for a mode on a whole screen of that
+	// product, but every region of the screen carries the same product. A
+	// region sliced out of the screen is smaller, so the alias is used only
+	// when its style meets every minimum requirement of this region; a region
+	// it does not fit falls through to fitness.
 	if hints.PanelProduct != "" {
 		aliasName, found := LookupCompound(hints.PanelProduct, hints.ScreenName, modeID)
 		if found {
-			if s := registry.Lookup(aliasName); s != nil {
+			s := registry.Lookup(aliasName)
+			switch {
+			case s == nil:
+				// Alias target not in registry — log warning, fall through to fitness.
+				log.Printf("style-alias: unresolved alias %q for mode %q on product %q — falling back to fitness", aliasName, modeID, hints.PanelProduct)
+			case s.Supports(hints) >= Full:
 				return s, "alias"
 			}
-			// Alias target not in registry — log warning, fall through to fitness.
-			log.Printf("style-alias: unresolved alias %q for mode %q on product %q — falling back to fitness", aliasName, modeID, hints.PanelProduct)
 		}
 	}
 

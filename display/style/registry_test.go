@@ -250,11 +250,13 @@ func TestLookupCompoundPrefersScreenSpecificAlias(t *testing.T) {
 func TestResolveStylePrecedence(t *testing.T) {
 	quiet(t)
 	p := aliasProduct(t)
+	// Every style fits (an alias is only used for a style that fits); the
+	// alias must still win over a fitter style.
 	r := newReg(
-		fakeStyle{name: "plain", fit: 100},
-		fakeStyle{name: "aliased", fit: 200},
-		fakeStyle{name: "configured", fit: 300},
-		fakeStyle{name: "fittest", fit: 9000},
+		fakeStyle{name: "plain", fit: style.Full + 100},
+		fakeStyle{name: "aliased", fit: style.Full + 200},
+		fakeStyle{name: "configured", fit: style.Full + 300},
+		fakeStyle{name: "fittest", fit: style.Optimal + 900},
 	)
 	style.RegisterAlias(p, "clock", "aliased")
 	style.RegisterAlias(p+"/left", "clock", "plain")
@@ -283,6 +285,27 @@ func TestResolveStylePrecedence(t *testing.T) {
 		if s.Name() != tc.wantStyle || reason != tc.wantReason {
 			t.Errorf("%s: got (%s, %s), want (%s, %s)", tc.name, s.Name(), reason, tc.wantStyle, tc.wantReason)
 		}
+	}
+}
+
+// An alias names a style for a whole screen of the product. A smaller region
+// of that screen that the style does not fit gets the fitness pick instead.
+func TestResolveStyleSkipsAliasThatDoesNotFitTheRegion(t *testing.T) {
+	quiet(t)
+	p := aliasProduct(t)
+	r := newReg(
+		fakeStyle{name: "small", eval: true, reqs: style.SurfaceRequirements{MinWidth: 160, MinHeight: 120}},
+		fakeStyle{name: "full-screen", eval: true, reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240}},
+	)
+	style.RegisterAlias(p, "wifi", "full-screen")
+
+	screen := textlayout.TextHints{PanelProduct: p, PixelWidth: 320, PixelHeight: 240}
+	if s, reason := style.ResolveStyle(r, screen, "wifi", ""); s.Name() != "full-screen" || reason != "alias" {
+		t.Errorf("whole screen: got (%s, %s), want (full-screen, alias)", s.Name(), reason)
+	}
+	region := textlayout.TextHints{PanelProduct: p, PixelWidth: 160, PixelHeight: 120}
+	if s, reason := style.ResolveStyle(r, region, "wifi", ""); s.Name() != "small" || reason != "fitness" {
+		t.Errorf("160x120 region: got (%s, %s), want (small, fitness)", s.Name(), reason)
 	}
 }
 

@@ -13,10 +13,25 @@ import (
 )
 
 func TestWaveshare144ThermalStyleAlias(t *testing.T) {
-	hints := textlayout.TextHints{PanelProduct: "waveshare-1.44"}
+	hints := textlayout.TextHints{
+		PanelProduct: "waveshare-1.44", PixelWidth: 128, PixelHeight: 128, Capability: textlayout.CapColorFast,
+	}
 	selected, reason := style.ResolveStyle(thermal.ThermalRegistry, hints, "thermal", "")
 	if selected.Name() != "color-fast-128x128-minimal" || reason != "alias" {
 		t.Fatalf("resolved style = %q (%s), want color-fast-128x128-minimal (alias)", selected.Name(), reason)
+	}
+}
+
+// A region sliced out of a screen carries the screen's product, but the
+// product's alias names a style for the whole screen. The region must get a
+// style that fits it, not the alias.
+func TestAliasIgnoredForRegionTooSmallForIt(t *testing.T) {
+	hints := textlayout.TextHints{
+		PanelProduct: "waveshare-1.44", PixelWidth: 64, PixelHeight: 64, Capability: textlayout.CapColorFast,
+	}
+	selected, reason := style.ResolveStyle(thermal.ThermalRegistry, hints, "thermal", "")
+	if reason != "fitness" || selected.Name() == "color-fast-128x128-minimal" {
+		t.Fatalf("resolved style = %q (%s), want a fitness pick, not the 128x128 alias", selected.Name(), reason)
 	}
 }
 
