@@ -22,6 +22,9 @@ type Region struct {
 	Controller string
 	Current    string    // current mode ID
 	Modes      []ModeRef // available modes, in advertised order
+	// Orientation is how the region's content is turned: normal, flip, cw or
+	// ccw. The daemon omits it for normal.
+	Orientation string
 }
 
 // CurrentMode returns the ModeRef for the region's active mode, or nil if the
@@ -233,6 +236,10 @@ func parseStatus(lines []string) []Region {
 			Current:    f["mode"],
 			Alias:      f["alias"],
 		}
+		r.Orientation = f["orientation"]
+		if r.Orientation == "" {
+			r.Orientation = "normal"
+		}
 		r.Index = indexFromID(r.ID)
 		if r.Name == "" {
 			r.Name = surfaceFromID(r.ID)
@@ -352,6 +359,26 @@ type Screen struct {
 	Name string
 	W    int
 	H    int
+	// Orientation is the screen's current orientation and Pending the one
+	// waiting for a restart. Both are empty when the daemon does not report them.
+	Orientation string
+	Pending     string
+}
+
+// Orientations are the values "display orientation" accepts, with labels.
+var Orientations = []struct{ Value, Label string }{
+	{"normal", "0°"},
+	{"cw", "90° cw"},
+	{"flip", "180°"},
+	{"ccw", "90° ccw"},
+}
+
+// Wanted is the orientation the screen will have after a restart.
+func (s Screen) Wanted() string {
+	if s.Pending != "" {
+		return s.Pending
+	}
+	return s.Orientation
 }
 
 // parseScreens parses a "display screens" response:
@@ -366,7 +393,13 @@ func parseScreens(lines []string) []Screen {
 			continue
 		}
 		f := parseFields(line)
-		out = append(out, Screen{Name: f["screen"], W: atoiDefault(f["w"], 0), H: atoiDefault(f["h"], 0)})
+		out = append(out, Screen{
+			Name:        f["screen"],
+			W:           atoiDefault(f["w"], 0),
+			H:           atoiDefault(f["h"], 0),
+			Orientation: f["orientation"],
+			Pending:     f["pending"],
+		})
 	}
 	return out
 }

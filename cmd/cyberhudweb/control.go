@@ -148,6 +148,62 @@ func (s *Server) handleLayout(w http.ResponseWriter, r *http.Request) {
 	s.sendControl(w, r, "display layout "+screen+" "+preset)
 }
 
+// handleOrientation orients one screen via "display orientation <screen> <o>".
+// A change the daemon can only apply after a restart is reported in a notice.
+func (s *Server) handleOrientation(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		s.redirectNotice(w, r, "bad form: "+err.Error())
+		return
+	}
+	screen := strings.TrimSpace(r.FormValue("screen"))
+	orient := strings.TrimSpace(r.FormValue("orientation"))
+	if screen == "" || orient == "" || strings.ContainsAny(screen+orient, " \t\r\n") {
+		s.redirectNotice(w, r, "choose a screen and an orientation")
+		return
+	}
+	lines, err := s.fetcher.Send("display orientation " + screen + " " + orient)
+	switch {
+	case err != nil:
+		s.redirectNotice(w, r, err.Error())
+	case IsErr(lines):
+		s.redirectNotice(w, r, ErrText(lines))
+	case len(lines) > 0 && strings.Contains(lines[0], "restart=required"):
+		s.redirectNotice(w, r, screen+": "+orient+" swaps width and height; save orientation to config and restart the daemon to apply it")
+	default:
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	}
+}
+
+// handleRegionOrientation turns one region's content via "display orientation
+// <region> <o>". It applies at once; "save layout to config" keeps it.
+func (s *Server) handleRegionOrientation(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		s.redirectNotice(w, r, "bad form: "+err.Error())
+		return
+	}
+	id := r.PathValue("id")
+	orient := strings.TrimSpace(r.FormValue("orientation"))
+	if orient == "" || strings.ContainsAny(id+orient, " \t\r\n") {
+		s.redirectNotice(w, r, "choose an orientation")
+		return
+	}
+	s.sendControl(w, r, "display orientation "+id+" "+orient)
+}
+
+// handleFreezeOrientation saves every screen's orientation to the daemon
+// config file via "freeze orientation", with a confirmation notice.
+func (s *Server) handleFreezeOrientation(w http.ResponseWriter, r *http.Request) {
+	lines, err := s.fetcher.Send("freeze orientation")
+	switch {
+	case err != nil:
+		s.redirectNotice(w, r, err.Error())
+	case IsErr(lines):
+		s.redirectNotice(w, r, "saving orientation failed: "+ErrText(lines))
+	default:
+		s.redirectNotice(w, r, "orientation saved to config")
+	}
+}
+
 // handleFreezeLayout saves the current screen layouts to the daemon config
 // file via "freeze layout", with a confirmation notice like handleFreeze.
 func (s *Server) handleFreezeLayout(w http.ResponseWriter, r *http.Request) {

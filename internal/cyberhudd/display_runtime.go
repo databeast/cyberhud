@@ -492,14 +492,19 @@ func buildPositions(targets []indexedTarget, profile panels.Definition) ([]regio
 		controller string
 		xPos       int
 		yPos       int
-		rotation   int
-		mirrorX    bool
-		ppi        float64
+		rotation    int
+		orientation driver.Orientation
+		mirrorX     bool
+		ppi         float64
 	}
 	metaByIndex := make(map[int]screenMeta, len(profile.Virtual))
+	if len(profile.Virtual) == 0 {
+		// A single-screen panel carries its software rotation on the definition.
+		metaByIndex[0] = screenMeta{rotation: profile.Rotation, orientation: profile.Orientation}
+	}
 	hasExplicitPositions := false
 	for _, scr := range profile.Virtual {
-		meta := screenMeta{name: scr.Name, controller: strings.ToLower(strings.TrimSpace(scr.Controller)), xPos: scr.XPosition, yPos: scr.YPosition, rotation: scr.Rotation, mirrorX: scr.MirrorX, ppi: scr.PPI}
+		meta := screenMeta{name: scr.Name, controller: strings.ToLower(strings.TrimSpace(scr.Controller)), xPos: scr.XPosition, yPos: scr.YPosition, rotation: scr.Rotation, orientation: scr.Orientation, mirrorX: scr.MirrorX, ppi: scr.PPI}
 		if meta.controller == "" {
 			meta.controller = strings.ToLower(strings.TrimSpace(profile.Controller))
 		}
@@ -557,9 +562,10 @@ func buildPositions(targets []indexedTarget, profile panels.Definition) ([]regio
 			Controller: meta.controller,
 			Bounds:     bounds,
 			Target:     it.target,
-			Rotation:   meta.rotation,
-			MirrorX:    meta.mirrorX,
-			PPI:        meta.ppi,
+			Rotation:    meta.rotation,
+			Orientation: meta.orientation,
+			MirrorX:     meta.mirrorX,
+			PPI:         meta.ppi,
 		}
 		if hp, ok := it.target.(textlayout.TextHintProvider); ok {
 			sp.HintProvider = hp.TextHints
@@ -724,6 +730,7 @@ func runDisplayWithRegions(
 	// Hand the live RegionManager to the control-plane facade so console and
 	// renderer decisions always read the daemon-owned region state.
 	modeState.Bind(activation.RegionManager)
+	modeState.BindFlushPath(activation.FlushPath)
 
 	// ── Wire ModeFactory on all allocated regions ────────────────────────
 	// This bridges the region package (which defines ModeFactory) with the

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/surface"
+	"github.com/databeast/cyberhud/hardware/driver"
 )
 
 // maxSlices bounds how many regions one screen can be sliced into.
@@ -37,6 +38,9 @@ type Slice struct {
 	// Modes optionally restricts the modes this region may use. Empty inherits
 	// the allowed modes of the screen's previous first region.
 	Modes []string
+	// Orientation turns the region's content clockwise within Bounds. Empty
+	// is normal. cw and ccw make the mode lay out for the swapped shape.
+	Orientation driver.Orientation
 }
 
 // ScreenInfo identifies one physical screen of the panel and its size.
@@ -184,6 +188,11 @@ func (rm *RegionManager) validateSlices(scr ScreenPosition, slices []Slice) erro
 		if s.Mode != "" && len(s.Modes) > 0 && !modeAllowed(normalizeModeList(s.Modes), s.Mode) {
 			return fmt.Errorf("region: slice %d: display mode %q is not in its modes list", i, s.Mode)
 		}
+		if s.Orientation != "" {
+			if _, err := driver.ParseOrientation(string(s.Orientation)); err != nil {
+				return fmt.Errorf("region: slice %d: %w", i, err)
+			}
+		}
 		if s.Alias == "" {
 			continue
 		}
@@ -262,6 +271,9 @@ func (rm *RegionManager) applyLayout(req layoutRequest) ([]*Region, error) {
 		surf := surface.NewFromSubImage(rm.vd.FrameBuffer(), abs)
 		name := fmt.Sprintf("%s.%d", scr.Name, i)
 		r := NewRegionWithScreens(name, abs, surf, rm.screens, rm.panelProduct, rm.panelPPI, rm.configPPI)
+		if o, err := driver.ParseOrientation(string(s.Orientation)); err == nil {
+			r.turn(o)
+		}
 		r.controller = controller
 		r.alias = strings.ToLower(s.Alias)
 		r.sliced = true
@@ -347,6 +359,35 @@ func (rm *RegionManager) applyPendingLayouts() ([]*Region, bool) {
 		removed = append(removed, gone...)
 	}
 	return removed, len(queue) > 0
+}
+
+// SetRegionOrientation turns one region's content to o. It replaces the layout
+// of the region's screen with the same slices, this one turned, so it takes
+// effect the way [RegionManager.ReplaceLayout] does: every region on that
+// screen starts its mode again, in the same mode. A screen still showing the
+// region it started with becomes a one-region layout, which "freeze layout"
+// then saves.
+func (rm *RegionManager) SetRegionOrientation(target string, o driver.Orientation) error {
+	r, err := rm.resolveTarget(target)
+	if err != nil {
+		return err
+	}
+	if r.Orientation() == o {
+		return nil
+	}
+	for _, scr := range rm.screens {
+		if !r.bounds.In(scr.Bounds) {
+			continue
+		}
+		entries, owners := rm.screenEntries(scr, rm.Regions())
+		for i := range entries {
+			if owners[i] == r {
+				entries[i].Orientation = orientationField(o)
+			}
+		}
+		return rm.ReplaceLayout(scr.Name, SlicesFromConfig(entries))
+	}
+	return fmt.Errorf("region %q spans more than one screen and cannot be turned", r.Name())
 }
 
 // RegionForgetter is an optional interface a [Renderer] implements to release

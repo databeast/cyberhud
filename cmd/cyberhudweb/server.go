@@ -45,6 +45,9 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /freeze", s.handleFreeze)
 	s.mux.HandleFunc("POST /layout", s.handleLayout)
 	s.mux.HandleFunc("POST /freeze/layout", s.handleFreezeLayout)
+	s.mux.HandleFunc("POST /orientation", s.handleOrientation)
+	s.mux.HandleFunc("POST /region/{id}/orientation", s.handleRegionOrientation)
+	s.mux.HandleFunc("POST /freeze/orientation", s.handleFreezeOrientation)
 }
 
 // ServeHTTP lets Server satisfy http.Handler (used by httptest).
@@ -84,5 +87,7 @@ func templateFuncs() template.FuncMap {
 	return template.FuncMap{
 		// lower is used to make case-insensitive comparisons in templates.
 		"lower": strings.ToLower,
+		// orientations lists the values the orientation select offers.
+		"orientations": func() []struct{ Value, Label string } { return Orientations },
 	}
 }

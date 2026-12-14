@@ -66,7 +66,7 @@ These fields appear inside the `"display"` object and configure the panel hardwa
 
 | JSON Key | Go Field | Go Type | Optional | Description |
 |----------|----------|---------|----------|-------------|
-| `orientation` | Orientation | map[string]string | yes | Per-screen orientation overrides. Keys are screen names (e.g., `"main"`, `"left-aux"`, `"right-aux"`). Valid values are orientation strings: `"normal"` (no rotation), `"flip"` (180°), `"cw"` (90° clockwise), `"ccw"` (90° counter-clockwise). |
+| `orientation` | Orientation | map[string]string | yes | Per-screen orientation overrides. Keys are screen names (e.g., `"main"`, `"left-aux"`, `"right-aux"`). Valid values are orientation strings: `"normal"` (no rotation), `"flip"` (180°), `"cw"` (90° clockwise), `"ccw"` (90° counter-clockwise). A plain string applies to every screen. A panel with hardware register values for an orientation uses them; any other panel is rotated in software, so every orientation works on every panel. `cw` and `ccw` swap the screen's width and height. Set live with `cyberhudctl display orientation <screen> <orientation>` or the web UI; written by `cyberhudctl freeze orientation`, which also removes the `layout` entry of any screen whose width and height swap. |
 | `rotate` | Rotate | *bool | yes | Legacy rotation flag. When `true`, applies 180° rotation to the display. Prefer `orientation` for new configurations as it supports per-screen control. |
 
 ### Region Layout Fields
@@ -86,6 +86,7 @@ Each region entry in a `layout` list has these fields. Coordinates are pixels re
 | `alias` | Alias | string | yes | Extra name for the region, usable anywhere a region ID is accepted. Must match `[a-z][a-z0-9-]*`, be at most 64 characters, be unique across the panel, and not be a screen name. |
 | `mode` | Mode | string | yes | Mode the region starts in. When the first region has none, it starts in the panel's default mode; any other region without one starts blank. |
 | `modes` | Modes | []string | yes | Modes the region may use. When omitted, the region allows the same modes as the screen's default region. |
+| `orientation` | Orientation | string | yes | Turns the region's content within its rectangle: `"flip"` (180°), `"cw"` (90° clockwise) or `"ccw"` (90° counter-clockwise). With `cw` or `ccw` the mode lays out for the swapped shape, so a 200×100 region shows a 100×200 layout turned on its side. Omitted means normal. Set live with `cyberhudctl display orientation <region> <orientation>` or the web UI. |
 
 ### Geometry Override Fields
 

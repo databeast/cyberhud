@@ -21,6 +21,7 @@ type ScreenPosition struct {
 	Target       driver.DrawTarget           // hardware draw target that receives flushed frames
 	HintProvider func() textlayout.TextHints // returns driver-specific text hints; nil when unavailable
 	Rotation     int                         // clockwise rotation (0, 90, 180, 270) applied in FlushPath before DrawImage
+	Orientation  driver.Orientation          // user orientation the screen started with; "" means normal
 	MirrorX      bool                        // horizontal mirror applied in FlushPath before DrawImage
 	PPI          float64                     // optional per-screen PPI; zero means "use panel default"
 }

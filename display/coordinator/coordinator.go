@@ -8,6 +8,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/hardware/driver"
 )
 
 // Region describes a logical display region and its advertised modes.
@@ -27,6 +28,9 @@ type RegionStatus struct {
 	Controller string
 	Current    string
 	Modes      []string
+	// Orientation is how the region's content is turned. Empty until the State
+	// is bound to a live RegionManager.
+	Orientation driver.Orientation
 }
 
 // RegionDefinition is a static view of one region and the modes it advertises.
@@ -73,6 +77,8 @@ type regionState struct {
 type State struct {
 	mu      sync.RWMutex
 	rm      *region.RegionManager
+	fp      *region.FlushPath
+	pending map[string]driver.Orientation // lowercased screen name → orientation waiting for a restart
 	regions map[int]regionState
 }
 
@@ -114,6 +120,8 @@ func (s *State) ResetWithFallback(regions []Region, fallbackMode string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.rm = nil
+	s.fp = nil
+	s.pending = nil
 
 	next := make(map[int]regionState, len(regions))
 	for _, p := range regions {
@@ -302,12 +310,13 @@ func (s *State) Status() []RegionStatus {
 		out := make([]RegionStatus, 0, len(live))
 		for _, st := range live {
 			out = append(out, RegionStatus{
-				Index:      st.Index,
-				Name:       st.Name,
-				Alias:      st.Alias,
-				Controller: st.Controller,
-				Current:    st.Current,
-				Modes:      append([]string(nil), st.Modes...),
+				Index:       st.Index,
+				Name:        st.Name,
+				Alias:       st.Alias,
+				Controller:  st.Controller,
+				Current:     st.Current,
+				Modes:       append([]string(nil), st.Modes...),
+				Orientation: st.Orientation,
 			})
 		}
 		return out

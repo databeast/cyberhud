@@ -19,6 +19,7 @@
 //	display modes                           – list available modes per region
 //	display set <region> <mode> [key=value ...] – set region mode with optional config
 //	display config <region> [key=value ...]  – query or configure the active mode
+//	display orientation <screen|region> <o>  – orient a screen or turn one region (normal|flip|cw|ccw)
 //	display next <region>                    – switch region to next mode
 //	display prev <region>                    – switch region to previous mode
 //	display <mode> [args...]                – mode-specific data commands (ticker, image, etc.)
@@ -50,6 +51,7 @@ import (
 	_ "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/regionid"
+	"github.com/databeast/cyberhud/hardware/driver"
 	gpiopkg "github.com/databeast/cyberhud/hardware/gpio"
 )
 
@@ -105,8 +107,9 @@ const (
 
 // Freeze subcommands
 const (
-	freezePolicy = "policy"
-	freezeLayout = "layout"
+	freezePolicy      = "policy"
+	freezeLayout      = "layout"
+	freezeOrientation = "orientation"
 )
 
 // Response prefixes
@@ -134,7 +137,7 @@ const (
 	msgStemmaUsage          = "ERR usage: stemma status"
 	msgPolicyUsage          = "ERR usage: policy dump"
 	msgPolicyStoreNil       = "ERR policy store not configured"
-	msgDisplayUsage         = "ERR usage: display <status|regions|geometry|screens|presets|modes|layout|set|config|next|prev|<mode>> ..."
+	msgDisplayUsage         = "ERR usage: display <status|regions|geometry|screens|presets|modes|layout|orientation|set|config|next|prev|<mode>> ..."
 	msgDisplayModesUsage    = "ERR usage: display modes"
 	msgDisplayScreensUsage  = "ERR usage: display screens"
 	msgDisplayPresetsUsage  = "ERR usage: display presets"
@@ -145,6 +148,8 @@ const (
 	msgPresent              = "present"
 	msgAbsent               = "absent"
 )
+
+const msgDisplayOrientationUsage = "ERR usage: display orientation <screen|region> <normal|flip|cw|ccw>"
 
 // Server listens on a Unix domain socket and answers queries about the
 // cyberhud hardware state.
@@ -398,7 +403,74 @@ func (s *Server) handleFreeze(args []string) string {
 	if len(args) == 1 && strings.ToLower(args[0]) == freezeLayout {
 		return s.handleFreezeLayout()
 	}
-	return "ERR usage: freeze [policy|layout]"
+	if len(args) == 1 && strings.ToLower(args[0]) == freezeOrientation {
+		return s.handleFreezeOrientation()
+	}
+	return "ERR usage: freeze [policy|layout|orientation]"
+}
+
+// handleFreezeOrientation writes every screen's wanted orientation (its
+// pending one if set, else its current one) to display.orientation in the
+// config file, as a per-screen object. A screen whose wanted orientation swaps
+// its width and height also loses its display.layout entry, because that
+// layout was sized for the old shape and would not fit after the restart.
+func (s *Server) handleFreezeOrientation() string {
+	if s.configPath == "" {
+		return "ERR config path not configured"
+	}
+	orients := s.modes.Orientations()
+	if len(orients) == 0 {
+		return "ERR the display is not running, so there is no orientation to save"
+	}
+	wanted := make(map[string]string, len(orients))
+	var reshaped []string
+	for _, o := range orients {
+		wanted[o.Name] = string(o.Wanted())
+		if o.SwapsSize() {
+			reshaped = append(reshaped, o.Name)
+		}
+	}
+	orientJSON, err := json.Marshal(wanted)
+	if err != nil {
+		return fmt.Sprintf("ERR failed to serialize orientation: %v", err)
+	}
+	return s.writeConfig(func(existing map[string]json.RawMessage) string {
+		display := map[string]json.RawMessage{}
+		if raw, ok := existing["display"]; ok {
+			if err := json.Unmarshal(raw, &display); err != nil {
+				return fmt.Sprintf("ERR cannot parse config display section: %v", err)
+			}
+		}
+		display["orientation"] = json.RawMessage(orientJSON)
+		if raw, ok := display["layout"]; ok && len(reshaped) > 0 {
+			layout := map[string]json.RawMessage{}
+			if err := json.Unmarshal(raw, &layout); err != nil {
+				return fmt.Sprintf("ERR cannot parse config display.layout: %v", err)
+			}
+			for _, name := range reshaped {
+				for key := range layout {
+					if strings.EqualFold(key, name) {
+						delete(layout, key)
+					}
+				}
+			}
+			if len(layout) == 0 {
+				delete(display, "layout")
+			} else {
+				data, err := json.Marshal(layout)
+				if err != nil {
+					return fmt.Sprintf("ERR failed to serialize layout: %v", err)
+				}
+				display["layout"] = json.RawMessage(data)
+			}
+		}
+		data, err := json.Marshal(display)
+		if err != nil {
+			return fmt.Sprintf("ERR failed to serialize config: %v", err)
+		}
+		existing["display"] = json.RawMessage(data)
+		return ""
+	})
 }
 
 func (s *Server) handleFreezePolicy() string {
@@ -678,6 +750,37 @@ func (s *Server) handleDisplay(args []string) string {
 			fmt.Fprintf(&sb, "\n  preset=%s", name)
 		}
 		return sb.String()
+	case "orientation":
+		if len(args) != 3 {
+			return msgDisplayOrientationUsage
+		}
+		orient, err := driver.ParseOrientation(args[2])
+		if err != nil {
+			return fmt.Sprintf("ERR %v", err)
+		}
+		// A bare screen name turns the screen; anything else that names a
+		// region (main.1, an alias, an index) turns just that region.
+		if !s.isScreen(args[1]) {
+			region, errMsg := s.parseRegion(args[1])
+			if errMsg != "" {
+				return errMsg
+			}
+			if err := s.modes.SetRegionOrientation(region, orient); err != nil {
+				return fmt.Sprintf("ERR %v", err)
+			}
+			// The region's screen is laid out again, which renames a screen's
+			// unsliced region to <screen>.0, so echo the target as given.
+			return fmt.Sprintf("OK region=%s orientation=%s", strings.ToLower(args[1]), orient)
+		}
+		applied, err := s.modes.SetOrientation(args[1], orient)
+		if err != nil {
+			return fmt.Sprintf("ERR %v", err)
+		}
+		screen := strings.ToLower(args[1])
+		if !applied {
+			return fmt.Sprintf("OK screen=%s pending=%s restart=required", screen, orient)
+		}
+		return fmt.Sprintf("OK screen=%s orientation=%s", screen, orient)
 	case "layout":
 		if len(args) != 3 {
 			return "ERR usage: display layout <screen> <preset>; presets: " + strings.Join(region.PresetNames(), ", ")
@@ -808,6 +911,16 @@ func (s *Server) parseRegion(arg string) (int, string) {
 
 	// Neither bare integer nor valid region ID format.
 	return 0, fmt.Sprintf("ERR unknown region %q; available: %s", arg, s.availableRegions())
+}
+
+// isScreen reports whether arg is the name of a physical screen.
+func (s *Server) isScreen(arg string) bool {
+	for _, sc := range s.modes.Screens() {
+		if strings.EqualFold(sc.Name, strings.TrimSpace(arg)) {
+			return true
+		}
+	}
+	return false
 }
 
 // regionID returns the region identifier for a region index in <surface>.0 format.
@@ -948,6 +1061,9 @@ func (s *Server) listDisplay() string {
 			fmt.Fprintf(&sb, " controller=%s", r.Controller)
 		}
 		sb.WriteString(aliasField(r.Alias))
+		if r.Orientation != "" && r.Orientation != driver.OrientationNormal {
+			fmt.Fprintf(&sb, " orientation=%s", r.Orientation)
+		}
 		fmt.Fprintf(&sb, " mode=%s modes=%s", r.Current, strings.Join(r.Modes, ","))
 	}
 	return sb.String()
@@ -1012,8 +1128,18 @@ func (s *Server) listDisplayScreens() string {
 	}
 	var sb strings.Builder
 	sb.WriteString("OK")
+	orients := map[string]coordinator.ScreenOrientation{}
+	for _, o := range s.modes.Orientations() {
+		orients[strings.ToLower(o.Name)] = o
+	}
 	for _, sc := range screens {
 		fmt.Fprintf(&sb, "\n  screen=%s w=%d h=%d", sc.Name, sc.Size.X, sc.Size.Y)
+		if o, ok := orients[strings.ToLower(sc.Name)]; ok {
+			fmt.Fprintf(&sb, " orientation=%s", o.Current)
+			if o.Pending != "" {
+				fmt.Fprintf(&sb, " pending=%s", o.Pending)
+			}
+		}
 	}
 	return sb.String()
 }

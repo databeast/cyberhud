@@ -70,6 +70,28 @@
     </section>
     {{end}}
 
+    {{if .State.Screens}}{{if (index .State.Screens 0).Orientation}}
+    <section class="panel layout-controls orientation-controls">
+      <h2>orient screens</h2>
+      {{range .State.Screens}}
+      {{$wanted := .Wanted}}
+      <form method="post" action="/orientation" class="layout-form">
+        <input type="hidden" name="screen" value="{{.Name}}">
+        <span class="screen-name">{{.Name}}</span>
+        <span class="screen-size">{{.W}}x{{.H}}</span>
+        <select name="orientation" aria-label="orientation for {{.Name}}">
+          {{range orientations}}<option value="{{.Value}}"{{if eq .Value $wanted}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+        <button type="submit" title="Rotate this screen. Turning by 180° applies at once; turning by 90° swaps width and height and applies after you save and restart the daemon.">apply orientation</button>
+        {{if .Pending}}<span class="screen-pending" title="Save orientation to config, then restart the daemon">{{.Pending}} after restart</span>{{end}}
+      </form>
+      {{end}}
+      <form method="post" action="/freeze/orientation" class="freeze-layout">
+        <button type="submit" title="Write each screen's orientation to the daemon config file so it survives a restart. A screen turned by 90° also drops its saved layout, which was sized for the old shape.">save orientation to config</button>
+      </form>
+    </section>
+    {{end}}{{end}}
+
     <section class="regions">
       <h2>regions</h2>
       {{range .State.Regions}}
@@ -85,6 +107,13 @@
             <span class="label">mode</span>
             <span class="value">{{if .Current}}{{.Current}}{{else}}blank{{end}}</span>
           </div>
+          {{$ro := .Orientation}}
+          <form method="post" action="/region/{{.ID}}/orientation" class="region-orient">
+            <select name="orientation" aria-label="orientation for region {{.ID}}">
+              {{range orientations}}<option value="{{.Value}}"{{if eq .Value $ro}} selected{{end}}>{{.Label}}</option>{{end}}
+            </select>
+            <button type="submit" title="Turn this region's content within its rectangle. Every region on the same screen restarts its mode. Use save layout to config to keep it.">rotate</button>
+          </form>
         </div>
 
         {{if .Modes}}

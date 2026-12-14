@@ -457,6 +457,7 @@ func (rl *RenderLoop) safeRender(r *Region) {
 	if err := rl.renderer.Render(r); err != nil {
 		log.Printf("render loop: error rendering region %q: %v", r.Name(), err)
 	}
+	r.present()
 }
 
 // flush calls FlushPath.Flush to push all Physical Screens.

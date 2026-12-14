@@ -55,6 +55,36 @@ func ParseOrientation(s string) (Orientation, error) {
 	}
 }
 
+// Degrees returns the clockwise software rotation that realises o: 0, 90, 180
+// or 270. An unrecognised orientation is 0.
+func (o Orientation) Degrees() int {
+	switch o {
+	case OrientationCW:
+		return 90
+	case OrientationFlip:
+		return 180
+	case OrientationCCW:
+		return 270
+	default:
+		return 0
+	}
+}
+
+// OrientationFromDegrees returns the orientation for a clockwise rotation in
+// degrees. Any multiple of 360 is accepted; other values are normal.
+func OrientationFromDegrees(deg int) Orientation {
+	switch ((deg % 360) + 360) % 360 {
+	case 90:
+		return OrientationCW
+	case 180:
+		return OrientationFlip
+	case 270:
+		return OrientationCCW
+	default:
+		return OrientationNormal
+	}
+}
+
 // ValidOrientations returns the list of valid orientation string values for
 // documentation and error messages.
 func ValidOrientations() []string {

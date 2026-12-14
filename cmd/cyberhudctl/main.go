@@ -151,6 +151,10 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  Presets: 2-horizontal (left/right), 2-vertical (top/bottom), 3-largetop, 3-largebottom,")
 	fmt.Fprintln(w, "           3-largeleft, 3-largeright, 4-cross (2x2), 4-column")
 	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Display orientation (normal|flip|cw|ccw):")
+	fmt.Fprintln(w, "  cyberhudctl [flags] display orientation <screen> <orientation>  # a screen change that swaps width and height waits for a restart")
+	fmt.Fprintln(w, "  cyberhudctl [flags] display orientation <region> <orientation>  # turn one region now; save with freeze layout")
+	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Display control (region addressing):")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display set <region> <mode> [key=value ...]")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display config <region> [key=value ...]")
@@ -165,6 +169,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze                           # save hardware config (daemon-side)")
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze policy                    # save all mode policies (daemon-side)")
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze layout                    # save sliced screen layouts to display.layout")
+	fmt.Fprintln(w, "  cyberhudctl [flags] freeze orientation               # save screen orientations to display.orientation")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Mode data commands:")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display ticker set <text>")
@@ -261,7 +266,7 @@ func protocolCommand(args []string) (string, bool, error) {
 
 	case "display":
 		if len(args) < 2 {
-			return "", false, errors.New("usage: display <regions|geometry|screens|presets|status|modes|layout|set|config|next|prev|policy|...> ...")
+			return "", false, errors.New("usage: display <regions|geometry|screens|presets|status|modes|layout|orientation|set|config|next|prev|policy|...> ...")
 		}
 		sub := strings.ToLower(args[1])
 		switch sub {
@@ -280,6 +285,11 @@ func protocolCommand(args []string) (string, bool, error) {
 				return "", false, errors.New("usage: display layout <screen> <preset>")
 			}
 			return "display layout " + strings.ToLower(strings.TrimSpace(args[2])) + " " + strings.ToLower(strings.TrimSpace(args[3])), false, nil
+		case "orientation":
+			if len(args) != 4 {
+				return "", false, errors.New("usage: display orientation <screen|region> <normal|flip|cw|ccw>")
+			}
+			return "display orientation " + strings.ToLower(strings.TrimSpace(args[2])) + " " + strings.ToLower(strings.TrimSpace(args[3])), false, nil
 		case "set":
 			if len(args) < 4 {
 				return "", false, errors.New("usage: display set <region> <mode> [key=value ...]")
@@ -338,7 +348,10 @@ func protocolCommand(args []string) (string, bool, error) {
 		if len(args) == 2 && strings.ToLower(args[1]) == "layout" {
 			return "freeze layout", false, nil
 		}
-		return "", false, errors.New("usage: freeze | freeze policy | freeze layout")
+		if len(args) == 2 && strings.ToLower(args[1]) == "orientation" {
+			return "freeze orientation", false, nil
+		}
+		return "", false, errors.New("usage: freeze | freeze policy | freeze layout | freeze orientation")
 
 	case "policy":
 		if len(args) < 2 {

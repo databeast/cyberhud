@@ -10,6 +10,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/surface"
+	"github.com/databeast/cyberhud/hardware/driver"
 )
 
 // RegionManager is the RegionManager architectural component: it owns Region
@@ -48,12 +49,13 @@ type RegionManager struct {
 
 // RegionStatus is a read-only snapshot of one region state.
 type RegionStatus struct {
-	Index      int
-	Name       string
-	Alias      string
-	Controller string
-	Current    string
-	Modes      []string
+	Index       int
+	Name        string
+	Alias       string
+	Controller  string
+	Current     string
+	Modes       []string
+	Orientation driver.Orientation
 }
 
 // RegionDefinition is a static view of one region and the modes it advertises.
@@ -209,12 +211,13 @@ func prevMode(r *Region) (string, error) {
 
 func regionStatus(index int, r *Region) RegionStatus {
 	return RegionStatus{
-		Index:      index,
-		Name:       r.Name(),
-		Alias:      r.Alias(),
-		Controller: r.Controller(),
-		Current:    r.CurrentMode(),
-		Modes:      r.Modes(),
+		Index:       index,
+		Name:        r.Name(),
+		Alias:       r.Alias(),
+		Controller:  r.Controller(),
+		Current:     r.CurrentMode(),
+		Modes:       r.Modes(),
+		Orientation: r.Orientation(),
 	}
 }
 

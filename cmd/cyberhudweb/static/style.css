@@ -199,7 +199,10 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .layout-form .screen-name { font-weight: 700; }
 .layout-form .screen-size { color: var(--muted); }
-.layout-form select {
+.layout-form .screen-pending { color: var(--notice); }
+.region-orient { display: flex; align-items: center; gap: 6px; }
+.layout-form select,
+.region-orient select {
   font: inherit;
   color: var(--text);
   background: var(--panel-2);
