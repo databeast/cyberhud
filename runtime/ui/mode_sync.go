@@ -47,9 +47,11 @@ func (rr *RegionRenderer) syncMode(r *region.Region) {
 	// For single-screen panels where the region is named "default", fall back
 	// to panel index 0.
 	desiredMode := rr.modeState.CurrentModeByName(r.Name())
-	if desiredMode == "" {
+	if desiredMode == "" && !rr.modeState.HasRegionName(r.Name()) {
 		// Fallback for single-screen panels: region name is "default" but
-		// coordinator.State uses the panel product name. Use index 0.
+		// coordinator.State uses the panel product name. Use index 0. A region
+		// that State does know by name and that has no mode (a blank region
+		// from a sliced layout) must not borrow region 0's mode.
 		desiredMode = rr.modeState.CurrentMode(0)
 	}
 	desiredMode = rr.normalizeMode(desiredMode)

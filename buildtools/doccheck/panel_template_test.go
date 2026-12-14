@@ -36,6 +36,7 @@ func TestPanelPageTemplate(t *testing.T) {
 		"adafruit-2.13-ssd1680":   true,
 		"adafruit-1.3-tft-bonnet": true,
 		"adafruit-128x64-oled-bonnet": true,
+		"pimoroni-display-hat-mini":   true,
 	}
 
 	// Track which panels have already been validated (for grouped panels

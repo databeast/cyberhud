@@ -105,6 +105,9 @@ type Region struct {
 	bounds       image.Rectangle
 	surface      *surface.Surface
 	controller   string
+	alias        string // optional extra name, lowercase; see Slice.Alias
+	sliced       bool   // created by a layout replacement rather than at startup
+	ownModes     bool   // modes came from the region's own layout entry
 	modes        []string
 	textHints    textlayout.TextHints
 	inputFocus   bool
@@ -399,6 +402,32 @@ func (r *Region) TextHints() textlayout.TextHints {
 // Controller returns the logical controller identifier associated with the Region.
 func (r *Region) Controller() string {
 	return r.controller
+}
+
+// Alias returns the Region's optional extra name, or "" if it has none.
+func (r *Region) Alias() string {
+	return r.alias
+}
+
+// retire deactivates the Region's mode instance, with the same 5-second
+// timeout SetMode allows, and leaves the Region without one. It is called on a
+// region that a layout replacement is discarding.
+func (r *Region) retire() {
+	old := r.instance
+	r.instance = nil
+	if old == nil {
+		return
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		old.Deactivate()
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		log.Printf("region %q: Deactivate timed out for mode %q", r.name, old.ID())
+	}
 }
 
 // Modes returns the Region's allowed mode IDs in configured order.

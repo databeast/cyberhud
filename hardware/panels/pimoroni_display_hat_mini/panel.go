@@ -1,0 +1,57 @@
+// Pimoroni Display HAT Mini: a 2.0" 320x240 IPS LCD (ST7789V2, SPI) on a Pi
+// HAT with four face buttons (A/B/X/Y), an RGB LED and a Qw/ST connector. The
+// pinout is fixed, so the GPIO assignments are hardcoded here.
+//
+// Pinout (from Pimoroni's displayhatmini library):
+//   - Display: SPI0 with chip-select on CE1 (GPIO7), DC=GPIO9, backlight=GPIO13.
+//     GPIO9 is also SPI0 MISO; the display is write-only so MISO is repurposed.
+//   - There is no reset line. The ST7789 driver requires a non-nil RST pin, so
+//     an otherwise unused GPIO is assigned as an unwired stand-in; the driver's
+//     SWRESET command still initialises the controller.
+//   - Buttons (active-low, pulled up): A=GPIO5, B=GPIO6, X=GPIO16, Y=GPIO24.
+//   - RGB LED (GPIO17/27/22) is not driven by cyberhud.
+//
+// The panel is a native 320x240 part that is driven with colour inversion on
+// (the ST7789 driver always issues INVON) and no window offset.
+package pimoroni_display_hat_mini
+
+import (
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panels"
+)
+
+func init() {
+	panels.Register(panels.Definition{
+		Name:        "pimoroni-display-hat-mini",
+		Description: "Pimoroni Display HAT Mini (320x240 ST7789) with four buttons",
+		Controller:  "st7789",
+		PPI:         panels.CalcPPI(320, 240, 2.0),
+		Config: driver.DriverConfig{
+			Width:  320,
+			Height: 240,
+			MADCTL: driver.MadctlRGB | driver.MadctlMV | driver.MadctlMX | driver.MadctlMY,
+		},
+		SPI:    "SPI0.1",
+		DCPin:  panels.GPIO9,
+		RSTPin: panels.GPIO23, // not wired on the HAT; unused GPIO stand-in (SWRESET handles reset)
+		BLPin:  panels.GPIO13,
+		// Button roles: A=select (Key1), B=back (JoyPressed), X=up (Key2), Y=down (Key3).
+		Inputs: panels.InputPins{
+			Key1:       panels.GPIO5,
+			JoyPressed: panels.GPIO6,
+			Key2:       panels.GPIO16,
+			Key3:       panels.GPIO24,
+		},
+	})
+
+	style.RegisterAliases("pimoroni-display-hat-mini", map[string]string{
+		"dashboard": "color-fast-320x240",
+		"clock":     "color-fast-320x240",
+		"thermal":   "color-fast-320x240-overview",
+		"ticker":    "color-fast-320x240",
+		"wifi":      "color-fast-320x240",
+		"gpio":      "color-fast-320x240",
+		"serial":    "color-fast-320x240",
+	})
+}

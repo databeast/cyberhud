@@ -188,6 +188,30 @@ button:disabled { opacity: 0.55; cursor: default; }
 }
 .freeze button:hover:not(:disabled) { border-color: var(--accent); }
 
+/* screen layout controls */
+.region-alias { color: var(--accent); margin-left: 8px; }
+.layout-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.layout-form .screen-name { font-weight: 700; }
+.layout-form .screen-size { color: var(--muted); }
+.layout-form select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 8px;
+}
+.freeze-layout button {
+  border-color: var(--accent-dim);
+  background: rgba(79,209,197,0.10);
+}
+
 /* category jump chips */
 .cat-jump {
   display: flex;

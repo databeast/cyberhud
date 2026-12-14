@@ -18,6 +18,7 @@ type Region struct {
 	Index      int
 	Name       string    // region surface name, e.g. "main"
 	ID         string    // addressing token, e.g. "main.0"
+	Alias      string    // optional extra name, e.g. "top"
 	Controller string
 	Current    string    // current mode ID
 	Modes      []ModeRef // available modes, in advertised order
@@ -230,6 +231,7 @@ func parseStatus(lines []string) []Region {
 			Name:       f["name"],
 			Controller: f["controller"],
 			Current:    f["mode"],
+			Alias:      f["alias"],
 		}
 		r.Index = indexFromID(r.ID)
 		if r.Name == "" {
@@ -342,6 +344,49 @@ func parseGeometry(lines []string) Geometry {
 		}
 	}
 	return geo
+}
+
+// Screen is one physical screen of the panel, the space a layout preset
+// slices, from "display screens".
+type Screen struct {
+	Name string
+	W    int
+	H    int
+}
+
+// parseScreens parses a "display screens" response:
+//
+//	OK
+//	  screen=main w=480 h=800
+func parseScreens(lines []string) []Screen {
+	var out []Screen
+	for _, raw := range lines {
+		line := strings.TrimSpace(raw)
+		if !strings.HasPrefix(line, "screen=") {
+			continue
+		}
+		f := parseFields(line)
+		out = append(out, Screen{Name: f["screen"], W: atoiDefault(f["w"], 0), H: atoiDefault(f["h"], 0)})
+	}
+	return out
+}
+
+// parsePresets parses a "display presets" response:
+//
+//	OK
+//	  preset=2-horizontal
+func parsePresets(lines []string) []string {
+	var out []string
+	for _, raw := range lines {
+		line := strings.TrimSpace(raw)
+		if !strings.HasPrefix(line, "preset=") {
+			continue
+		}
+		if p := parseFields(line)["preset"]; p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // mergeModes enriches regions (from parseStatus) with the richer mode metadata

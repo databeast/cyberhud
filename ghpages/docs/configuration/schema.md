@@ -16,6 +16,7 @@ This page documents the complete JSON configuration schema for the CyberHUD daem
     "disable_input": false,
     "ppi": 0,
     "orientation": {},
+    "layout": {},
     "rotate": false,
     "width": 0,
     "height": 0,
@@ -67,6 +68,24 @@ These fields appear inside the `"display"` object and configure the panel hardwa
 |----------|----------|---------|----------|-------------|
 | `orientation` | Orientation | map[string]string | yes | Per-screen orientation overrides. Keys are screen names (e.g., `"main"`, `"left-aux"`, `"right-aux"`). Valid values are orientation strings: `"normal"` (no rotation), `"flip"` (180°), `"cw"` (90° clockwise), `"ccw"` (90° counter-clockwise). |
 | `rotate` | Rotate | *bool | yes | Legacy rotation flag. When `true`, applies 180° rotation to the display. Prefer `orientation` for new configurations as it supports per-screen control. |
+
+### Region Layout Fields
+
+| JSON Key | Go Field | Go Type | Optional | Description |
+|----------|----------|---------|----------|-------------|
+| `layout` | Layout | map[string][]region.SliceConfig | yes | Slices screens into regions. Keys are screen names (see `cyberhudctl display screens`); each value lists that screen's regions in index order, so the first entry is `<screen>.0`. A screen without an entry keeps its single default region. A screen whose entry is invalid (overlapping, out of bounds, unknown mode, bad alias) keeps its default region and the daemon logs why. Written by `cyberhudctl freeze layout`. |
+
+Each region entry in a `layout` list has these fields. Coordinates are pixels relative to the screen's top-left corner, after orientation is applied.
+
+| JSON Key | Go Field | Go Type | Optional | Description |
+|----------|----------|---------|----------|-------------|
+| `x` | X | int | no | Left edge of the region. |
+| `y` | Y | int | no | Top edge of the region. |
+| `w` | W | int | no | Width of the region, at least 1. |
+| `h` | H | int | no | Height of the region, at least 1. |
+| `alias` | Alias | string | yes | Extra name for the region, usable anywhere a region ID is accepted. Must match `[a-z][a-z0-9-]*`, be at most 64 characters, be unique across the panel, and not be a screen name. |
+| `mode` | Mode | string | yes | Mode the region starts in. When the first region has none, it starts in the panel's default mode; any other region without one starts blank. |
+| `modes` | Modes | []string | yes | Modes the region may use. When omitted, the region allows the same modes as the screen's default region. |
 
 ### Geometry Override Fields
 
@@ -183,6 +202,27 @@ These conventions allow partial overrides — you only need to specify the field
   }
 }
 ```
+
+## Example: Sliced Screen
+
+A 240x240 screen with a large top region and two small regions below it:
+
+```json
+{
+  "display": {
+    "panel": "waveshare-1.3hat",
+    "layout": {
+      "main": [
+        {"x": 0, "y": 0, "w": 240, "h": 120, "mode": "clock"},
+        {"x": 0, "y": 120, "w": 120, "h": 120, "alias": "cpu", "mode": "cpu"},
+        {"x": 120, "y": 120, "w": 120, "h": 120, "alias": "load"}
+      ]
+    }
+  }
+}
+```
+
+The same layout comes from `cyberhudctl display layout main 3-largetop`, then `cyberhudctl freeze layout`. Presets do not set aliases, so a frozen preset layout has none until you add them.
 
 ## See Also
 

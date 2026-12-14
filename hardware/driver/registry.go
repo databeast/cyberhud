@@ -102,10 +102,15 @@ type Factory func(port spi.Port, dc, rst, bl gpio.PinOut, busy gpio.PinIn, cfg D
 // I2CFactory creates a configured draw target from an I2C bus.
 type I2CFactory func(bus i2c.Bus, cfg DriverConfig) (DrawTarget, error)
 
+// HostFactory creates a draw target that opens its own output, such as a
+// window on a Wayland compositor, with no SPI or I2C bus and no panel GPIO.
+type HostFactory func(cfg DriverConfig) (DrawTarget, error)
+
 // Definition describes a registered driver and its factory.
 type Definition struct {
-	NewSPI     Factory    // SPI factory (may be nil for I2C-only drivers)
-	NewI2C     I2CFactory // I2C factory (may be nil for SPI-only drivers)
+	NewSPI     Factory     // SPI factory (may be nil for I2C-only drivers)
+	NewI2C     I2CFactory  // I2C factory (may be nil for SPI-only drivers)
+	NewHost    HostFactory // host-output factory (may be nil for bus drivers)
 	ID         string
 	Title      string
 	Summary    string
@@ -128,10 +133,11 @@ var (
 	defs   = map[string]Definition{}
 )
 
-// Register publishes a driver definition and its constructor.
+// Register publishes a driver definition and its constructor. A definition
+// without an ID or without any factory is ignored.
 func Register(def Definition) {
 	def.ID = strings.ToLower(strings.TrimSpace(def.ID))
-	if def.ID == "" || (def.NewSPI == nil && def.NewI2C == nil) {
+	if def.ID == "" || (def.NewSPI == nil && def.NewI2C == nil && def.NewHost == nil) {
 		return
 	}
 	defsMu.Lock()

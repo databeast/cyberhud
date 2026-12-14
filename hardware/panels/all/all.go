@@ -21,6 +21,7 @@ import (
 	_ "github.com/databeast/cyberhud/hardware/driver/st7735s"
 	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
 	_ "github.com/databeast/cyberhud/hardware/driver/uc8179"
+	_ "github.com/databeast/cyberhud/hardware/driver/wayland"
 
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_128x64_oled_bonnet"
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_13x9_is31fl3741"
@@ -41,6 +42,8 @@ import (
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_4120_charlieplex"
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_sharp_1_3"
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_sharp_2_7"
+	_ "github.com/databeast/cyberhud/hardware/panels/pimoroni_display_hat_mini"
+	_ "github.com/databeast/cyberhud/hardware/panels/pimoroni_hyperpixel_4_0"
 	_ "github.com/databeast/cyberhud/hardware/panels/st7789_240x135"
 	_ "github.com/databeast/cyberhud/hardware/panels/st7789_240x240"
 	_ "github.com/databeast/cyberhud/hardware/panels/st7789_320x240"

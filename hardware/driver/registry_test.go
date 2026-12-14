@@ -67,7 +67,7 @@ func TestProperty_RegistrationAcceptanceWithFactory(t *testing.T) {
 		id := genValidID(t, "accept")
 
 		// Pick a factory combination: I2C-only, SPI-only, or both
-		combo := rapid.SampledFrom([]string{"i2c-only", "spi-only", "both"}).Draw(t, "factory_combo")
+		combo := rapid.SampledFrom([]string{"i2c-only", "spi-only", "both", "host-only"}).Draw(t, "factory_combo")
 
 		def := driver.Definition{
 			ID:         id,
@@ -82,6 +82,8 @@ func TestProperty_RegistrationAcceptanceWithFactory(t *testing.T) {
 		case "both":
 			def.NewSPI = dummySPIFactory
 			def.NewI2C = dummyI2CFactory
+		case "host-only":
+			def.NewHost = func(driver.DriverConfig) (driver.DrawTarget, error) { return nil, nil }
 		}
 
 		driver.Register(def)
@@ -120,6 +122,10 @@ func TestProperty_RegistrationAcceptanceWithFactory(t *testing.T) {
 			}
 			if got.NewI2C == nil {
 				t.Fatalf("Get(%q).NewI2C is nil for both combo", id)
+			}
+		case "host-only":
+			if got.NewHost == nil || got.NewSPI != nil || got.NewI2C != nil {
+				t.Fatalf("Get(%q): want only NewHost set for host-only combo", id)
 			}
 		}
 	})

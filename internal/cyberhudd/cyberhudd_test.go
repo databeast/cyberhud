@@ -969,8 +969,9 @@ func TestBuildPositions_SingleScreen(t *testing.T) {
 	if pos.Index != 0 {
 		t.Errorf("expected Index=0, got %d", pos.Index)
 	}
-	if pos.Name != "test-panel" {
-		t.Errorf("expected Name=%q, got %q", "test-panel", pos.Name)
+	// A single-screen panel's screen is always "main", not the product name.
+	if pos.Name != "main" {
+		t.Errorf("expected Name=%q, got %q", "main", pos.Name)
 	}
 	expectedBounds := image.Rect(0, 0, 240, 135)
 	if pos.Bounds != expectedBounds {

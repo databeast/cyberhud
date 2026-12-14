@@ -98,6 +98,10 @@ type Definition struct {
 	I2CBus  string // e.g. "/dev/i2c-1"; empty = system default
 	Inputs  InputPins
 
+	// SPI names the SPI device (e.g. "SPI0.1") a single-screen panel is wired
+	// to. Empty means the platform default (SPI0.0). The -spi flag overrides it.
+	SPI string
+
 	// PPI is the optional pixels-per-inch for this panel product. Zero means
 	// "undeclared." Negative values are clamped to zero during registration.
 	PPI float64

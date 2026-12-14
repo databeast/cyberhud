@@ -48,6 +48,7 @@ import (
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/coordinator"
 	_ "github.com/databeast/cyberhud/display/modes"
+	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/regionid"
 	gpiopkg "github.com/databeast/cyberhud/hardware/gpio"
 )
@@ -105,6 +106,7 @@ const (
 // Freeze subcommands
 const (
 	freezePolicy = "policy"
+	freezeLayout = "layout"
 )
 
 // Response prefixes
@@ -132,8 +134,10 @@ const (
 	msgStemmaUsage          = "ERR usage: stemma status"
 	msgPolicyUsage          = "ERR usage: policy dump"
 	msgPolicyStoreNil       = "ERR policy store not configured"
-	msgDisplayUsage         = "ERR usage: display <status|regions|geometry|modes|set|config|next|prev|<mode>> ..."
+	msgDisplayUsage         = "ERR usage: display <status|regions|geometry|screens|presets|modes|layout|set|config|next|prev|<mode>> ..."
 	msgDisplayModesUsage    = "ERR usage: display modes"
+	msgDisplayScreensUsage  = "ERR usage: display screens"
+	msgDisplayPresetsUsage  = "ERR usage: display presets"
 	msgDisplayGeometryUsage = "ERR usage: display geometry"
 	msgDisplaySetUsage      = "ERR usage: display set <region> <mode> [key=value ...]"
 	msgDisplayNextUsage     = "ERR usage: display next <region>"
@@ -391,7 +395,10 @@ func (s *Server) handleFreeze(args []string) string {
 	if len(args) == 0 || strings.ToLower(args[0]) == freezePolicy {
 		return s.handleFreezePolicy()
 	}
-	return "ERR usage: freeze [policy]"
+	if len(args) == 1 && strings.ToLower(args[0]) == freezeLayout {
+		return s.handleFreezeLayout()
+	}
+	return "ERR usage: freeze [policy|layout]"
 }
 
 func (s *Server) handleFreezePolicy() string {
@@ -402,10 +409,60 @@ func (s *Server) handleFreezePolicy() string {
 		return msgPolicyStoreNil
 	}
 
-	// Step 1: Snapshot all policies from the PolicyStore.
-	policies := s.policyStore.All()
+	// Snapshot all policies from the PolicyStore.
+	policiesJSON, err := json.Marshal(s.policyStore.All())
+	if err != nil {
+		return fmt.Sprintf("ERR failed to serialize policies: %v", err)
+	}
+	return s.writeConfig(func(existing map[string]json.RawMessage) string {
+		existing["policies"] = json.RawMessage(policiesJSON)
+		return ""
+	})
+}
 
-	// Step 2: Read existing config file (if it exists).
+// handleFreezeLayout writes the current layout of every sliced screen to
+// display.layout in the config file, keeping every other display key. With no
+// sliced screen it removes display.layout, so the panel starts with its default
+// region again.
+func (s *Server) handleFreezeLayout() string {
+	if s.configPath == "" {
+		return "ERR config path not configured"
+	}
+	layouts := s.modes.Layouts()
+	var layoutJSON []byte
+	if len(layouts) > 0 {
+		var err error
+		if layoutJSON, err = json.Marshal(layouts); err != nil {
+			return fmt.Sprintf("ERR failed to serialize layout: %v", err)
+		}
+	}
+	return s.writeConfig(func(existing map[string]json.RawMessage) string {
+		display := map[string]json.RawMessage{}
+		if raw, ok := existing["display"]; ok {
+			if err := json.Unmarshal(raw, &display); err != nil {
+				return fmt.Sprintf("ERR cannot parse config display section: %v", err)
+			}
+		}
+		if layoutJSON == nil {
+			delete(display, "layout")
+		} else {
+			display["layout"] = json.RawMessage(layoutJSON)
+		}
+		data, err := json.Marshal(display)
+		if err != nil {
+			return fmt.Sprintf("ERR failed to serialize config: %v", err)
+		}
+		existing["display"] = json.RawMessage(data)
+		return ""
+	})
+}
+
+// writeConfig reads the config file (an empty object if it does not exist),
+// lets mutate change its top-level keys, and writes it back atomically after
+// saving the old file as <config>.bak. A non-empty string from mutate is an
+// ERR response that aborts the write.
+func (s *Server) writeConfig(mutate func(existing map[string]json.RawMessage) string) string {
+	// Read existing config file (if it exists).
 	var existing map[string]json.RawMessage
 	data, err := os.ReadFile(s.configPath)
 	if err != nil {
@@ -421,14 +478,14 @@ func (s *Server) handleFreezePolicy() string {
 		if err := json.Unmarshal(data, &existing); err != nil {
 			return fmt.Sprintf("ERR cannot parse config: %v", err)
 		}
+		if existing == nil {
+			existing = make(map[string]json.RawMessage)
+		}
 	}
 
-	// Step 3: Merge policies into the existing config.
-	policiesJSON, err := json.Marshal(policies)
-	if err != nil {
-		return fmt.Sprintf("ERR failed to serialize policies: %v", err)
+	if msg := mutate(existing); msg != "" {
+		return msg
 	}
-	existing["policies"] = json.RawMessage(policiesJSON)
 
 	// Step 4: Marshal back to JSON with indentation.
 	output, err := json.MarshalIndent(existing, "", "  ")
@@ -606,6 +663,33 @@ func (s *Server) handleDisplay(args []string) string {
 			return msgDisplayModesUsage
 		}
 		return s.listDisplayModes()
+	case "screens":
+		if len(args) != 1 {
+			return msgDisplayScreensUsage
+		}
+		return s.listDisplayScreens()
+	case "presets":
+		if len(args) != 1 {
+			return msgDisplayPresetsUsage
+		}
+		var sb strings.Builder
+		sb.WriteString("OK")
+		for _, name := range region.PresetNames() {
+			fmt.Fprintf(&sb, "\n  preset=%s", name)
+		}
+		return sb.String()
+	case "layout":
+		if len(args) != 3 {
+			return "ERR usage: display layout <screen> <preset>; presets: " + strings.Join(region.PresetNames(), ", ")
+		}
+		preset, err := region.ParsePreset(args[2])
+		if err != nil {
+			return fmt.Sprintf("ERR %v", err)
+		}
+		if err := s.modes.ApplyPreset(args[1], preset); err != nil {
+			return fmt.Sprintf("ERR %v", err)
+		}
+		return fmt.Sprintf("OK screen=%s layout=%s", strings.ToLower(args[1]), preset)
 	case "set":
 		if len(args) < 3 {
 			return msgDisplaySetUsage
@@ -701,6 +785,15 @@ func (s *Server) parseRegion(arg string) (int, string) {
 		return 0, fmt.Sprintf("ERR unknown region %q; available: %s", arg, s.availableRegions())
 	}
 
+	// A region of a sliced screen is named <surface>.<n>, and any region may
+	// have an alias. Match those whole before reading arg as <surface>.<index>.
+	for _, p := range s.modes.Status() {
+		if (strings.Contains(p.Name, ".") && strings.EqualFold(p.Name, arg)) ||
+			(p.Alias != "" && strings.EqualFold(p.Alias, arg)) {
+			return p.Index, ""
+		}
+	}
+
 	// Try surface.index notation.
 	id, err := regionid.Parse(strings.ToLower(arg))
 	if err == nil {
@@ -726,7 +819,26 @@ func (s *Server) regionID(regionIndex int) string {
 	if ps.Name == "" {
 		return fmt.Sprintf("%d.0", regionIndex)
 	}
-	return ps.Name + ".0"
+	return regionLabel(ps.Name)
+}
+
+// regionLabel returns the region identifier for a region name. A region named
+// after its surface is <surface>.0. A region of a sliced screen is already
+// named <surface>.<n>, so it is used as it is.
+func regionLabel(name string) string {
+	if strings.Contains(name, ".") {
+		return name
+	}
+	return name + ".0"
+}
+
+// aliasField renders a region's alias as a key=value field with a leading
+// space, or nothing when it has none, so existing output is unchanged.
+func aliasField(alias string) string {
+	if alias == "" {
+		return ""
+	}
+	return " alias=" + alias
 }
 
 // availableRegions returns a comma-separated list of available regions in
@@ -742,7 +854,7 @@ func (s *Server) availableRegions() string {
 		if name == "" {
 			name = fmt.Sprintf("%d", r.Index)
 		}
-		names = append(names, fmt.Sprintf("%s.0", name))
+		names = append(names, regionLabel(name))
 	}
 	return strings.Join(names, ", ")
 }
@@ -772,6 +884,12 @@ func (s *Server) restoreModePolicy(modeID string) {
 		return
 	}
 	log.Printf("policy restore: applied saved policy for mode %q", modeID)
+}
+
+// RestoreModePolicy applies the saved policy, if any, for a mode that was just
+// started outside the console, such as by a layout loaded from the config file.
+func (s *Server) RestoreModePolicy(modeID string) {
+	s.restoreModePolicy(modeID)
 }
 
 // RestoreInitialPolicies restores saved policies for all currently active modes.
@@ -822,13 +940,14 @@ func (s *Server) listDisplay() string {
 		if name == "" {
 			name = fmt.Sprintf("%d", r.Index)
 		}
-		fmt.Fprintf(&sb, "\n  region=%s.0", name)
+		fmt.Fprintf(&sb, "\n  region=%s", regionLabel(name))
 		if r.Name != "" {
 			fmt.Fprintf(&sb, " name=%q", r.Name)
 		}
 		if r.Controller != "" {
 			fmt.Fprintf(&sb, " controller=%s", r.Controller)
 		}
+		sb.WriteString(aliasField(r.Alias))
 		fmt.Fprintf(&sb, " mode=%s modes=%s", r.Current, strings.Join(r.Modes, ","))
 	}
 	return sb.String()
@@ -846,7 +965,7 @@ func (s *Server) listDisplayRegions() string {
 		if name == "" {
 			name = fmt.Sprintf("region%d", r.Index)
 		}
-		fmt.Fprintf(&sb, "\n%s.0 mode=%s modes=%s", name, r.Current, strings.Join(r.Modes, ","))
+		fmt.Fprintf(&sb, "\n%s%s mode=%s modes=%s", regionLabel(name), aliasField(r.Alias), r.Current, strings.Join(r.Modes, ","))
 	}
 	return sb.String()
 }
@@ -873,8 +992,28 @@ func (s *Server) listDisplayGeometry() string {
 		if name == "" {
 			name = fmt.Sprintf("region%d", r.Index)
 		}
-		fmt.Fprintf(&sb, "\n  region=%s.0 index=%d name=%q x=%d y=%d w=%d h=%d",
-			name, r.Index, r.Name, r.X, r.Y, r.W, r.H)
+		fmt.Fprintf(&sb, "\n  region=%s index=%d name=%q x=%d y=%d w=%d h=%d%s",
+			regionLabel(name), r.Index, r.Name, r.X, r.Y, r.W, r.H, aliasField(r.Alias))
+	}
+	return sb.String()
+}
+
+// listDisplayScreens reports each physical screen and its size, which is the
+// space a layout is defined in.
+//
+// Format:
+//
+//	OK
+//	  screen=<name> w=<W> h=<H>
+func (s *Server) listDisplayScreens() string {
+	screens := s.modes.Screens()
+	if len(screens) == 0 {
+		return "OK (none)"
+	}
+	var sb strings.Builder
+	sb.WriteString("OK")
+	for _, sc := range screens {
+		fmt.Fprintf(&sb, "\n  screen=%s w=%d h=%d", sc.Name, sc.Size.X, sc.Size.Y)
 	}
 	return sb.String()
 }
@@ -891,7 +1030,7 @@ func (s *Server) listDisplayModes() string {
 		if name == "" {
 			name = fmt.Sprintf("%d", r.Index)
 		}
-		fmt.Fprintf(&sb, "\n  region=%s.0", name)
+		fmt.Fprintf(&sb, "\n  region=%s", regionLabel(name))
 		if r.Name != "" {
 			fmt.Fprintf(&sb, " name=%q", r.Name)
 		}

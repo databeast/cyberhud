@@ -132,6 +132,36 @@ func (s *Server) handleFreeze(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// handleLayout replaces one screen's regions with a layout preset via
+// "display layout <screen> <preset>". The daemon validates both names.
+func (s *Server) handleLayout(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		s.redirectNotice(w, r, "bad form: "+err.Error())
+		return
+	}
+	screen := strings.TrimSpace(r.FormValue("screen"))
+	preset := strings.TrimSpace(r.FormValue("preset"))
+	if screen == "" || preset == "" || strings.ContainsAny(screen+preset, " \t\r\n") {
+		s.redirectNotice(w, r, "choose a screen and a layout")
+		return
+	}
+	s.sendControl(w, r, "display layout "+screen+" "+preset)
+}
+
+// handleFreezeLayout saves the current screen layouts to the daemon config
+// file via "freeze layout", with a confirmation notice like handleFreeze.
+func (s *Server) handleFreezeLayout(w http.ResponseWriter, r *http.Request) {
+	lines, err := s.fetcher.Send("freeze layout")
+	switch {
+	case err != nil:
+		s.redirectNotice(w, r, err.Error())
+	case IsErr(lines):
+		s.redirectNotice(w, r, "saving layout failed: "+ErrText(lines))
+	default:
+		s.redirectNotice(w, r, "layout saved to config")
+	}
+}
+
 // sendControl issues a control command and redirects home, surfacing an error
 // notice if the daemon rejected the command or the socket failed.
 func (s *Server) sendControl(w http.ResponseWriter, r *http.Request, cmd string) {

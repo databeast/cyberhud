@@ -23,6 +23,7 @@ type Region struct {
 type RegionStatus struct {
 	Index      int
 	Name       string
+	Alias      string
 	Controller string
 	Current    string
 	Modes      []string
@@ -43,6 +44,7 @@ type RegionDefinition struct {
 type RegionGeometry struct {
 	Index int
 	Name  string
+	Alias string
 	X     int
 	Y     int
 	W     int
@@ -187,6 +189,7 @@ func (s *State) Region(index int) (RegionStatus, bool) {
 		return RegionStatus{
 			Index:      index,
 			Name:       reg.Name(),
+			Alias:      reg.Alias(),
 			Controller: reg.Controller(),
 			Current:    reg.CurrentMode(),
 			Modes:      reg.Modes(),
@@ -208,6 +211,27 @@ func (s *State) HasRegion(index int) bool {
 	}
 	_, ok := s.Region(index)
 	return ok
+}
+
+// HasRegionName reports whether a region has the given name or alias
+// (case-insensitive).
+func (s *State) HasRegionName(name string) bool {
+	name = strings.ToLower(strings.TrimSpace(name))
+	if name == "" {
+		return false
+	}
+	if rm := s.manager(); rm != nil {
+		_, ok := rm.RegionByName(name)
+		return ok
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for _, p := range s.regions {
+		if strings.EqualFold(p.name, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // Set changes region mode by name and returns the selected mode.
@@ -280,6 +304,7 @@ func (s *State) Status() []RegionStatus {
 			out = append(out, RegionStatus{
 				Index:      st.Index,
 				Name:       st.Name,
+				Alias:      st.Alias,
 				Controller: st.Controller,
 				Current:    st.Current,
 				Modes:      append([]string(nil), st.Modes...),
@@ -353,6 +378,7 @@ func (s *State) Geometry() Geometry {
 		out.Regions = append(out.Regions, RegionGeometry{
 			Index: i,
 			Name:  r.Name(),
+			Alias: r.Alias(),
 			X:     b.Min.X,
 			Y:     b.Min.Y,
 			W:     b.Dx(),
@@ -360,6 +386,50 @@ func (s *State) Geometry() Geometry {
 		})
 	}
 	return out
+}
+
+// Screens lists the panel's physical screens and their sizes. It is empty
+// until the State is bound to a live RegionManager.
+func (s *State) Screens() []region.ScreenInfo {
+	if rm := s.manager(); rm != nil {
+		return rm.Screens()
+	}
+	return nil
+}
+
+// ApplyPreset replaces the regions of the named screen with the panes of a
+// layout preset. See [region.RegionManager.ReplaceLayout] for what happens to
+// the old regions and when the change takes effect. It returns an error until
+// the State is bound to a live RegionManager.
+func (s *State) ApplyPreset(screen string, preset region.Preset) error {
+	rm := s.manager()
+	if rm == nil {
+		return fmt.Errorf("the display is not running, so there is no layout to change")
+	}
+	screens := rm.Screens()
+	names := make([]string, 0, len(screens))
+	for _, sc := range screens {
+		names = append(names, sc.Name)
+		if !strings.EqualFold(sc.Name, strings.TrimSpace(screen)) {
+			continue
+		}
+		slices, err := region.SlicesFromPreset(preset, sc.Size)
+		if err != nil {
+			return err
+		}
+		return rm.ReplaceLayout(sc.Name, slices)
+	}
+	return fmt.Errorf("no screen named %q; available: %s", screen, strings.Join(names, ", "))
+}
+
+// Layouts returns the current layout of every sliced screen in config form.
+// See [region.RegionManager.Layouts]. It is nil until the State is bound to a
+// live RegionManager.
+func (s *State) Layouts() map[string][]region.SliceConfig {
+	if rm := s.manager(); rm != nil {
+		return rm.Layouts()
+	}
+	return nil
 }
 
 func (s *State) manager() *region.RegionManager {

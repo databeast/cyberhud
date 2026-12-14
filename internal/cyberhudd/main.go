@@ -301,7 +301,7 @@ func Main() {
 
 	if !*noDisplay {
 		go func() {
-			if err := runDisplayWithRegions(stopUI, profile, !*noInput, *spiDevice, modeState, configPPI); err != nil {
+			if err := runDisplayWithRegions(stopUI, profile, !*noInput, *spiDevice, modeState, configPPI, layoutsFromConfig(cfg), consoleServer.RestoreModePolicy); err != nil {
 				log.Printf("display error: %v", err)
 			}
 		}()

@@ -42,10 +42,31 @@
         <a href="#region-{{.Name}}">
           <rect class="vd-region" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" rx="3"></rect>
           <text class="vd-label name" x="{{.X}}" y="{{.Y}}" dx="6" dy="16">{{.Name}}</text>
-          <text class="vd-label mode" x="{{.X}}" y="{{.Y}}" dx="6" dy="32">{{.Current}}</text>
+          <text class="vd-label mode" x="{{.X}}" y="{{.Y}}" dx="6" dy="32">{{if .Current}}{{.Current}}{{else}}blank{{end}}</text>
         </a>
         {{end}}
       </svg>
+    </section>
+    {{end}}
+
+    {{if and .State.Screens .State.Presets}}
+    <section class="panel layout-controls">
+      <h2>slice screens</h2>
+      {{$presets := .State.Presets}}
+      {{range .State.Screens}}
+      <form method="post" action="/layout" class="layout-form">
+        <input type="hidden" name="screen" value="{{.Name}}">
+        <span class="screen-name">{{.Name}}</span>
+        <span class="screen-size">{{.W}}x{{.H}}</span>
+        <select name="preset" aria-label="layout for {{.Name}}">
+          {{range $presets}}<option value="{{.}}">{{.}}</option>{{end}}
+        </select>
+        <button type="submit" title="Replace this screen's regions. The first new region keeps the current mode; the others start blank.">apply layout</button>
+      </form>
+      {{end}}
+      <form method="post" action="/freeze/layout" class="freeze-layout">
+        <button type="submit" title="Write the current screen layouts to the daemon config file so they survive a restart">save layout to config</button>
+      </form>
     </section>
     {{end}}
 
@@ -57,11 +78,12 @@
           <div>
             <span class="region-name">{{.Name}}</span>
             <span class="region-id">{{.ID}}</span>
+            {{if .Alias}}<span class="region-alias">{{.Alias}}</span>{{end}}
             {{if .Controller}}<span class="region-ctrl">{{.Controller}}</span>{{end}}
           </div>
           <div class="region-current">
             <span class="label">mode</span>
-            <span class="value">{{.Current}}</span>
+            <span class="value">{{if .Current}}{{.Current}}{{else}}blank{{end}}</span>
           </div>
         </div>
 
