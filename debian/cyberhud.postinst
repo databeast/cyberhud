@@ -134,14 +134,22 @@ write_web_defaults() {
 # Enable or disable cyberhudweb to match the debconf answer. The answer is
 # seeded from the unit's current state, so this never undoes a manual change
 # unless the admin answered differently.
+#
+# This uses systemctl, not deb-systemd-helper: deb-systemd-helper enable only
+# creates links on a unit's first install, and debhelper's --no-enable snippet
+# above has already recorded cyberhudweb as installed with no links, so it
+# would never act on a "yes" here.
 apply_web_enable() {
+    if ! command -v systemctl >/dev/null 2>&1; then
+        return 0
+    fi
     if [ "$WEB_ENABLE" = "true" ]; then
-        deb-systemd-helper enable "$WEB_UNIT" >/dev/null || true
+        systemctl enable "$WEB_UNIT" >/dev/null 2>&1 || true
         if [ -d /run/systemd/system ]; then
             deb-systemd-invoke restart "$WEB_UNIT" >/dev/null || true
         fi
-    elif deb-systemd-helper is-enabled "$WEB_UNIT" >/dev/null 2>&1; then
-        deb-systemd-helper disable "$WEB_UNIT" >/dev/null || true
+    elif systemctl --quiet is-enabled "$WEB_UNIT" 2>/dev/null; then
+        systemctl disable "$WEB_UNIT" >/dev/null 2>&1 || true
         if [ -d /run/systemd/system ]; then
             deb-systemd-invoke stop "$WEB_UNIT" >/dev/null || true
         fi
