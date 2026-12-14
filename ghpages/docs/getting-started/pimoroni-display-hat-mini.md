@@ -74,7 +74,7 @@ sudo journalctl -u cyberhudd.service -n 50
 |---------|-------------|-----|
 | `spi device ... open=error` | SPI not enabled on the Raspberry Pi | Run `sudo raspi-config` → Interface Options → SPI → Enable, then reboot |
 | Backlight on but screen is blank | Wrong SPI chip-select | Confirm the panel opens `SPI0.1`; do not pass `-spi SPI0.0` |
-| Image is upside down or mirrored | MADCTL mismatch for your mounting | Override MADCTL (`display.madctl`): `0x20` for the standard orientation, `0xE0` for rotated 180° |
+| Image is upside down | The Pi is mounted the other way up | Set `display.orientation` to `flip`, or use the web UI's orient screens control |
 | Colors appear swapped (BGR vs RGB) | MADCTL colour-order bit | Set the `0x08` bit in `display.madctl` |
 | Buttons do nothing | Input not enabled, or a pin claimed by another device | Confirm no other HAT/overlay uses GPIO5/6/16/24 |
 

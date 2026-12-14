@@ -30,7 +30,10 @@ func init() {
 		Config: driver.DriverConfig{
 			Width:  320,
 			Height: 240,
-			MADCTL: driver.MadctlRGB | driver.MadctlMV | driver.MadctlMX | driver.MadctlMY,
+			// Pimoroni's library sets MADCTL 0x70 (MX|MV|ML) and turns every
+			// frame 180° in software. Doing the 180° in hardware flips both
+			// mirror bits: MY|MV|ML (0xB0).
+			MADCTL: driver.MadctlRGB | driver.MadctlMY | driver.MadctlMV | driver.MadctlML,
 		},
 		SPI:    "SPI0.1",
 		DCPin:  panels.GPIO9,
