@@ -29,7 +29,7 @@ SyslogIdentifier=cyberhudd
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/run/cyberhudd /dev/spidev0.0 /dev/i2c-1 /dev/gpiomem /dev/mem /dev/gpiochip0 /dev/gpiochip1
+ReadWritePaths=/run/cyberhudd /etc/cyberhudd.json /dev/spidev0.0 /dev/i2c-1 /dev/gpiomem /dev/mem /dev/gpiochip0 /dev/gpiochip1
 PrivateTmp=true
 
 [Install]

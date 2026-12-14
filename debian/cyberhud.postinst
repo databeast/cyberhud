@@ -102,6 +102,17 @@ write_panel_config() {
     fi
 }
 
+# The daemon runs as the service user and rewrites its own config when the
+# console or web UI saves settings, so that user must own the file. This also
+# covers configs created by hand or by an older package, and the new file
+# sed -i leaves behind.
+ensure_config_owner() {
+    if [ -f "$CONFIG_FILE" ]; then
+        chown "$SERVICE_USER:$SERVICE_GROUP" "$CONFIG_FILE"
+        chmod 0644 "$CONFIG_FILE"
+    fi
+}
+
 write_web_defaults() {
     db_get cyberhud/web-enable || true
     WEB_ENABLE="$RET"
@@ -148,6 +159,7 @@ case "$1" in
         apply_device_access
         migrate_legacy_unit
         write_panel_config
+        ensure_config_owner
         write_web_defaults
         ;;
 esac

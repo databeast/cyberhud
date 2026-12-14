@@ -530,8 +530,9 @@ func (s *Server) handleFreezeLayout() string {
 }
 
 // writeConfig reads the config file (an empty object if it does not exist),
-// lets mutate change its top-level keys, and writes it back atomically after
-// saving the old file as <config>.bak. A non-empty string from mutate is an
+// lets mutate change its top-level keys, and rewrites it in place after trying
+// to save the old file as <config>.bak (which needs a writable directory and is
+// skipped when there is none). A non-empty string from mutate is an
 // ERR response that aborts the write.
 func (s *Server) writeConfig(mutate func(existing map[string]json.RawMessage) string) string {
 	// Read existing config file (if it exists).
@@ -576,39 +577,25 @@ func (s *Server) writeConfig(mutate func(existing map[string]json.RawMessage) st
 		}
 	}
 
-	// Step 6: Atomic write — write to temp file, then rename.
-	dir := filepath.Dir(s.configPath)
-	tmp, err := os.CreateTemp(dir, ".cyberhud-cfg-*.tmp")
+	// Step 6: Write the config file in place. The daemon may write its own
+	// config file but not create files beside it (under the systemd unit /etc
+	// is read-only apart from that file), so there is no temp file and rename.
+	f, err := os.OpenFile(s.configPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		if os.IsPermission(err) {
 			return "ERR cannot write config: permission denied"
 		}
 		return fmt.Sprintf("ERR cannot write config: %v", err)
 	}
-	tmpName := tmp.Name()
-
-	if _, err := tmp.Write(output); err != nil {
-		tmp.Close()
-		os.Remove(tmpName)
-		if os.IsPermission(err) {
-			return "ERR cannot write config: permission denied"
-		}
+	if _, err := f.Write(output); err != nil {
+		f.Close()
 		return fmt.Sprintf("ERR cannot write config: %v", err)
 	}
-	if err := tmp.Chmod(0644); err != nil {
-		tmp.Close()
-		os.Remove(tmpName)
+	if err := f.Sync(); err != nil {
+		f.Close()
 		return fmt.Sprintf("ERR cannot write config: %v", err)
 	}
-	if err := tmp.Close(); err != nil {
-		os.Remove(tmpName)
-		return fmt.Sprintf("ERR cannot write config: %v", err)
-	}
-	if err := os.Rename(tmpName, s.configPath); err != nil {
-		os.Remove(tmpName)
-		if os.IsPermission(err) {
-			return "ERR cannot write config: permission denied"
-		}
+	if err := f.Close(); err != nil {
 		return fmt.Sprintf("ERR cannot write config: %v", err)
 	}
 
