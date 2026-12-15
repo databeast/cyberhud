@@ -1,7 +1,6 @@
 package system
 
 import (
-	"fmt"
 	"sync"
 
 	"github.com/databeast/cyberhud/display/catalog"
@@ -16,11 +15,7 @@ type systemSnapshotter struct{}
 // SnapshotPolicy returns the current system policy as a JSON-serializable map
 // using snake_case keys matching the protocol wire format.
 func (systemSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"style": p.Style,
-		"font":  p.Font,
-	}
+	return GetPolicy().ToMap()
 }
 
 // RestorePolicy applies policy values from a JSON map, running them through
@@ -28,9 +23,9 @@ func (systemSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (systemSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 	if v, ok := data["font"]; ok {
@@ -65,20 +60,12 @@ func DefaultPolicy() Policy {
 	return source.DefaultPolicy()
 }
 
-// normalizePolicy ensures policy fields contain valid values and validates styles
-// against the root-owned registry.
+// normalizePolicy ensures policy fields contain valid values and drops a
+// sub-style the registry does not know.
 func normalizePolicy(p Policy) Policy {
 	p = source.NormalizePolicy(p)
-	if p.Style != "" && systemRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
+	p.Substyle = systemRegistry.NormalizeSubstyle(p.Substyle)
 	return p
-}
-
-// queryResponse builds the "OK system style=... font=..." response.
-func queryResponse() string {
-	p := GetPolicy()
-	return fmt.Sprintf("OK system style=%s font=%s", p.Style, p.Font)
 }
 
 // policyState holds the mutex-protected active policy.

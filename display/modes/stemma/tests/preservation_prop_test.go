@@ -157,7 +157,7 @@ func TestPreservation_BuildViewMatchesDeviceConfig(t *testing.T) {
 		devs := deviceListGen.Draw(t, "devices")
 		hints := hintsGen.Draw(t, "hints")
 
-		stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64"})
+		stemma.SetPolicy(stemma.Policy{})
 		defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 		checkListView(t, stemma.BuildView(devs, hints, testIcon, nil), devs, hints)
@@ -175,7 +175,7 @@ func TestPreservation_ListCentersOnPanel(t *testing.T) {
 		}
 		hints := hintsGen.Draw(t, "hints")
 
-		stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64"})
+		stemma.SetPolicy(stemma.Policy{})
 		defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 		vd := stemma.BuildView(devs, hints, testIcon, nil)
@@ -203,9 +203,9 @@ func TestPreservation_ListCentersOnPanel(t *testing.T) {
 func TestPreservation_GracefulDegradationNilScanner(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		hints := hintsGen.Draw(t, "hints")
-		styleName := rapid.SampledFrom([]string{"mono-slow-128x64", "mono-slow-128x64-compact", "color-fast-800x480", "mono-slow-800x480"}).Draw(t, "style")
+		styleName := rapid.SampledFrom([]string{"", "compact"}).Draw(t, "substyle")
 
-		stemma.SetPolicy(stemma.Policy{Style: styleName})
+		stemma.SetPolicy(stemma.Policy{Substyle: styleName})
 		defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 		// Simulate nil scanner: pass nil devices to BuildView (same as instance
@@ -235,7 +235,7 @@ func TestPreservation_ViewIsRepeatable(t *testing.T) {
 		devs := deviceListGen.Draw(t, "devices")
 		hints := hintsGen.Draw(t, "hints")
 
-		stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64"})
+		stemma.SetPolicy(stemma.Policy{})
 		defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 		first := stemma.BuildView(devs, hints, testIcon, nil)
@@ -253,9 +253,13 @@ func TestPreservation_ViewIsRepeatable(t *testing.T) {
 func TestPreservation_CompactStyleDeviceSummary(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		devs := deviceListGen.Draw(t, "devices")
-		hints := hintsGen.Draw(t, "hints")
+		// The compact sub-style is drawn by its 128-wide styles, so the panel
+		// must be one they fit; a smaller one falls back to the list.
+		hints := textlayout.DefaultTextHints(image.Rect(0, 0,
+			rapid.IntRange(128, 480).Draw(t, "pixelWidth"),
+			rapid.IntRange(32, 320).Draw(t, "pixelHeight")))
 
-		stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64-compact"})
+		stemma.SetPolicy(stemma.Policy{Substyle: "compact"})
 		defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 		vd := stemma.BuildView(devs, hints, testIcon, nil)

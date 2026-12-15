@@ -103,14 +103,15 @@ func TestSignatureIncludesPolicyFingerprint(t *testing.T) {
 		func() (int, int) { return 2, 8 },
 	)
 
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-240x240"})
+	systemd.SetPolicy(systemd.Policy{ColorAccent: "amber"})
 	s1 := systemd.Signature()
 
-	systemd.SetPolicy(systemd.Policy{Style: "mono-fast-128x64"})
+	systemd.SetPolicy(systemd.Policy{ColorAccent: "cyan"})
 	s2 := systemd.Signature()
+	systemd.SetPolicy(systemd.DefaultPolicy())
 
 	if s1 == s2 {
-		t.Fatalf("Signature should differ when style changes: %q vs %q", s1, s2)
+		t.Fatalf("Signature should differ when the accent changes: %q vs %q", s1, s2)
 	}
 }
 
@@ -121,10 +122,17 @@ func TestHandleCommandUseCmdutil(t *testing.T) {
 		t.Fatalf("HandleCommand(nil)=%q, want OK prefix", resp)
 	}
 
-	// Set style.
-	resp = systemd.HandleCommand([]string{"style=mono-fast-128x64"})
-	if !strings.Contains(resp, "style=mono-fast-128x64") {
-		t.Fatalf("HandleCommand(style=mono-fast-128x64)=%q, want style=mono-fast-128x64 in response", resp)
+	// Set the accent.
+	resp = systemd.HandleCommand([]string{"color_accent=cyan"})
+	if !strings.Contains(resp, "color_accent=cyan") {
+		t.Fatalf("HandleCommand(color_accent=cyan)=%q, want color_accent=cyan in response", resp)
+	}
+
+	// systemd has one look: there is no style or substyle key.
+	for _, key := range []string{"style=mono-fast-128x64", "substyle=compact"} {
+		if resp = systemd.HandleCommand([]string{key}); !strings.HasPrefix(resp, "ERR") {
+			t.Fatalf("HandleCommand(%s)=%q, want ERR prefix", key, resp)
+		}
 	}
 
 	// Invalid key.
@@ -133,10 +141,10 @@ func TestHandleCommandUseCmdutil(t *testing.T) {
 		t.Fatalf("HandleCommand(bogus=x)=%q, want ERR prefix", resp)
 	}
 
-	// Invalid style value.
-	resp = systemd.HandleCommand([]string{"style=nonexistent"})
+	// Invalid accent value.
+	resp = systemd.HandleCommand([]string{"color_accent=nonexistent"})
 	if !strings.HasPrefix(resp, "ERR") {
-		t.Fatalf("HandleCommand(style=nonexistent)=%q, want ERR prefix", resp)
+		t.Fatalf("HandleCommand(color_accent=nonexistent)=%q, want ERR prefix", resp)
 	}
 
 	// Reset.
@@ -202,8 +210,8 @@ func TestEffectSwitchesHideDecoration(t *testing.T) {
 	t.Cleanup(func() { systemd.SetPolicy(systemd.DefaultPolicy()) })
 	pendingProbes()
 	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
+	hints.Capability = textlayout.CapColorFast // a panel whose style draws brackets
 	p := systemd.DefaultPolicy()
-	p.Style = "color-fast-320x240"
 	k, _ := source.LookupEffect("brackets")
 	k.Set(&p.Effects, false)
 	systemd.SetPolicy(p)
@@ -225,9 +233,10 @@ func TestBuildViewDefaultStyle(t *testing.T) {
 		func() bool { return false },
 		func() (int, int) { return 3, 8 },
 	)
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-240x240"})
+	systemd.SetPolicy(systemd.DefaultPolicy())
 
 	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 240, 240))
+	hints.Capability = textlayout.CapColorFast
 	view := systemd.BuildView(hints)
 
 	if len(view.Items) == 0 && len(view.Sprites) == 0 {
@@ -266,7 +275,7 @@ func spriteLabels(sprites []widgets.Sprite) map[string]bool {
 
 func TestBuildViewMonoStyle(t *testing.T) {
 	pendingProbes()
-	systemd.SetPolicy(systemd.Policy{Style: "mono-fast-128x64"})
+	systemd.SetPolicy(systemd.DefaultPolicy())
 
 	view := systemd.BuildView(textlayout.DefaultTextHints(image.Rect(0, 0, 128, 64)))
 	if !hasItemPrefix(view.Items, "[ ] ") {
@@ -276,7 +285,7 @@ func TestBuildViewMonoStyle(t *testing.T) {
 
 func TestBuildViewLargeColorHasWallpaperAndChrome(t *testing.T) {
 	pendingProbes()
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-320x240"})
+	systemd.SetPolicy(systemd.DefaultPolicy())
 
 	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
 	hints.Capability = textlayout.CapColorFast // DefaultTextHints is a mono panel
@@ -315,9 +324,11 @@ func TestWallpaperDefaultFollowsThePanel(t *testing.T) {
 
 func TestBuildViewSmallColorStyle(t *testing.T) {
 	pendingProbes()
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-128x128"})
+	systemd.SetPolicy(systemd.DefaultPolicy())
 
-	view := systemd.BuildView(textlayout.DefaultTextHints(image.Rect(0, 0, 128, 128)))
+	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 128, 128))
+	hints.Capability = textlayout.CapColorFast
+	view := systemd.BuildView(hints)
 	if !hasItemPrefix(view.Items, "[ ] ") {
 		t.Fatalf("color-fast-128x128 should show the ladder, items=%q", view.Items)
 	}
@@ -325,9 +336,11 @@ func TestBuildViewSmallColorStyle(t *testing.T) {
 
 func TestBuildViewTinyPanelShowsPipsOnly(t *testing.T) {
 	pendingProbes()
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-13x9"})
+	systemd.SetPolicy(systemd.DefaultPolicy())
 
-	view := systemd.BuildView(textlayout.DefaultTextHints(image.Rect(0, 0, 13, 9)))
+	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 13, 9))
+	hints.Capability = textlayout.CapColorFast
+	view := systemd.BuildView(hints)
 	if !spriteLabels(view.Sprites)["greeble-pips"] {
 		t.Fatal("a 13x9 panel should show the stage pips")
 	}
@@ -341,7 +354,7 @@ func TestBuildViewTinyPanelShowsPipsOnly(t *testing.T) {
 func TestBuildViewIsDeterministic(t *testing.T) {
 	pendingProbes()
 	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 240, 240))
-	systemd.SetPolicy(systemd.Policy{Style: "color-fast-240x240"})
+	systemd.SetPolicy(systemd.DefaultPolicy())
 	a := systemd.BuildView(hints)
 	b := systemd.BuildView(hints)
 	if len(a.LineOffsets) != len(b.LineOffsets) || a.OffsetY != b.OffsetY {

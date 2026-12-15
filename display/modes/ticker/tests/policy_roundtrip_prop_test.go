@@ -15,19 +15,8 @@ import (
 //
 // Deserialize(Serialize(policy)) == policy
 func TestProperty_PolicySerializationRoundTrip(t *testing.T) {
-	// Collect valid style names from the registry.
-	styles := ticker.TickerRegistryEnumerate()
-	if len(styles) == 0 {
-		t.Fatal("tickerRegistry contains zero styles")
-	}
-	styleNames := make([]string, len(styles))
-	for i, s := range styles {
-		styleNames[i] = s.Name()
-	}
-
 	rapid.Check(t, func(rt *rapid.T) {
 		// Generate valid policy values from allowed sets.
-		style := rapid.SampledFrom(styleNames).Draw(rt, "style")
 		font := rapid.SampledFrom([]string{"auto", "spleen-8x16", "spleen-16x32"}).Draw(rt, "font")
 		fontTier := rapid.SampledFrom(ticker.AllowedFontTiers()).Draw(rt, "fontTier")
 		lineMode := rapid.SampledFrom([]string{textlayout.LineModeTruncate, textlayout.LineModeClip}).Draw(rt, "lineMode")
@@ -36,7 +25,6 @@ func TestProperty_PolicySerializationRoundTrip(t *testing.T) {
 		accent := rapid.SampledFrom([]string{"cyan", "green", "amber", "red", "white", "none"}).Draw(rt, "accent")
 
 		original := ticker.Policy{
-			Style:        style,
 			Font:         font,
 			FontTier:     fontTier,
 			LineMode:     lineMode,
@@ -76,9 +64,6 @@ func TestProperty_PolicySerializationRoundTrip(t *testing.T) {
 		// Verify the restored policy matches the original.
 		restored := ticker.PolicySnapshot()
 
-		if restored.Style != original.Style {
-			t.Fatalf("Style mismatch: got %q, want %q", restored.Style, original.Style)
-		}
 		if restored.Font != original.Font {
 			t.Fatalf("Font mismatch: got %q, want %q", restored.Font, original.Font)
 		}

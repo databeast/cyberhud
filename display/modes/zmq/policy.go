@@ -1,8 +1,6 @@
 package zmq
 
 import (
-	"strings"
-
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
@@ -17,14 +15,6 @@ func SetPolicy(p content.Policy) {
 }
 
 func normalizePolicy(p content.Policy) content.Policy {
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" {
-		if resolved := zmqRegistry.Normalize(p.Style); resolved != "" {
-			p.Style = resolved
-		} else {
-			p.Style = ""
-		}
-	}
 	return p
 }
 
@@ -65,11 +55,6 @@ func (zmqSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	if v, ok := data["json_fields"]; ok {
 		if s, ok := v.(string); ok {
 			p.JSONFields = s
-		}
-	}
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
 		}
 	}
 	if v, ok := data["font"]; ok {

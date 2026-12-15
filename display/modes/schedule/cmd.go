@@ -20,7 +20,6 @@ func newCmdHandler() *cmdutil.CmdHandler {
 			{Name: "refresh_sec", Validate: cmdutil.IntValidator(source.MinRefreshSec)},
 			{Name: "time_format", Validate: cmdutil.AllowedValidator(source.AllowedTimeFormats)},
 			{Name: "show_upcoming", Validate: cmdutil.BoolValidator()},
-			{Name: "style", Validate: cmdutil.AllowedValidator(scheduleRegistry.RegisteredNames())},
 			{Name: "font", Validate: cmdutil.FontValidator()},
 		},
 		Get:   getPolicyValue,
@@ -42,13 +41,12 @@ func init() {
 		Summary:  "Shows the calendar event active right now from a local or remote iCalendar (.ics) source.",
 		Order:    37,
 		Options: append(source.Policy{}.Options(), []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: scheduleRegistry.RegisteredNames()},
 		}...),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "schedule",
 		Summary: "Query or set the schedule calendar source and display options.",
-		Usage:   "schedule [source=<url|path>] [refresh_sec=<seconds>] [time_format=<24h|12h>] [show_upcoming=<true|false>] [style=<name>] [font=<auto|id>]",
+		Usage:   "schedule [source=<url|path>] [refresh_sec=<seconds>] [time_format=<24h|12h>] [show_upcoming=<true|false>] [font=<auto|id>]",
 		Handle:  HandleCommand,
 	})
 }
@@ -80,8 +78,6 @@ func getPolicyValue(key string) string {
 			return "true"
 		}
 		return "false"
-	case "style":
-		return p.Style
 	case "font":
 		return p.Font
 	default:
@@ -104,8 +100,6 @@ func applyPolicyValue(key, value string) {
 		if v, ok := cmdutil.ParseBool(value); ok {
 			p.ShowUpcoming = v
 		}
-	case "style":
-		p.Style = strings.ToLower(strings.TrimSpace(value))
 	case "font":
 		p.Font = strings.TrimSpace(value)
 	}

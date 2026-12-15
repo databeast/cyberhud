@@ -23,18 +23,7 @@ type thermalSnapshotter struct{}
 // SnapshotPolicy returns the current thermal policy as a JSON-serializable map
 // using snake_case keys matching the protocol wire format.
 func (thermalSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"style":            p.Style,
-		"font":             p.Font,
-		"refresh_ms":       p.RefreshMS,
-		"warn_threshold":   p.WarnThreshold,
-		"crit_threshold":   p.CritThreshold,
-		"unit":             p.Unit,
-		"fgcolor":          p.FGColor,
-		"show_led":         p.ShowLED,
-		"show_refresh_bar": p.ShowRefreshBar,
-	}
+	return GetPolicy().ToMap()
 }
 
 // RestorePolicy applies policy values from a JSON map, running them through
@@ -42,9 +31,9 @@ func (thermalSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (thermalSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 	if v, ok := data["font"]; ok {
@@ -129,10 +118,7 @@ func SetPolicy(p Policy) error {
 func normalizePolicy(p Policy) (Policy, error) {
 	d := source.DefaultPolicy()
 
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && thermalRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
+	p.Substyle = thermalRegistry.NormalizeSubstyle(p.Substyle)
 
 	p.Font = strings.ToLower(strings.TrimSpace(p.Font))
 	if p.Font == "" {

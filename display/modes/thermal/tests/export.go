@@ -21,7 +21,6 @@ var AllowedStyles = thermal.AllowedStyles()
 var ThermalRegistry = thermal.ThermalRegistry
 var AllowedFGColors = thermal.AllowedFGColors
 var AllowedUnits = thermal.AllowedUnits
-var CycleStyle = thermal.CycleStyle
 var BuildLEDSprite = thermal.BuildLEDSprite
 var DetermineLEDForeground = thermal.DetermineLEDForeground
 var GetHistory = thermal.GetHistory

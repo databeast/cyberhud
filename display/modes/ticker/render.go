@@ -18,7 +18,7 @@ func BuildView(hints textlayout.TextHints, now time.Time) style.ViewData {
 	p := PolicySnapshot()
 
 	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(tickerRegistry, hints, "ticker", p.Style)
+	s, reason := style.ResolveStyle(tickerRegistry, hints, "ticker", "")
 
 	// Get scroll offset first (acquires lock), then feed snapshot (acquires lock separately).
 	scrollOffset := source.CheckAdvance(hints, now)
@@ -77,7 +77,6 @@ func Signature() string {
 	}
 
 	return strings.Join(parts, "|") +
-		";style=" + p.Style +
 		";font=" + p.Font +
 		";font_tier=" + p.FontTier +
 		";line_mode=" + p.LineMode +

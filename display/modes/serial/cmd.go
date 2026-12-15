@@ -22,11 +22,9 @@ func newCmdHandler() *cmdutil.CmdHandler {
 			{Name: "lines", Validate: cmdutil.IntValidator(1)},
 			{Name: "autoselect", Validate: cmdutil.BoolValidator()},
 			{Name: "scan_ms", Validate: cmdutil.IntValidator(1)},
-			{Name: "style", Validate: cmdutil.AllowedValidator(serialRegistry.RegisteredNames())},
 			{Name: "font", Validate: cmdutil.FontValidator()},
 			{Name: "raw", Validate: cmdutil.BoolValidator()},
 		},
-		PostApply: fitnessNotesPostApply,
 		Get:       getPolicyValue,
 		Apply:     applyPolicyValue,
 	}
@@ -46,7 +44,6 @@ func init() {
 			{Key: "lines", Type: "int", Summary: "How many recent output lines to keep.", Default: "24"},
 			{Key: "autoselect", Type: "bool", Summary: "Auto-pick the best available USB serial port.", Default: "true", Allowed: []string{"true", "false"}},
 			{Key: "scan_ms", Type: "int", Summary: "Milliseconds between reconnect attempts.", Default: "500"},
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: serialRegistry.RegisteredNames()},
 			{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
 			{Key: "raw", Type: "bool", Summary: "Show serial output bytes only, suppressing the connection/status chrome.", Default: "false", Allowed: []string{"true", "false"}},
 		},
@@ -88,8 +85,6 @@ func getPolicyValue(key string) string {
 		return "false"
 	case "scan_ms":
 		return strconv.Itoa(p.ScanMS)
-	case "style":
-		return p.Style
 	case "font":
 		return p.Font
 	case "raw":
@@ -124,8 +119,6 @@ func applyPolicyValue(key, value string) {
 		if n, err := strconv.Atoi(strings.TrimSpace(value)); err == nil {
 			p.ScanMS = n
 		}
-	case "style":
-		p.Style = strings.ToLower(strings.TrimSpace(value))
 	case "font":
 		p.Font = strings.TrimSpace(value)
 	case "raw":

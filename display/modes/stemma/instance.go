@@ -113,19 +113,19 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "stemma",
 		Summary: "Query or set STEMMA display options.",
-		Usage:   "stemma [style=<registered-style>]",
+		Usage:   "stemma [substyle=<compact>]",
 		Handle:  HandleCommand,
 	})
 }
 
-// catalogOptions is the policy's own option list, with the style option's
+// catalogOptions is the policy's own option list, with the substyle option's
 // allowed values filled in from the registry (which the source package cannot
 // see).
 func catalogOptions() []catalog.OptionDefinition {
 	opts := source.DefaultPolicy().Options()
 	for i := range opts {
-		if opts[i].Key == "style" {
-			opts[i].Allowed = stemmaRegistry.RegisteredNames()
+		if opts[i].Key == "substyle" {
+			opts[i].Allowed = stemmaRegistry.Substyles()
 		}
 	}
 	return opts

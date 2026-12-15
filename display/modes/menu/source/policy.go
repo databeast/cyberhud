@@ -8,12 +8,12 @@ import (
 
 // Policy captures all runtime-configurable parameters for the menu mode.
 type Policy struct {
-	Style string // registry style name
+	Substyle string // "" (automatic) or one of the registry's sub-styles: "framed", "plain"
 }
 
 // DefaultPolicy returns the default menu policy.
 func DefaultPolicy() Policy {
-	return Policy{Style: ""}
+	return Policy{Substyle: ""}
 }
 
 func (p Policy) Options() []catalog.OptionDefinition {
@@ -21,16 +21,16 @@ func (p Policy) Options() []catalog.OptionDefinition {
 }
 
 func (p Policy) Fingerprint() string {
-	return p.Style
+	return p.Substyle
 }
 
 func (p Policy) ToMap() map[string]interface{} {
 	return map[string]interface{}{
-		"style": p.Style,
+		"substyle": p.Substyle,
 	}
 }
 
 // String returns a human-readable representation of the policy.
 func (p Policy) String() string {
-	return fmt.Sprintf("style=%s", p.Style)
+	return fmt.Sprintf("substyle=%s", p.Substyle)
 }

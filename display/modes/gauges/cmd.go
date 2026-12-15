@@ -19,18 +19,12 @@ func init() {
 		Scope:    "any",
 		Summary:  "User-supplied progress bars, rings, and dials rendered as panel widgets.",
 		Order:    85,
-		Options: append(source.Policy{}.Options(), catalog.OptionDefinition{
-			Key:     "style",
-			Type:    "string",
-			Summary: "Visual style name or empty for automatic fitness selection.",
-			Default: "",
-			Allowed: gaugesRegistry.RegisteredNames(),
-		}),
+		Options:  source.Policy{}.Options(),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "gauges",
 		Summary: "Manage user-supplied gauge data and display policy.",
-		Usage:   "gauges set <payload> | gauges get | gauges [style=<name>] [shape=<auto|linear|ring|arc|pie>] [show_labels=<true|false>] [label_tier=<auto|small|normal|large|fullsize>] [accent=<name|none>] [default_min=<float>] [default_max=<float>] [columns=<int>] [rows=<int>] [tile_gap_px=<int>] [padding_pct=<int>]",
+		Usage:   "gauges set <payload> | gauges get | gauges [shape=<auto|linear|ring|arc|pie>] [show_labels=<true|false>] [label_tier=<auto|small|normal|large|fullsize>] [accent=<name|none>] [default_min=<float>] [default_max=<float>] [columns=<int>] [rows=<int>] [tile_gap_px=<int>] [padding_pct=<int>]",
 		Handle:  HandleConsoleCommand,
 	})
 }
@@ -43,12 +37,6 @@ func init() {
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "gauges",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: func(v string) string {
-			if v != "" && gaugesRegistry.Lookup(strings.ToLower(strings.TrimSpace(v))) == nil {
-				return fmt.Sprintf("must be one of [%s]", strings.Join(gaugesRegistry.RegisteredNames(), ", "))
-			}
-			return ""
-		}},
 		{Name: "shape", Validate: func(v string) string {
 			if !source.ValidShape(v) {
 				return fmt.Sprintf("must be one of [%s]", strings.Join(source.AllowedShapes, ", "))
@@ -91,8 +79,6 @@ func floatValidator(v string) string {
 func getPolicyValue(key string) string {
 	p := sourcePolicySnapshot()
 	switch key {
-	case "style":
-		return p.Style
 	case "shape":
 		return p.Shape
 	case "show_labels":
@@ -124,8 +110,6 @@ func applyPolicyValue(key, value string) {
 	p := sourcePolicySnapshot()
 	value = strings.TrimSpace(value)
 	switch key {
-	case "style":
-		p.Style = strings.ToLower(value)
 	case "shape":
 		p.Shape = strings.ToLower(value)
 	case "show_labels":
@@ -197,7 +181,7 @@ func HandleConsoleCommand(args []string) string {
 		}
 		return "OK\n" + data
 	default:
-		// Policy edits: style=... shape=... etc. — uniform key=value path.
+		// Policy edits: shape=... accent=... etc. — uniform key=value path.
 		return cmdHandler.Handle(args)
 	}
 }

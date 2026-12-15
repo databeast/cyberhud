@@ -11,7 +11,14 @@ import (
 	"github.com/databeast/cyberhud/display/modes/thermal"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/modes/thermal/tests"
+	"github.com/databeast/cyberhud/display/style"
 )
+
+// TestThermalSubstylePins guards the snapshot tests: pinning a style's
+// sub-style on its own panel must select that style.
+func TestThermalSubstylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "thermal", thermal.ThermalRegistry)
+}
 
 // snapshotOutputDir is the persistent directory where thermal snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
@@ -133,7 +140,7 @@ func TestThermalPNGSnapshots(t *testing.T) {
 
 			// Build a policy that targets the current style.
 			p := thermal.DefaultPolicy()
-			p.Style = s.Name()
+			p.Substyle = style.SubstyleOf(s.Name())
 
 			// Seed deterministic snapshot and history data.
 			snap := testThermalSnapshot()
@@ -199,7 +206,7 @@ func TestThermalGIFSnapshots(t *testing.T) {
 	const framesPerReading = 15 // two readings a second at 33 ms frames
 	const name = "color-fast-240x240-overview"
 	p := thermal.DefaultPolicy()
-	p.Style = name
+	p.Substyle = style.SubstyleOf(name)
 	reset := func() {
 		_ = thermal.SetPolicy(thermal.DefaultPolicy())
 		tests.ResetHistoryState()

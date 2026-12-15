@@ -269,8 +269,8 @@ func TestResolveStylePrecedence(t *testing.T) {
 		wantStyle  string
 		wantReason string
 	}{
-		{"configured wins over alias and fitness", hints, " Configured ", "configured", "configured"},
-		{"unknown configured falls to alias", hints, "nope", "aliased", "alias"},
+		{"a chosen sub-style wins over alias and fitness", hints, " Configured ", "configured", "substyle"},
+		{"an unknown sub-style falls to alias", hints, "nope", "aliased", "alias"},
 		{"no configured uses the alias", hints, "", "aliased", "alias"},
 		{"screen alias beats product alias", textlayout.TextHints{PanelProduct: p, ScreenName: "left"}, "", "plain", "alias"},
 		{"no alias for the mode falls to fitness", hints, "", "fittest", "fitness"},

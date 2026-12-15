@@ -9,6 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/runtime/host"
 	"pgregory.net/rapid"
 )
@@ -19,7 +20,7 @@ var referenceTime = time.Date(2024, 1, 15, 14, 30, 5, 0, time.UTC)
 // testPolicy returns the fixed clock policy used across all snapshot tests.
 func testPolicy() source.Policy {
 	return source.Policy{
-		Style:       "",
+		Substyle:    "",
 		ShowSeconds: true,
 		TimeFormat:  "24h",
 		DateFormat:  "YYYY-MM-DD",
@@ -78,7 +79,7 @@ func TestClockPNGSnapshots(t *testing.T) {
 
 			// Build a policy that targets the current style.
 			p := testPolicy()
-			p.Style = s.Name()
+			p.Substyle = style.SubstyleOf(s.Name())
 
 			// Render through the snapshottest framework.
 			pngPath := testsnapshot.RenderSnapshot(t,
@@ -116,7 +117,7 @@ func TestClockGIFSnapshots(t *testing.T) {
 	interval := testsnapshot.DefaultGIFInterval
 	for _, name := range []string{"color-fast-240x240", "color-fast-240x240-odometer"} {
 		p := testPolicy()
-		p.Style = name
+		p.Substyle = style.SubstyleOf(name)
 		p.FGColor = DefaultPolicy().FGColor
 		testsnapshot.RenderGIFSet(t, "clock", snapshotOutputDir,
 			testsnapshot.SelectGIFStyles(clockRegistry.Enumerate(), name),
@@ -173,7 +174,7 @@ func TestProperty_FullPipelineRenderProducesValidPNG(t *testing.T) {
 
 		// Build a policy that targets the current style.
 		p := testPolicy()
-		p.Style = s.Name()
+		p.Substyle = style.SubstyleOf(s.Name())
 
 		// Render through the snapshottest framework.
 		pngPath := testsnapshot.RenderSnapshot(t,
@@ -229,7 +230,7 @@ func TestProperty_PNGPanelConfigDerivedFromRequirements(t *testing.T) {
 
 		// Build a policy that targets the current style.
 		p := testPolicy()
-		p.Style = s.Name()
+		p.Substyle = style.SubstyleOf(s.Name())
 
 		// Render through the snapshottest framework — this validates correct
 		// configuration derivation by producing output with matching dimensions.
@@ -280,8 +281,8 @@ func TestPolicyHelperValues(t *testing.T) {
 	p := testPolicy()
 
 	expectedStyle := ""
-	if p.Style != expectedStyle {
-		t.Errorf("testPolicy().Style = %q, want %q", p.Style, expectedStyle)
+	if p.Substyle != expectedStyle {
+		t.Errorf("testPolicy().Substyle = %q, want %q", p.Substyle, expectedStyle)
 	}
 	if p.ShowSeconds != true {
 		t.Errorf("testPolicy().ShowSeconds = %v, want true", p.ShowSeconds)
@@ -314,6 +315,12 @@ func TestPolicyHelperValues(t *testing.T) {
 	if p.ShowDaybar != false {
 		t.Errorf("testPolicy().ShowDaybar = %v, want false", p.ShowDaybar)
 	}
+}
+
+// TestSubstylePinsSelectEachStyle guards the snapshot tests above: pinning a
+// style's sub-style on its own panel must draw that style.
+func TestSubstylePinsSelectEachStyle(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "clock", clockRegistry)
 }
 
 // TestStyleCountGuard verifies that the clock registry contains exactly 125 styles,

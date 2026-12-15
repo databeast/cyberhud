@@ -19,9 +19,6 @@ func (qrSnapshotter) SnapshotPolicy() map[string]interface{} {
 
 func (qrSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
-	if s, ok := data["style"].(string); ok {
-		p.Style = s
-	}
 	if ms, ok := toInt(data["dwell_ms"]); ok {
 		p.Dwell = time.Duration(ms) * time.Millisecond
 	}
@@ -98,10 +95,6 @@ func clonePolicy(p source.Policy) source.Policy {
 // that no longer validate (a hand-edited policy file, say).
 func normalizePolicy(p source.Policy) source.Policy {
 	d := source.DefaultPolicy()
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && qrRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
 	if p.Dwell < source.MinDwell || p.Dwell > source.MaxDwell {
 		p.Dwell = d.Dwell
 	}

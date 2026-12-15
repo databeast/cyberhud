@@ -24,7 +24,7 @@ func BuildView(devs []*source.Device, hints textlayout.TextHints, getIcon func(n
 	snap := source.NewSnapshot(devs, hints.Capability, getIcon)
 
 	// Registry-based dispatch: configured -> alias -> fitness.
-	s, reason := style.ResolveStyle(stemmaRegistry, hints, "stemma", pol.Style)
+	s, reason := style.ResolveStyle(stemmaRegistry, hints, "stemma", pol.Substyle)
 
 	// Construct StyleContext boundary and invoke the style's Build method.
 	ctx := style.NewStyleContext(hints)

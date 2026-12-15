@@ -7,8 +7,15 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/gpio_control/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/display/style"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 )
+
+// TestGpioControlSubstylePins guards the snapshot tests: pinning a style's
+// sub-style on its own panel must select that style.
+func TestGpioControlSubstylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "gpio-control", gpioControlRegistry)
+}
 
 // mockSnapshotter implements source.Snapshotter for test injection.
 type mockSnapshotter struct {
@@ -73,7 +80,7 @@ func TestGpioControlPNGSnapshots(t *testing.T) {
 
 			category := testsnapshot.CategoryForName(s.Name())
 			policy := DefaultPolicy()
-			policy.Style = s.Name()
+			policy.Substyle = style.SubstyleOf(s.Name())
 
 			// Cursor set to index 0 (GPIO4, ModeOutput) — a toggleable pin.
 			pngPath := testsnapshot.RenderSnapshot(t,
@@ -122,7 +129,7 @@ func TestGpioControlGIFSnapshots(t *testing.T) {
 	const name = "color-fast-240x240"
 	mgr := &mockSnapshotter{pins: storyPins(0)}
 	policy := DefaultPolicy()
-	policy.Style = name
+	policy.Substyle = style.SubstyleOf(name)
 	testsnapshot.RenderGIFSet(t, "gpio-control", snapshotOutputDir,
 		testsnapshot.SelectGIFStyles(Registry().Enumerate(), name),
 		testsnapshot.WithFrameCount(framesPerReading*storyReadings),

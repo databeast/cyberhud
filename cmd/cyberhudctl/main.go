@@ -170,6 +170,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze policy                    # save all mode policies (daemon-side)")
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze layout                    # save sliced screen layouts to display.layout")
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze orientation               # save screen orientations to display.orientation")
+	fmt.Fprintln(w, "  cyberhudctl [flags] freeze all                       # save policies, layouts (with region modes) and orientations")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Mode data commands:")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display ticker set <text>")
@@ -351,7 +352,10 @@ func protocolCommand(args []string) (string, bool, error) {
 		if len(args) == 2 && strings.ToLower(args[1]) == "orientation" {
 			return "freeze orientation", false, nil
 		}
-		return "", false, errors.New("usage: freeze | freeze policy | freeze layout | freeze orientation")
+		if len(args) == 2 && strings.ToLower(args[1]) == "all" {
+			return "freeze all", false, nil
+		}
+		return "", false, errors.New("usage: freeze | freeze policy | freeze layout | freeze orientation | freeze all")
 
 	case "policy":
 		if len(args) < 2 {

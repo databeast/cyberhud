@@ -66,12 +66,12 @@ func init() {
 		Category: "System",
 		Summary:  "Dedicated thermal monitoring with per-zone temperatures, history graphs, and threshold alerts.",
 		Order:    65,
-		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: allowedStyleNames()}),
+		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: thermalRegistry.Substyles()}),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "thermal",
 		Summary: "Query or set thermal display options.",
-		Usage:   "thermal [style=<color-fast-320x240-overview|mono-slow-128x64-compact|...>] [font=<auto|font-id>] [refresh_ms=<ms>] [warn_threshold=<°C>] [crit_threshold=<°C>] [unit=<C|F>] [fgcolor=<thermal|cyan|green|amber|red|white|none>] [show_led=<true|false>] [show_refresh_bar=<true|false>]",
+		Usage:   "thermal [substyle=<overview|detail|thermometer|graph|minimal|...>] [font=<auto|font-id>] [refresh_ms=<ms>] [warn_threshold=<°C>] [crit_threshold=<°C>] [unit=<C|F>] [fgcolor=<thermal|cyan|green|amber|red|white|none>] [show_led=<true|false>] [show_refresh_bar=<true|false>]",
 		Handle:  HandleCommand,
 	})
 }

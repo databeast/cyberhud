@@ -24,7 +24,7 @@ func RenderCacheKey(pins []gpiomgr.PinState) uint32 {
 
 	var b strings.Builder
 	// Policy fingerprint: all fields that affect rendering output.
-	b.WriteString(p.Style)
+	b.WriteString(p.Substyle)
 	b.WriteByte('|')
 	if p.Color {
 		b.WriteByte('1')
@@ -102,7 +102,7 @@ func BuildView(pins []gpiomgr.PinState, hints textlayout.TextHints, warnings []s
 	pol := GetPolicy()
 
 	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(gpioRegistry, hints, "gpio", pol.Style)
+	s, reason := style.ResolveStyle(gpioRegistry, hints, "gpio", pol.Substyle)
 
 	// Pass expanded Policy into GpioSnapshot so resolution styles can access
 	// accent/label preferences without relying on package-level state.

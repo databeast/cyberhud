@@ -110,6 +110,7 @@ const (
 	freezePolicy      = "policy"
 	freezeLayout      = "layout"
 	freezeOrientation = "orientation"
+	freezeAll         = "all"
 )
 
 // Response prefixes
@@ -396,31 +397,103 @@ func (s *Server) handlePolicyDump() string {
 }
 
 func (s *Server) handleFreeze(args []string) string {
+	var build func() ([]configEdit, string)
+	switch {
 	// No args or first arg is "policy" → freeze policy
-	if len(args) == 0 || strings.ToLower(args[0]) == freezePolicy {
-		return s.handleFreezePolicy()
+	case len(args) == 0 || strings.ToLower(args[0]) == freezePolicy:
+		build = s.policyEdits
+	case len(args) == 1 && strings.ToLower(args[0]) == freezeLayout:
+		build = s.layoutEdits
+	case len(args) == 1 && strings.ToLower(args[0]) == freezeOrientation:
+		build = s.orientationEdits
+	case len(args) == 1 && strings.ToLower(args[0]) == freezeAll:
+		build = s.allEdits
+	default:
+		return "ERR usage: freeze [policy|layout|orientation|all]"
 	}
-	if len(args) == 1 && strings.ToLower(args[0]) == freezeLayout {
-		return s.handleFreezeLayout()
-	}
-	if len(args) == 1 && strings.ToLower(args[0]) == freezeOrientation {
-		return s.handleFreezeOrientation()
-	}
-	return "ERR usage: freeze [policy|layout|orientation]"
-}
-
-// handleFreezeOrientation writes every screen's wanted orientation (its
-// pending one if set, else its current one) to display.orientation in the
-// config file, as a per-screen object. A screen whose wanted orientation swaps
-// its width and height also loses its display.layout entry, because that
-// layout was sized for the old shape and would not fit after the restart.
-func (s *Server) handleFreezeOrientation() string {
 	if s.configPath == "" {
 		return "ERR config path not configured"
 	}
+	edits, msg := build()
+	if msg != "" {
+		return msg
+	}
+	return s.writeConfig(func(existing map[string]json.RawMessage) string {
+		for _, edit := range edits {
+			if msg := edit(existing); msg != "" {
+				return msg
+			}
+		}
+		return ""
+	})
+}
+
+// configEdit changes the top-level keys of the config file. A non-empty
+// return is an ERR response that aborts the write.
+type configEdit func(existing map[string]json.RawMessage) string
+
+// editDisplay applies change to the config's display section, keeping every
+// display key change does not touch.
+func editDisplay(existing map[string]json.RawMessage, change func(display map[string]json.RawMessage) string) string {
+	display := map[string]json.RawMessage{}
+	if raw, ok := existing["display"]; ok {
+		if err := json.Unmarshal(raw, &display); err != nil {
+			return fmt.Sprintf("ERR cannot parse config display section: %v", err)
+		}
+	}
+	if msg := change(display); msg != "" {
+		return msg
+	}
+	data, err := json.Marshal(display)
+	if err != nil {
+		return fmt.Sprintf("ERR failed to serialize config: %v", err)
+	}
+	existing["display"] = json.RawMessage(data)
+	return ""
+}
+
+// allEdits saves everything the console can change, in one write: every
+// mode's policy, and, while the display runs, the screen layouts (with each
+// region's mode) and orientations. Orientation goes last because it drops the
+// layout of a screen whose width and height are about to swap.
+func (s *Server) allEdits() ([]configEdit, string) {
+	var edits []configEdit
+	if s.policyStore != nil {
+		e, msg := s.policyEdits()
+		if msg != "" {
+			return nil, msg
+		}
+		edits = append(edits, e...)
+	}
+	var sections []func() ([]configEdit, string)
+	if s.modes != nil && len(s.modes.Screens()) > 0 {
+		sections = append(sections, s.layoutEdits)
+	}
+	if s.modes != nil && len(s.modes.Orientations()) > 0 {
+		sections = append(sections, s.orientationEdits)
+	}
+	for _, section := range sections {
+		e, msg := section()
+		if msg != "" {
+			return nil, msg
+		}
+		edits = append(edits, e...)
+	}
+	if len(edits) == 0 {
+		return nil, "ERR nothing to save: no policy store and the display is not running"
+	}
+	return edits, ""
+}
+
+// orientationEdits writes every screen's wanted orientation (its pending one
+// if set, else its current one) to display.orientation, as a per-screen
+// object. A screen whose wanted orientation swaps its width and height also
+// loses its display.layout entry, because that layout was sized for the old
+// shape and would not fit after the restart.
+func (s *Server) orientationEdits() ([]configEdit, string) {
 	orients := s.modes.Orientations()
 	if len(orients) == 0 {
-		return "ERR the display is not running, so there is no orientation to save"
+		return nil, "ERR the display is not running, so there is no orientation to save"
 	}
 	wanted := make(map[string]string, len(orients))
 	var reshaped []string
@@ -432,101 +505,84 @@ func (s *Server) handleFreezeOrientation() string {
 	}
 	orientJSON, err := json.Marshal(wanted)
 	if err != nil {
-		return fmt.Sprintf("ERR failed to serialize orientation: %v", err)
+		return nil, fmt.Sprintf("ERR failed to serialize orientation: %v", err)
 	}
-	return s.writeConfig(func(existing map[string]json.RawMessage) string {
-		display := map[string]json.RawMessage{}
-		if raw, ok := existing["display"]; ok {
-			if err := json.Unmarshal(raw, &display); err != nil {
-				return fmt.Sprintf("ERR cannot parse config display section: %v", err)
-			}
-		}
-		display["orientation"] = json.RawMessage(orientJSON)
-		if raw, ok := display["layout"]; ok && len(reshaped) > 0 {
-			layout := map[string]json.RawMessage{}
-			if err := json.Unmarshal(raw, &layout); err != nil {
-				return fmt.Sprintf("ERR cannot parse config display.layout: %v", err)
-			}
-			for _, name := range reshaped {
-				for key := range layout {
-					if strings.EqualFold(key, name) {
-						delete(layout, key)
-					}
-				}
-			}
-			if len(layout) == 0 {
-				delete(display, "layout")
-			} else {
-				data, err := json.Marshal(layout)
-				if err != nil {
-					return fmt.Sprintf("ERR failed to serialize layout: %v", err)
-				}
-				display["layout"] = json.RawMessage(data)
-			}
-		}
-		data, err := json.Marshal(display)
-		if err != nil {
-			return fmt.Sprintf("ERR failed to serialize config: %v", err)
-		}
-		existing["display"] = json.RawMessage(data)
-		return ""
-	})
+	return []configEdit{func(existing map[string]json.RawMessage) string {
+		return editDisplay(existing, func(display map[string]json.RawMessage) string {
+			return setOrientation(display, orientJSON, reshaped)
+		})
+	}}, ""
 }
 
-func (s *Server) handleFreezePolicy() string {
-	if s.configPath == "" {
-		return "ERR config path not configured"
+// setOrientation stores orientJSON as display.orientation and removes the
+// display.layout entry of each reshaped screen.
+func setOrientation(display map[string]json.RawMessage, orientJSON []byte, reshaped []string) string {
+	display["orientation"] = json.RawMessage(orientJSON)
+	raw, ok := display["layout"]
+	if !ok || len(reshaped) == 0 {
+		return ""
 	}
-	if s.policyStore == nil {
-		return msgPolicyStoreNil
+	layout := map[string]json.RawMessage{}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		return fmt.Sprintf("ERR cannot parse config display.layout: %v", err)
 	}
+	for _, name := range reshaped {
+		for key := range layout {
+			if strings.EqualFold(key, name) {
+				delete(layout, key)
+			}
+		}
+	}
+	if len(layout) == 0 {
+		delete(display, "layout")
+		return ""
+	}
+	data, err := json.Marshal(layout)
+	if err != nil {
+		return fmt.Sprintf("ERR failed to serialize layout: %v", err)
+	}
+	display["layout"] = json.RawMessage(data)
+	return ""
+}
 
-	// Snapshot all policies from the PolicyStore.
+// policyEdits writes every mode's current policy to the policies key.
+func (s *Server) policyEdits() ([]configEdit, string) {
+	if s.policyStore == nil {
+		return nil, msgPolicyStoreNil
+	}
 	policiesJSON, err := json.Marshal(s.policyStore.All())
 	if err != nil {
-		return fmt.Sprintf("ERR failed to serialize policies: %v", err)
+		return nil, fmt.Sprintf("ERR failed to serialize policies: %v", err)
 	}
-	return s.writeConfig(func(existing map[string]json.RawMessage) string {
+	return []configEdit{func(existing map[string]json.RawMessage) string {
 		existing["policies"] = json.RawMessage(policiesJSON)
 		return ""
-	})
+	}}, ""
 }
 
-// handleFreezeLayout writes the current layout of every sliced screen to
-// display.layout in the config file, keeping every other display key. With no
-// sliced screen it removes display.layout, so the panel starts with its default
-// region again.
-func (s *Server) handleFreezeLayout() string {
-	if s.configPath == "" {
-		return "ERR config path not configured"
-	}
+// layoutEdits writes the current layout of every sliced screen, including
+// each region's mode, to display.layout, keeping every other display key.
+// With no sliced screen it removes display.layout, so the panel starts with
+// its default region again.
+func (s *Server) layoutEdits() ([]configEdit, string) {
 	layouts := s.modes.Layouts()
 	var layoutJSON []byte
 	if len(layouts) > 0 {
 		var err error
 		if layoutJSON, err = json.Marshal(layouts); err != nil {
-			return fmt.Sprintf("ERR failed to serialize layout: %v", err)
+			return nil, fmt.Sprintf("ERR failed to serialize layout: %v", err)
 		}
 	}
-	return s.writeConfig(func(existing map[string]json.RawMessage) string {
-		display := map[string]json.RawMessage{}
-		if raw, ok := existing["display"]; ok {
-			if err := json.Unmarshal(raw, &display); err != nil {
-				return fmt.Sprintf("ERR cannot parse config display section: %v", err)
+	return []configEdit{func(existing map[string]json.RawMessage) string {
+		return editDisplay(existing, func(display map[string]json.RawMessage) string {
+			if layoutJSON == nil {
+				delete(display, "layout")
+			} else {
+				display["layout"] = json.RawMessage(layoutJSON)
 			}
-		}
-		if layoutJSON == nil {
-			delete(display, "layout")
-		} else {
-			display["layout"] = json.RawMessage(layoutJSON)
-		}
-		data, err := json.Marshal(display)
-		if err != nil {
-			return fmt.Sprintf("ERR failed to serialize config: %v", err)
-		}
-		existing["display"] = json.RawMessage(data)
-		return ""
-	})
+			return ""
+		})
+	}}, ""
 }
 
 // writeConfig reads the config file (an empty object if it does not exist),

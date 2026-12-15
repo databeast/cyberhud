@@ -8,5 +8,6 @@ import "github.com/databeast/cyberhud/display/style"
 
 var DetailStyle = def{
 	name: "detail",
-	reqs: style.SurfaceRequirements{MinWidth: 64, MinHeight: 32, PreferredWidth: 0, PreferredHeight: 0, Capability: style.MonoSlow, MinRows: 2, MinCharsPerLine: 12},
+	// MinWidth 72 holds MinCharsPerLine 12 in the narrowest font (6px advance).
+	reqs: style.SurfaceRequirements{MinWidth: 72, MinHeight: 32, PreferredWidth: 0, PreferredHeight: 0, Capability: style.MonoSlow, MinRows: 2, MinCharsPerLine: 12},
 }

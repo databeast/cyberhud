@@ -65,12 +65,12 @@ func init() {
 		Category: "System",
 		Summary:  "Filesystem usage per mount with capacity bars and low-space alerts.",
 		Order:    55,
-		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: storageRegistry.RegisteredNames()}),
+		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: storageRegistry.Substyles()}),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "storage",
 		Summary: "Query or set storage display options.",
-		Usage:   "storage [style=<mono-fast-128x64-bars|color-fast-240x240-focus|...>] [font=<auto|font-id>] [refresh_ms=<ms>] [unit=<auto|si|iec>] [show_all=<true|false>] [focus_mount=<mountpoint>]",
+		Usage:   "storage [substyle=<name>] [font=<auto|font-id>] [refresh_ms=<ms>] [unit=<auto|si|iec>] [show_all=<true|false>] [focus_mount=<mountpoint>]",
 		Handle:  HandleCommand,
 	})
 }

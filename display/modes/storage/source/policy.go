@@ -10,7 +10,7 @@ import (
 
 // Policy captures all runtime-configurable parameters for the storage mode.
 type Policy struct {
-	Style     string // resolution-qualified style name, or "" for fitness/alias resolution
+	Substyle  string // "" (automatic) or one of the registry's sub-styles: "bars", "focus"
 	Font      string // "auto" or a registered font ID
 	RefreshMS int    // sampling interval in milliseconds [500, 120000]
 	Unit      string // "auto", "si" (1000-based) or "iec" (1024-based)
@@ -30,7 +30,7 @@ const DefaultRefreshMS = 5000
 // DefaultPolicy returns the default storage policy.
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:     "",
+		Substyle:  "",
 		Font:      "auto",
 		RefreshMS: DefaultRefreshMS,
 		Unit:      "auto",
@@ -51,13 +51,13 @@ func (p Policy) Options() []catalog.OptionDefinition {
 
 // Fingerprint encodes all policy fields into a deterministic string.
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%d|%s|%v|%s", p.Style, p.Font, p.RefreshMS, p.Unit, p.ShowAll, p.FocusMount)
+	return fmt.Sprintf("%s|%s|%d|%s|%v|%s", p.Substyle, p.Font, p.RefreshMS, p.Unit, p.ShowAll, p.FocusMount)
 }
 
 // ToMap returns the policy as a JSON-serializable map using snake_case keys.
 func (p Policy) ToMap() map[string]interface{} {
 	return map[string]interface{}{
-		"style":       p.Style,
+		"substyle":    p.Substyle,
 		"font":        p.Font,
 		"refresh_ms":  p.RefreshMS,
 		"unit":        p.Unit,
@@ -70,7 +70,7 @@ func (p Policy) ToMap() map[string]interface{} {
 func NormalizePolicy(p Policy) Policy {
 	d := DefaultPolicy()
 
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
+	p.Substyle = strings.ToLower(strings.TrimSpace(p.Substyle))
 
 	p.Font = strings.TrimSpace(p.Font)
 	if p.Font == "" {

@@ -49,12 +49,12 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 	if totalRows <= 2 {
 		// constrained panels omit non-data chrome in style output
 	}
-	if totalRows <= 3 && pol.Style != "minimal" {
-		pol.Style = "minimal"
+	if totalRows <= 3 {
+		pol.Substyle = "minimal"
 	}
 
-	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(thermalRegistry, hints, "thermal", pol.Style)
+	// Registry-based dispatch: sub-style → alias → fitness.
+	s, reason := style.ResolveStyle(thermalRegistry, hints, "thermal", pol.Substyle)
 
 	// Construct StyleContext for the style boundary.
 	// Each style constructs its own bridge internally with its own PaddingPct.
@@ -101,8 +101,8 @@ func RenderCacheKey(snap source.ThermalSnapshot, blinkTick int, ledTick int, ela
 
 	// Policy fingerprint section: all 10 fields
 	b.WriteByte('|')
-	b.WriteString(fmt.Sprintf("style=%s,font=%s,refresh_ms=%d,warn=%d,crit=%d,unit=%s,accent=%s,led=%v,refresh_bar=%v",
-		pol.Style, pol.Font, pol.RefreshMS, pol.WarnThreshold, pol.CritThreshold, pol.Unit,
+	b.WriteString(fmt.Sprintf("substyle=%s,font=%s,refresh_ms=%d,warn=%d,crit=%d,unit=%s,accent=%s,led=%v,refresh_bar=%v",
+		pol.Substyle, pol.Font, pol.RefreshMS, pol.WarnThreshold, pol.CritThreshold, pol.Unit,
 		pol.FGColor, pol.ShowLED, pol.ShowRefreshBar))
 
 	// Blink token: appended when any zone is critical

@@ -1,8 +1,6 @@
 package schedule
 
 import (
-	"strings"
-
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 	"github.com/databeast/cyberhud/display/modes/schedule/source"
@@ -18,10 +16,6 @@ func DefaultPolicy() Policy { return source.DefaultPolicy() }
 // so fitness resolution takes over.
 func normalizePolicy(p Policy) Policy {
 	p = source.NormalizePolicy(p)
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && scheduleRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
 	return p
 }
 
@@ -63,11 +57,6 @@ func (scheduleSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	if v, ok := data["show_upcoming"]; ok {
 		if b, ok := cmdutil.ToBool(v); ok {
 			p.ShowUpcoming = b
-		}
-	}
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
 		}
 	}
 	if v, ok := data["font"]; ok {

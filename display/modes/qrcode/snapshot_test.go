@@ -14,12 +14,17 @@ import (
 // snapshotOutputDir is the persistent directory where qrcode snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
+// TestQRCodeStylePins guards the snapshot tests: qrcode has no sub-styles,
+// so each style's own panel alone must select it.
+func TestQRCodeStylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "qrcode", qrcode.QRRegistryExported)
+}
+
 
 // scriptedPolicy is the state the snapshots show: a WiFi join code first,
 // then two more, so the cycle has somewhere to go.
 func scriptedPolicy(styleName string) source.Policy {
 	p := source.DefaultPolicy()
-	p.Style = styleName
 	p.Codes = []source.Code{
 		{Label: "Guest WiFi", Kind: source.KindWiFi, Fields: map[string]string{"ssid": "CyberNet", "password": "correct-horse-battery"}},
 		{Label: "Web UI", Kind: source.KindURL, Fields: map[string]string{"url": "https://cyberhud.local"}},

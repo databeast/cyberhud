@@ -9,7 +9,7 @@ import (
 // Policy captures all runtime-configurable parameters for the thermal mode.
 // The border frame is configured by the framework's border_* keys, not here.
 type Policy struct {
-	Style          string // "overview", "detail", "graph", "minimal"
+	Substyle       string // "" (automatic) or one of the registry's sub-styles: "overview", "detail", ...
 	Font           string // "auto" or a registered font ID
 	RefreshMS      int    // sampling interval in milliseconds [500, 120000]
 	WarnThreshold  int    // warning temperature in °C [0, ∞)
@@ -42,7 +42,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 // DefaultPolicy returns the default thermal policy.
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:          "",
+		Substyle:       "",
 		Font:           "auto",
 		RefreshMS:      2000,
 		WarnThreshold:  70,
@@ -56,13 +56,13 @@ func DefaultPolicy() Policy {
 
 func (p Policy) Fingerprint() string {
 	return fmt.Sprintf("%s|%s|%d|%d|%d|%s|%s|%v|%v",
-		p.Style, p.Font, p.RefreshMS, p.WarnThreshold, p.CritThreshold,
+		p.Substyle, p.Font, p.RefreshMS, p.WarnThreshold, p.CritThreshold,
 		p.Unit, p.FGColor, p.ShowLED, p.ShowRefreshBar)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
 	return map[string]interface{}{
-		"style":            p.Style,
+		"substyle":         p.Substyle,
 		"font":             p.Font,
 		"refresh_ms":       p.RefreshMS,
 		"warn_threshold":   p.WarnThreshold,

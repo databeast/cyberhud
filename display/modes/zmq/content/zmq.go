@@ -20,7 +20,6 @@ type Policy struct {
 	SocketType string // "sub" or "pull"
 	Topic      string // SUB topic filter (ignored for PULL)
 	MaxLines   int    // Ring buffer capacity [1, 1000]
-	Style      string // Style registry name
 	Font       string // Font ID or "auto"
 	JSONFields string // Comma-separated field names for JSON extraction
 }
@@ -32,7 +31,6 @@ func DefaultPolicy() Policy {
 		SocketType: "sub",
 		Topic:      "",
 		MaxLines:   24,
-		Style:      defaultStyleName,
 		Font:       "auto",
 		JSONFields: "",
 	}
@@ -50,8 +48,8 @@ func (p Policy) Options() []catalog.OptionDefinition {
 }
 
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%s|%d|%s|%s|%s",
-		p.Endpoint, p.SocketType, p.Topic, p.MaxLines, p.Style, p.Font, p.JSONFields)
+	return fmt.Sprintf("%s|%s|%s|%d|%s|%s",
+		p.Endpoint, p.SocketType, p.Topic, p.MaxLines, p.Font, p.JSONFields)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
@@ -60,15 +58,11 @@ func (p Policy) ToMap() map[string]interface{} {
 		"socket_type": p.SocketType,
 		"topic":       p.Topic,
 		"max_lines":   p.MaxLines,
-		"style":       p.Style,
 		"font":        p.Font,
 		"json_fields": p.JSONFields,
 	}
 }
 
-// defaultStyleName is the registry default style name. It must match the first
-// style registered in the parent package's zmqRegistry.
-const defaultStyleName = "color-fast-240x240"
 
 // policyState holds the mutex-protected active policy.
 var policyState = struct {
@@ -111,7 +105,6 @@ func normalizePolicy(p Policy) Policy {
 	p.Endpoint = strings.TrimSpace(p.Endpoint)
 	p.SocketType = strings.TrimSpace(p.SocketType)
 	p.Topic = strings.TrimSpace(p.Topic)
-	p.Style = strings.TrimSpace(p.Style)
 	p.Font = strings.TrimSpace(p.Font)
 	p.JSONFields = strings.TrimSpace(p.JSONFields)
 
@@ -132,12 +125,6 @@ func normalizePolicy(p Policy) Policy {
 	}
 	if p.MaxLines > 1000 {
 		p.MaxLines = 1000
-	}
-
-	// Lowercase Style. Registry-aware validation is performed by the parent controller.
-	p.Style = strings.ToLower(p.Style)
-	if p.Style == "" {
-		p.Style = defaultStyleName
 	}
 
 	// Fallback Font to "auto" if empty.

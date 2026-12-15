@@ -46,7 +46,6 @@ func ValidAccent(s string) bool {
 
 // Policy captures all runtime-configurable parameters for gauges mode.
 type Policy struct {
-	Style      string
 	Shape      string
 	ShowLabels bool
 	LabelTier  string
@@ -63,7 +62,6 @@ type Policy struct {
 
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:      "",
 		Shape:      "auto",
 		ShowLabels: true,
 		LabelTier:  "normal",
@@ -79,7 +77,6 @@ func DefaultPolicy() Policy {
 
 func (p Policy) Options() []catalog.OptionDefinition {
 	return []catalog.OptionDefinition{
-		{Key: "style", Type: "string", Summary: "Visual style name or empty for automatic selection.", Default: "", Allowed: nil},
 		{Key: "shape", Type: "string", Summary: "Default gauge shape when the payload does not override it.", Default: "auto", Allowed: AllowedShapes},
 		{Key: "show_labels", Type: "bool", Summary: "Render labels above each gauge tile.", Default: "true", Allowed: []string{"true", "false"}},
 		{Key: "label_tier", Type: "string", Summary: "Font tier used for gauge labels.", Default: "normal", Allowed: AllowedLabelTiers},
@@ -94,14 +91,13 @@ func (p Policy) Options() []catalog.OptionDefinition {
 }
 
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%t|%s|%s|%g|%g|%d|%d|%d|%d",
-		p.Style, p.Shape, p.ShowLabels, p.LabelTier, p.Accent,
+	return fmt.Sprintf("%s|%t|%s|%s|%g|%g|%d|%d|%d|%d",
+		p.Shape, p.ShowLabels, p.LabelTier, p.Accent,
 		p.DefaultMin, p.DefaultMax, p.Columns, p.Rows, p.TileGapPx, p.PaddingPct)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
 	return map[string]interface{}{
-		"style":       p.Style,
 		"shape":       p.Shape,
 		"show_labels": p.ShowLabels,
 		"label_tier":  p.LabelTier,
@@ -118,7 +114,6 @@ func (p Policy) ToMap() map[string]interface{} {
 func NormalizePolicy(p Policy) Policy {
 	d := DefaultPolicy()
 
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
 	p.Shape = strings.ToLower(strings.TrimSpace(p.Shape))
 	if !ValidShape(p.Shape) {
 		p.Shape = d.Shape

@@ -20,7 +20,6 @@ import (
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "ticker",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: tickerStyleValidator},
 		{Name: "font", Validate: tickerFontValidator},
 		{Name: "font_tier", Validate: func(v string) string {
 			if !source.ValidFontTier(v) {
@@ -49,14 +48,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 	Apply:     applyPolicyValue,
 }
 
-// tickerStyleValidator accepts only registered ticker style names.
-func tickerStyleValidator(value string) string {
-	if tickerRegistry.Lookup(strings.ToLower(strings.TrimSpace(value))) == nil {
-		return fmt.Sprintf("must be one of [%s]", strings.Join(tickerRegistry.RegisteredNames(), ", "))
-	}
-	return ""
-}
-
 // tickerFontValidator accepts "auto" or any non-empty font ID.
 func tickerFontValidator(value string) string {
 	if strings.TrimSpace(value) == "" {
@@ -69,8 +60,6 @@ func tickerFontValidator(value string) string {
 func getPolicyValue(key string) string {
 	p := PolicySnapshot()
 	switch key {
-	case "style":
-		return p.Style
 	case "font":
 		return p.Font
 	case "font_tier":
@@ -95,8 +84,6 @@ func getPolicyValue(key string) string {
 func applyPolicyValue(key, value string) {
 	p := PolicySnapshot()
 	switch key {
-	case "style":
-		p.Style = strings.ToLower(strings.TrimSpace(value))
 	case "font":
 		p.Font = value
 	case "font_tier":
@@ -160,7 +147,7 @@ func HandleConsoleCommand(args []string) string {
 		}
 		return "OK\n" + serialized
 	default:
-		// Policy edits: style=... font=... etc. — uniform key=value path.
+		// Policy edits: font=... direction=... etc. — uniform key=value path.
 		return cmdHandler.Handle(args)
 	}
 }
@@ -174,7 +161,6 @@ func init() {
 		Summary:  "Multi-style externally supplied text stream with color TFT, mono OLED, grayscale, and slow-refresh panel support.",
 		Order:    70,
 		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: tickerRegistry.RegisteredNames()},
 			{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
 			{Key: "font_tier", Type: "string", Summary: "Font size tier for panel-appropriate text rendering.", Default: "auto", Allowed: []string{"auto", "small", "normal", "large", "fullsize"}},
 			{Key: "line_mode", Type: "string", Summary: "How long lines are constrained to panel width.", Default: textlayout.LineModeTruncate, Allowed: []string{textlayout.LineModeTruncate, textlayout.LineModeClip}},
@@ -187,7 +173,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "ticker",
 		Summary: "Manage externally supplied ticker text and policy.",
-		Usage:   "ticker set <text> | ticker get | ticker [style=<name>] [font=<auto|font-id>] [font_tier=<auto|small|normal|large|fullsize>] [line_mode=<truncate|clip>] [direction=<vertical|horizontal|none>] [auto_scroll_ms=<n>] [accent=<name>] [show_glow=<true|false>]",
+		Usage:   "ticker set <text> | ticker get | ticker [font=<auto|font-id>] [font_tier=<auto|small|normal|large|fullsize>] [line_mode=<truncate|clip>] [direction=<vertical|horizontal|none>] [auto_scroll_ms=<n>] [accent=<name>] [show_glow=<true|false>]",
 		Handle:  HandleConsoleCommand,
 	})
 }

@@ -9,7 +9,7 @@ import (
 
 var MonoSlow32x128Style = def{
 	name: "mono-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoSlow, MinRows: 2, MinCharsPerLine: 10},
+	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoSlow, MinRows: 2},
 	p:    Params{BuildFn: buildMonoSlow32x128},
 }
 
@@ -27,7 +27,7 @@ func buildMonoSlow32x128(snap source.Snapshot, pol source.Policy, ctx style.Styl
 
 var MonoFast32x128Style = def{
 	name: "mono-fast-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoFast, MinRows: 2, MinCharsPerLine: 10},
+	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoFast, MinRows: 2},
 	p:    Params{BuildFn: buildMonoFast32x128},
 }
 
@@ -45,7 +45,7 @@ func buildMonoFast32x128(snap source.Snapshot, pol source.Policy, ctx style.Styl
 
 var GrayscaleSlow32x128Style = def{
 	name: "grayscale-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.GrayscaleSlow, MinRows: 2, MinCharsPerLine: 10},
+	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.GrayscaleSlow, MinRows: 2},
 	p:    Params{BuildFn: buildGrayscaleSlow32x128},
 }
 
@@ -63,7 +63,7 @@ func buildGrayscaleSlow32x128(snap source.Snapshot, pol source.Policy, ctx style
 
 var ColorSlow32x128Style = def{
 	name: "color-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.ColorSlow, MinRows: 2, MinCharsPerLine: 10},
+	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.ColorSlow, MinRows: 2},
 	p:    Params{BuildFn: buildColorSlow32x128},
 }
 

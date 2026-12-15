@@ -11,7 +11,6 @@ import (
 // Policy controls runtime behavior for the serial monitor.
 type Policy struct {
 	Port       string
-	Style      string // empty means auto-detect via style fitness
 	Font       string // "auto" or a specific font ID
 	Baud       int
 	MaxLines   int
@@ -22,7 +21,7 @@ type Policy struct {
 
 // DefaultPolicy returns baseline serial monitor behavior.
 func DefaultPolicy() Policy {
-	return Policy{Port: "", Baud: DefaultBaud, MaxLines: DefaultMaxLines, AutoSelect: true, ScanMS: DefaultScanMS, Style: "", Font: "auto", Raw: false}
+	return Policy{Port: "", Baud: DefaultBaud, MaxLines: DefaultMaxLines, AutoSelect: true, ScanMS: DefaultScanMS, Font: "auto", Raw: false}
 }
 
 func (p Policy) Options() []catalog.OptionDefinition {
@@ -38,7 +37,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 }
 
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%d|%d|%t|%d|%s|%s|%t", p.Port, p.Baud, p.MaxLines, p.AutoSelect, p.ScanMS, p.Style, p.Font, p.Raw)
+	return fmt.Sprintf("%s|%d|%d|%t|%d|%s|%t", p.Port, p.Baud, p.MaxLines, p.AutoSelect, p.ScanMS, p.Font, p.Raw)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
@@ -48,7 +47,6 @@ func (p Policy) ToMap() map[string]interface{} {
 		"lines":      p.MaxLines,
 		"autoselect": p.AutoSelect,
 		"scan_ms":    p.ScanMS,
-		"style":      p.Style,
 		"font":       p.Font,
 		"raw":        p.Raw,
 	}
@@ -70,7 +68,6 @@ func NormalizePolicy(p Policy) Policy {
 	if !p.AutoSelect && p.Port == "" && p.Baud == d.Baud && p.MaxLines == d.MaxLines && p.ScanMS == d.ScanMS {
 		p.AutoSelect = d.AutoSelect
 	}
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
 	p.Font = strings.TrimSpace(p.Font)
 	if p.Font == "" {
 		p.Font = "auto"

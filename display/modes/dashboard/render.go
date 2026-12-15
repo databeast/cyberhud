@@ -8,14 +8,9 @@ import (
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
 	"github.com/databeast/cyberhud/runtime/host"
 	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
-
-// fitnessNotesPostApply generates fitness notes for the applied style
-// against the current panel hints when the "style" key changes.
-var fitnessNotesPostApply = dashboardRegistry.FitnessPostApply(modehints.Current, func() string { return GetPolicy().Style })
 
 // BuildView returns the full dashboard view result using registry-based dispatch.
 // It resolves system state internally via buildSnapshot, normalizes the policy,
@@ -26,8 +21,8 @@ var fitnessNotesPostApply = dashboardRegistry.FitnessPostApply(modehints.Current
 func BuildView(hints textlayout.TextHints, now time.Time) style.ViewData {
 	pol := normalizePolicy(GetPolicy())
 
-	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(dashboardRegistry, hints, "dashboard", pol.Style)
+	// Registry-based dispatch: alias → fitness.
+	s, reason := style.ResolveStyle(dashboardRegistry, hints, "dashboard", "")
 
 	// Build the snapshot from OS queries.
 	data := source.BuildDashboardContent()
@@ -41,7 +36,7 @@ func BuildView(hints textlayout.TextHints, now time.Time) style.ViewData {
 	}
 
 	// Call the style's Build method with the snapshot and context.
-	svd := s.Build(data, policy, ctx)
+	svd := s.Build(data, pol, ctx)
 
 	// Report style resolution metadata to the registry layer.
 	svd.StyleReport = style.StyleReport{
@@ -58,7 +53,7 @@ func RenderCacheKey() uint32 {
 
 	return region.CalcRegionCacheKey(
 		dat.Hostname, dat.IPAddress, dat.Uptime,
-		pol.Style, pol.ColorAccent,
+		pol.ColorAccent,
 		dat.WifiSSID, dat.Version,
 		healthKey(dat.Health),
 	)

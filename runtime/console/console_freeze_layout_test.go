@@ -127,9 +127,41 @@ func TestConsoleServer_FreezeLayout(t *testing.T) {
 	}
 }
 
+// "freeze all" is what the web UI's save button sends: it must save the mode
+// a region of a sliced screen was set to, not only mode policies.
+func TestConsoleServer_FreezeAllSavesRegionModes(t *testing.T) {
+	configPath := filepath.Join(t.TempDir(), "cyberhudd.json")
+	if err := os.WriteFile(configPath, []byte(`{"display": {"panel": "x"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sock := newFreezeLayoutServer(t, configPath)
+
+	if lines := sendAndDrain(t, sock, "display layout main 2-vertical"); len(lines) != 1 || lines[0] != "OK screen=main layout=2-vertical" {
+		t.Fatalf("display layout: %q", lines)
+	}
+	if lines := sendAndDrain(t, sock, "display set main.1 clock"); len(lines) != 1 || lines[0] != "OK region=main.1 mode=clock" {
+		t.Fatalf("display set: %q", lines)
+	}
+	if lines := sendAndDrain(t, sock, "freeze all"); len(lines) != 1 || lines[0] != "OK" {
+		t.Fatalf("freeze all: %q", lines)
+	}
+
+	display := readDisplaySection(t, configPath)
+	var layouts map[string][]region.SliceConfig
+	if err := json.Unmarshal(display["layout"], &layouts); err != nil {
+		t.Fatalf("display.layout: %v", err)
+	}
+	if got := layouts["main"]; len(got) != 2 || got[1].Mode != "clock" {
+		t.Errorf("display.layout main = %+v, want main.1 in clock", got)
+	}
+	if string(display["panel"]) != `"x"` {
+		t.Errorf("display.panel was not kept: %s", display["panel"])
+	}
+}
+
 func TestConsoleServer_FreezeUsage(t *testing.T) {
 	sock := newFreezeLayoutServer(t, filepath.Join(t.TempDir(), "c.json"))
-	if lines := sendAndDrain(t, sock, "freeze layout extra"); len(lines) != 1 || lines[0] != "ERR usage: freeze [policy|layout]" {
+	if lines := sendAndDrain(t, sock, "freeze layout extra"); len(lines) != 1 || lines[0] != "ERR usage: freeze [policy|layout|orientation|all]" {
 		t.Errorf("got %q", lines)
 	}
 }

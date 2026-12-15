@@ -412,13 +412,13 @@ func init() {
 			{Key: "poll_ms", Type: "int", Summary: "Milliseconds between fallback polling scans.", Default: "500"},
 			{Key: "hold_unplugged_ms", Type: "int", Summary: "How long to keep a disconnected device visible (0 keeps indefinitely).", Default: "0"},
 			{Key: "hide_root_hubs", Type: "bool", Summary: "Hide USB root hubs from bench identification results.", Default: "true", Allowed: []string{"true", "false"}},
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: usbRegistry.RegisteredNames()},
+			{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: usbRegistry.Substyles()},
 		},
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "usb",
 		Summary: "Inspect and configure USB bench detection policy.",
-		Usage:   "usb [poll_ms=<n>] [hold_unplugged_ms=<n>] [hide_root_hubs=<true|false>] [style=<mono-slow-128x64|color-fast-240x320-minimal|...>]",
+		Usage:   "usb [poll_ms=<n>] [hold_unplugged_ms=<n>] [hide_root_hubs=<true|false>] [substyle=<minimal>]",
 		Handle:  HandleConsoleCommand,
 	})
 }
@@ -475,7 +475,7 @@ func BuildView() style.ViewData {
 		return style.ViewData{Items: []string{"error"}}
 	}
 
-	s, reason := style.ResolveStyle(usbRegistry, hints, "usb", p.Style)
+	s, reason := style.ResolveStyle(usbRegistry, hints, "usb", p.Substyle)
 
 	ctx := style.NewStyleContext(hints)
 	if consumer, ok := any(s).(styles2.IconConsumer); ok {
@@ -495,7 +495,7 @@ func Signature() uint32 {
 	if snap.Connected {
 		state = "1"
 	}
-	return region.CalcRegionCacheKey("usb", snap.Sequence, state, snap.Device.Key, p.PollMS, p.HoldUnpluggedMS, p.HideRootHubs, p.Style)
+	return region.CalcRegionCacheKey("usb", snap.Sequence, state, snap.Device.Key, p.PollMS, p.HoldUnpluggedMS, p.HideRootHubs, p.Substyle)
 }
 
 func refresh() {

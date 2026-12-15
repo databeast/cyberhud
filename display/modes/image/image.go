@@ -21,7 +21,7 @@ import (
 	"github.com/databeast/cyberhud/runtime/action"
 )
 
-// Allowed style values for the image mode.
+// Sub-styles of the image mode: how the image is presented.
 const (
 	StyleDefault  = "default"
 	StyleBordered = "bordered"
@@ -39,13 +39,13 @@ func init() {
 		Order:    80,
 		Options: []catalog.OptionDefinition{
 			{Key: "fit", Type: "string", Summary: "How the image should fit the panel bounds.", Default: FitScale, Allowed: []string{FitTruncate, FitScale, FitStretch}},
-			{Key: "style", Type: "string", Summary: "Visual presentation style (default or bordered).", Default: "", Allowed: allowedStyles},
+			{Key: "substyle", Type: "string", Summary: "Presentation: default, or bordered with a frame.", Default: StyleDefault, Allowed: allowedStyles},
 		},
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "image",
 		Summary: "Manage externally supplied images and fit policy.",
-		Usage:   "image set <file|base64> <data> | image clear | image [fit=<truncate|scale|stretch>] [style=<default|bordered>]",
+		Usage:   "image set <file|base64> <data> | image clear | image [fit=<truncate|scale|stretch>] [substyle=<default|bordered>]",
 		Handle:  HandleConsoleCommand,
 	})
 }
@@ -69,13 +69,13 @@ var imageState = struct {
 
 // Policy controls how images are scaled to fit the panel.
 type Policy struct {
-	Fit   string // truncate, scale, stretch
-	Style string // default, bordered
+	Fit      string // truncate, scale, stretch
+	Substyle string // default, bordered
 }
 
 // DefaultPolicy returns the baseline image scaling policy.
 func DefaultPolicy() Policy {
-	return Policy{Fit: FitScale, Style: StyleDefault}
+	return Policy{Fit: FitScale, Substyle: StyleDefault}
 }
 
 // NormalizePolicy ensures a policy has valid values.
@@ -88,16 +88,16 @@ func NormalizePolicy(p Policy) Policy {
 		p.Fit = FitScale
 	}
 
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
+	p.Substyle = strings.ToLower(strings.TrimSpace(p.Substyle))
 	validStyle := false
 	for _, s := range allowedStyles {
-		if p.Style == s {
+		if p.Substyle == s {
 			validStyle = true
 			break
 		}
 	}
 	if !validStyle {
-		p.Style = StyleDefault
+		p.Substyle = StyleDefault
 	}
 	return p
 }
@@ -189,7 +189,7 @@ func Signature() string {
 		return "image:none"
 	}
 	bounds := imageState.current.Bounds()
-	return fmt.Sprintf("image:%dx%d:%s:%s", bounds.Dx(), bounds.Dy(), imageState.policy.Fit, imageState.policy.Style)
+	return fmt.Sprintf("image:%dx%d:%s:%s", bounds.Dx(), bounds.Dy(), imageState.policy.Fit, imageState.policy.Substyle)
 }
 
 // HandleConsoleCommand handles the top-level "image" console verb. The data
@@ -221,7 +221,7 @@ func HandleConsoleCommand(args []string) string {
 		Clear()
 		return "OK image cleared"
 	default:
-		// Policy edits: fit=... style=... — uniform key=value path.
+		// Policy edits: fit=... substyle=... — uniform key=value path.
 		return cmdHandler.Handle(args)
 	}
 }
@@ -450,7 +450,7 @@ func currentBorderInset(hints textlayout.TextHints) int {
 // borderDefault is the image mode's border frame: the bordered style's sharp
 // frame, off for the default style.
 func borderDefault(decorations.Panel) decorations.Values {
-	if PolicySnapshot().Style != StyleBordered {
+	if PolicySnapshot().Substyle != StyleBordered {
 		return nil
 	}
 	return decorations.Values{border.KeyEnabled: "true", border.KeyTheme: "sharp"}

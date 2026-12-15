@@ -22,6 +22,12 @@ const stillSlogan = "Brain the size of a planet and I'm used for this?"
 // has finished, on every panel.
 const stillFrames = 100
 
+// TestSlogansStylePins checks that each style is the one drawn on its own
+// panel, so its snapshot shows it.
+func TestSlogansStylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, modeID, slogansRegistry)
+}
+
 // TestSlogansPNGSnapshots renders one still per registered style through the
 // production pipeline into snapshots/.
 func TestSlogansPNGSnapshots(t *testing.T) {
@@ -44,7 +50,6 @@ func TestSlogansPNGSnapshots(t *testing.T) {
 		t.Run(s.Name(), func(t *testing.T) {
 			reqs := s.Requirements()
 			p := DefaultPolicy()
-			p.Style = s.Name()
 			// No glitch while the still is taken: a burst could land on it.
 			p.Effects.NoGlitch = true
 			path := testsnapshot.RenderSnapshot(t,
@@ -94,7 +99,6 @@ func TestSlogansGIFSnapshots(t *testing.T) {
 			}),
 			testsnapshot.WithPreRender(func() {
 				p := DefaultPolicy()
-				p.Style = s.Name
 				p.Order = "sequential"
 				p.Dwell = source.MinDwell
 				SetPolicy(p)

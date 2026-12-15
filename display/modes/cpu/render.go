@@ -13,7 +13,7 @@ import (
 // reading the background sampler took. Rendering never samples.
 func BuildView(hints textlayout.TextHints) style.ViewData {
 	p := GetPolicy()
-	s, reason := style.ResolveStyle(cpuRegistry, hints, "cpu", p.Style)
+	s, reason := style.ResolveStyle(cpuRegistry, hints, "cpu", p.Substyle)
 	vd := s.Build(source.Snapshot{Cores: source.Latest()}, p, style.NewStyleContext(hints))
 	vd.StyleReport = style.ReportFor(s, reason, hints)
 	return vd

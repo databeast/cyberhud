@@ -57,7 +57,6 @@ func TestZMQPNGSnapshots(t *testing.T) {
 
 			// Build a policy targeting the current style.
 			p := content.DefaultPolicy()
-			p.Style = s.Name()
 
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("zmq"),

@@ -15,7 +15,7 @@
       </form>
       {{if .State}}
       <form method="post" action="/freeze" class="freeze">
-        <button type="submit" title="Persist all current mode settings to the daemon config file so they survive a restart">save to config</button>
+        <button type="submit" title="Write everything to the daemon config file so it survives a restart: mode settings, screen layouts with each region's mode, and orientations">save to config</button>
       </form>
       {{end}}
     </div>
@@ -187,6 +187,10 @@
                   {{if .Allowed}}
                     <select name="opt.{{.Key}}">
                       {{$v := .Value}}
+                      {{/* An empty default means "automatic". Without an entry for it the
+                           browser shows the first allowed value, and applying the form
+                           would set that value without the user choosing it. */}}
+                      {{if eq .Default ""}}<option value=""{{if eq $v ""}} selected{{end}}>(auto)</option>{{end}}
                       {{range .Allowed}}
                       <option value="{{.}}"{{if eq . $v}} selected{{end}}>{{.}}</option>
                       {{end}}

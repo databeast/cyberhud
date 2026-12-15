@@ -28,7 +28,6 @@ func TestDefaultTickRateResolver_TickerMode(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			tickermode.SetPolicy(tickermode.Policy{
-				Style:        "plain",
 				Font:         "auto",
 				LineMode:     "truncate",
 				Direction:    "vertical",

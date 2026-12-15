@@ -68,7 +68,6 @@ func init() {
 		Summary:  "Processes straining the system right now, and why.",
 		Order:    52,
 		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: loadRegistry.RegisteredNames()},
 			{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
 		},
 	})
@@ -76,7 +75,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "load",
 		Summary: "Query or set load display options.",
-		Usage:   "load [style=<name>] [font=<auto|font-id>]",
+		Usage:   "load [font=<auto|font-id>]",
 		Handle:  HandleCommand,
 	})
 }

@@ -41,7 +41,7 @@ type Style[C any, P catalog.ConfigPolicy] interface {
 // Zero value means "no style resolution occurred" (mode has no style registry).
 type StyleReport struct {
 	Name   string // Resolved style name (e.g., "color-fast-240x320")
-	Reason string // "configured" or "default"
+	Reason string // "substyle", "alias" or "fitness"
 
 	// Capability-utilization fields (lever 2). These make the gap between what the
 	// panel can show and what the chosen style actually uses observable at runtime

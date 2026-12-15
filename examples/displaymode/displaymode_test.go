@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/runtime/action"
 )
@@ -34,8 +35,8 @@ func TestCatalogDescribe(t *testing.T) {
 	if len(def.Options) == 0 {
 		t.Fatal("no options registered")
 	}
-	if def.Options[0].Key != "style" {
-		t.Fatalf("Options[0].Key=%q, want \"style\"", def.Options[0].Key)
+	if def.Options[0].Key != "substyle" {
+		t.Fatalf("Options[0].Key=%q, want \"substyle\"", def.Options[0].Key)
 	}
 }
 
@@ -44,32 +45,32 @@ func TestHandleCommandQuery(t *testing.T) {
 	result := HandleCommand(nil)
 	// The mode's own keys come first; cmdutil appends the framework's universal
 	// keys (wallpaper/border) after them, which this mode does not own.
-	want := "OK displaymode style=mono-fast-128x32"
+	want := "OK displaymode substyle="
 	if result != want && !strings.HasPrefix(result, want+" ") {
 		t.Fatalf("HandleCommand(nil)=%q, want %q", result, want)
 	}
 }
 
-func TestHandleCommandSetColorStyle(t *testing.T) {
+func TestHandleCommandSetSubstyle(t *testing.T) {
 	SetPolicy(DefaultPolicy())
-	result := HandleCommand([]string{"style=color-fast-240x240"})
+	result := HandleCommand([]string{"substyle=graphics"})
 	if strings.HasPrefix(result, "ERR") {
-		t.Fatalf("HandleCommand rejected valid style: %s", result)
+		t.Fatalf("HandleCommand rejected valid substyle: %s", result)
 	}
-	if GetPolicy().Style != "color-fast-240x240" {
-		t.Fatalf("policy style=%q after setting color-fast-240x240", GetPolicy().Style)
+	if GetPolicy().Substyle != "graphics" {
+		t.Fatalf("policy substyle=%q after setting graphics", GetPolicy().Substyle)
 	}
 }
 
-func TestHandleCommandSetGrayscaleFastStyle(t *testing.T) {
+func TestHandleCommandRejectsStyleName(t *testing.T) {
 	SetPolicy(DefaultPolicy())
-	result := HandleCommand([]string{"style=grayscale-fast-240x240"})
-	if strings.HasPrefix(result, "ERR") {
-		t.Fatalf("HandleCommand rejected valid grayscale-fast style: %s", result)
+	if result := HandleCommand([]string{"substyle=color-fast-240x240"}); !strings.HasPrefix(result, "ERR") {
+		t.Fatalf("HandleCommand accepted a concrete style name as a substyle: %s", result)
 	}
-	if GetPolicy().Style != "grayscale-fast-240x240" {
-		t.Fatalf("policy style=%q after setting grayscale-fast-240x240", GetPolicy().Style)
-	}
+}
+
+func TestSubstylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "displaymode", templateRegistry)
 }
 
 func TestRenderCacheKeyNonEmpty(t *testing.T) {

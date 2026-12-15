@@ -13,15 +13,9 @@ import (
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb:      modeID,
 	Keys:      commandKeys(),
-	PostApply: fitnessNotesPostApply,
 	Get: func(key string) string {
 		p := GetPolicy()
 		switch key {
-		case "style":
-			if p.Style == "" {
-				return source.AutoStyle
-			}
-			return p.Style
 		case "palette":
 			return p.Palette
 		case "order":
@@ -39,12 +33,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 		defer policyState.Unlock()
 		v := strings.ToLower(strings.TrimSpace(value))
 		switch key {
-		case "style":
-			if v == source.AutoStyle {
-				v = ""
-			}
-			policyState.policy.Style = v
-			return
 		case "palette":
 			policyState.policy.Palette = v
 			return
@@ -69,7 +57,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 // bool per effect switch in source.EffectKeys.
 func commandKeys() []cmdutil.KeyDef {
 	keys := []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(styleValues())},
 		{Name: "palette", Validate: cmdutil.AllowedValidator(source.AllowedPalettes)},
 		{Name: "order", Validate: cmdutil.AllowedValidator(source.AllowedOrders)},
 		{Name: "dwell", Validate: dwellValidator},
@@ -94,7 +81,7 @@ func dwellValidator(value string) string {
 // commandUsage is the usage line, generated from the same key set.
 func commandUsage() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s [style=<auto|name>] [palette=<%s>] [order=<%s>] [dwell=<%d-%d>]",
+	fmt.Fprintf(&b, "%s [palette=<%s>] [order=<%s>] [dwell=<%d-%d>]",
 		modeID, strings.Join(source.AllowedPalettes, "|"), strings.Join(source.AllowedOrders, "|"),
 		source.MinDwell, source.MaxDwell)
 	for _, k := range source.EffectKeys {

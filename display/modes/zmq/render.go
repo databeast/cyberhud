@@ -15,9 +15,9 @@ import (
 func RenderCacheKey() uint32 {
 	p := content.GetPolicy()
 	seq := content.BufferSeq()
-	return region.CalcRegionCacheKey(fmt.Sprintf("%d|%s|%s|%s|%d|%s|%s|%s",
+	return region.CalcRegionCacheKey(fmt.Sprintf("%d|%s|%s|%s|%d|%s|%s",
 		seq, p.Endpoint, p.SocketType, p.Topic,
-		p.MaxLines, p.Style, p.Font, p.JSONFields))
+		p.MaxLines, p.Font, p.JSONFields))
 }
 
 // BuildView returns the ZMQ mode view data for the display runtime.
@@ -29,7 +29,7 @@ func RenderCacheKey() uint32 {
 func BuildView(hints textlayout.TextHints) style.ViewData {
 	p := GetPolicy()
 
-	s, reason := style.ResolveStyle(zmqRegistry, hints, "zmq", p.Style)
+	s, reason := style.ResolveStyle(zmqRegistry, hints, "zmq", "")
 
 	// Build the snapshot for style dispatch.
 	snap := content.ZMQData{

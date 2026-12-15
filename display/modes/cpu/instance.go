@@ -45,7 +45,7 @@ func init() {
 		Summary:  "Live per-core CPU load as a wall of bars.",
 		Order:    51,
 		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: cpuRegistry.RegisteredNames()},
+			{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: cpuRegistry.Substyles()},
 			{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
 		},
 	})
@@ -53,7 +53,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "cpu",
 		Summary: "Query or set cpu display options.",
-		Usage:   "cpu [style=<name>] [font=<auto|font-id>]",
+		Usage:   "cpu [substyle=<cores-bars|combined-gauge>] [font=<auto|font-id>]",
 		Handle:  HandleCommand,
 	})
 }

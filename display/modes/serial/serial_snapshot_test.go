@@ -5,12 +5,19 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/modes/serial"
 	"github.com/databeast/cyberhud/display/modes/serial/tests"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 )
 
 // snapshotOutputDir is the persistent directory where serial snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
+
+// TestSerialStylePins guards the snapshot tests: serial has no sub-styles,
+// so each style's own panel alone must select it.
+func TestSerialStylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "serial", serial.Registry())
+}
 
 // TestSerialPNGSnapshots enumerates all registered serial styles and renders
 // a snapshot PNG for each through the full production pipeline using the

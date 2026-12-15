@@ -14,7 +14,7 @@ type Policy struct {
 	MaxLines    int    // Buffer capacity [1..1000], default 24.
 	ScanMS      int    // Reconnect/retry interval in ms [100..30000], default 500.
 	Font        string // Font family identifier; empty = auto.
-	Style       string // Visual style name; empty = default.
+	Substyle    string // "" (automatic), "smooth" or "typer"
 	FadeOutMS   int    // Fade-out duration in ms for page transitions, default 300.
 	FadeInMS    int    // Fade-in duration in ms for page transitions, default 300.
 	LineTimeMS  int    // Per-line reading time in ms for page cadence, default 1000.
@@ -24,7 +24,7 @@ type Policy struct {
 func (p Policy) Fingerprint() string {
 	return fmt.Sprintf("%s|%d|%d|%d|%d|%s|%s|%d|%d|%d|%d",
 		p.Source, p.ScrollSpeed, p.TypeSpeed, p.MaxLines, p.ScanMS,
-		p.Font, p.Style,
+		p.Font, p.Substyle,
 		p.FadeOutMS, p.FadeInMS, p.LineTimeMS, p.MaxWaitS)
 }
 
@@ -36,7 +36,7 @@ func (p Policy) ToMap() map[string]interface{} {
 		"max_lines":    p.MaxLines,
 		"scan_ms":      p.ScanMS,
 		"font":         p.Font,
-		"style":        p.Style,
+		"substyle":     p.Substyle,
 		"fade_out_ms":  p.FadeOutMS,
 		"fade_in_ms":   p.FadeInMS,
 		"line_time_ms": p.LineTimeMS,
@@ -68,7 +68,7 @@ func DefaultPolicy() Policy {
 		MaxLines:    24,
 		ScanMS:      500,
 		Font:        "",
-		Style:       "",
+		Substyle:    "",
 		FadeOutMS:   300,
 		FadeInMS:    300,
 		LineTimeMS:  1000,

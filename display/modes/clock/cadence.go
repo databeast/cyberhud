@@ -5,17 +5,27 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/clock/styles"
 	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/display/style"
 )
 
-// activeCadence is the render interval the configured style asks for, or zero
+// activeCadence is the render interval the chosen sub-style asks for, or zero
 // when it is content with one render per second. Styles that animate between
-// whole seconds (the odometer's rolling wheels) declare it in their Params.
+// whole seconds (the odometer's rolling wheels) declare it in their Params;
+// every style of a sub-style declares the same cadence.
 //
-// Only an explicitly configured style can ask: a style chosen by panel fitness
-// is a plain clock.
+// Only a chosen sub-style can ask: the automatic choice is a plain clock.
 func activeCadence() time.Duration {
-	if c, ok := clockRegistry.Lookup(GetPolicy().Style).(styles.Cadenced); ok {
-		return c.RenderCadence()
+	sub := GetPolicy().Substyle
+	if sub == "" {
+		return 0
+	}
+	for _, s := range clockRegistry.Enumerate() {
+		if style.SubstyleOf(s.Name()) != sub {
+			continue
+		}
+		if c, ok := s.(styles.Cadenced); ok {
+			return c.RenderCadence()
+		}
 	}
 	return 0
 }

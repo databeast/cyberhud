@@ -112,7 +112,7 @@ func (i *instance) BuildView() style.ViewData {
 	}
 	snap := i.frame(hints, i.Clock().Now())
 	p := GetPolicy()
-	s, reason := style.ResolveStyle(qrRegistry, hints, "qrcode", p.Style)
+	s, reason := style.ResolveStyle(qrRegistry, hints, "qrcode", "")
 	ctx := style.NewStyleContext(hints)
 	svd := s.Build(snap, p, ctx)
 	svd.StyleReport = style.ReportFor(s, reason, hints)
@@ -125,7 +125,7 @@ func (i *instance) RenderCacheKey() uint32 {
 		return 0
 	}
 	snap := i.frame(hints, i.Clock().Now())
-	return region.CalcRegionCacheKey(snap.Signature, GetPolicy().Style)
+	return region.CalcRegionCacheKey(snap.Signature, GetPolicy().Fingerprint())
 }
 
 // handler maps navigation input to stepping through the codes.
@@ -171,14 +171,8 @@ func init() {
 	})
 }
 
-// catalogOptions is the policy's own option list, with the style option's
-// allowed values filled in from the registry (which the source package cannot see).
+// catalogOptions is the policy's option list. qrcode has one look, so there is
+// no sub-style to choose; the style for each region is picked from its size.
 func catalogOptions() []catalog.OptionDefinition {
-	opts := source.DefaultPolicy().Options()
-	for i := range opts {
-		if opts[i].Key == "style" {
-			opts[i].Allowed = qrRegistry.RegisteredNames()
-		}
-	}
-	return opts
+	return source.DefaultPolicy().Options()
 }

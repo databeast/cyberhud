@@ -15,9 +15,9 @@ func TestTyperCommandAndPolicyPersistence(t *testing.T) {
 	defer SetPolicy(old)
 	SetPolicy(DefaultPolicy())
 
-	const typerStyle = "mono-fast-128x64-typer"
-	response := HandleCommand([]string{"style=" + typerStyle, "type_speed=42"})
-	if !strings.HasPrefix(response, "OK ") || !strings.Contains(response, "style="+typerStyle) || !strings.Contains(response, "type_speed=42") {
+	const typerStyle = "typer"
+	response := HandleCommand([]string{"substyle=" + typerStyle, "type_speed=42"})
+	if !strings.HasPrefix(response, "OK ") || !strings.Contains(response, "substyle="+typerStyle) || !strings.Contains(response, "type_speed=42") {
 		t.Fatalf("unexpected command response: %s", response)
 	}
 	snapshot := (pagerSnapshotter{}).SnapshotPolicy()
@@ -25,13 +25,13 @@ func TestTyperCommandAndPolicyPersistence(t *testing.T) {
 	if err := (pagerSnapshotter{}).RestorePolicy(snapshot); err != nil {
 		t.Fatal(err)
 	}
-	if p := GetPolicy(); p.Style != typerStyle || p.TypeSpeed != 42 {
+	if p := GetPolicy(); p.Substyle != typerStyle || p.TypeSpeed != 42 {
 		t.Fatalf("restored policy: %+v", p)
 	}
-	if response := HandleCommand([]string{"style=mono-fast-128x64", "type_speed=0"}); !strings.HasPrefix(response, "ERR ") {
+	if response := HandleCommand([]string{"substyle=", "type_speed=0"}); !strings.HasPrefix(response, "ERR ") {
 		t.Fatalf("invalid speed accepted: %s", response)
 	}
-	if p := GetPolicy(); p.Style != typerStyle || p.TypeSpeed != 42 {
+	if p := GetPolicy(); p.Substyle != typerStyle || p.TypeSpeed != 42 {
 		t.Fatalf("invalid command changed policy: %+v", p)
 	}
 	if response := HandleCommand([]string{"mode=typer"}); !strings.HasPrefix(response, "ERR ") {
@@ -40,13 +40,13 @@ func TestTyperCommandAndPolicyPersistence(t *testing.T) {
 	if err := (pagerSnapshotter{}).RestorePolicy(map[string]interface{}{}); err != nil {
 		t.Fatal(err)
 	}
-	if p := GetPolicy(); p.Style != "" || p.TypeSpeed != 30 {
+	if p := GetPolicy(); p.Substyle != "" || p.TypeSpeed != 30 {
 		t.Fatalf("legacy policy defaults: %+v", p)
 	}
-	if err := (pagerSnapshotter{}).RestorePolicy(map[string]interface{}{"style": typerStyle, "type_speed": 55}); err != nil {
+	if err := (pagerSnapshotter{}).RestorePolicy(map[string]interface{}{"substyle": typerStyle, "type_speed": 55}); err != nil {
 		t.Fatal(err)
 	}
-	if p := GetPolicy(); p.Style != typerStyle || p.TypeSpeed != 55 {
+	if p := GetPolicy(); p.Substyle != typerStyle || p.TypeSpeed != 55 {
 		t.Fatalf("partial policy restore: %+v", p)
 	}
 }
@@ -56,7 +56,7 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 	old := GetPolicy()
 	defer SetPolicy(old)
 	p := DefaultPolicy()
-	p.Style = "mono-fast-128x64-typer"
+	p.Substyle = "typer"
 	p.TypeSpeed = 10
 	SetPolicy(p)
 	i := &instance{}
@@ -88,7 +88,7 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 		t.Fatalf("unexpected later typer frame: %+v", view)
 	}
 
-	p.Style = "mono-fast-128x64"
+	p.Substyle = ""
 	SetPolicy(p)
 	i.BuildView()
 	_, _, scroll, page = source.ActiveStateSnapshot()
@@ -96,7 +96,7 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 		t.Fatal("switch to scroll did not install scroll strategy")
 	}
 
-	p.Style = "mono-fast-128x64-typer"
+	p.Substyle = "typer"
 	SetPolicy(p)
 	hints.Capability = textlayout.CapMonoSlow
 	i.SetPanelHints(hints)

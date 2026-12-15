@@ -72,7 +72,7 @@ var cmdHandler = &cmdutil.CmdHandler{
 		{Name: "max_lines", Validate: cmdutil.IntRangeValidator(1, 1000)},
 		{Name: "scan_ms", Validate: cmdutil.IntRangeValidator(100, 30000)},
 		{Name: "font", Validate: stringValidator()},
-		{Name: "style", Validate: cmdutil.AllowedValidator(pagerRegistry.RegisteredNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(pagerRegistry.Substyles())},
 		{Name: "fade_out_ms", Validate: intMinValidator(0)},
 		{Name: "fade_in_ms", Validate: intMinValidator(0)},
 		{Name: "line_time_ms", Validate: intMinValidator(1)},
@@ -99,8 +99,8 @@ func getPolicyValue(key string) string {
 		return strconv.Itoa(p.ScanMS)
 	case "font":
 		return p.Font
-	case "style":
-		return p.Style
+	case "substyle":
+		return p.Substyle
 	case "fade_out_ms":
 		return strconv.Itoa(p.FadeOutMS)
 	case "fade_in_ms":
@@ -141,8 +141,8 @@ func applyPolicyValue(key, value string) {
 		}
 	case "font":
 		p.Font = v
-	case "style":
-		p.Style = v
+	case "substyle":
+		p.Substyle = pagerRegistry.NormalizeSubstyle(v)
 	case "fade_out_ms":
 		if n, err := strconv.Atoi(v); err == nil {
 			p.FadeOutMS = n
@@ -199,7 +199,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "pager",
 		Summary: "Query or set pager display mode options.",
-		Usage:   "pager [source=<path>] [scroll_speed=<1-1000>] [type_speed=<1-1000>] [max_lines=<1-1000>] [scan_ms=<100-30000>] [font=<name>] [style=<name>] [fade_out_ms=<int>] [fade_in_ms=<int>] [line_time_ms=<int>] [max_wait_s=<int>]",
+		Usage:   "pager [source=<path>] [scroll_speed=<1-1000>] [type_speed=<1-1000>] [max_lines=<1-1000>] [scan_ms=<100-30000>] [font=<name>] [substyle=<smooth|typer>] [fade_out_ms=<int>] [fade_in_ms=<int>] [line_time_ms=<int>] [max_wait_s=<int>]",
 		Handle:  HandleCommand,
 	})
 }

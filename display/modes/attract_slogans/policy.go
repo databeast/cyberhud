@@ -21,7 +21,7 @@ func (slogansSnapshotter) SnapshotPolicy() map[string]interface{} {
 
 func (slogansSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
-	for key, dst := range map[string]*string{"style": &p.Style, "palette": &p.Palette, "order": &p.Order} {
+	for key, dst := range map[string]*string{"palette": &p.Palette, "order": &p.Order} {
 		if s, ok := data[key].(string); ok {
 			*dst = s
 		}
@@ -79,10 +79,6 @@ func DefaultPolicy() source.Policy { return source.DefaultPolicy() }
 
 func normalizePolicy(p source.Policy) source.Policy {
 	d := source.DefaultPolicy()
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style == source.AutoStyle || (p.Style != "" && slogansRegistry.Lookup(p.Style) == nil) {
-		p.Style = ""
-	}
 	p.Palette = strings.ToLower(strings.TrimSpace(p.Palette))
 	if !isAllowed(p.Palette, source.AllowedPalettes) {
 		p.Palette = d.Palette

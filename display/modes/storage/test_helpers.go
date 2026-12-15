@@ -13,6 +13,9 @@ func StorageRegistryEnumerate() []style.Style[source.StorageSnapshot, source.Pol
 // AllowedStyleNames returns the registered style names (for tests/tooling).
 func AllowedStyleNames() []string { return storageRegistry.RegisteredNames() }
 
+// StorageRegistry is the storage style registry, for snapshot tests.
+var StorageRegistry = storageRegistry
+
 // NormalizePolicy exposes policy normalization for tests.
 func NormalizePolicy(p Policy) Policy { return normalizePolicy(p) }
 

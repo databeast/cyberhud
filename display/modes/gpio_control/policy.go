@@ -29,7 +29,7 @@ var state = struct {
 func (gpioControlSnapshotter) SnapshotPolicy() map[string]interface{} {
 	p := PolicySnapshot()
 	return map[string]interface{}{
-		"style": p.Style,
+		"substyle": p.Substyle,
 		"font":  p.Font,
 	}
 }
@@ -39,9 +39,9 @@ func (gpioControlSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (gpioControlSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 	if v, ok := data["font"]; ok {
@@ -78,13 +78,10 @@ func SetPolicy(p Policy) {
 }
 
 // normalizePolicy validates and normalizes the policy fields.
-// Empty style means auto-detect via fitness.
+// An empty or unknown sub-style means the automatic choice.
 func normalizePolicy(p Policy) Policy {
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
+	p.Substyle = gpioControlRegistry.NormalizeSubstyle(p.Substyle)
 	p.Font = strings.TrimSpace(p.Font)
-	if p.Style != "" && gpioControlRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
 	if p.Font == "" {
 		p.Font = "auto"
 	}

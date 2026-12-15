@@ -18,7 +18,6 @@ type Policy struct {
 	RefreshSec  int    // Seconds between calendar re-fetches
 	TimeFormat  string // "24h" or "12h"
 	ShowUpcoming bool  // Show the next upcoming event beneath the active one
-	Style       string // empty means auto-detect via style fitness
 	Font        string // "auto" or a specific font ID
 }
 
@@ -37,7 +36,6 @@ func DefaultPolicy() Policy {
 		RefreshSec:   DefaultRefreshSec,
 		TimeFormat:   "24h",
 		ShowUpcoming: true,
-		Style:        "",
 		Font:         "auto",
 	}
 }
@@ -56,7 +54,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 // Fingerprint returns a stable token over all policy fields, used for change
 // detection in the render cache key.
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%d|%s|%t|%s|%s", p.Source, p.RefreshSec, p.TimeFormat, p.ShowUpcoming, p.Style, p.Font)
+	return fmt.Sprintf("%s|%d|%s|%t|%s", p.Source, p.RefreshSec, p.TimeFormat, p.ShowUpcoming, p.Font)
 }
 
 // ToMap renders the policy as a JSON-serializable map using snake_case wire keys.
@@ -66,7 +64,6 @@ func (p Policy) ToMap() map[string]interface{} {
 		"refresh_sec":   p.RefreshSec,
 		"time_format":   p.TimeFormat,
 		"show_upcoming": p.ShowUpcoming,
-		"style":         p.Style,
 		"font":          p.Font,
 	}
 }
@@ -86,7 +83,6 @@ func NormalizePolicy(p Policy) Policy {
 	if p.TimeFormat != "12h" {
 		p.TimeFormat = "24h"
 	}
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
 	p.Font = strings.TrimSpace(p.Font)
 	if p.Font == "" {
 		p.Font = "auto"

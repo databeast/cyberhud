@@ -15,7 +15,6 @@ import (
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "qrcode",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(qrRegistry.RegisteredNames())},
 		{Name: "dwell_ms", Validate: func(v string) string {
 			if _, err := source.ParseDwellMS(v); err != nil {
 				return err.Error()
@@ -24,12 +23,9 @@ var cmdHandler = &cmdutil.CmdHandler{
 		}},
 		{Name: "ec_level", Validate: cmdutil.AllowedValidator(source.AllowedECLevels)},
 	},
-	PostApply: fitnessNotesPostApply,
 	Get: func(key string) string {
 		p := GetPolicy()
 		switch key {
-		case "style":
-			return p.Style
 		case "dwell_ms":
 			return strconv.FormatInt(p.Dwell.Milliseconds(), 10)
 		case "ec_level":
@@ -40,8 +36,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 	Apply: func(key, value string) {
 		updatePolicy(func(p *source.Policy) {
 			switch key {
-			case "style":
-				p.Style = strings.ToLower(strings.TrimSpace(value))
 			case "dwell_ms":
 				if d, err := source.ParseDwellMS(value); err == nil {
 					p.Dwell = d
@@ -55,7 +49,7 @@ var cmdHandler = &cmdutil.CmdHandler{
 
 // commandUsage is the usage line for the verb.
 func commandUsage() string {
-	return "qrcode [style=<name>] [dwell_ms=<2000-600000>] [ec_level=<low|medium|quartile|high>] | " +
+	return "qrcode [dwell_ms=<2000-600000>] [ec_level=<low|medium|quartile|high>] | " +
 		"qrcode add <kind> label=<text> [field=value ...] | qrcode remove <number|label> | " +
 		"qrcode clear | qrcode list | qrcode kinds"
 }

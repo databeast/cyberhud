@@ -11,7 +11,6 @@ func SeedTestState(styleName string) {
 		MaxLines:   24,
 		AutoSelect: true,
 		ScanMS:     500,
-		Style:      styleName,
 		Font:       "auto",
 	}
 	serial.SetSnapshotForTest(serial.Snapshot{
@@ -70,7 +69,6 @@ func storyPolicy(styleName string) serial.Policy {
 		MaxLines:   24,
 		AutoSelect: true,
 		ScanMS:     500,
-		Style:      styleName,
 		Font:       "auto",
 	}
 }

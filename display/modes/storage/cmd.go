@@ -12,24 +12,23 @@ import (
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "storage",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(storageRegistry.RegisteredNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(storageRegistry.Substyles())},
 		{Name: "font", Validate: cmdutil.FontValidator()},
 		{Name: "refresh_ms", Validate: cmdutil.IntValidator(500)},
 		{Name: "unit", Validate: cmdutil.AllowedValidator(source.AllowedUnits)},
 		{Name: "show_all", Validate: cmdutil.BoolValidator()},
 		{Name: "focus_mount", Validate: focusMountValidator},
 	},
-	Get:       getPolicyValue,
-	Apply:     applyPolicyValue,
-	PostApply: fitnessNotesPostApply,
+	Get:   getPolicyValue,
+	Apply: applyPolicyValue,
 }
 
 // getPolicyValue returns the current value for a given policy key.
 func getPolicyValue(key string) string {
 	p := GetPolicy()
 	switch key {
-	case "style":
-		return p.Style
+	case "substyle":
+		return p.Substyle
 	case "font":
 		return p.Font
 	case "refresh_ms":
@@ -51,8 +50,8 @@ func applyPolicyValue(key, value string) {
 	policyState.Lock()
 	defer policyState.Unlock()
 	switch key {
-	case "style":
-		policyState.policy.Style = strings.ToLower(strings.TrimSpace(value))
+	case "substyle":
+		policyState.policy.Substyle = storageRegistry.NormalizeSubstyle(value)
 	case "font":
 		policyState.policy.Font = strings.TrimSpace(value)
 	case "refresh_ms":

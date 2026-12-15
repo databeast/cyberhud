@@ -28,7 +28,6 @@ const (
 // codes are part of it so they persist with `freeze policy`, but they are
 // edited with the add/remove/clear sub-verbs, not as key=value options.
 type Policy struct {
-	Style   string
 	Dwell   time.Duration
 	ECLevel ECLevel
 	Codes   []Code
@@ -42,7 +41,6 @@ func DefaultPolicy() Policy {
 // Options lists the key=value options. The code list is not among them.
 func (p Policy) Options() []catalog.OptionDefinition {
 	return []catalog.OptionDefinition{
-		{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: nil},
 		{Key: "dwell_ms", Type: "int", Summary: "Milliseconds each code stays up before the next. Slow panels never go below 30000.", Default: "8000"},
 		{Key: "ec_level", Type: "string", Summary: "Error correction: higher survives more damage but draws smaller modules.", Default: "medium", Allowed: AllowedECLevels},
 	}
@@ -51,7 +49,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 // Fingerprint changes when anything that affects rendering changes.
 func (p Policy) Fingerprint() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%d|%s", p.Style, p.Dwell.Milliseconds(), p.ECLevel)
+	fmt.Fprintf(&b, "%d|%s", p.Dwell.Milliseconds(), p.ECLevel)
 	for _, c := range p.Codes {
 		fmt.Fprintf(&b, "|%s:%s", c.Label, c.Kind)
 		keys := make([]string, 0, len(c.Fields))
@@ -78,7 +76,6 @@ func (p Policy) ToMap() map[string]interface{} {
 		codes[i] = map[string]interface{}{"label": string(c.Label), "kind": string(c.Kind), "fields": fields}
 	}
 	return map[string]interface{}{
-		"style":    p.Style,
 		"dwell_ms": int(p.Dwell.Milliseconds()),
 		"ec_level": string(p.ECLevel),
 		"codes":    codes,

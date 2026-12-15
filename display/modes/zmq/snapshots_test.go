@@ -79,7 +79,6 @@ func TestZMQPNGSnapshots(t *testing.T) {
 			reqs := s.Requirements()
 			width, height := dimensionsFromRequirements(reqs)
 			policy := content.DefaultPolicy()
-			policy.Style = s.Name()
 			policy.Font = "auto"
 			policy.MaxLines = 24
 
@@ -127,7 +126,6 @@ func TestZMQGIFSnapshots(t *testing.T) {
 	const framesPerMessage = 15 // two messages a second at 33 ms frames
 	const name = "color-fast-240x240"
 	policy := content.DefaultPolicy()
-	policy.Style = name
 	policy.Font = "auto"
 	policy.MaxLines = 24
 	t.Cleanup(ResetTestState)

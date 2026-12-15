@@ -10,25 +10,22 @@ import (
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
-// fitnessNotesPostApply generates fitness notes after policy keys are applied
-// in the ticker policy command. It checks if the "style", "font_tier", or
-// "accent" keys were among the applied keys and generates appropriate notes
-// based on the current panel hints.
+// fitnessNotesPostApply generates notes after policy keys are applied in the
+// ticker policy command. It checks if the "font_tier" or "accent" keys were
+// among the applied keys and generates appropriate notes based on the current
+// panel hints.
 func fitnessNotesPostApply(appliedKeys []string) []string {
-	styleChanged := false
 	fontTierChanged := false
 	accentChanged := false
 	for _, k := range appliedKeys {
 		switch k {
-		case "style":
-			styleChanged = true
 		case "font_tier":
 			fontTierChanged = true
 		case "accent":
 			accentChanged = true
 		}
 	}
-	if !styleChanged && !fontTierChanged && !accentChanged {
+	if !fontTierChanged && !accentChanged {
 		return nil
 	}
 
@@ -40,14 +37,6 @@ func fitnessNotesPostApply(appliedKeys []string) []string {
 
 	p := PolicySnapshot()
 	var notes []string
-
-	// Style fitness notes: evaluate the applied style against the panel.
-	if styleChanged {
-		s := tickerRegistry.Lookup(p.Style)
-		if s != nil {
-			notes = append(notes, style.FitnessNotes(s, hints)...)
-		}
-	}
 
 	// Font tier notes: warn when an explicit large tier is set on a small panel.
 	if fontTierChanged && p.FontTier != "auto" {

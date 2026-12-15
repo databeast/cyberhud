@@ -20,11 +20,6 @@ func (systemdSnapshotter) SnapshotPolicy() map[string]interface{} {
 
 func (systemdSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
-		}
-	}
 	if v, ok := data["color_accent"]; ok {
 		if s, ok := v.(string); ok {
 			p.ColorAccent = s
@@ -80,10 +75,6 @@ func SetPolicy(p source.Policy) {
 
 func normalizePolicy(p source.Policy) source.Policy {
 	d := source.DefaultPolicy()
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && systemdRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
 	p.ColorAccent = strings.ToLower(strings.TrimSpace(p.ColorAccent))
 	if !isAllowed(p.ColorAccent, source.AllowedAccents) {
 		p.ColorAccent = d.ColorAccent

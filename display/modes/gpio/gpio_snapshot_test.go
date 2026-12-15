@@ -55,7 +55,7 @@ var snapshotPins = []gpiomgr.PinState{
 // testGpioPolicy returns the deterministic policy used across all GPIO snapshot tests.
 func testGpioPolicy() Policy {
 	return Policy{
-		Style:   "list",
+		Substyle: "list",
 		Color:   true,
 		Font:    "auto",
 		FGColor: "cyan",
@@ -106,6 +106,12 @@ func categoryString(category testsnapshot.DisplayCategory) string {
 //	{width}x{height}_{style}_{category}_0001.png
 //
 
+// TestGpioSubstylePins guards the snapshot tests: pinning a style's sub-style
+// on its own panel must select that style.
+func TestGpioSubstylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "gpio", gpioRegistry)
+}
+
 func TestGpioPNGSnapshots(t *testing.T) {
 	// Ensure the output directory exists and is clean.
 	if err := os.RemoveAll(snapshotOutputDir); err != nil {
@@ -130,7 +136,7 @@ func TestGpioPNGSnapshots(t *testing.T) {
 		t.Run(s.Name(), func(t *testing.T) {
 			// Set a deterministic policy for this render, using the style under test.
 			policy := testGpioPolicy()
-			policy.Style = s.Name()
+			policy.Substyle = style.SubstyleOf(s.Name())
 
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithDimensions(width, height),
@@ -191,7 +197,7 @@ func TestGpioGIFSnapshots(t *testing.T) {
 	const name = "color-fast-240x240"
 	mgr := &storyGPIOManager{}
 	policy := testGpioPolicy()
-	policy.Style = name
+	policy.Substyle = style.SubstyleOf(name)
 	policy.FGColor = DefaultPolicy().FGColor
 	testsnapshot.RenderGIFSet(t, "gpio", snapshotOutputDir,
 		testsnapshot.SelectGIFStyles(Registry().Enumerate(), name),

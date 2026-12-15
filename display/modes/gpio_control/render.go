@@ -52,7 +52,7 @@ func BuildView(pins []gpiomgr.PinState, hints textlayout.TextHints, cursor ...in
 	}
 
 	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(gpioControlRegistry, hints, "gpio-control", pol.Style)
+	s, reason := style.ResolveStyle(gpioControlRegistry, hints, "gpio-control", pol.Substyle)
 
 	// Call Build on the looked-up style.
 	ctx := style.NewStyleContext(hints)

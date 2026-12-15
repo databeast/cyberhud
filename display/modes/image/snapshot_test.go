@@ -30,9 +30,9 @@ func TestImagePNGSnapshots(t *testing.T) {
 		category testsnapshot.DisplayCategory
 		policy   Policy
 	}{
-		{"mono-fast-128x64-truncate", 128, 64, testsnapshot.CategoryMono, Policy{Fit: FitTruncate, Style: StyleDefault}},
-		{"color-fast-240x240-scale-bordered", 240, 240, testsnapshot.CategoryColor, Policy{Fit: FitScale, Style: StyleBordered}},
-		{"color-fast-320x240-stretch", 320, 240, testsnapshot.CategoryColor, Policy{Fit: FitStretch, Style: StyleDefault}},
+		{"mono-fast-128x64-truncate", 128, 64, testsnapshot.CategoryMono, Policy{Fit: FitTruncate, Substyle: StyleDefault}},
+		{"color-fast-240x240-scale-bordered", 240, 240, testsnapshot.CategoryColor, Policy{Fit: FitScale, Substyle: StyleBordered}},
+		{"color-fast-320x240-stretch", 320, 240, testsnapshot.CategoryColor, Policy{Fit: FitStretch, Substyle: StyleDefault}},
 	}
 
 	if err := os.RemoveAll(snapshotOutputDir); err != nil {
@@ -98,7 +98,7 @@ func storyImages() []stdimage.Image {
 func TestImageGIFSnapshots(t *testing.T) {
 	const framesPerImage = 45 // an image every 1.5 s at 33 ms frames
 	imgs := storyImages()
-	pol := Policy{Fit: FitScale, Style: StyleBordered}
+	pol := Policy{Fit: FitScale, Substyle: StyleBordered}
 	t.Cleanup(Clear)
 	testsnapshot.RenderGIFSet(t, "image", snapshotOutputDir,
 		[]testsnapshot.GIFStyle{{Name: "color-fast-240x240", Width: 240, Height: 240}},

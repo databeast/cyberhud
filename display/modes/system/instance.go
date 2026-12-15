@@ -53,14 +53,14 @@ func init() {
 		Summary:  "Host, uptime, and IP address information.",
 		Order:    50,
 		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: systemRegistry.RegisteredNames()},
+			{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: systemRegistry.Substyles()},
 			{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
 		},
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "system",
 		Summary: "Query or set system display options.",
-		Usage:   "system [style=<name>] [font=<auto|font-id>]",
+		Usage:   "system [substyle=<default|compact>] [font=<auto|font-id>]",
 		Handle:  HandleCommand,
 	})
 }

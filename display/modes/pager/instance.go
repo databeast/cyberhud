@@ -23,7 +23,7 @@ func init() {
 		Scope:    "any",
 		Summary:  "Tails a file, pipe, or socket with scrolling, typing, or page transitions.",
 		Order:    90,
-		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "style", Type: "string", Summary: "Visual style name or empty for default.", Default: "", Allowed: pagerRegistry.RegisteredNames()}),
+		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: pagerRegistry.Substyles()}),
 	})
 }
 

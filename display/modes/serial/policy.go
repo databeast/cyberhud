@@ -1,8 +1,6 @@
 package serial
 
 import (
-	"strings"
-
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 	"github.com/databeast/cyberhud/display/modes/serial/source"
@@ -18,10 +16,6 @@ func DefaultPolicy() Policy { return source.DefaultPolicy() }
 // normalizePolicy ensures policy fields contain valid values and registered styles.
 func normalizePolicy(p Policy) Policy {
 	p = source.NormalizePolicy(p)
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && serialRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
 	return p
 }
 
@@ -62,11 +56,6 @@ func (serialSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	if v, ok := data["scan_ms"]; ok {
 		if n, ok := cmdutil.ToInt(v); ok {
 			p.ScanMS = n
-		}
-	}
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
 		}
 	}
 	if v, ok := data["font"]; ok {

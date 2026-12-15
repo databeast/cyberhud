@@ -115,13 +115,14 @@ func (s *Server) handlePrev(w http.ResponseWriter, r *http.Request) {
 	s.sendControl(w, r, "display prev "+r.PathValue("id"))
 }
 
-// handleFreeze persists the daemon's current in-memory policy for every mode to
-// its config file via the "freeze policy" socket command, so settings survive a
+// handleFreeze persists everything the UI can change to the daemon's config
+// file via the "freeze all" socket command (every mode's policy, the screen
+// layouts with each region's mode, and the orientations), so it survives a
 // daemon restart. It is a global action (not per-region). Unlike the other
 // controls, success is surfaced with a confirmation notice because the effect
 // (a file write) is otherwise invisible in the UI.
 func (s *Server) handleFreeze(w http.ResponseWriter, r *http.Request) {
-	lines, err := s.fetcher.Send("freeze policy")
+	lines, err := s.fetcher.Send("freeze all")
 	switch {
 	case err != nil:
 		s.redirectNotice(w, r, err.Error())

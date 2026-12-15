@@ -472,7 +472,7 @@ func atoiDefault(s string, def int) int {
 // option key to its current value as a display string. The response is a single
 // line in one of two forms:
 //
-//	OK mode=<id> {"fit":"scale","style":""}
+//	OK mode=<id> {"fit":"scale","substyle":""}
 //	OK {"fit":"scale"}
 //
 // Values decode from JSON (strings, numbers, bools) and are normalized to the

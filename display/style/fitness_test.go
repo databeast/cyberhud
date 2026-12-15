@@ -136,12 +136,18 @@ func TestEvaluateFitnessDocumentedBonuses(t *testing.T) {
 	panel := textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: int(style.ColorFast)}
 
 	// Exact capability (500) + full-panel resolution (299) on the Optimal tier.
-	if got := style.EvaluateFitness(style.SurfaceRequirements{Capability: style.ColorFast}, panel); got != style.Optimal+500+299 {
+	exact := style.SurfaceRequirements{Capability: style.ColorFast, MinWidth: 100, MinHeight: 100}
+	if got := style.EvaluateFitness(exact, panel); got != style.Optimal+500+299 {
 		t.Errorf("exact capability = %d, want %d", got, style.Optimal+500+299)
+	}
+	// A style that declares no size is no particular fit for the panel: it
+	// earns no resolution bonus, so the style made for the panel outscores it.
+	if got := style.EvaluateFitness(style.SurfaceRequirements{Capability: style.ColorFast}, panel); got != style.Optimal+500 {
+		t.Errorf("unsized style = %d, want %d", got, style.Optimal+500)
 	}
 	// Each capability step below the panel costs 100 points.
 	for dist := 0; dist <= 5; dist++ {
-		reqs := style.SurfaceRequirements{Capability: style.Capability(int(style.ColorFast) - dist)}
+		reqs := style.SurfaceRequirements{Capability: style.Capability(int(style.ColorFast) - dist), MinWidth: 100, MinHeight: 100}
 		want := style.Optimal + style.Fitness((5-dist)*100) + 299
 		if got := style.EvaluateFitness(reqs, panel); got != want {
 			t.Errorf("capability distance %d = %d, want %d", dist, got, want)
@@ -155,7 +161,7 @@ func TestEvaluateFitnessDocumentedBonuses(t *testing.T) {
 }
 
 func TestEvaluateFitnessPPIRange(t *testing.T) {
-	base := style.SurfaceRequirements{Capability: style.ColorFast}
+	base := style.SurfaceRequirements{Capability: style.ColorFast, MinWidth: 100, MinHeight: 100}
 	panel := func(ppi float64) textlayout.TextHints {
 		return textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: int(style.ColorFast), PPI: ppi}
 	}

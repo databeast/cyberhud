@@ -168,6 +168,32 @@ func TestIndexRendersConfigEditor(t *testing.T) {
 	}
 }
 
+// An option whose default is "" (automatic, as substyle is) offers an "(auto)"
+// entry, selected while the policy holds "". Without it the browser shows the
+// first allowed value, and applying the form sets that value unasked.
+func TestConfigEditorOffersAutoForEmptyDefault(t *testing.T) {
+	state := twoRegionState()
+	clock := &state.Regions[0].Modes[0]
+	clock.Options = append(clock.Options,
+		Option{Key: "substyle", Type: "string", Default: "", Summary: "Presentation; empty picks one for each region.", Allowed: []string{"odometer"}})
+	clock.Policy["substyle"] = ""
+	srv := NewServer(&fakeFetcher{state: state})
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	body := rec.Body.String()
+
+	if !strings.Contains(body, `<option value="" selected>(auto)</option>`) {
+		t.Errorf("substyle select should offer a selected (auto) entry; body:\n%s", body)
+	}
+	if strings.Contains(body, `<option value="odometer" selected>`) {
+		t.Errorf("substyle select should not preselect the first allowed value")
+	}
+	// Only substyle has an empty default; date_format and friends get no (auto).
+	if n := strings.Count(body, ">(auto)</option>"); n != 1 {
+		t.Errorf("(auto) entries = %d, want 1 (substyle only)", n)
+	}
+}
+
 func TestIndexDaemonErrorBanner(t *testing.T) {
 	srv := NewServer(&fakeFetcher{stateErr: &daemonError{msg: "no active mode"}})
 	rec := httptest.NewRecorder()
@@ -287,7 +313,7 @@ func TestFreezeButtonHiddenWhenDaemonDown(t *testing.T) {
 func TestFreezeSuccess(t *testing.T) {
 	ff := &fakeFetcher{
 		state: twoRegionState(),
-		reply: map[string][]string{"freeze policy": {"OK"}},
+		reply: map[string][]string{"freeze all": {"OK"}},
 	}
 	srv := NewServer(ff)
 
@@ -297,8 +323,8 @@ func TestFreezeSuccess(t *testing.T) {
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("status = %d, want 303", rec.Code)
 	}
-	if len(ff.sent) != 1 || ff.sent[0] != "freeze policy" {
-		t.Fatalf("sent = %v, want [freeze policy]", ff.sent)
+	if len(ff.sent) != 1 || ff.sent[0] != "freeze all" {
+		t.Fatalf("sent = %v, want [freeze all]", ff.sent)
 	}
 	loc := rec.Header().Get("Location")
 	if !strings.HasPrefix(loc, "/?notice=") || !strings.Contains(loc, url.QueryEscape("saved to disk")) {
@@ -309,7 +335,7 @@ func TestFreezeSuccess(t *testing.T) {
 func TestFreezeErrorSurfacesNotice(t *testing.T) {
 	ff := &fakeFetcher{
 		state: twoRegionState(),
-		reply: map[string][]string{"freeze policy": {"ERR config path not configured"}},
+		reply: map[string][]string{"freeze all": {"ERR config path not configured"}},
 	}
 	srv := NewServer(ff)
 

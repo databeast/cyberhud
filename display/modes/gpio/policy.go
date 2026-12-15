@@ -15,7 +15,7 @@ type gpioSnapshotter struct{}
 func (gpioSnapshotter) SnapshotPolicy() map[string]interface{} {
 	p := GetPolicy()
 	return map[string]interface{}{
-		"style":   p.Style,
+		"substyle":   p.Substyle,
 		"color":   p.Color,
 		"font":    p.Font,
 		"fgcolor": p.FGColor,
@@ -27,9 +27,9 @@ func (gpioSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (gpioSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 	if v, ok := data["color"]; ok {
@@ -54,10 +54,7 @@ func (gpioSnapshotter) RestorePolicy(data map[string]interface{}) error {
 
 // normalizePolicy ensures policy fields contain valid values.
 func normalizePolicy(p Policy) Policy {
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && gpioRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
+	p.Substyle = gpioRegistry.NormalizeSubstyle(p.Substyle)
 	p.FGColor = strings.ToLower(strings.TrimSpace(p.FGColor))
 	if !isAllowedAccent(p.FGColor) {
 		p.FGColor = "cyan"

@@ -48,22 +48,17 @@ func TestPanelStyleAliases(t *testing.T) {
 					t.Errorf("%s: alias references unknown mode %q", product, alias.Mode)
 					continue
 				}
-				var allowed []string
+				// An alias names a concrete style. Its sub-style must be one
+				// the mode publishes, or none (a plain per-panel style).
+				var subs []string
 				for _, option := range def.Options {
-					if option.Key == "style" && len(option.Allowed) > 0 {
-						allowed = option.Allowed
+					if option.Key == "substyle" {
+						subs = option.Allowed
 						break
 					}
 				}
-				if len(allowed) == 0 {
-					// Attract modes resolve styles but do not expose a style option.
-					if alias.Mode != "attract_plasma" && alias.Mode != "attract_popsquares" && alias.Mode != "attract_waveform" {
-						t.Errorf("%s: mode %q does not publish registered styles", product, alias.Mode)
-					}
-					continue
-				}
-				if !slices.Contains(allowed, alias.Style) {
-					t.Errorf("%s: mode %q has unresolved alias %q", product, alias.Mode, alias.Style)
+				if sub := style.SubstyleOf(alias.Style); sub != "" && !slices.Contains(subs, sub) {
+					t.Errorf("%s: mode %q alias %q has sub-style %q, not one of %v", product, alias.Mode, alias.Style, sub, subs)
 				}
 			}
 		}

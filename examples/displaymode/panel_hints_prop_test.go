@@ -1,45 +1,11 @@
 package displaymode
 
 import (
-	"reflect"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/runtime/action"
 	"pgregory.net/rapid"
 )
-
-// =============================================================================
-//
-// For any TextHints value, after calling SetPanelHints(hints), calling
-// getPanelHints() shall return (hints, true) with the hints value equal to the
-// stored input.
-
-// =============================================================================
-
-func TestPropertyPanelHintsStorageRoundTrip(t *testing.T) {
-	rapid.Check(t, func(t *rapid.T) {
-		hints := textlayout.TextHints{
-			PixelWidth:         rapid.IntRange(1, 2048).Draw(t, "pixelWidth"),
-			PixelHeight:        rapid.IntRange(1, 2048).Draw(t, "pixelHeight"),
-			GlyphWidth:         rapid.IntRange(1, 20).Draw(t, "glyphWidth"),
-			GlyphHeight:        rapid.IntRange(1, 20).Draw(t, "glyphHeight"),
-			GlyphAdvance:       rapid.IntRange(1, 24).Draw(t, "glyphAdvance"),
-			RowHeight:          rapid.IntRange(1, 32).Draw(t, "rowHeight"),
-			PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-		}
-
-		SetPanelHints(hints)
-		got, ok := getPanelHints()
-
-		if !ok {
-			t.Fatal("getPanelHints() returned set=false after SetPanelHints")
-		}
-		if !reflect.DeepEqual(got, hints) {
-			t.Fatalf("round-trip failed: stored %+v, got %+v", hints, got)
-		}
-	})
-}
 
 // =============================================================================
 //
@@ -50,9 +16,7 @@ func TestPropertyPanelHintsStorageRoundTrip(t *testing.T) {
 
 func TestPropertyRenderCacheKeyDeterminism(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		names := registeredStyleNames()
-		idx := rapid.IntRange(0, len(names)-1).Draw(t, "nameIdx")
-		SetPolicy(Policy{Style: names[idx]})
+		SetPolicy(Policy{Substyle: rapid.SampledFrom(substyleValues()).Draw(t, "substyle")})
 
 		sig1 := RenderCacheKey()
 		sig2 := RenderCacheKey()
@@ -66,31 +30,28 @@ func TestPropertyRenderCacheKeyDeterminism(t *testing.T) {
 
 // =============================================================================
 //
-// For any two distinct Policy.Style values, the strings returned by
+// For any two distinct Policy.Substyle values, the strings returned by
 // RenderCacheKey() shall be different.
 
 // =============================================================================
 
 func TestPropertyRenderCacheKeySensitivity(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		names := registeredStyleNames()
-		if len(names) < 2 {
-			t.Skip("need at least 2 styles")
-		}
-		idx1 := rapid.IntRange(0, len(names)-1).Draw(t, "idx1")
-		idx2 := rapid.IntRange(0, len(names)-1).Filter(func(i int) bool {
+		values := substyleValues()
+		idx1 := rapid.IntRange(0, len(values)-1).Draw(t, "idx1")
+		idx2 := rapid.IntRange(0, len(values)-1).Filter(func(i int) bool {
 			return i != idx1
 		}).Draw(t, "idx2")
 
-		SetPolicy(Policy{Style: names[idx1]})
+		SetPolicy(Policy{Substyle: values[idx1]})
 		sig1 := RenderCacheKey()
 
-		SetPolicy(Policy{Style: names[idx2]})
+		SetPolicy(Policy{Substyle: values[idx2]})
 		sig2 := RenderCacheKey()
 
 		if sig1 == sig2 {
-			t.Fatalf("RenderCacheKey same for different styles %q and %q: %q",
-				names[idx1], names[idx2], sig1)
+			t.Fatalf("RenderCacheKey same for different substyles %q and %q: %q",
+				values[idx1], values[idx2], sig1)
 		}
 	})
 }
@@ -103,9 +64,7 @@ func TestPropertyRenderCacheKeySensitivity(t *testing.T) {
 
 func TestPropertyRenderCacheKeyLengthInvariant(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		names := registeredStyleNames()
-		idx := rapid.IntRange(0, len(names)-1).Draw(t, "nameIdx")
-		SetPolicy(Policy{Style: names[idx]})
+		SetPolicy(Policy{Substyle: rapid.SampledFrom(substyleValues()).Draw(t, "substyle")})
 
 		sig := RenderCacheKey()
 		if len(sig) > 512 {

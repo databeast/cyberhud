@@ -56,7 +56,7 @@ func buildView(hints textlayout.TextHints, pol source.Policy, s style.Style[sour
 // resolveStyle picks the pager style for a panel through the registry:
 // configured → alias → fitness.
 func resolveStyle(hints textlayout.TextHints, pol source.Policy) (style.Style[source.PagerSnapshot, source.Policy], string) {
-	return style.ResolveStyle(pagerRegistry, hints, "pager", pol.Style)
+	return style.ResolveStyle(pagerRegistry, hints, "pager", pol.Substyle)
 }
 
 // resolveFrame advances the active scroll or page animation by elapsed and

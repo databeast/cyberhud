@@ -18,9 +18,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 		{Name: "cycle_rate", Validate: cmdutil.FloatRangeValidator(0.1, 5.0)},
 		{Name: "blob_scale", Validate: cmdutil.FloatRangeValidator(0.5, 4.0)},
 	},
-	Get:       getPolicy,
-	Apply:     applyPolicy,
-	PostApply: fitnessNotesPostApply,
+	Get:   getPolicy,
+	Apply: applyPolicy,
 }
 
 // getPolicy returns the current value for a given policy key.

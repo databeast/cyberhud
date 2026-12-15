@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/clock/styles"
+	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
@@ -17,10 +18,10 @@ func odometerHints() textlayout.TextHints {
 	return h
 }
 
-func withPolicy(t *testing.T, style string) {
+func withPolicy(t *testing.T, name string) {
 	t.Helper()
 	p := testPolicy()
-	p.Style = style
+	p.Substyle = style.SubstyleOf(name)
 	SetPolicy(p)
 	t.Cleanup(func() { SetPolicy(DefaultPolicy()) })
 }

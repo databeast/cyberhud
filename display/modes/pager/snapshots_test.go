@@ -24,6 +24,12 @@ import (
 // subdirectory.
 var snapshotOutputDir = filepath.Join("snapshots")
 
+// TestPagerSubstylePins guards the snapshot tests: pinning a style's
+// sub-style on its own panel must select that style.
+func TestPagerSubstylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "pager", pagerRegistry)
+}
+
 // snapshotFileName is the file the framework writes for a given basename.
 //
 // The framework calls DrawImage exactly once per snapshot on a fresh panel, so
@@ -128,7 +134,7 @@ func TestPagerPNGSnapshots(t *testing.T) {
 					// Pin the style under capture. Fitness alone resolves a
 					// panel to its plain style, so a sub-style (e.g. -typer)
 					// would otherwise be rendered as its plain sibling.
-					pol.Style = s.Name()
+					pol.Substyle = style.SubstyleOf(s.Name())
 					SetPolicy(pol)
 
 					_, buf, _, _ := source.ActiveStateSnapshot()
@@ -242,7 +248,7 @@ func TestPagerGIFSnapshots(t *testing.T) {
 				// buffer holds only this test's content.
 				pol.Source = filepath.Join(os.TempDir(), "cyberhud-pager-snapshot-absent")
 				pol.MaxLines = 200
-				pol.Style = gs.Name
+				pol.Substyle = style.SubstyleOf(gs.Name)
 				SetPolicy(pol)
 
 				_, buf, _, _ := source.ActiveStateSnapshot()

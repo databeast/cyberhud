@@ -24,7 +24,7 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 func buildViewAt(hints textlayout.TextHints, now time.Time, a *animator) style.ViewData {
 	snap := resolveSnapshot(hints, now, a)
 	p := GetPolicy()
-	s, reason := style.ResolveStyle(systemdRegistry, hints, "systemd", p.Style)
+	s, reason := style.ResolveStyle(systemdRegistry, hints, "systemd", "")
 	ctx := style.NewStyleContext(hints).WithFrameTime(now)
 	svd := s.Build(snap, p, ctx)
 	svd.StyleReport = style.ReportFor(s, reason, hints)

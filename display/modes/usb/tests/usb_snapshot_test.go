@@ -11,7 +11,14 @@ import (
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/modes/usb"
 	"github.com/databeast/cyberhud/display/modes/usb/source"
+	"github.com/databeast/cyberhud/display/style"
 )
+
+// TestUSBSubstylePins guards the snapshot tests: pinning a style's sub-style
+// on its own panel must select that style.
+func TestUSBSubstylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "usb", usb.UsbRegistry)
+}
 
 // snapshotOutputDir is the persistent directory where usb snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("..", "snapshots")
@@ -115,7 +122,7 @@ func TestUSBPNGSnapshots(t *testing.T) {
 
 			// Build a policy that targets the current style.
 			p := usb.DefaultPolicy()
-			p.Style = s.Name()
+			p.Substyle = style.SubstyleOf(s.Name())
 
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
@@ -175,7 +182,7 @@ func TestUSBGIFSnapshots(t *testing.T) {
 	const framesPerReading = 15 // two readings a second at 33 ms frames
 	const name = "color-fast-240x240"
 	p := usb.DefaultPolicy()
-	p.Style = name
+	p.Substyle = style.SubstyleOf(name)
 	testsnapshot.RenderGIFSet(t, "usb", snapshotOutputDir,
 		testsnapshot.SelectGIFStyles(usb.UsbRegistryEnumerate(), name),
 		testsnapshot.WithFrameCount(framesPerReading*usbStoryReadings),
