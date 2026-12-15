@@ -1,6 +1,7 @@
 package region
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"image"
@@ -27,6 +28,12 @@ type FlushPath struct {
 	orients []driver.Orientation // current user orientation per screen, never ""
 	buffers []*image.RGBA        // pre-allocated per-screen buffers (logical dimensions), reused each flush
 	hwBufs  []*image.RGBA        // pre-allocated per-screen buffers (hardware dimensions) for rotated screens; nil if no rotation
+
+	// sent holds, per screen, a copy of the VirtualDisplay pixels last pushed
+	// to that screen, and sentOK whether that copy is current. A screen whose
+	// pixels match what it already shows is not composited or pushed again.
+	sent   []*image.RGBA
+	sentOK []bool
 }
 
 // ErrOrientationNeedsRestart is returned by [FlushPath.SetOrientation] when the
@@ -94,12 +101,21 @@ func NewFlushPath(vd *VirtualDisplay, screens []ScreenPosition) *FlushPath {
 		}
 	}
 
+	sent := make([]*image.RGBA, len(sorted))
+	for i, b := range buffers {
+		if b != nil {
+			sent[i] = image.NewRGBA(b.Bounds())
+		}
+	}
+
 	return &FlushPath{
 		vd:      vd,
 		screens: sorted,
 		orients: orients,
 		buffers: buffers,
 		hwBufs:  hwBufs,
+		sent:    sent,
+		sentOK:  make([]bool, len(sorted)),
 	}
 }
 
@@ -142,6 +158,8 @@ func (fp *FlushPath) SetOrientation(screen string, o driver.Orientation) error {
 	if delta%180 != 0 {
 		return ErrOrientationNeedsRestart
 	}
+	// The same pixels now land differently on the hardware: push them again.
+	fp.sentOK[i] = false
 	rot := (fp.screens[i].Rotation + delta) % 360
 	if rot != 0 && fp.buffers[i] != nil {
 		if fp.hwBufs == nil {
@@ -195,6 +213,12 @@ func (fp *FlushPath) Flush() error {
 			continue
 		}
 
+		// The screen already shows exactly these pixels: skip compositing and
+		// the hardware push. Most frames of most modes change nothing.
+		if fp.sentOK[i] && samePixels(fp.vd.fb, screenBounds, fp.sent[i]) {
+			continue
+		}
+
 		// Fill the reusable buffer with opaque black before compositing. This
 		// guarantees pixels not covered by any Region render as opaque black
 		// rather than transparent or garbage from a prior frame. Without this
@@ -232,10 +256,38 @@ func (fp *FlushPath) Flush() error {
 		if err := screen.Target.DrawImage(output); err != nil {
 			log.Printf("flush: screen %q (index %d): DrawImage error: %v", screen.Name, screen.Index, err)
 			errs = append(errs, fmt.Errorf("screen %q (index %d): %w", screen.Name, screen.Index, err))
+			fp.sentOK[i] = false // retry on the next flush
+			continue
 		}
+		copyPixels(fp.sent[i], fp.vd.fb, screenBounds)
+		fp.sentOK[i] = true
 	}
 
 	return errors.Join(errs...)
+}
+
+// samePixels reports whether the r sub-rectangle of src holds the same bytes
+// as prev, which is r's size at a zero origin.
+func samePixels(src *image.RGBA, r image.Rectangle, prev *image.RGBA) bool {
+	n := r.Dx() * 4
+	for y := 0; y < r.Dy(); y++ {
+		s := src.PixOffset(r.Min.X, r.Min.Y+y)
+		p := y * prev.Stride
+		if !bytes.Equal(src.Pix[s:s+n], prev.Pix[p:p+n]) {
+			return false
+		}
+	}
+	return true
+}
+
+// copyPixels copies the r sub-rectangle of src into dst, which is r's size at
+// a zero origin.
+func copyPixels(dst, src *image.RGBA, r image.Rectangle) {
+	n := r.Dx() * 4
+	for y := 0; y < r.Dy(); y++ {
+		s := src.PixOffset(r.Min.X, r.Min.Y+y)
+		copy(dst.Pix[y*dst.Stride:y*dst.Stride+n], src.Pix[s:s+n])
+	}
 }
 
 // fillOpaqueBlack fills an RGBA buffer with opaque black (0,0,0,255) without
