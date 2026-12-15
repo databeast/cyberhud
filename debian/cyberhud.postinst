@@ -132,6 +132,12 @@ write_boot_config() {
         if "$DAEMON" -boot-config "$panel" -boot-config-apply >&2; then
             touch /run/reboot-required 2>/dev/null || true
             echo cyberhud >> /run/reboot-required.pkgs 2>/dev/null || true
+            # Show the warning every time the file is changed, not only the
+            # first time this note was ever displayed.
+            db_subst cyberhud/boot-config-reboot panel "$panel" || true
+            db_fset cyberhud/boot-config-reboot seen false || true
+            db_input high cyberhud/boot-config-reboot || true
+            db_go || true
         else
             echo "cyberhud: could not update the boot configuration for the $panel panel; add these lines to config.txt yourself:" >&2
             printf '%s\n' "$missing" | sed 's/^/  /' >&2

@@ -20,11 +20,19 @@ Description: Add the ${panel} settings to the boot configuration?
  ${lines}
  .
  If you accept, it is added at the end of config.txt under an [all]
- section, the previous config.txt is kept as a timestamped backup next to
- it, and the panel works after the next reboot.
+ section, and the previous config.txt is kept as a timestamped backup next
+ to it. The setting only takes effect at boot: the panel cannot operate
+ until the Raspberry Pi is rebooted.
  .
  If you decline, config.txt is not changed, and the panel will not work
  until you add the setting yourself.
+
+Template: cyberhud/boot-config-reboot
+Type: note
+Description: Reboot required before the ${panel} panel can operate
+ The boot configuration (config.txt) now has the setting the ${panel}
+ panel needs, but the Raspberry Pi only reads it at boot. Until you reboot,
+ the panel stays dark and cyberhudd cannot use it.
 
 Template: cyberhud/web-enable
 Type: boolean

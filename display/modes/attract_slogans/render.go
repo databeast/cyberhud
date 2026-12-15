@@ -35,7 +35,7 @@ func resolveSnapshot(hints textlayout.TextHints, now time.Time, a *animator, p s
 	return source.Snapshot{Frame: a.frame(now, frameOpts{
 		Animate: style.IsFastPanel(hints),
 		Policy:  p,
-		Slogans: source.Slogans(),
+		Slogans: slogans(p),
 	})}
 }
 

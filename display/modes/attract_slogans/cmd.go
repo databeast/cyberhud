@@ -22,6 +22,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 			return p.Order
 		case "dwell":
 			return strconv.Itoa(p.Dwell)
+		case "file":
+			return string(p.File)
 		}
 		if k, ok := source.LookupEffect(key); ok {
 			return strconv.FormatBool(k.Get(p.Effects))
@@ -29,6 +31,14 @@ var cmdHandler = &cmdutil.CmdHandler{
 		return ""
 	},
 	Apply: func(key, value string) {
+		if key == "file" {
+			f := source.SloganFile(strings.TrimSpace(value))
+			policyState.Lock()
+			policyState.policy.File = f
+			policyState.Unlock()
+			fileState.load(f)
+			return
+		}
 		policyState.Lock()
 		defer policyState.Unlock()
 		v := strings.ToLower(strings.TrimSpace(value))
@@ -60,6 +70,7 @@ func commandKeys() []cmdutil.KeyDef {
 		{Name: "palette", Validate: cmdutil.AllowedValidator(source.AllowedPalettes)},
 		{Name: "order", Validate: cmdutil.AllowedValidator(source.AllowedOrders)},
 		{Name: "dwell", Validate: dwellValidator},
+		{Name: "file", Validate: fileValidator},
 	}
 	for _, k := range source.EffectKeys {
 		keys = append(keys, cmdutil.KeyDef{Name: k.Key(), Validate: cmdutil.BoolValidator()})
@@ -78,10 +89,22 @@ func dwellValidator(value string) string {
 	return ""
 }
 
+// fileValidator accepts empty (the built-in list) or a readable file holding
+// at least one slogan.
+func fileValidator(value string) string {
+	if strings.TrimSpace(value) == "" {
+		return ""
+	}
+	if _, err := source.SloganFile(strings.TrimSpace(value)).Load(); err != nil {
+		return err.Error()
+	}
+	return ""
+}
+
 // commandUsage is the usage line, generated from the same key set.
 func commandUsage() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s [palette=<%s>] [order=<%s>] [dwell=<%d-%d>]",
+	fmt.Fprintf(&b, "%s [palette=<%s>] [order=<%s>] [dwell=<%d-%d>] [file=<path>]",
 		modeID, strings.Join(source.AllowedPalettes, "|"), strings.Join(source.AllowedOrders, "|"),
 		source.MinDwell, source.MaxDwell)
 	for _, k := range source.EffectKeys {

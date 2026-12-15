@@ -61,6 +61,7 @@ type Policy struct {
 	Palette string // one of AllowedPalettes
 	Order   string // one of AllowedOrders
 	Dwell   int    // minimum seconds a slogan is held, MinDwell..MaxDwell
+	File    SloganFile
 	Effects Effects
 }
 
@@ -76,6 +77,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 		{Key: "palette", Type: "string", Summary: "Color scheme for the slogans and horizon.", Default: "sunset", Allowed: AllowedPalettes},
 		{Key: "order", Type: "string", Summary: "Shuffle the slogans or show them in list order.", Default: "shuffle", Allowed: AllowedOrders},
 		{Key: "dwell", Type: "int", Summary: "Minimum seconds each slogan is held (2-60); long slogans hold longer.", Default: "6"},
+		{Key: "file", Type: "string", Summary: "Path to a slogan list that replaces the built-in one: one slogan per line, \\n breaks a line.", Default: ""},
 	}
 	for _, k := range EffectKeys {
 		opts = append(opts, k.Option)
@@ -86,7 +88,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 // Fingerprint encodes every field, so any policy change forces a redraw.
 func (p Policy) Fingerprint() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%s|%d", p.Palette, p.Order, p.Dwell)
+	fmt.Fprintf(&b, "%s|%s|%d|%s", p.Palette, p.Order, p.Dwell, p.File)
 	for _, k := range EffectKeys {
 		if k.Get(p.Effects) {
 			b.WriteString("|1")
@@ -103,6 +105,7 @@ func (p Policy) ToMap() map[string]interface{} {
 		"palette": p.Palette,
 		"order":   p.Order,
 		"dwell":   p.Dwell,
+		"file":    string(p.File),
 	}
 	for _, k := range EffectKeys {
 		m[k.Key()] = k.Get(p.Effects)
