@@ -15,15 +15,7 @@ type wifiSnapshotter struct{}
 // SnapshotPolicy returns the current wifi policy as a JSON-serializable map
 // using snake_case keys matching the protocol wire format.
 func (wifiSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"style":          p.Style,
-		"fgcolor":        p.FGColor,
-		"signal_display": p.SignalDisplay,
-		"show_frequency": p.ShowFrequency,
-		"show_interface": p.ShowInterface,
-		"show_channel":   p.ShowChannel,
-	}
+	return GetPolicy().ToMap()
 }
 
 // RestorePolicy applies policy values from a JSON map, running them through
@@ -31,11 +23,6 @@ func (wifiSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (wifiSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
-		}
-	}
 	if v, ok := data["fgcolor"]; ok {
 		if s, ok := v.(string); ok {
 			p.FGColor = s
@@ -95,12 +82,8 @@ func SetPolicy(p source.Policy) {
 // isAllowed checks if value is present in the allowed list.
 func normalizePolicy(p source.Policy) source.Policy {
 	d := source.DefaultPolicy()
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
 	p.FGColor = strings.ToLower(strings.TrimSpace(p.FGColor))
 	p.SignalDisplay = strings.ToLower(strings.TrimSpace(p.SignalDisplay))
-	if p.Style != "" && wifiRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
 	if !isAllowed(p.FGColor, source.AllowedFGColors) {
 		p.FGColor = d.FGColor
 	}

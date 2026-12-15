@@ -13,10 +13,25 @@ import (
 )
 
 func TestWaveshare144ThermalStyleAlias(t *testing.T) {
-	hints := textlayout.TextHints{PanelProduct: "waveshare-1.44"}
+	hints := textlayout.TextHints{
+		PanelProduct: "waveshare-1.44", PixelWidth: 128, PixelHeight: 128, Capability: textlayout.CapColorFast,
+	}
 	selected, reason := style.ResolveStyle(thermal.ThermalRegistry, hints, "thermal", "")
 	if selected.Name() != "color-fast-128x128-minimal" || reason != "alias" {
 		t.Fatalf("resolved style = %q (%s), want color-fast-128x128-minimal (alias)", selected.Name(), reason)
+	}
+}
+
+// A region sliced out of a screen carries the screen's product, but the
+// product's alias names a style for the whole screen. The region must get a
+// style that fits it, not the alias.
+func TestAliasIgnoredForRegionTooSmallForIt(t *testing.T) {
+	hints := textlayout.TextHints{
+		PanelProduct: "waveshare-1.44", PixelWidth: 64, PixelHeight: 64, Capability: textlayout.CapColorFast,
+	}
+	selected, reason := style.ResolveStyle(thermal.ThermalRegistry, hints, "thermal", "")
+	if reason != "fitness" || selected.Name() == "color-fast-128x128-minimal" {
+		t.Fatalf("resolved style = %q (%s), want a fitness pick, not the 128x128 alias", selected.Name(), reason)
 	}
 }
 
@@ -33,22 +48,17 @@ func TestPanelStyleAliases(t *testing.T) {
 					t.Errorf("%s: alias references unknown mode %q", product, alias.Mode)
 					continue
 				}
-				var allowed []string
+				// An alias names a concrete style. Its sub-style must be one
+				// the mode publishes, or none (a plain per-panel style).
+				var subs []string
 				for _, option := range def.Options {
-					if option.Key == "style" && len(option.Allowed) > 0 {
-						allowed = option.Allowed
+					if option.Key == "substyle" {
+						subs = option.Allowed
 						break
 					}
 				}
-				if len(allowed) == 0 {
-					// Attract modes resolve styles but do not expose a style option.
-					if alias.Mode != "attract_plasma" && alias.Mode != "attract_popsquares" && alias.Mode != "attract_waveform" {
-						t.Errorf("%s: mode %q does not publish registered styles", product, alias.Mode)
-					}
-					continue
-				}
-				if !slices.Contains(allowed, alias.Style) {
-					t.Errorf("%s: mode %q has unresolved alias %q", product, alias.Mode, alias.Style)
+				if sub := style.SubstyleOf(alias.Style); sub != "" && !slices.Contains(subs, sub) {
+					t.Errorf("%s: mode %q alias %q has sub-style %q, not one of %v", product, alias.Mode, alias.Style, sub, subs)
 				}
 			}
 		}

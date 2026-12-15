@@ -7,11 +7,22 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/cpu"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
+
+// TestCPUSubstylePins guards the snapshot tests: pinning a style's sub-style
+// on its own panel must draw that style.
+func TestCPUSubstylePins(t *testing.T) {
+	t.Cleanup(func() { cpu.SetPolicy(cpu.DefaultPolicy()) })
+	testsnapshot.AssertPins(t, testsnapshot.PinnedStyles(cpu.RegistryEnumerate()), func(h textlayout.TextHints, sub string) string {
+		cpu.SetPolicy(cpu.Policy{Substyle: sub, Font: "auto"})
+		return cpu.BuildView(h).StyleReport.Name
+	})
+}
 
 // snapshotOutputDir is the directory where cpu snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
-
 
 // TestCPUPNGSnapshots renders one deterministic PNG per registered style at
 // the panel resolution the style declares.
@@ -40,7 +51,7 @@ func TestCPUPNGSnapshots(t *testing.T) {
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() { cpu.SetPolicy(cpu.DefaultPolicy()) }),
 				testsnapshot.WithPreRender(func() {
-					cpu.SetPolicy(cpu.Policy{Style: s.Name(), Font: "auto"})
+					cpu.SetPolicy(cpu.Policy{Substyle: style.SubstyleOf(s.Name()), Font: "auto"})
 					cpu.SetSamplerForTest(cpu.NewFakeSampler())
 				}),
 			)
@@ -63,7 +74,7 @@ func TestCPUGIFSnapshots(t *testing.T) {
 		testsnapshot.WithFrameCount(framesPerReading*cpu.StoryReadings),
 		testsnapshot.WithReset(func() { cpu.SetPolicy(cpu.DefaultPolicy()) }),
 		testsnapshot.WithPreRender(func() {
-			cpu.SetPolicy(cpu.Policy{Style: name, Font: "auto"})
+			cpu.SetPolicy(cpu.Policy{Substyle: style.SubstyleOf(name), Font: "auto"})
 			cpu.SetSamplerForTest(cpu.NewStorySampler()) // reading 0
 		}),
 		testsnapshot.WithBeforeFrame(func(frame int) {

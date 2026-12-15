@@ -30,20 +30,20 @@ On non-Linux hosts there is no `/proc/stat` and the mode shows "(no data)".
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| style | string | Visual presentation style | | registered style name |
+| substyle | string | Presentation; empty picks one for each region | (empty) | empty, cores-bars, combined-gauge |
 | font | string | Font selection | auto | registered font ID or auto |
 
-Style names have the form `<capability>-<W>x<H>-<sub-style>`, where the sub-style is:
+The sub-styles are:
 
-- **cores-bars** (default): one horizontal bar per core, stacked to fill the panel.
+- **cores-bars**: one horizontal bar per core, stacked to fill the panel.
 - **combined-gauge**: one arc gauge for overall CPU load (the average across all cores), labelled "CPU", centred on the panel.
 
-A style name without a sub-style suffix (e.g. `color-fast-240x240`) uses the default sub-style. Leaving `style` empty lets the mode pick the best style for the panel.
+With a sub-style set, each region draws the style of that sub-style that best fits its size and capability. Leaving `substyle` empty lets the mode pick the best style for each region.
 
 Configure options via the CLI:
 
 ```sh
-cyberhudctl display cpu style=<value> font=<value>
+cyberhudctl display cpu substyle=<value> font=<value>
 ```
 
 ## CLI Examples
@@ -54,10 +54,10 @@ Activate the cpu mode on the main region:
 cyberhudctl display set 0 cpu
 ```
 
-Select the cores-bars sub-style explicitly on a 240×240 color panel:
+Show overall load as a single gauge:
 
 ```sh
-cyberhudctl display cpu style=color-fast-240x240-cores-bars
+cyberhudctl display cpu substyle=combined-gauge
 ```
 
 Use a specific font for the core labels:

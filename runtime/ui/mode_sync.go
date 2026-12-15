@@ -14,6 +14,9 @@ import (
 // current mode. If they differ, it calls Region.SetMode to construct a fresh
 // instance (cursor=0, topRow=0 inherently from fresh construction).
 //
+// While a reboot, power-off or halt is under way it forces the "systemd" mode
+// on every region, which then shows what the host is doing.
+//
 // It also handles the systemd boot-mode transition: when the current mode is
 // "systemd", multi-user.target has been reached and the boot hold has elapsed, it
 // transitions to "dashboard".
@@ -22,6 +25,18 @@ import (
 // before comparison.
 func (rr *RegionRenderer) syncMode(r *region.Region) {
 	currentMode := r.CurrentMode()
+
+	// Shutdown takeover: while the host reboots, powers off or halts, every
+	// region shows the systemd mode's shutdown stage. coordinator.State is left
+	// alone, so the takeover is temporary on paper and final in practice.
+	if systemdmode.PendingShutdown(r.Clock().Now()) != systemdmode.ShutdownNone {
+		if currentMode != "systemd" {
+			if err := r.SetMode("systemd"); err != nil {
+				log.Printf("syncMode: shutdown takeover failed for region %q: %v", r.Name(), err)
+			}
+		}
+		return
+	}
 
 	// Boot-mode transition: systemd → dashboard once multi-user has been reached
 	// and the completed boot has been shown for systemdmode.BootHold.
@@ -47,9 +62,11 @@ func (rr *RegionRenderer) syncMode(r *region.Region) {
 	// For single-screen panels where the region is named "default", fall back
 	// to panel index 0.
 	desiredMode := rr.modeState.CurrentModeByName(r.Name())
-	if desiredMode == "" {
+	if desiredMode == "" && !rr.modeState.HasRegionName(r.Name()) {
 		// Fallback for single-screen panels: region name is "default" but
-		// coordinator.State uses the panel product name. Use index 0.
+		// coordinator.State uses the panel product name. Use index 0. A region
+		// that State does know by name and that has no mode (a blank region
+		// from a sliced layout) must not borrow region 0's mode.
 		desiredMode = rr.modeState.CurrentMode(0)
 	}
 	desiredMode = rr.normalizeMode(desiredMode)

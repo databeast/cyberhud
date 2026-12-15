@@ -1,11 +1,12 @@
 package source
 
 import (
-	"github.com/databeast/cyberhud/display/surface/raster"
 	"image"
 	"image/color"
 	"math"
 	"math/rand"
+
+	"github.com/databeast/cyberhud/display/surface/raster"
 
 	"github.com/databeast/cyberhud/display/widgets"
 )
@@ -249,8 +250,6 @@ func computeVertices(cx, cy, radius float64, sides int, angle float64) []vertex 
 	}
 	return verts
 }
-
-
 
 // hueToRGBA converts a hue value [0, 360) to an RGBA color with the given alpha.
 func hueToRGBA(hue float64, alpha uint8) color.RGBA {

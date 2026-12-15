@@ -18,9 +18,13 @@ type Region struct {
 	Index      int
 	Name       string    // region surface name, e.g. "main"
 	ID         string    // addressing token, e.g. "main.0"
+	Alias      string    // optional extra name, e.g. "top"
 	Controller string
 	Current    string    // current mode ID
 	Modes      []ModeRef // available modes, in advertised order
+	// Orientation is how the region's content is turned: normal, flip, cw or
+	// ccw. The daemon omits it for normal.
+	Orientation string
 }
 
 // CurrentMode returns the ModeRef for the region's active mode, or nil if the
@@ -230,6 +234,11 @@ func parseStatus(lines []string) []Region {
 			Name:       f["name"],
 			Controller: f["controller"],
 			Current:    f["mode"],
+			Alias:      f["alias"],
+		}
+		r.Orientation = f["orientation"]
+		if r.Orientation == "" {
+			r.Orientation = "normal"
 		}
 		r.Index = indexFromID(r.ID)
 		if r.Name == "" {
@@ -344,6 +353,75 @@ func parseGeometry(lines []string) Geometry {
 	return geo
 }
 
+// Screen is one physical screen of the panel, the space a layout preset
+// slices, from "display screens".
+type Screen struct {
+	Name string
+	W    int
+	H    int
+	// Orientation is the screen's current orientation and Pending the one
+	// waiting for a restart. Both are empty when the daemon does not report them.
+	Orientation string
+	Pending     string
+}
+
+// Orientations are the values "display orientation" accepts, with labels.
+var Orientations = []struct{ Value, Label string }{
+	{"normal", "0°"},
+	{"cw", "90° cw"},
+	{"flip", "180°"},
+	{"ccw", "90° ccw"},
+}
+
+// Wanted is the orientation the screen will have after a restart.
+func (s Screen) Wanted() string {
+	if s.Pending != "" {
+		return s.Pending
+	}
+	return s.Orientation
+}
+
+// parseScreens parses a "display screens" response:
+//
+//	OK
+//	  screen=main w=480 h=800
+func parseScreens(lines []string) []Screen {
+	var out []Screen
+	for _, raw := range lines {
+		line := strings.TrimSpace(raw)
+		if !strings.HasPrefix(line, "screen=") {
+			continue
+		}
+		f := parseFields(line)
+		out = append(out, Screen{
+			Name:        f["screen"],
+			W:           atoiDefault(f["w"], 0),
+			H:           atoiDefault(f["h"], 0),
+			Orientation: f["orientation"],
+			Pending:     f["pending"],
+		})
+	}
+	return out
+}
+
+// parsePresets parses a "display presets" response:
+//
+//	OK
+//	  preset=2-horizontal
+func parsePresets(lines []string) []string {
+	var out []string
+	for _, raw := range lines {
+		line := strings.TrimSpace(raw)
+		if !strings.HasPrefix(line, "preset=") {
+			continue
+		}
+		if p := parseFields(line)["preset"]; p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // mergeModes enriches regions (from parseStatus) with the richer mode metadata
 // from parseModes, matching by region ID. Modes present in status but missing
 // from the modes map keep their bare ID. Order follows the modes map when
@@ -394,7 +472,7 @@ func atoiDefault(s string, def int) int {
 // option key to its current value as a display string. The response is a single
 // line in one of two forms:
 //
-//	OK mode=<id> {"fit":"scale","style":""}
+//	OK mode=<id> {"fit":"scale","substyle":""}
 //	OK {"fit":"scale"}
 //
 // Values decode from JSON (strings, numbers, bools) and are normalized to the

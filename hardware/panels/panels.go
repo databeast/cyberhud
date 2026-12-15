@@ -65,6 +65,11 @@ type Screen struct {
 	// The VD region uses logical dimensions; FlushPath rotates to hardware dimensions.
 	Rotation int
 
+	// Orientation records the user orientation applied to this screen by
+	// Resolve ("" when none was requested). The runtime reports it and uses it
+	// as the starting point for live orientation changes.
+	Orientation driver.Orientation
+
 	// MirrorX applies a horizontal mirror (left-right flip) in software before
 	// sending pixels to hardware. Used when hardware MADCTL orientation introduces
 	// an unwanted horizontal mirror that cannot be corrected via MADCTL alone.
@@ -98,9 +103,29 @@ type Definition struct {
 	I2CBus  string // e.g. "/dev/i2c-1"; empty = system default
 	Inputs  InputPins
 
+	// Rotation is the clockwise software rotation (0, 90, 180, 270) the flush
+	// path applies to a single-screen panel. Resolve sets it when an
+	// orientation is requested that the panel has no hardware values for.
+	// Multi-screen panels use Screen.Rotation instead.
+	Rotation int
+
+	// Orientation records the user orientation Resolve applied to a
+	// single-screen panel ("" when none was requested).
+	Orientation driver.Orientation
+
+	// SPI names the SPI device (e.g. "SPI0.1") a single-screen panel is wired
+	// to. Empty means the platform default (SPI0.0). The -spi flag overrides it.
+	SPI string
+
 	// PPI is the optional pixels-per-inch for this panel product. Zero means
 	// "undeclared." Negative values are clamped to zero during registration.
 	PPI float64
+
+	// BootConfig lists the Raspberry Pi config.txt lines the panel needs
+	// before the kernel can drive it, such as a device-tree overlay. It is
+	// empty for panels cyberhud drives itself over SPI or I2C. The package
+	// installer reads it through cyberhudd -boot-config.
+	BootConfig []string
 }
 
 var (

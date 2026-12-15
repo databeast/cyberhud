@@ -32,7 +32,7 @@
 //     Device and never decides what a row says.
 //   - cmd.go, policy.go and instance.go wire the policy into the catalog, the
 //     console command (cmdutil.CmdHandler), and policy persistence (a
-//     registered snapshotter), so `display stemma style=...` works and is
+//     registered snapshotter), so `display stemma substyle=...` works and is
 //     saved by `freeze policy`.
 //
 // # Styles: one engine per layout, one def and one function per panel

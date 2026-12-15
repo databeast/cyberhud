@@ -20,21 +20,14 @@ func init() {
 		Verb: "dashboard",
 		Keys: []cmdutil.KeyDef{
 			{
-				Name:     "style",
-				Validate: cmdutil.AllowedValidator(dashboardRegistry.RegisteredNames()),
-			},
-			{
 				Name:     "color_accent",
 				Validate: cmdutil.AllowedValidator(source.AllowedAccents),
 			},
 		},
-		PostApply: fitnessNotesPostApply,
 		Get: func(key string) string {
 			policyMu.RLock()
 			defer policyMu.RUnlock()
 			switch key {
-			case "style":
-				return policy.Style
 			case "color_accent":
 				return policy.ColorAccent
 			}
@@ -44,8 +37,6 @@ func init() {
 			policyMu.Lock()
 			defer policyMu.Unlock()
 			switch key {
-			case "style":
-				policy.Style = strings.ToLower(strings.TrimSpace(value))
 			case "color_accent":
 				policy.ColorAccent = strings.ToLower(strings.TrimSpace(value))
 			}
@@ -55,7 +46,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "dashboard",
 		Summary: "Query or set dashboard mode options",
-		Usage:   "dashboard [style=...] [color_accent=...]",
+		Usage:   "dashboard [color_accent=...]",
 		Handle:  func(args []string) string { return cmdHandler.Handle(args) },
 	})
 }

@@ -24,7 +24,6 @@
       "saturation": 0.9
     },
     "dashboard": {
-      "style": "color-fast-320x240",
       "color_accent": "amber"
     }
   }

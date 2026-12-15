@@ -10,7 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
 )
 
-
 // TestZMQPNGSnapshots enumerates all registered ZMQ styles and generates
 // a snapshot PNG for each through the full production pipeline using the
 // snapshottest framework.
@@ -57,7 +56,6 @@ func TestZMQPNGSnapshots(t *testing.T) {
 
 			// Build a policy targeting the current style.
 			p := content.DefaultPolicy()
-			p.Style = s.Name()
 
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("zmq"),

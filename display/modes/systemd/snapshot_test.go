@@ -14,6 +14,11 @@ import (
 // snapshotOutputDir is the persistent directory where systemd snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
+// TestSystemdStylePins guards the snapshot tests: systemd has no sub-styles,
+// so each style's own panel alone must select it.
+func TestSystemdStylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "systemd", systemd.SystemdRegistryExported)
+}
 
 // TestSystemdPNGSnapshots enumerates all registered systemd styles and generates
 // a snapshot PNG for each via the full production render pipeline using the
@@ -49,7 +54,6 @@ func TestSystemdPNGSnapshots(t *testing.T) {
 
 			// Build a policy that targets the current style.
 			p := systemd.DefaultPolicy()
-			p.Style = s.Name()
 
 			// Render through the snapshottest framework.
 			pngPath := testsnapshot.RenderSnapshot(t,
@@ -160,7 +164,6 @@ func TestSystemdGIFSnapshots(t *testing.T) {
 			}),
 			testsnapshot.WithPreRender(func() {
 				p := systemd.DefaultPolicy()
-				p.Style = s.Name
 				systemd.SetPolicy(p)
 			}),
 		)

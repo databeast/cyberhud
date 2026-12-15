@@ -51,7 +51,7 @@ func init() {
 		"clock":     "mono-fast-128x32",
 		"thermal":   "mono-fast-128x32-minimal",
 		"ticker":    "mono-fast-128x32",
-		"gpio":      "list",
+		"gpio":      "mono-fast-128x32",
 		"serial":    "mono-fast-128x32",
 	})
 
@@ -60,7 +60,7 @@ func init() {
 		"clock":     "mono-fast-128x32",
 		"thermal":   "mono-fast-128x32-minimal",
 		"ticker":    "mono-fast-128x32",
-		"gpio":      "list",
+		"gpio":      "mono-fast-128x32",
 		"serial":    "mono-fast-128x32",
 	})
 }

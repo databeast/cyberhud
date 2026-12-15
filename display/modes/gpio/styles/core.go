@@ -40,12 +40,8 @@ func (d def) Build(data GpioSnapshot, pol Policy, ctx style.StyleContext) style.
 	if d.p.BuildFn != nil {
 		return d.p.BuildFn(data, pol, ctx, d)
 	}
-	// Every style renders the single live-functions view. The mode deliberately
-	// no longer forks into list/icons/detail/dashboard/activity layouts — those
-	// were the old sprawl pulling in three directions. The legacy style names
-	// survive as historical aliases (a user who set style=detail still gets the
-	// good view), but all resolve to the one idea: "what is the header doing,
-	// right now?"
+	// Every style renders the single live-functions view: "what is the header
+	// doing, right now?"
 	return adaptiveBuild(data, pol, ctx, d)
 }
 

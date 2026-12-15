@@ -1,8 +1,9 @@
 package style
 
 import (
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"fmt"
+
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )

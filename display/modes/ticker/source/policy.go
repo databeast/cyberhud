@@ -11,7 +11,6 @@ import (
 
 // Policy controls ticker rendering and auto-scroll behavior.
 type Policy struct {
-	Style        string
 	Font         string
 	FontTier     string
 	LineMode     string
@@ -24,7 +23,6 @@ type Policy struct {
 // DefaultPolicy returns the baseline behavior that matches existing ticker UX.
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:        "",
 		Font:         "auto",
 		FontTier:     "auto",
 		LineMode:     textlayout.LineModeTruncate,
@@ -48,12 +46,11 @@ func (p Policy) Options() []catalog.OptionDefinition {
 }
 
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%s|%s|%s|%d|%s|%v", p.Style, p.Font, p.FontTier, p.LineMode, p.Direction, p.AutoScrollMS, p.Accent, p.ShowGlow)
+	return fmt.Sprintf("%s|%s|%s|%s|%d|%s|%v", p.Font, p.FontTier, p.LineMode, p.Direction, p.AutoScrollMS, p.Accent, p.ShowGlow)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
 	return map[string]interface{}{
-		"style":          p.Style,
 		"font":           p.Font,
 		"font_tier":      p.FontTier,
 		"line_mode":      p.LineMode,
@@ -66,14 +63,6 @@ func (p Policy) ToMap() map[string]interface{} {
 
 func normalizePolicy(policy Policy) Policy {
 	d := DefaultPolicy()
-
-	// Normalize style: empty means auto-detect via fitness.
-	policy.Style = strings.ToLower(strings.TrimSpace(policy.Style))
-
-	// Reset deprecated style names that are no longer in the registry.
-	if policy.Style == "plain" || policy.Style == "bordered" {
-		policy.Style = ""
-	}
 
 	// Normalize font.
 	policy.Font = strings.TrimSpace(policy.Font)

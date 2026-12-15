@@ -9,14 +9,11 @@ import (
 
 // cmdHandler is the shared CmdHandler for the "systemd" command verb.
 var cmdHandler = &cmdutil.CmdHandler{
-	Verb:      "systemd",
-	Keys:      commandKeys(),
-	PostApply: fitnessNotesPostApply,
+	Verb: "systemd",
+	Keys: commandKeys(),
 	Get: func(key string) string {
 		p := GetPolicy()
 		switch key {
-		case "style":
-			return p.Style
 		case "color_accent":
 			return p.ColorAccent
 		}
@@ -32,9 +29,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 		policyState.Lock()
 		defer policyState.Unlock()
 		switch key {
-		case "style":
-			policyState.policy.Style = strings.ToLower(strings.TrimSpace(value))
-			return
 		case "color_accent":
 			policyState.policy.ColorAccent = strings.ToLower(strings.TrimSpace(value))
 			return
@@ -47,11 +41,10 @@ var cmdHandler = &cmdutil.CmdHandler{
 	},
 }
 
-// commandKeys is the validated key set: style, accent, and one bool per effect
-// switch in source.EffectKeys.
+// commandKeys is the validated key set: accent, and one bool per effect switch
+// in source.EffectKeys.
 func commandKeys() []cmdutil.KeyDef {
 	keys := []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(systemdRegistry.RegisteredNames())},
 		{Name: "color_accent", Validate: cmdutil.AllowedValidator(source.AllowedAccents)},
 	}
 	for _, k := range source.EffectKeys {
@@ -63,7 +56,7 @@ func commandKeys() []cmdutil.KeyDef {
 // commandUsage is the usage line, generated from the same key set.
 func commandUsage() string {
 	var b strings.Builder
-	b.WriteString("systemd [style=<name>] [color_accent=<cyan|green|amber|red|white|none>]")
+	b.WriteString("systemd [color_accent=<cyan|green|amber|red|white|none>]")
 	for _, k := range source.EffectKeys {
 		b.WriteString(" [" + k.Key() + "=<true|false>]")
 	}

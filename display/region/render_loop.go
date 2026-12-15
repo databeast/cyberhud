@@ -176,6 +176,19 @@ func (rl *RenderLoop) initRegionTickers() {
 	}
 }
 
+// applyPendingLayouts applies queued layout replacements on the render
+// goroutine and tells the renderer to drop its state for the regions removed.
+// It reports whether any layout changed.
+func (rl *RenderLoop) applyPendingLayouts() bool {
+	removed, changed := rl.rm.applyPendingLayouts()
+	if f, ok := rl.renderer.(RegionForgetter); ok {
+		for _, r := range removed {
+			f.Forget(r)
+		}
+	}
+	return changed
+}
+
 // Run blocks the calling goroutine, rendering all regions and flushing each
 // frame at the configured tick interval until [RenderLoop.Stop] is called.
 // It renders and flushes one complete frame immediately before entering the
@@ -197,6 +210,7 @@ func (rl *RenderLoop) Run() {
 	// region's instance or clears its surface while it is being rendered.
 	rl.rm.acquireForLoop()
 	defer rl.rm.releaseFromLoop()
+	rl.applyPendingLayouts()
 	rl.rm.applyPendingModes()
 
 	// Step 1: Initialize per-region tickers before anything else.
@@ -266,6 +280,7 @@ func (rl *RenderLoop) runGlobalTicker() {
 		case <-rl.rm.wake:
 			// A mode change was requested: apply it and show it now rather
 			// than at the next tick.
+			rl.applyPendingLayouts()
 			rl.rm.applyPendingModes()
 			rl.renderFrame()
 			rl.flush()
@@ -273,6 +288,7 @@ func (rl *RenderLoop) runGlobalTicker() {
 		case <-ticker.C:
 			frameStart := time.Now()
 
+			rl.applyPendingLayouts()
 			rl.rm.applyPendingModes()
 			rl.renderFrame()
 			rl.flush()
@@ -322,6 +338,10 @@ func (rl *RenderLoop) runPerRegion() {
 
 		// Apply requested mode changes, then re-derive tick intervals for
 		// regions whose mode has changed.
+		if rl.applyPendingLayouts() {
+			// The set of regions changed, so the schedule is rebuilt from it.
+			rl.initRegionTickers()
+		}
 		changed := rl.rm.applyPendingModes()
 		rl.rederiveTickIntervals()
 		// A region that just switched mode renders immediately rather than
@@ -437,6 +457,7 @@ func (rl *RenderLoop) safeRender(r *Region) {
 	if err := rl.renderer.Render(r); err != nil {
 		log.Printf("render loop: error rendering region %q: %v", r.Name(), err)
 	}
+	r.present()
 }
 
 // flush calls FlushPath.Flush to push all Physical Screens.

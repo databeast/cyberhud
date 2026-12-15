@@ -31,6 +31,16 @@ func TestParseStageStatesMapsByIDNotOrder(t *testing.T) {
 	}
 }
 
+func TestParseLoadingTargetReadsUnitNotJobNumber(t *testing.T) {
+	out := "  101 basic.target start waiting\n  102 multi-user.target start waiting\n"
+	if got := parseLoadingTarget(out); got != "basic.target" {
+		t.Errorf("got %q, want basic.target", got)
+	}
+	if got := parseLoadingTarget(""); got != "" {
+		t.Errorf("no jobs: got %q", got)
+	}
+}
+
 func TestParseBootTime(t *testing.T) {
 	if got := parseBootTime("FinishTimestampMonotonic=12345678\n"); got != 12345678*time.Microsecond {
 		t.Errorf("got %v", got)

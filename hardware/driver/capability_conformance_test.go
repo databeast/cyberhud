@@ -31,6 +31,7 @@ import (
 	_ "github.com/databeast/cyberhud/hardware/driver/st7735s"
 	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
 	_ "github.com/databeast/cyberhud/hardware/driver/uc8179"
+	_ "github.com/databeast/cyberhud/hardware/driver/wayland"
 )
 
 // TestEveryDriverDeclaresColorDepth asserts that no driver leaves ColorDepth at

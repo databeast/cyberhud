@@ -11,6 +11,11 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
+// TestTickerStylePins guards the snapshot tests: ticker has no sub-styles, so
+// each style's own panel alone must select it.
+func TestTickerStylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "ticker", ticker.TickerRegistry)
+}
 
 // TestTickerPNGSnapshots enumerates every registered ticker style and
 // renders one deterministic PNG per style.
@@ -57,7 +62,6 @@ func TestTickerPNGSnapshots(t *testing.T) {
 				testsnapshot.WithPreRender(func() {
 					source.SetFeed(feed)
 					ticker.SetPolicy(ticker.Policy{
-						Style:        "",
 						Font:         "auto",
 						FontTier:     "auto",
 						LineMode:     textlayout.LineModeTruncate,
@@ -102,7 +106,6 @@ func TestTickerHorizontalMarqueeSnapshot(t *testing.T) {
 		testsnapshot.WithPreRender(func() {
 			source.SetFeed(feed)
 			ticker.SetPolicy(ticker.Policy{
-				Style:        "",
 				Font:         "auto",
 				LineMode:     textlayout.LineModeTruncate,
 				Direction:    "horizontal",

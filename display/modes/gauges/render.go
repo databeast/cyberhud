@@ -11,7 +11,7 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	pol := sourcePolicySnapshot()
 	snap := sourceSnapshot()
 
-	resolved, reason := style.ResolveStyle(gaugesRegistry, hints, "gauges", pol.Style)
+	resolved, reason := style.ResolveStyle(gaugesRegistry, hints, "gauges", "")
 	ctx := style.NewStyleContext(hints)
 
 	vd := resolved.Build(snap, pol, ctx)

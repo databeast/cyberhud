@@ -24,7 +24,7 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 	p := normalizePolicy(PolicySnapshot())
 
 	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(serialRegistry, hints, "serial", p.Style)
+	s, reason := style.ResolveStyle(serialRegistry, hints, "serial", "")
 	ctx := style.NewStyleContext(hints)
 	vd := s.Build(snap, p, ctx)
 	vd.StyleReport = style.StyleReport{Name: s.Name(), Reason: reason}

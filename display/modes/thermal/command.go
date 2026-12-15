@@ -12,7 +12,7 @@ import (
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "thermal",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(allowedStyleNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(thermalRegistry.Substyles())},
 		{Name: "font", Validate: cmdutil.FontValidator()},
 		{Name: "refresh_ms", Validate: cmdutil.IntValidator(500)},
 		{Name: "warn_threshold", Validate: cmdutil.IntValidator(0)},
@@ -22,17 +22,16 @@ var cmdHandler = &cmdutil.CmdHandler{
 		{Name: "show_led", Validate: cmdutil.BoolValidator()},
 		{Name: "show_refresh_bar", Validate: cmdutil.BoolValidator()},
 	},
-	Get:       getPolicy,
-	Apply:     applyPolicy,
-	PostApply: fitnessNotesPostApply,
+	Get:   getPolicy,
+	Apply: applyPolicy,
 }
 
 // getPolicy returns the current value for a given policy key.
 func getPolicy(key string) string {
 	p := GetPolicy()
 	switch key {
-	case "style":
-		return p.Style
+	case "substyle":
+		return p.Substyle
 	case "font":
 		return p.Font
 	case "refresh_ms":
@@ -65,8 +64,8 @@ func applyPolicy(key, value string) {
 	policyState.Lock()
 	defer policyState.Unlock()
 	switch key {
-	case "style":
-		policyState.policy.Style = strings.ToLower(strings.TrimSpace(value))
+	case "substyle":
+		policyState.policy.Substyle = thermalRegistry.NormalizeSubstyle(value)
 	case "font":
 		policyState.policy.Font = strings.TrimSpace(value)
 	case "refresh_ms":

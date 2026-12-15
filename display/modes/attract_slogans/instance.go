@@ -78,20 +78,8 @@ func init() {
 	})
 }
 
-// catalogOptions is the policy's option list, with the style option's
-// allowed values filled in from the registry.
+// catalogOptions is the policy's option list. The mode has one look per panel,
+// so there is no sub-style to choose.
 func catalogOptions() []catalog.OptionDefinition {
-	opts := source.DefaultPolicy().Options()
-	for i := range opts {
-		if opts[i].Key == "style" {
-			opts[i].Allowed = styleValues()
-		}
-	}
-	return opts
-}
-
-// styleValues is every value the style key accepts: auto, then each
-// registered style.
-func styleValues() []string {
-	return append([]string{source.AutoStyle}, slogansRegistry.RegisteredNames()...)
+	return source.DefaultPolicy().Options()
 }

@@ -13,9 +13,10 @@ package styles
 // Full tweak guide: README.md in this directory.
 
 import (
-	"time"
-	"github.com/databeast/cyberhud/display/decorations"
 	"image/color"
+	"time"
+
+	"github.com/databeast/cyberhud/display/decorations"
 
 	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/style"
@@ -204,7 +205,6 @@ func adaptiveBuild(data source.ClockData, pol source.Policy, ctx style.StyleCont
 		VisibleCount: result.VisibleCount,
 		PaddingPct:   clockPaddingPct,
 		Colors:       colors,
-		
 	}
 	style.GuardEmptyItems(&vd)
 

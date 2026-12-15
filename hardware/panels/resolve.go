@@ -43,22 +43,23 @@ func Resolve(name string, o Overrides) (Definition, error) {
 	applyPositiveInt(&def.Config.Height, o.Height)
 
 	// Apply orientation before raw MADCTL so that MADCTL override still wins.
+	var all driver.Orientation
 	if orient, ok := trimmedValue(o.Orientation); ok {
 		parsed, err := driver.ParseOrientation(orient)
 		if err != nil {
 			return Definition{}, err
 		}
-		applyOrientation(&def, parsed)
+		all = parsed
 	}
-
-	// Apply per-screen orientations.
+	perScreen := make(map[string]driver.Orientation, len(o.ScreenOrientations))
 	for screenName, orient := range o.ScreenOrientations {
 		parsed, err := driver.ParseOrientation(orient)
 		if err != nil {
 			return Definition{}, fmt.Errorf("screen %q: %w", screenName, err)
 		}
-		applyScreenOrientation(&def, screenName, parsed)
+		perScreen[strings.ToLower(strings.TrimSpace(screenName))] = parsed
 	}
+	applyOrientations(&def, all, perScreen)
 
 	if madctl, ok := trimmedValue(o.MADCTL); ok {
 		parsed, err := strconv.ParseUint(madctl, 0, 8)

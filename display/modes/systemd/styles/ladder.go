@@ -35,7 +35,6 @@ const (
 // for decoration around the content.
 const TinyPanel = 48
 
-
 var (
 	ladderDone      = color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
 	ladderPending   = color.RGBA{0x60, 0x60, 0x60, 0xFF}

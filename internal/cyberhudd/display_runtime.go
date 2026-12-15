@@ -20,6 +20,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/coordinator"
+	systemdsource "github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
@@ -96,6 +97,28 @@ func initDisplayTargets(profile panels.Definition, spiDevice string) ([]region.S
 			return nil, func() {}, "", fmt.Errorf("unsupported display controller %q", profile.Controller)
 		}
 
+		if drv.NewHost != nil {
+			// Host path: the driver opens its own output (a compositor on a DRM
+			// display), so there is no bus to open and no panel GPIO to resolve.
+			primary, err := drv.NewHost(profile.Config)
+			if err != nil {
+				return nil, func() {}, "", fmt.Errorf("display: %s output: %w", controller, err)
+			}
+			if c, ok := primary.(io.Closer); ok {
+				closers = append(closers, c)
+			}
+			targets = append(targets, indexedTarget{index: 0, target: primary})
+			b := primary.Bounds()
+			log.Printf("display: %s ready (%dx%d %s host output)", profile.Name, b.Dx(), b.Dy(), strings.ToUpper(controller))
+
+			positions, err := buildPositions(targets, profile)
+			if err != nil {
+				cleanup()
+				return nil, func() {}, "", err
+			}
+			return positions, cleanup, controller, nil
+		}
+
 		if isI2COnly(drv) || profile.I2CBus != "" {
 			// I2C path: skip GPIO pin resolution entirely.
 			log.Printf("display: i2c bus=%q addr=0x%02X", profile.I2CBus, profile.Config.I2CAddr)
@@ -118,8 +141,12 @@ func initDisplayTargets(profile panels.Definition, spiDevice string) ([]region.S
 		}
 
 		// SPI path: resolve GPIO pins and open the SPI port for a single-screen panel.
+		spiName := strings.TrimSpace(spiDevice)
+		if spiName == "" {
+			spiName = strings.TrimSpace(profile.SPI)
+		}
 		primary, port, controller, err := initDisplayTarget(panels.Screen{
-			SPI:        spiDevice,
+			SPI:        spiName,
 			Controller: profile.Controller,
 			Config:     profile.Config,
 			DCPin:      profile.DCPin,
@@ -185,6 +212,10 @@ func initDisplayTargets(profile panels.Definition, spiDevice string) ([]region.S
 			log.Printf("display: unrecognized controller %q; registered drivers: %v", vp.Controller, driver.Names())
 			cleanup()
 			return nil, func() {}, "", fmt.Errorf("unsupported display controller %q", vp.Controller)
+		}
+		if drv.NewHost != nil {
+			cleanup()
+			return nil, func() {}, "", fmt.Errorf("display: controller %q opens its own output and cannot be one screen of a multi-screen panel", vp.Controller)
 		}
 
 		if isI2COnly(drv) {
@@ -462,14 +493,19 @@ func buildPositions(targets []indexedTarget, profile panels.Definition) ([]regio
 		controller string
 		xPos       int
 		yPos       int
-		rotation   int
-		mirrorX    bool
-		ppi        float64
+		rotation    int
+		orientation driver.Orientation
+		mirrorX     bool
+		ppi         float64
 	}
 	metaByIndex := make(map[int]screenMeta, len(profile.Virtual))
+	if len(profile.Virtual) == 0 {
+		// A single-screen panel carries its software rotation on the definition.
+		metaByIndex[0] = screenMeta{rotation: profile.Rotation, orientation: profile.Orientation}
+	}
 	hasExplicitPositions := false
 	for _, scr := range profile.Virtual {
-		meta := screenMeta{name: scr.Name, controller: strings.ToLower(strings.TrimSpace(scr.Controller)), xPos: scr.XPosition, yPos: scr.YPosition, rotation: scr.Rotation, mirrorX: scr.MirrorX, ppi: scr.PPI}
+		meta := screenMeta{name: scr.Name, controller: strings.ToLower(strings.TrimSpace(scr.Controller)), xPos: scr.XPosition, yPos: scr.YPosition, rotation: scr.Rotation, orientation: scr.Orientation, mirrorX: scr.MirrorX, ppi: scr.PPI}
 		if meta.controller == "" {
 			meta.controller = strings.ToLower(strings.TrimSpace(profile.Controller))
 		}
@@ -509,12 +545,13 @@ func buildPositions(targets []indexedTarget, profile panels.Definition) ([]regio
 			hasPositiveBounds = true
 		}
 
-		// Determine screen name: use virtual screen name if available,
-		// otherwise fall back to the panel name or a generated name.
+		// Determine screen name: use virtual screen name if available.
+		// A single-screen panel's screen is "main", the same name per-screen
+		// orientation uses for it, so its sliced regions are main.0, main.1...
 		name := meta.name
 		if name == "" {
 			if len(targets) == 1 {
-				name = profile.Name
+				name = "main"
 			} else {
 				name = fmt.Sprintf("screen%d", it.index)
 			}
@@ -526,9 +563,10 @@ func buildPositions(targets []indexedTarget, profile panels.Definition) ([]regio
 			Controller: meta.controller,
 			Bounds:     bounds,
 			Target:     it.target,
-			Rotation:   meta.rotation,
-			MirrorX:    meta.mirrorX,
-			PPI:        meta.ppi,
+			Rotation:    meta.rotation,
+			Orientation: meta.orientation,
+			MirrorX:     meta.mirrorX,
+			PPI:         meta.ppi,
 		}
 		if hp, ok := it.target.(textlayout.TextHintProvider); ok {
 			sp.HintProvider = hp.TextHints
@@ -606,6 +644,8 @@ func runDisplayWithRegions(
 	spiDevice string,
 	modeState *coordinator.State,
 	configPPI float64,
+	layouts map[string][]region.SliceConfig,
+	restorePolicy func(modeID string),
 ) error {
 	// ── Initialise display targets ────────────────────────────────────────
 	screens, cleanupDisplays, _, err := initDisplayTargets(profile, spiDevice)
@@ -691,20 +731,35 @@ func runDisplayWithRegions(
 	// Hand the live RegionManager to the control-plane facade so console and
 	// renderer decisions always read the daemon-owned region state.
 	modeState.Bind(activation.RegionManager)
+	modeState.BindFlushPath(activation.FlushPath)
 
 	// ── Wire ModeFactory on all allocated regions ────────────────────────
 	// This bridges the region package (which defines ModeFactory) with the
 	// displaymodes package (which provides GetInstance). Without this,
 	// Region.SetMode takes the legacy path and never constructs ModeInstances,
 	// resulting in nil Instance() and black screens.
-	for _, r := range activation.RegionManager.Regions() {
-		r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
-			inst, ok := displaymodes.GetInstance(id)
-			if !ok {
-				return nil, false
+	activation.RegionManager.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+		inst, ok := displaymodes.GetInstance(id)
+		if !ok {
+			return nil, false
+		}
+		return inst, true
+	})
+
+	// ── Apply the configured layout ──────────────────────────────────────
+	// A screen with an invalid layout keeps its default region, so a bad
+	// entry costs the slicing but not the display.
+	if len(layouts) > 0 {
+		for screen, err := range activation.RegionManager.ApplyLayouts(layouts) {
+			log.Printf("display: config display.layout for screen %q ignored: %v", screen, err)
+		}
+		if restorePolicy != nil {
+			for _, st := range activation.RegionManager.Status() {
+				if st.Current != "" {
+					restorePolicy(st.Current)
+				}
 			}
-			return inst, true
-		})
+		}
 	}
 
 	// ── Log display readiness ─────────────────────────────────────────────
@@ -785,7 +840,13 @@ func runDisplayWithRegions(
 	activation.RenderLoop.Run()
 
 	// ── Clear non-e-paper screens on exit (burn-in prevention) ────────────
-	clearScreensOnExit(screens, profile)
+	// Not when the host is going down: the panel keeps the shutdown message
+	// until power drops, and clearing would wipe it.
+	if kind := systemdsource.PendingShutdown(time.Time{}); kind != systemdsource.ShutdownNone {
+		log.Printf("display: host is shutting down, leaving the shutdown message on screen")
+	} else {
+		clearScreensOnExit(screens, profile)
+	}
 
 	return nil
 }

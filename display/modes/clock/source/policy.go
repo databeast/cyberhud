@@ -21,7 +21,7 @@ var AllowedSecondsBar = []string{"none", "horizontal", "pie"}
 // as the single source of truth for mode behavior, referenced by catalog defaults,
 // normalization, CLI handlers, and the rendering pipeline.
 type Policy struct {
-	Style       string // one of 24 registered style names
+	Substyle    string // "" (automatic) or one of the registry's sub-styles
 	TimeFormat  string // "12h" or "24h"
 	DateFormat  string // "YYYY-MM-DD", "DD-MM-YYYY", "MM-DD-YYYY", or "none"
 	Timezone    string // IANA timezone string or "local"
@@ -55,7 +55,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 // default state that catalog registration and normalization reference as the baseline.
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:       "",
+		Substyle:    "",
 		ShowSeconds: true,
 		TimeFormat:  "24h",
 		DateFormat:  "YYYY-MM-DD",
@@ -75,7 +75,7 @@ func (p Policy) Fingerprint() string {
 
 func (p Policy) ToMap() map[string]interface{} {
 	return map[string]interface{}{
-		"style":        p.Style,
+		"substyle":     p.Substyle,
 		"show_seconds": p.ShowSeconds,
 		"time_format":  p.TimeFormat,
 		"date_format":  p.DateFormat,
@@ -93,7 +93,7 @@ func (p Policy) ToMap() map[string]interface{} {
 // Every field is included so that any policy change triggers a redraw.
 func policyFingerprint(p Policy) string {
 	return fmt.Sprintf("%s|%v|%s|%s|%s|%v|%v|%s|%v|%s|%v",
-		p.Style, p.ShowSeconds, p.TimeFormat, p.DateFormat,
+		p.Substyle, p.ShowSeconds, p.TimeFormat, p.DateFormat,
 		p.Timezone, p.ShowWeekday, p.BlinkColon,
 		p.FGColor, p.ShowLED, p.SecondsBar, p.ShowDaybar)
 }

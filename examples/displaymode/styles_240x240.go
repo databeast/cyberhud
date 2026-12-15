@@ -38,8 +38,8 @@ func buildColorFast240x240(snap Snapshot, pol Policy, ctx style.StyleContext, d 
 
 // ColorFast240x240GraphicsStyle is a variant of the same panel that IGNORES
 // the shared engine and lays itself out from scratch with loadWallBuild
-// (style_graphics_example.go). It is selected by name
-// (style=color-fast-240x240-graphics), so it never displaces
+// (style_graphics_example.go). It is selected by its sub-style
+// (substyle=graphics), so it never displaces
 // color-fast-240x240 by fitness.
 var ColorFast240x240GraphicsStyle = def{
 	name: "color-fast-240x240-graphics",

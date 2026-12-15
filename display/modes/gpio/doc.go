@@ -1,13 +1,13 @@
 // Package gpio implements the GPIO pin monitoring display mode for cyberHUD.
-// It renders real-time GPIO pin states across 49 registered styles spanning
-// four display categories (color, mono, mono slow, grayscale-fast) plus five
-// resolution-independent styles that work on any panel size.
+// It renders real-time GPIO pin states as one live-functions view (a board map
+// on roomy panels, a list elsewhere) through per-resolution styles for every
+// capability class. There is no sub-style to choose.
 //
 // Architecture:
 //
-//  1. Registry-based dispatch: a style.NewRegistry[GpioSnapshot] holding 44
-//     resolution-specific styles plus 5 general-purpose styles, with Lookup/Default
-//     fallback replacing the former switch-case dispatch in BuildView.
+//  1. Registry-based dispatch: a style.NewRegistry[GpioSnapshot] holding the
+//     resolution-specific styles; style.ResolveStyle picks the one that fits
+//     each region.
 //  2. LayoutBridge: each resolution style constructs a layout.NewLayoutBridge
 //     to compute the content area, border inset, and available pixel dimensions
 //     for consistent sprite placement across all panel geometries.

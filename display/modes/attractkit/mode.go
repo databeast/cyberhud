@@ -101,12 +101,8 @@ func (m *Mode) SetPolicy(p Policy) {
 	m.policy = m.normalize(p)
 }
 
-// normalize drops a style the mode does not have and holds the dwell in range.
+// normalize holds the dwell in range.
 func (m *Mode) normalize(p Policy) Policy {
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style == AutoStyle || (p.Style != "" && m.spec.Registry.Lookup(p.Style) == nil) {
-		p.Style = ""
-	}
 	p.Dwell = ClampDwell(p.Dwell)
 	return p
 }
@@ -116,7 +112,7 @@ func (m *Mode) normalize(p Policy) Policy {
 func (m *Mode) BuildView(hints textlayout.TextHints, now time.Time, a *Animator) style.ViewData {
 	p := m.GetPolicy()
 	snap := m.snapshot(hints, now, a, p)
-	s, reason := style.ResolveStyle(m.spec.Registry, hints, m.spec.ID, p.Style)
+	s, reason := style.ResolveStyle(m.spec.Registry, hints, m.spec.ID, "")
 	ctx := style.NewStyleContext(hints).WithFrameTime(now)
 	vd := s.Build(snap, p, ctx)
 	vd.StyleReport = style.ReportFor(s, reason, hints)
@@ -171,22 +167,10 @@ type tickRate struct{}
 
 func (tickRate) PreferredTickInterval() time.Duration { return FrameTick }
 
-// catalogOptions is the policy's option list, with the style option's allowed
-// values filled in from the registry.
+// catalogOptions is the policy's option list. An attract mode has one look per
+// panel, so there is no sub-style to choose.
 func (m *Mode) catalogOptions() []catalog.OptionDefinition {
-	opts := DefaultPolicy().Options()
-	for i := range opts {
-		if opts[i].Key == "style" {
-			opts[i].Allowed = m.styleValues()
-		}
-	}
-	return opts
-}
-
-// styleValues is every value the style key accepts: auto, then each
-// registered style.
-func (m *Mode) styleValues() []string {
-	return append([]string{AutoStyle}, m.spec.Registry.RegisteredNames()...)
+	return DefaultPolicy().Options()
 }
 
 // snapshotter implements catalog.PolicySnapshotter for a mode.
@@ -196,9 +180,6 @@ func (s snapshotter) SnapshotPolicy() map[string]interface{} { return s.m.GetPol
 
 func (s snapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
-	if v, ok := data["style"].(string); ok {
-		p.Style = v
-	}
 	if n, ok := cmdutil.ToInt(data["dwell"]); ok {
 		p.Dwell = n
 	}
@@ -211,11 +192,10 @@ func (s snapshotter) RestorePolicy(data map[string]interface{}) error {
 	return nil
 }
 
-// handler is the mode's command handler: style, dwell, and one bool per effect
+// handler is the mode's command handler: dwell, and one bool per effect
 // switch.
 func (m *Mode) handler() *cmdutil.CmdHandler {
 	keys := []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(m.styleValues())},
 		{Name: "dwell", Validate: dwellValidator},
 	}
 	for _, k := range EffectKeys {
@@ -224,17 +204,9 @@ func (m *Mode) handler() *cmdutil.CmdHandler {
 	return &cmdutil.CmdHandler{
 		Verb: m.spec.ID,
 		Keys: keys,
-		PostApply: m.spec.Registry.FitnessPostApply(modehints.Current, func() string {
-			return m.GetPolicy().Style
-		}),
 		Get: func(key string) string {
 			p := m.GetPolicy()
 			switch key {
-			case "style":
-				if p.Style == "" {
-					return AutoStyle
-				}
-				return p.Style
 			case "dwell":
 				return strconv.Itoa(p.Dwell)
 			}
@@ -248,12 +220,6 @@ func (m *Mode) handler() *cmdutil.CmdHandler {
 			defer m.mu.Unlock()
 			v := strings.ToLower(strings.TrimSpace(value))
 			switch key {
-			case "style":
-				if v == AutoStyle {
-					v = ""
-				}
-				m.policy.Style = v
-				return
 			case "dwell":
 				if n, err := strconv.Atoi(v); err == nil {
 					m.policy.Dwell = ClampDwell(n)
@@ -283,7 +249,7 @@ func dwellValidator(value string) string {
 // commandUsage is the usage line, generated from the same key set.
 func (m *Mode) commandUsage() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s [style=<auto|name>] [dwell=<%d-%d>]", m.spec.ID, MinDwell, MaxDwell)
+	fmt.Fprintf(&b, "%s [dwell=<%d-%d>]", m.spec.ID, MinDwell, MaxDwell)
 	for _, k := range EffectKeys {
 		b.WriteString(" [" + k.Key() + "=<true|false>]")
 	}

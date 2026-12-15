@@ -32,11 +32,11 @@ On non-Linux hosts the mode reports no filesystems and renders a placeholder.
 
 Each style targets a specific panel form factor (resolution and display capability) and comes in three forms:
 
-- **`<capability>-<WxH>`** — the plain style the daemon auto-selects when no style is configured. It shows the focus view on panels narrower than 96 or shorter than 48 pixels, and the bars view everywhere else.
-- **`<capability>-<WxH>-bars`** — the multi-mount view: each volume's name, usage percentage and usage bar, on one line per volume where the panel is wide enough and two lines per volume where it is not.
-- **`<capability>-<WxH>-focus`** — a single-volume view of the mount chosen with `focus_mount`: its read and write rates, each with a graph of the last minute, then its usage percentage and bar, and its free and total space.
+- **`<capability>-<WxH>`** — the plain style, used when no sub-style is set. It shows the focus view on panels narrower than 96 or shorter than 48 pixels, and the bars view everywhere else.
+- **`<capability>-<WxH>-bars`** (`substyle=bars`) — the multi-mount view: each volume's name, usage percentage and usage bar, on one line per volume where the panel is wide enough and two lines per volume where it is not.
+- **`<capability>-<WxH>-focus`** (`substyle=focus`) — a single-volume view of the mount chosen with `focus_mount`: its read and write rates, each with a graph of the last minute, then its usage percentage and bar, and its free and total space.
 
-Style names follow the pattern `<capability-prefix>-<width>x<height>[-<variant>]`, for example `color-fast-240x240-bars` or `mono-fast-128x64-focus`. When no explicit style is configured, the daemon auto-selects the best style for the detected panel using fitness scoring: each registered style declares the resolution and capability it supports, and the highest-scoring style for the current panel wins, with registration-order tie-breaking. A bare resolution requirement means a larger panel in the same capability class still resolves sensibly.
+Style names follow the pattern `<capability-prefix>-<width>x<height>[-<variant>]`, for example `color-fast-240x240-bars` or `mono-fast-128x64-focus`. The `substyle` option picks a variant, and each region then draws the style of that variant that best fits it. When no sub-style is set, or none of its styles fits the region, the daemon picks the best style for the region using fitness scoring: each registered style declares the resolution and capability it supports, and the highest-scoring style for the current panel wins, with registration-order tie-breaking. A bare resolution requirement means a larger panel in the same capability class still resolves sensibly.
 
 Each style automatically selects the best bitmap font for the available panel space.
 
@@ -1704,7 +1704,7 @@ Each style automatically selects the best bitmap font for the available panel sp
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| `style` | string | Visual presentation style (resolution-qualified name, or empty for auto-selection) | (auto-selected) | any registered style name (e.g. `color-fast-240x240-bars`, `mono-fast-128x64-focus`) |
+| `substyle` | string | Presentation; empty picks one for each region | (empty) | empty, bars, focus |
 | `font` | string | Font selection (auto or a registered font ID) | auto | any valid string (auto or a registered font ID) |
 | `refresh_ms` | int | Sampling interval in milliseconds controlling how often filesystems are polled | 5000 | 500–120000 |
 | `unit` | string | Capacity unit style for byte values | auto | auto, si, iec |
@@ -1725,16 +1725,16 @@ Activate the storage display mode on the main panel:
 cyberhudctl display set 0 storage
 ```
 
-Select the multi-mount bars layout for a 240×240 color panel:
+Select the multi-mount bars layout:
 
 ```sh
-cyberhudctl display storage style=color-fast-240x240-bars
+cyberhudctl display storage substyle=bars
 ```
 
-Use the single-filesystem focus layout on a 128×64 OLED:
+Use the single-filesystem focus layout:
 
 ```sh
-cyberhudctl display storage style=mono-fast-128x64-focus
+cyberhudctl display storage substyle=focus
 ```
 
 Show IEC (1024-based) units with `KiB`/`MiB`/`GiB` suffixes:
@@ -1764,7 +1764,7 @@ cyberhudctl display storage
 This returns all key=value pairs reflecting the active configuration, for example:
 
 ```
-OK storage style= font=auto refresh_ms=5000 unit=auto show_all=false focus_mount=
+OK storage substyle= font=auto refresh_ms=5000 unit=auto show_all=false focus_mount=
 ```
 
 ## Capacity Units
@@ -1794,7 +1794,6 @@ The storage mode works on all panels regardless of input controls. It does not r
 
 On panels with joystick or button inputs, physical controls provide quick access:
 
-- **Left / Right** — cycle through registered styles (wrapping around)
 - **Secondary** — navigate to the menu
 
 !!! tip

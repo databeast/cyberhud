@@ -167,28 +167,28 @@ func TestPaletteFor_visibleOnEveryPanel(t *testing.T) {
 func TestPolicy_default(t *testing.T) {
 	stemma.SetPolicy(stemma.DefaultPolicy())
 	p := stemma.GetPolicy()
-	if p.Style != "" {
-		t.Fatalf("DefaultPolicy().Style = %q, want \"\"", p.Style)
+	if p.Substyle != "" {
+		t.Fatalf("DefaultPolicy().Substyle = %q, want \"\"", p.Substyle)
 	}
 }
 
 func TestPolicy_normalization(t *testing.T) {
-	stemma.SetPolicy(stemma.Policy{Style: "INVALID"})
+	stemma.SetPolicy(stemma.Policy{Substyle: "INVALID"})
 	p := stemma.GetPolicy()
-	if p.Style != "" {
-		t.Fatalf("SetPolicy invalid style -> Style=%q, want \"\"", p.Style)
+	if p.Substyle != "" {
+		t.Fatalf("SetPolicy invalid substyle -> Substyle=%q, want \"\"", p.Substyle)
 	}
 }
 
 func TestPolicy_restoreRoundTrip(t *testing.T) {
-	stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64-compact"})
+	stemma.SetPolicy(stemma.Policy{Substyle: "compact"})
 	saved := stemma.GetPolicy().ToMap()
 	stemma.SetPolicy(stemma.DefaultPolicy())
 	if err := stemma.RestorePolicyForTest(saved); err != nil {
 		t.Fatalf("RestorePolicy: %v", err)
 	}
-	if got := stemma.GetPolicy().Style; got != "mono-slow-128x64-compact" {
-		t.Fatalf("restored Style = %q", got)
+	if got := stemma.GetPolicy().Substyle; got != "compact" {
+		t.Fatalf("restored Substyle = %q", got)
 	}
 	stemma.SetPolicy(stemma.DefaultPolicy())
 }
@@ -199,33 +199,33 @@ func TestHandleCommand_query(t *testing.T) {
 	if !strings.HasPrefix(resp, "OK stemma") {
 		t.Fatalf("HandleCommand(nil) = %q, want prefix \"OK stemma\"", resp)
 	}
-	if !strings.Contains(resp, "style=") {
-		t.Fatalf("HandleCommand(nil) = %q, want to contain \"style=\"", resp)
+	if !strings.Contains(resp, "substyle=") {
+		t.Fatalf("HandleCommand(nil) = %q, want to contain \"substyle=\"", resp)
 	}
 }
 
 func TestHandleCommand_set_valid(t *testing.T) {
 	stemma.SetPolicy(stemma.DefaultPolicy())
-	resp := stemma.HandleCommand([]string{"style=mono-slow-128x64"})
+	resp := stemma.HandleCommand([]string{"substyle=compact"})
 	if !strings.HasPrefix(resp, "OK") {
 		t.Fatalf("HandleCommand set valid = %q, want prefix \"OK\"", resp)
 	}
 	p := stemma.GetPolicy()
-	if p.Style != "mono-slow-128x64" {
-		t.Fatalf("after set style=mono-slow-128x64, Policy.Style = %q", p.Style)
+	if p.Substyle != "compact" {
+		t.Fatalf("after set substyle=compact, Policy.Substyle = %q", p.Substyle)
 	}
 }
 
 func TestHandleCommand_invalid_value(t *testing.T) {
 	stemma.SetPolicy(stemma.DefaultPolicy())
-	resp := stemma.HandleCommand([]string{"style=badval"})
+	resp := stemma.HandleCommand([]string{"substyle=badval"})
 	if !strings.HasPrefix(resp, "ERR") {
 		t.Fatalf("HandleCommand invalid value = %q, want prefix \"ERR\"", resp)
 	}
 	// Policy should be unchanged.
 	p := stemma.GetPolicy()
-	if p.Style != "" {
-		t.Fatalf("after invalid set, Policy.Style = %q, want \"\"", p.Style)
+	if p.Substyle != "" {
+		t.Fatalf("after invalid set, Policy.Substyle = %q, want \"\"", p.Substyle)
 	}
 }
 
@@ -263,7 +263,7 @@ func TestBuildView_noDevices(t *testing.T) {
 }
 
 func TestBuildView_compact(t *testing.T) {
-	stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64-compact"})
+	stemma.SetPolicy(stemma.Policy{Substyle: "compact"})
 	defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 	devs := []*source.Device{
@@ -293,7 +293,7 @@ func TestBuildView_compact(t *testing.T) {
 }
 
 func TestBuildView_list(t *testing.T) {
-	stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64"})
+	stemma.SetPolicy(stemma.Policy{})
 	defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 	devs := []*source.Device{
@@ -330,7 +330,7 @@ func TestBuildView_list(t *testing.T) {
 }
 
 func TestBuildView_list_truncation(t *testing.T) {
-	stemma.SetPolicy(stemma.Policy{Style: "mono-slow-128x64"})
+	stemma.SetPolicy(stemma.Policy{})
 	defer stemma.SetPolicy(stemma.DefaultPolicy())
 
 	devs := []*source.Device{

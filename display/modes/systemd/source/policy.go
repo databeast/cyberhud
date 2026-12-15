@@ -1,7 +1,6 @@
 package source
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/databeast/cyberhud/display/catalog"
@@ -96,7 +95,6 @@ func LookupEffect(key string) (EffectKey, bool) {
 
 // Policy captures all runtime-configurable parameters for the systemd mode.
 type Policy struct {
-	Style       string // Resolution-specific style name (e.g., "color-fast-240x240", "mono-fast-128x64")
 	ColorAccent string // Boot-in-progress color accent: "cyan", "green", "amber", "red", "white", "none"
 	Effects     Effects
 }
@@ -104,7 +102,6 @@ type Policy struct {
 // DefaultPolicy returns the default systemd policy.
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:       "",
 		ColorAccent: "amber",
 		Effects:     AllEffects(),
 	}
@@ -112,7 +109,6 @@ func DefaultPolicy() Policy {
 
 func (p Policy) Options() []catalog.OptionDefinition {
 	opts := []catalog.OptionDefinition{
-		{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: nil},
 		{Key: "color_accent", Type: "string", Summary: "Boot progress accent color.", Default: "amber", Allowed: AllowedAccents},
 	}
 	for _, k := range EffectKeys {
@@ -123,7 +119,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 
 func (p Policy) Fingerprint() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%s", p.Style, p.ColorAccent)
+	b.WriteString(p.ColorAccent)
 	for _, k := range EffectKeys {
 		if k.Get(p.Effects) {
 			b.WriteString("|1")
@@ -136,7 +132,6 @@ func (p Policy) Fingerprint() string {
 
 func (p Policy) ToMap() map[string]interface{} {
 	m := map[string]interface{}{
-		"style":        p.Style,
 		"color_accent": p.ColorAccent,
 	}
 	for _, k := range EffectKeys {

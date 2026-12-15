@@ -8,11 +8,22 @@ import (
 	"github.com/databeast/cyberhud/display/modes/stemma"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
+
+// TestStemmaSubstylePins guards the snapshot tests: pinning a style's
+// sub-style on its own panel must draw that style.
+func TestStemmaSubstylePins(t *testing.T) {
+	t.Cleanup(func() { stemma.SetPolicy(stemma.DefaultPolicy()) })
+	testsnapshot.AssertPins(t, testsnapshot.PinnedStyles(stemma.StemmaRegistryEnumerate()), func(h textlayout.TextHints, sub string) string {
+		stemma.SetPolicy(stemma.Policy{Substyle: sub})
+		return stemma.BuildView(nil, h, nil, nil).StyleReport.Name
+	})
+}
 
 // snapshotOutputDir is the persistent directory where stemma snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
-
 
 // TestStemmaPNGSnapshots enumerates all registered stemma styles and generates
 // a snapshot PNG for each through the full production pipeline via the
@@ -42,7 +53,7 @@ func TestStemmaPNGSnapshots(t *testing.T) {
 
 			// Build a policy that targets the current style.
 			p := stemma.DefaultPolicy()
-			p.Style = s.Name()
+			p.Substyle = style.SubstyleOf(s.Name())
 			scanner := source.NewTestScanner(
 				&source.Device{Bus: "/dev/i2c-1", Addr: 0x3C, Name: "SSD1306 OLED display (128x64)", Present: true},
 				&source.Device{Bus: "/dev/i2c-1", Addr: 0x76, Name: "BME280/BMP280 env sensor", Present: true},
@@ -90,7 +101,7 @@ func TestStemmaGIFSnapshots(t *testing.T) {
 	const framesPerReading = 15 // two scans a second at 33 ms frames
 	const name = "color-fast-240x240"
 	p := stemma.DefaultPolicy()
-	p.Style = name
+	p.Substyle = style.SubstyleOf(name)
 	scanner := source.NewTestScanner(
 		&source.Device{Bus: "/dev/i2c-1", Addr: 0x3C, Name: "SSD1306 OLED display (128x64)", Present: true},
 		&source.Device{Bus: "/dev/i2c-1", Addr: 0x76, Name: "BME280/BMP280 env sensor", Present: true},

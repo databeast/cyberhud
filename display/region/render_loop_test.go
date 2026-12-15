@@ -347,9 +347,15 @@ func TestRunGlobalTickerKeepsRenderingUntilStopped(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() { rl.Run(); close(done) }()
-	waitFor(t, func() bool { return rr.count("a") >= 3 && ta.count() >= 3 }, "three frames")
+	waitFor(t, func() bool { return rr.count("a") >= 3 }, "three frames")
 	rl.Stop()
 	<-done
+
+	// Nothing drew, so every frame was identical: only the first reaches the
+	// panel.
+	if got := ta.count(); got != 1 {
+		t.Fatalf("panel received %d identical frames, want 1", got)
+	}
 }
 
 func TestRunPerRegionRendersFastRegionMoreOftenThanSlowOne(t *testing.T) {

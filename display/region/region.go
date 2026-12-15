@@ -14,6 +14,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
+	"github.com/databeast/cyberhud/hardware/driver"
 	"github.com/databeast/cyberhud/runtime/action"
 )
 
@@ -105,6 +106,9 @@ type Region struct {
 	bounds       image.Rectangle
 	surface      *surface.Surface
 	controller   string
+	alias        string // optional extra name, lowercase; see Slice.Alias
+	sliced       bool   // created by a layout replacement rather than at startup
+	ownModes     bool   // modes came from the region's own layout entry
 	modes        []string
 	textHints    textlayout.TextHints
 	inputFocus   bool
@@ -115,6 +119,13 @@ type Region struct {
 	instance     ModeInstance // active mode instance; nil before first SetMode
 	modeFactory  ModeFactory  // injected by runtime; nil means legacy (no instance construction)
 	clock        *frameclock.Clock
+
+	// orientation turns the region's content clockwise within its bounds. ""
+	// is normal. A turned region's surface is a private buffer in the turned
+	// shape that the mode draws on; present copies it, turned, into view, the
+	// region's rectangle of the VirtualDisplay. view is nil when not turned.
+	orientation driver.Orientation
+	view        *surface.Surface
 
 	// mode is the committed mode ID. It is written only where the instance is
 	// (by SetMode on the render goroutine once a RenderLoop runs) but read from
@@ -259,8 +270,11 @@ const AssumedPPI = 96.0
 // All paths use the full bounds dimensions for PixelWidth/PixelHeight.
 // PanelProduct and ScreenName are set on all paths before returning.
 func (r *Region) resolveTextHints() textlayout.TextHints {
-	width := r.bounds.Dx()
-	height := r.bounds.Dy()
+	// A region turned by 90° lays out in the turned shape.
+	width, height := r.bounds.Dx(), r.bounds.Dy()
+	if deg := r.orientation.Degrees(); deg == 90 || deg == 270 {
+		width, height = height, width
+	}
 
 	// Branch 1: No screens known — the Region was created without hardware context
 	// (e.g., in tests or headless mode). Default hints assume standard glyph metrics
@@ -399,6 +413,67 @@ func (r *Region) TextHints() textlayout.TextHints {
 // Controller returns the logical controller identifier associated with the Region.
 func (r *Region) Controller() string {
 	return r.controller
+}
+
+// Alias returns the Region's optional extra name, or "" if it has none.
+func (r *Region) Alias() string {
+	return r.alias
+}
+
+// Orientation returns how the Region's content is turned within its bounds.
+func (r *Region) Orientation() driver.Orientation {
+	if r.orientation == "" {
+		return driver.OrientationNormal
+	}
+	return r.orientation
+}
+
+// turn makes the Region draw turned by o. Its mode then draws on a private
+// buffer in the turned shape, and its hints describe that shape. It must be
+// called before the first SetMode, as hints are injected at activation.
+func (r *Region) turn(o driver.Orientation) {
+	if o.Degrees() == 0 {
+		return
+	}
+	w, h := r.bounds.Dx(), r.bounds.Dy()
+	if deg := o.Degrees(); deg == 90 || deg == 270 {
+		w, h = h, w
+	}
+	r.orientation = o
+	r.view = r.surface
+	r.surface = surface.New(image.Rect(0, 0, w, h))
+	r.textHints = r.resolveTextHints()
+}
+
+// present copies a turned Region's drawing into its rectangle of the
+// VirtualDisplay. It does nothing for a Region that is not turned, which
+// draws there directly. It runs on the render goroutine after each render.
+func (r *Region) present() {
+	if r.view == nil {
+		return
+	}
+	rotateBuf(r.surface.FrameBuffer(), r.view.FrameBuffer(), r.orientation.Degrees())
+}
+
+// retire deactivates the Region's mode instance, with the same 5-second
+// timeout SetMode allows, and leaves the Region without one. It is called on a
+// region that a layout replacement is discarding.
+func (r *Region) retire() {
+	old := r.instance
+	r.instance = nil
+	if old == nil {
+		return
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		old.Deactivate()
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		log.Printf("region %q: Deactivate timed out for mode %q", r.name, old.ID())
+	}
 }
 
 // Modes returns the Region's allowed mode IDs in configured order.

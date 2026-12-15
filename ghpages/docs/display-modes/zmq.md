@@ -34,7 +34,6 @@ The mode supports multiple visual styles that are automatically selected based o
 | `max_lines` | int | Ring buffer capacity controlling how many message lines are retained and available for display rendering | 24 | 1–1000 |
 | `json_fields` | string | Comma-separated list of JSON field names to extract and display from incoming structured messages | | any valid string |
 | `font` | string | Font selection for text rendering, using auto for automatic best-fit or a registered font ID | auto | any valid string |
-| `style` | string | Visual presentation style controlling the layout, font sizing, and spatial arrangement of rendered messages | | Resolution-specific style names |
 
 ## CLI Examples
 

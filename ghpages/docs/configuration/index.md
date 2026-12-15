@@ -39,7 +39,7 @@ The policy system lets you persist runtime mode settings so they survive daemon 
           "saturation": 0.7
         },
         "clock": {
-          "style": "digital",
+          "substyle": "odometer",
           "show_seconds": true
         }
       }

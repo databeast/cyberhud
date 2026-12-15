@@ -12,11 +12,9 @@
   },
   "policies": {
     "dashboard": {
-      "style": "color-fast-240x240",
       "color_accent": "green"
     },
     "clock": {
-      "style": "color-fast-240x240",
       "show_seconds": false,
       "time_format": "24h",
       "date_format": "YYYY-MM-DD",
@@ -26,7 +24,6 @@
       "show_daybar": false
     },
     "ticker": {
-      "style": "plain",
       "font_tier": "auto",
       "line_mode": "truncate",
       "direction": "vertical",

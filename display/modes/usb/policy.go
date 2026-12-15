@@ -1,7 +1,6 @@
 package usb
 
 import (
-	"strings"
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
@@ -25,7 +24,7 @@ func (usbSnapshotter) SnapshotPolicy() map[string]interface{} {
 		"poll_ms":           p.PollMS,
 		"hold_unplugged_ms": p.HoldUnpluggedMS,
 		"hide_root_hubs":    p.HideRootHubs,
-		"style":             p.Style,
+		"substyle":          p.Substyle,
 	}
 }
 
@@ -49,9 +48,9 @@ func (usbSnapshotter) RestorePolicy(data map[string]interface{}) error {
 			p.HideRootHubs = b
 		}
 	}
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 
@@ -71,11 +70,8 @@ func normalizePolicy(policy source.Policy) source.Policy {
 	if policy.HoldUnpluggedMS < 0 {
 		policy.HoldUnpluggedMS = d.HoldUnpluggedMS
 	}
-	// Normalize style using registry lookup; empty means auto-detect via fitness.
-	policy.Style = strings.ToLower(strings.TrimSpace(policy.Style))
-	if policy.Style != "" && usbRegistry.Lookup(policy.Style) == nil {
-		policy.Style = ""
-	}
+	// An unknown sub-style falls back to the automatic choice.
+	policy.Substyle = usbRegistry.NormalizeSubstyle(policy.Substyle)
 	return policy
 }
 

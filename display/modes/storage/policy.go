@@ -29,9 +29,9 @@ func (storageSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (storageSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 	if v, ok := data["font"]; ok {
@@ -89,12 +89,10 @@ func SetPolicy(p Policy) {
 }
 
 // normalizePolicy performs registry-aware normalization: it runs the
-// source-level normalization, then nulls an unknown style so resolution falls
-// back to fitness.
+// source-level normalization, then drops an unknown sub-style so resolution
+// is automatic.
 func normalizePolicy(p Policy) Policy {
 	p = source.NormalizePolicy(p)
-	if p.Style != "" && storageRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
+	p.Substyle = storageRegistry.NormalizeSubstyle(p.Substyle)
 	return p
 }

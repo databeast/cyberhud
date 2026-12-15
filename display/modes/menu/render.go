@@ -17,7 +17,7 @@ func BuildView(hints textlayout.TextHints, borderBuilder BorderBuilder) style.Vi
 func buildView(hints textlayout.TextHints, cursor, topRow int) style.ViewData {
 	p := GetPolicy()
 
-	s, reason := style.ResolveStyle(menuRegistry, hints, "menu", p.Style)
+	s, reason := style.ResolveStyle(menuRegistry, hints, "menu", p.Substyle)
 
 	snap := source.BuildData(cursor, topRow)
 	ctx := style.NewStyleContext(hints)

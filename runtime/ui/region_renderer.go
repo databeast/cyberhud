@@ -103,6 +103,15 @@ func (rr *RegionRenderer) decorate(r *region.Region, inst region.ModeInstance, v
 	v.Sprites = wallpaper.Place(v.Sprites, wallpaper.Sprites(w, panel, v.Accent, now))
 }
 
+// Forget drops the decoration state kept for r. The render loop calls it for
+// each region a layout replacement removes, so the map does not grow with
+// every layout change. It implements region.RegionForgetter.
+func (rr *RegionRenderer) Forget(r *region.Region) {
+	rr.decorMu.Lock()
+	delete(rr.decor, r)
+	rr.decorMu.Unlock()
+}
+
 // RegionRendererOption configures a RegionRenderer at construction time.
 type RegionRendererOption func(*RegionRenderer)
 

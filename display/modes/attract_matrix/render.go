@@ -1,10 +1,11 @@
 package attract_matrix
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 	"time"
+
+	"github.com/databeast/cyberhud/display/mathx"
 
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/attract_matrix/source"
@@ -68,7 +69,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	if isSlow {
 		strips := s.rain.GetOrRebuildStrips(p, panelWidth, panelHeight, glyphAdvance, rowHeight, isMono, 0, spriteFace)
 		compositor := widgets.NewCompositor(widgets.SuppressionContext{
-			Slow:          true,
+			Slow:            true,
 			AvailableWidth:  panelWidth,
 			AvailableHeight: panelHeight,
 		})
@@ -105,7 +106,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 
 	// Build compositor for this frame.
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		Slow:          false,
+		Slow:            false,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
@@ -157,7 +158,7 @@ func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string, fram
 	h := snapshot.PanelHeight
 	if w <= 0 || h <= 0 {
 		return style.ViewData{
-			
+
 			StyleReport: style.StyleReport{Name: styleName, Reason: "fitness"},
 		}
 	}
@@ -199,7 +200,7 @@ func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string, fram
 	}
 
 	return style.ViewData{
-		
+
 		Sprites: []widgets.Sprite{
 			{
 				Image:    img,
@@ -210,7 +211,6 @@ func buildUltraLowResView(snapshot source.MatrixSnapshot, styleName string, fram
 		StyleReport: style.StyleReport{Name: styleName, Reason: "fitness"},
 	}
 }
-
 
 func isUltraLowResPanel(width, height int) bool {
 	if width <= 0 || height <= 0 {

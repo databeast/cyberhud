@@ -68,7 +68,8 @@ graphify-out/
 
 debian/cyberhud
 debian/files
-cyberhudweb
-cyberhudctl
-cyberhudd
+debian/.debhelper/generated
+/cyberhudweb
+/cyberhudctl
+/cyberhudd
 

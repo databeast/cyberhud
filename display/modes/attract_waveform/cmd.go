@@ -10,7 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/attract_waveform/source"
 )
 
-
 // cmdHandler is the declarative CmdHandler for the "attract_waveform" command verb.
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "attract_waveform",

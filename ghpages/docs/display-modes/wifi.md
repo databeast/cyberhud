@@ -26,7 +26,7 @@ When no wireless interface is detected the mode displays "WiFi N/A", and when th
 
 The `show_frequency`, `show_channel`, and `show_interface` options add or remove their respective detail rows across every panel. When both frequency and channel are shown they are consolidated onto a single row (for example `Ch 36 (5.2GHz)`) so a height-constrained panel spends one row on radio information rather than two. IP address and link speed are always shown when available.
 
-The mode supports multiple resolution-specific styles organized by panel capability class (MonoSlow, MonoFast, GrayscaleSlow, GrayscaleFast, ColorSlow, ColorFast) with automatic style selection based on panel hints. Users can cycle styles via Left/Right input actions, force a refresh with the Secondary button, or navigate to the menu with Primary.
+The mode supports multiple resolution-specific styles organized by panel capability class (MonoSlow, MonoFast, GrayscaleSlow, GrayscaleFast, ColorSlow, ColorFast) with automatic style selection based on panel hints; there is no sub-style to choose. Users can force a refresh with the Secondary button, or navigate to the menu with Primary.
 
 ## Options
 
@@ -37,7 +37,6 @@ The mode supports multiple resolution-specific styles organized by panel capabil
 | `show_frequency` | bool | Show the WiFi frequency band (2.4GHz or 5GHz) in the connection details area of the display | true | true, false |
 | `show_interface` | bool | Show the wireless interface name (e.g. wlan0) in the connection details area on the display | true | true, false |
 | `show_channel` | bool | Show the WiFi channel number derived from the current frequency in the details area | true | true, false |
-| `style` | string | Visual layout variant for WiFi display controlling spatial arrangement and detail level per panel resolution | | Resolution-specific style names |
 
 ## CLI Examples
 
@@ -108,7 +107,7 @@ The WiFi mode is fully supported across all six panel capability classes through
 | ColorSlow | Color e-paper with slow refresh | Fully supported. Color layout with accent colors adapted for infrequent refresh. Available at all 17 resolutions. |
 | ColorFast | Color TFT displays with fast refresh | Fully supported. Full color rendering with quality-mapped signal bar colors and configurable foreground accent. Available at all 17 resolutions. |
 
-The mode does not require physical input controls — joystick Left/Right cycle styles and Primary navigates to menu, but these are optional conveniences. WiFi status displays correctly on headless panels without any input hardware.
+The mode does not require physical input controls — Secondary forces a refresh and Primary navigates to menu, but these are optional conveniences. WiFi status displays correctly on headless panels without any input hardware.
 
 ## Related Pages
 

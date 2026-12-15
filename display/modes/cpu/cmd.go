@@ -10,15 +10,14 @@ import (
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "cpu",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(cpuRegistry.RegisteredNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(cpuRegistry.Substyles())},
 		{Name: "font", Validate: cmdutil.FontValidator()},
 	},
-	PostApply: fitnessNotesPostApply,
 	Get: func(key string) string {
 		p := GetPolicy()
 		switch key {
-		case "style":
-			return p.Style
+		case "substyle":
+			return p.Substyle
 		case "font":
 			return p.Font
 		}
@@ -28,8 +27,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 		policyState.Lock()
 		defer policyState.Unlock()
 		switch key {
-		case "style":
-			policyState.policy.Style = strings.ToLower(strings.TrimSpace(value))
+		case "substyle":
+			policyState.policy.Substyle = cpuRegistry.NormalizeSubstyle(value)
 		case "font":
 			policyState.policy.Font = strings.TrimSpace(value)
 		}

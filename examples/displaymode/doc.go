@@ -15,8 +15,10 @@
 //     field-level normalization and fallback to safe defaults.
 //   - Change detection: RenderCacheKey() returns a deterministic fingerprint so
 //     the display runtime can skip re-renders when nothing changed.
-//   - Panel hints and fitness: panel hints storage with thread-safe access,
-//     and fitness notes reported through the PostApply hook (panel_hints.go).
+//   - Sub-styles: the substyle key picks a presentation variant (the suffix
+//     after <capability>-<WxH>, such as "graphics"); each region then draws
+//     the best-fitting style of that variant, or the best-fitting style of
+//     all when the key is empty.
 //   - Action handler: a Handler implementing action.Handler for logical UI
 //     input (directional navigation and primary/secondary actions).
 //

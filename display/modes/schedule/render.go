@@ -19,7 +19,7 @@ func BuildView(now time.Time, hints textlayout.TextHints) style.ViewData {
 	snap.Now = now
 	p := normalizePolicy(PolicySnapshot())
 
-	s, reason := style.ResolveStyle(scheduleRegistry, hints, "schedule", p.Style)
+	s, reason := style.ResolveStyle(scheduleRegistry, hints, "schedule", "")
 	ctx := style.NewStyleContext(hints)
 	vd := s.Build(snap, p, ctx)
 	vd.StyleReport = style.ReportFor(s, reason, hints)

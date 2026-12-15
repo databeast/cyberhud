@@ -14,9 +14,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 		{Name: "poll_ms", Validate: cmdutil.IntValidator(100)},
 		{Name: "hold_unplugged_ms", Validate: cmdutil.IntValidator(0)},
 		{Name: "hide_root_hubs", Validate: cmdutil.BoolValidator()},
-		{Name: "style", Validate: cmdutil.AllowedValidator(usbRegistry.RegisteredNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(usbRegistry.Substyles())},
 	},
-	PostApply: fitnessNotesPostApply,
 	Get: func(key string) string {
 		p := PolicySnapshot()
 		switch key {
@@ -26,8 +25,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 			return strconv.Itoa(p.HoldUnpluggedMS)
 		case "hide_root_hubs":
 			return boolStr(p.HideRootHubs)
-		case "style":
-			return p.Style
+		case "substyle":
+			return p.Substyle
 		default:
 			return ""
 		}
@@ -48,8 +47,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 			if v, ok := cmdutil.ParseBool(value); ok {
 				monitorState.policy.HideRootHubs = v
 			}
-		case "style":
-			monitorState.policy.Style = strings.ToLower(strings.TrimSpace(value))
+		case "substyle":
+			monitorState.policy.Substyle = usbRegistry.NormalizeSubstyle(value)
 		}
 	},
 }

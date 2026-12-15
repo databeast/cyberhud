@@ -15,7 +15,7 @@ See [CLI Usage](getting-started/cli.md) for the full list of available commands 
 You can set mode options from the CLI using the `cyberhudctl display <mode-id> key=value` syntax. For persistent configuration, add a `"policies"` key to your JSON config file mapping mode IDs to their option objects.
 
 ```sh
-cyberhudctl display clock style=big-digit time_format=12h
+cyberhudctl display clock substyle=odometer time_format=12h
 ```
 
 See [JSON Configuration](configuration/json-config.md) for details on persisting settings across restarts.

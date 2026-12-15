@@ -22,7 +22,7 @@
 //     policy queries and mutations.
 //   - Policy definition and normalization: a mutex-protected Policy struct with
 //     Source, ScrollSpeed, MaxLines, ScanMS, FadeOutMS, FadeInMS, LineTimeMS,
-//     MaxWaitS, Font, and Style fields.
+//     MaxWaitS, Font, and Substyle fields.
 //   - Data ingestion: a tailReader goroutine tails the configured data source,
 //     splitting on newlines into a thread-safe ring buffer.
 //   - Rendering strategies: Smooth_Scroll for fast displays and Page_Transition

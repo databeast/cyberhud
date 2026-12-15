@@ -17,7 +17,7 @@ func BuildView(hints textlayout.TextHints, getIcon func(name string) (image.Imag
 	snap := source.BuildSnapshot(getIcon)
 
 	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(systemRegistry, hints, "system", p.Style)
+	s, reason := style.ResolveStyle(systemRegistry, hints, "system", p.Substyle)
 
 	// Construct StyleContext boundary and invoke the style's Build method.
 	ctx := style.NewStyleContext(hints)

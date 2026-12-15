@@ -27,7 +27,7 @@ type Handler struct{}
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "clock",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(clockRegistry.RegisteredNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(clockRegistry.Substyles())},
 		{Name: "show_seconds", Validate: cmdutil.BoolValidator()},
 		{Name: "time_format", Validate: cmdutil.AllowedValidator(source.AllowedTimeFormats)},
 		{Name: "date_format", Validate: cmdutil.AllowedValidator(source.AllowedDateFormats)},
@@ -42,8 +42,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 	Get: func(key string) string {
 		p := GetPolicy()
 		switch key {
-		case "style":
-			return p.Style
+		case "substyle":
+			return p.Substyle
 		case "show_seconds":
 			return boolStr(p.ShowSeconds)
 		case "time_format":
@@ -72,8 +72,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 		policyState.Lock()
 		defer policyState.Unlock()
 		switch key {
-		case "style":
-			policyState.policy.Style = strings.ToLower(strings.TrimSpace(value))
+		case "substyle":
+			policyState.policy.Substyle = clockRegistry.NormalizeSubstyle(value)
 		case "show_seconds":
 			if v, ok := cmdutil.ParseBool(value); ok {
 				policyState.policy.ShowSeconds = v
@@ -111,7 +111,6 @@ var cmdHandler = &cmdutil.CmdHandler{
 			}
 		}
 	},
-	PostApply: fitnessNotesPostApply,
 }
 
 // HandleCommand is the catalog command handler for the "clock" verb.
@@ -132,13 +131,13 @@ func init() {
 		Summary:  "Current time, date, and weekday sized for secondary displays.",
 		Order:    60,
 		Options: append(source.Policy{}.Options(), []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual layout variant for time display.", Default: "", Allowed: clockRegistry.RegisteredNames()},
+			{Key: "substyle", Type: "string", Summary: "Presentation of the time; empty picks one for each region.", Default: "", Allowed: clockRegistry.Substyles()},
 		}...),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "clock",
 		Summary: "Query or set clock display options.",
-		Usage:   "clock [style=<name>] [show_seconds=<true|false>] [time_format=<24h|12h>] [date_format=<YYYY-MM-DD|DD-MM-YYYY|MM-DD-YYYY|none>] [timezone=<IANA|local>] [show_weekday=<true|false>] [blink_colon=<true|false>] [fgcolor=<cyan|green|amber|red|white|none>] [show_led=<true|false>] [seconds_bar=<none|horizontal|pie>] [show_daybar=<true|false>]",
+		Usage:   "clock [substyle=<odometer>] [show_seconds=<true|false>] [time_format=<24h|12h>] [date_format=<YYYY-MM-DD|DD-MM-YYYY|MM-DD-YYYY|none>] [timezone=<IANA|local>] [show_weekday=<true|false>] [blink_colon=<true|false>] [fgcolor=<cyan|green|amber|red|white|none>] [show_led=<true|false>] [seconds_bar=<none|horizontal|pie>] [show_daybar=<true|false>]",
 		Handle:  HandleCommand,
 	})
 }

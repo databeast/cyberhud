@@ -5,11 +5,11 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
-	"github.com/databeast/cyberhud/runtime/host"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // colorListRows is the row list the colour list layouts (135x240, 240x240,
@@ -147,7 +147,6 @@ func buildMonoStyle128x32(data source.DashboardContent, pol source.Policy, ctx s
 		Items:       items,
 		Tiers:       uniformTiers(len(items)),
 		LineOffsets: offsets,
-		
 	}
 }
 
@@ -254,7 +253,6 @@ func buildColorStyle160x128(data source.DashboardContent, pol source.Policy, ctx
 		Tiers:       tiers,
 		LineOffsets: offsets,
 		OffsetY:     offsetY,
-		
 	}
 }
 
@@ -330,7 +328,6 @@ func buildColorStyle160x80(data source.DashboardContent, pol source.Policy, ctx 
 		Tiers:       tiers,
 		LineOffsets: offsets,
 		OffsetY:     offsetY,
-		
 	}
 }
 
@@ -584,8 +581,8 @@ func buildMonoSlow800x480Style(data source.DashboardContent, pol source.Policy, 
 		Tiers:       tiers,
 		LineOffsets: offsets,
 		OffsetY:     offsetY,
-		
-		Sprites:     sprites,
+
+		Sprites: sprites,
 	}
 }
 

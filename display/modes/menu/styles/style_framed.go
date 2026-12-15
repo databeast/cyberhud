@@ -11,7 +11,7 @@ import (
 var FramedStyle = def{
 	name: "framed",
 	reqs: style.SurfaceRequirements{
-		MinWidth:        32,
+		MinWidth:        36, // MinCharsPerLine 6 in the narrowest font (6px advance)
 		MinHeight:       32,
 		PreferredWidth:  0,
 		PreferredHeight: 0,

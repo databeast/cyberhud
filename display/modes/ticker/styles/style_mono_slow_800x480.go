@@ -50,13 +50,13 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 		}
 
 		return style.ViewData{
-			PaddingPct: 2,
+			PaddingPct:  2,
 			Items:       []string{emptyText},
 			Tiers:       []tiercatalog.Tier{emptyTier},
 			LineOffsets: []layout.TTYX{offsetX},
 			OffsetY:     offsetY,
-			
-			Sprites:     sprites,
+
+			Sprites: sprites,
 		}
 	}
 
@@ -102,12 +102,12 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 	}
 
 	return style.ViewData{
-		PaddingPct: 2,
+		PaddingPct:  2,
 		Items:       lines,
 		Tiers:       tiers,
 		LineOffsets: offsets,
 		OffsetY:     offsetY,
-		
-		Sprites:     sprites,
+
+		Sprites: sprites,
 	}
 }

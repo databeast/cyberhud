@@ -13,7 +13,6 @@ import (
 // snapshotOutputDir is the persistent directory where starfield snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("..", "snapshots")
 
-
 // TestStarfieldPNGSnapshots enumerates all registered starfield styles and renders each
 // through the full production pipeline via the snapshottest framework.
 func TestStarfieldPNGSnapshots(t *testing.T) {

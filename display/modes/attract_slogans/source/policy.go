@@ -56,16 +56,12 @@ var EffectKeys = []EffectKey{
 // LookupEffect returns the effect switch named key.
 func LookupEffect(key string) (EffectKey, bool) { return kit.LookupEffect(EffectKeys, key) }
 
-// AutoStyle is the style value that lets the registry pick the best fit for
-// the panel; the policy stores it as "".
-const AutoStyle = "auto"
-
 // Policy holds every runtime-configurable parameter of the slogans mode.
 type Policy struct {
-	Style   string // resolution-specific style name, "" = best fit for the panel
 	Palette string // one of AllowedPalettes
 	Order   string // one of AllowedOrders
 	Dwell   int    // minimum seconds a slogan is held, MinDwell..MaxDwell
+	File    SloganFile
 	Effects Effects
 }
 
@@ -78,10 +74,10 @@ func DefaultPolicy() Policy {
 // Options is the policy's catalog option list.
 func (p Policy) Options() []catalog.OptionDefinition {
 	opts := []catalog.OptionDefinition{
-		{Key: "style", Type: "string", Summary: "Visual presentation style; auto picks the best fit for the panel.", Default: "auto", Allowed: nil},
 		{Key: "palette", Type: "string", Summary: "Color scheme for the slogans and horizon.", Default: "sunset", Allowed: AllowedPalettes},
 		{Key: "order", Type: "string", Summary: "Shuffle the slogans or show them in list order.", Default: "shuffle", Allowed: AllowedOrders},
 		{Key: "dwell", Type: "int", Summary: "Minimum seconds each slogan is held (2-60); long slogans hold longer.", Default: "6"},
+		{Key: "file", Type: "string", Summary: "Path to a slogan list that replaces the built-in one: one slogan per line, \\n breaks a line.", Default: ""},
 	}
 	for _, k := range EffectKeys {
 		opts = append(opts, k.Option)
@@ -92,7 +88,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 // Fingerprint encodes every field, so any policy change forces a redraw.
 func (p Policy) Fingerprint() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%s|%s|%d", p.Style, p.Palette, p.Order, p.Dwell)
+	fmt.Fprintf(&b, "%s|%s|%d|%s", p.Palette, p.Order, p.Dwell, p.File)
 	for _, k := range EffectKeys {
 		if k.Get(p.Effects) {
 			b.WriteString("|1")
@@ -106,10 +102,10 @@ func (p Policy) Fingerprint() string {
 // ToMap is the policy as the persisted key/value map.
 func (p Policy) ToMap() map[string]interface{} {
 	m := map[string]interface{}{
-		"style":   p.Style,
 		"palette": p.Palette,
 		"order":   p.Order,
 		"dwell":   p.Dwell,
+		"file":    string(p.File),
 	}
 	for _, k := range EffectKeys {
 		m[k.Key()] = k.Get(p.Effects)

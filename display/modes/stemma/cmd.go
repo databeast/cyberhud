@@ -1,20 +1,17 @@
 package stemma
 
 import (
-	"strings"
-
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 )
 
 // cmdHandler is the shared CmdHandler for the "stemma" command verb.
 var cmdHandler = &cmdutil.CmdHandler{
-	Verb:      "stemma",
-	Keys:      commandKeys(),
-	PostApply: fitnessNotesPostApply,
+	Verb: "stemma",
+	Keys: commandKeys(),
 	Get: func(key string) string {
 		switch key {
-		case "style":
-			return GetPolicy().Style
+		case "substyle":
+			return GetPolicy().Substyle
 		}
 		return ""
 	},
@@ -22,16 +19,17 @@ var cmdHandler = &cmdutil.CmdHandler{
 		policyState.Lock()
 		defer policyState.Unlock()
 		switch key {
-		case "style":
-			policyState.policy.Style = strings.ToLower(strings.TrimSpace(value))
+		case "substyle":
+			policyState.policy.Substyle = stemmaRegistry.NormalizeSubstyle(value)
 		}
 	},
 }
 
-// commandKeys is the validated key set: style, limited to registered names.
+// commandKeys is the validated key set: substyle, limited to the registry's
+// sub-styles.
 func commandKeys() []cmdutil.KeyDef {
 	return []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(stemmaRegistry.RegisteredNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(stemmaRegistry.Substyles())},
 	}
 }
 

@@ -14,7 +14,7 @@ type Policy struct {
 	PollMS          int
 	HoldUnpluggedMS int
 	HideRootHubs    bool
-	Style           string // "default" or "compact"
+	Substyle        string // "" (automatic) or one of the registry's sub-styles
 }
 
 // DefaultPolicy returns baseline USB bench behavior.
@@ -23,7 +23,7 @@ func DefaultPolicy() Policy {
 		PollMS:          int(defaultPollInterval / time.Millisecond),
 		HoldUnpluggedMS: 0,
 		HideRootHubs:    true,
-		Style:           "",
+		Substyle:        "",
 	}
 }
 
@@ -32,12 +32,12 @@ func (p Policy) Options() []catalog.OptionDefinition {
 		{Key: "poll_ms", Type: "int", Summary: "Milliseconds between fallback polling scans.", Default: "500"},
 		{Key: "hold_unplugged_ms", Type: "int", Summary: "How long to keep a disconnected device visible (0 keeps indefinitely).", Default: "0"},
 		{Key: "hide_root_hubs", Type: "bool", Summary: "Hide USB root hubs from bench identification results.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: ""},
+		{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: ""},
 	}
 }
 
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("poll=%d|hold=%d|hide=%t|style=%s", p.PollMS, p.HoldUnpluggedMS, p.HideRootHubs, p.Style)
+	return fmt.Sprintf("poll=%d|hold=%d|hide=%t|substyle=%s", p.PollMS, p.HoldUnpluggedMS, p.HideRootHubs, p.Substyle)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
@@ -45,6 +45,6 @@ func (p Policy) ToMap() map[string]interface{} {
 		"poll_ms":           p.PollMS,
 		"hold_unplugged_ms": p.HoldUnpluggedMS,
 		"hide_root_hubs":    p.HideRootHubs,
-		"style":             p.Style,
+		"substyle":          p.Substyle,
 	}
 }

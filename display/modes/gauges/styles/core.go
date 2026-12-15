@@ -147,7 +147,6 @@ func buildGaugeView(data source.GaugeSet, pol source.Policy, ctx style.StyleCont
 	return style.ViewData{
 		Sprites:    sprites,
 		PaddingPct: maxInt(d.p.PaddingPct, pol.PaddingPct),
-		
 	}
 }
 

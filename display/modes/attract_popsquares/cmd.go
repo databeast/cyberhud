@@ -19,9 +19,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 		{Name: "pop_rate", Validate: cmdutil.FloatRangeValidator(0.1, 1.0)},
 		{Name: "warmth", Validate: cmdutil.FloatRangeValidator(0.0, 1.0)},
 	},
-	Get:       getPolicyValue,
-	Apply:     applyPolicyValue,
-	PostApply: fitnessNotesPostApply,
+	Get:   getPolicyValue,
+	Apply: applyPolicyValue,
 }
 
 // getPolicyValue returns the current value for a given policy key.

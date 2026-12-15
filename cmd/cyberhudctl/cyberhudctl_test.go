@@ -250,7 +250,7 @@ func TestRun_StyleSetWithFitnessNotes(t *testing.T) {
 	stop := startFakeServer(t, sock, func(line string) []string {
 		if strings.HasPrefix(line, "display config") {
 			return []string{
-				"OK thermal style=graph font=auto refresh_ms=2000 warn_threshold=70 crit_threshold=90 show_border=false unit=C color_accent=thermal show_led=false show_refresh_bar=false",
+				"OK thermal substyle=graph font=auto refresh_ms=2000 warn_threshold=70 crit_threshold=90 show_border=false unit=C color_accent=thermal show_led=false show_refresh_bar=false",
 				"note: style requires minimum width 200 but panel is 128",
 				"note: style prefers 240×240 but panel is 128×64",
 			}
@@ -260,7 +260,7 @@ func TestRun_StyleSetWithFitnessNotes(t *testing.T) {
 	defer stop()
 
 	var out, errOut bytes.Buffer
-	exit := run([]string{"-socket", sock, "display", "config", "0", "style=graph"}, &out, &errOut)
+	exit := run([]string{"-socket", sock, "display", "config", "0", "substyle=graph"}, &out, &errOut)
 	if exit != 0 {
 		t.Fatalf("run() exit = %d; notes should not cause non-zero exit; errOut=%q", exit, errOut.String())
 	}
@@ -283,7 +283,7 @@ func TestRun_StyleSetNoNotes(t *testing.T) {
 	stop := startFakeServer(t, sock, func(line string) []string {
 		if strings.HasPrefix(line, "display config") {
 			return []string{
-				"OK clock style=digital show_seconds=true time_format=24h",
+				"OK clock substyle=odometer show_seconds=true time_format=24h",
 			}
 		}
 		return []string{"ERR unknown"}
@@ -291,7 +291,7 @@ func TestRun_StyleSetNoNotes(t *testing.T) {
 	defer stop()
 
 	var out, errOut bytes.Buffer
-	exit := run([]string{"-socket", sock, "display", "config", "0", "style=digital"}, &out, &errOut)
+	exit := run([]string{"-socket", sock, "display", "config", "0", "substyle=odometer"}, &out, &errOut)
 	if exit != 0 {
 		t.Fatalf("run() exit = %d, errOut=%q", exit, errOut.String())
 	}

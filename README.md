@@ -63,6 +63,13 @@ Named panels below get pin/button mappings out of the box. Support is really dri
 | `adafruit-15x7-charlieplex` | IS31FL3731 | 15×7 LED matrix | I2C | none |
 | `adafruit-4120-charlieplex` | IS31FL3731 | 16×8 green LED matrix | I2C | none |
 
+### Pimoroni
+
+| Panel | Controller | Display | Bus | Input |
+|---|---|---|---|---|
+| `pimoroni-display-hat-mini` | ST7789 | 320×240 color IPS | SPI | 4 buttons |
+| `pimoroni-hyperpixel-4.0` | Wayland (DPI) | 480×800 color IPS | DPI | none (touch not yet supported) |
+
 ### Generic
 
 | Panel | Controller | Display | Bus | Input |

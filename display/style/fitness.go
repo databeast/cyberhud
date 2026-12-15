@@ -262,19 +262,14 @@ func EvaluateFitness(reqs SurfaceRequirements, hints textlayout.TextHints) Fitne
 	// Resolution proximity bonus.
 	// Prefer styles whose MinWidth×MinHeight is closest to the panel area.
 	// A style that exactly matches the panel resolution gets 299; a style that
-	// is much smaller (wasted panel space) scores lower.
+	// is much smaller (wasted panel space) scores lower. A style that declares
+	// no size gets none: it is not a fit for this panel in particular, and
+	// scoring it as an exact fit would let it tie with, and on registration
+	// order beat, the style made for this resolution.
 	resBonus := 0
 	panelArea := hints.PixelWidth * hints.PixelHeight
-	if panelArea > 0 {
-		styleW := reqs.MinWidth
-		if styleW <= 0 {
-			styleW = hints.PixelWidth
-		}
-		styleH := reqs.MinHeight
-		if styleH <= 0 {
-			styleH = hints.PixelHeight
-		}
-		styleArea := styleW * styleH
+	if panelArea > 0 && reqs.MinWidth > 0 && reqs.MinHeight > 0 {
+		styleArea := reqs.MinWidth * reqs.MinHeight
 		// ratio is styleArea/panelArea clamped to [0, 1].
 		// Multiply by 299 to get the bonus.
 		if styleArea >= panelArea {

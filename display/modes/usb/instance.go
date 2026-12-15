@@ -45,7 +45,7 @@ func (i *instance) BuildView() style.ViewData {
 	p := PolicySnapshot()
 	p = normalizePolicy(p)
 
-	s, reason := style.ResolveStyle(usbRegistry, hints, "usb", p.Style)
+	s, reason := style.ResolveStyle(usbRegistry, hints, "usb", p.Substyle)
 	ctx := style.NewStyleContext(hints)
 	if consumer, ok := any(s).(styles2.IconConsumer); ok {
 		consumer.SetIconGetter(icons.Get)

@@ -12,8 +12,8 @@ type imageSnapshotter struct{}
 func (imageSnapshotter) SnapshotPolicy() map[string]interface{} {
 	p := PolicySnapshot()
 	return map[string]interface{}{
-		"fit":   p.Fit,
-		"style": p.Style,
+		"fit":      p.Fit,
+		"substyle": p.Substyle,
 	}
 }
 
@@ -27,9 +27,9 @@ func (imageSnapshotter) RestorePolicy(data map[string]interface{}) error {
 			p.Fit = s
 		}
 	}
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 

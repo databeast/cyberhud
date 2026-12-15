@@ -17,7 +17,7 @@ import (
 //
 // The border frame is the framework's border_* keys, not part of this policy.
 //
-// The explicit map keys match CLI option keys: "style",
+// The explicit map keys match CLI option keys: "substyle",
 // "fgcolor", "show_led", "show_refresh_bar".
 func applyPanelDefaults(p *source.Policy, isColor bool, width, height int, explicit map[string]bool) {
 	// Determine target defaults based on panel classification.
@@ -51,8 +51,8 @@ func applyPanelDefaults(p *source.Policy, isColor bool, width, height int, expli
 	}
 
 	// Apply defaults only for fields not explicitly set by the user.
-	if !explicit["style"] {
-		p.Style = targetStyle
+	if !explicit["substyle"] {
+		p.Substyle = targetStyle
 	}
 	if !explicit["fgcolor"] {
 		p.FGColor = targetAccent

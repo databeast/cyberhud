@@ -13,6 +13,11 @@ import (
 // snapshotOutputDir is the persistent directory where wifi snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("..", "snapshots")
 
+// TestWifiStylePins guards the snapshot tests: wifi has no sub-styles, so
+// each style's own panel alone must select it.
+func TestWifiStylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "wifi", wifi.WifiRegistryExported)
+}
 
 // cleanDirContents removes every entry inside dir without removing dir itself.
 // This avoids the Windows "device or resource busy" failure that os.RemoveAll
@@ -73,7 +78,6 @@ func TestWifiPNGSnapshots(t *testing.T) {
 
 			// Build a policy that targets the current style.
 			p := source.DefaultPolicy()
-			p.Style = s.Name()
 
 			// Render through the snapshottest framework.
 			pngPath := testsnapshot.RenderSnapshot(t,
@@ -129,7 +133,6 @@ func TestWifiGIFSnapshots(t *testing.T) {
 	const framesPerReading = 15 // two readings a second at 33 ms frames
 	const name = "color-fast-240x240"
 	p := source.DefaultPolicy()
-	p.Style = name
 	reset := func() {
 		wifi.SetPolicy(source.DefaultPolicy())
 		source.ResetTestWifiState()

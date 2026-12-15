@@ -43,15 +43,14 @@ Load is a difference between two readings, so for the first second after the mod
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| style | string | Visual presentation style | | registered style name |
 | font | string | Font selection | auto | registered font ID or auto |
 
-The mode has one look. Styles are per panel, named `<capability>-<W>x<H>` (e.g. `color-fast-240x240`). Leaving `style` empty lets the mode pick the best style for the panel.
+The mode has one look, with one style per panel named `<capability>-<W>x<H>` (e.g. `color-fast-240x240`). Each region gets the style that best fits it; there is no sub-style to choose.
 
 Configure options via the CLI:
 
 ```sh
-cyberhudctl display load style=<value> font=<value>
+cyberhudctl display load font=<value>
 ```
 
 ## CLI Examples

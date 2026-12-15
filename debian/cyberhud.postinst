@@ -8,6 +8,7 @@ LEGACY_UNIT_PATH="/etc/systemd/system/cyberhudd.service"
 CONFIG_FILE="/etc/cyberhudd.json"
 WEB_DEFAULTS="/etc/default/cyberhudweb"
 WEB_UNIT="cyberhudweb.service"
+DAEMON="/usr/bin/cyberhudd"
 
 . /usr/share/debconf/confmodule
 
@@ -102,6 +103,51 @@ write_panel_config() {
     fi
 }
 
+# The daemon runs as the service user and rewrites its own config when the
+# console or web UI saves settings, so that user must own the file. This also
+# covers configs created by hand or by an older package, and the new file
+# sed -i leaves behind.
+ensure_config_owner() {
+    if [ -f "$CONFIG_FILE" ]; then
+        chown "$SERVICE_USER:$SERVICE_GROUP" "$CONFIG_FILE"
+        chmod 0644 "$CONFIG_FILE"
+    fi
+}
+
+# Add the config.txt settings the chosen panel needs, if the admin agreed.
+# The daemon does the edit and reports it; its report and every other message
+# here go to stderr, because stdout belongs to debconf while it is running.
+write_boot_config() {
+    db_get cyberhud/panel || true
+    panel="$RET"
+    if [ -z "$panel" ] || [ "$panel" = "none" ] || [ ! -x "$DAEMON" ]; then
+        return 0
+    fi
+    missing=$("$DAEMON" -boot-config "$panel" 2>/dev/null || true)
+    if [ -z "$missing" ]; then
+        return 0
+    fi
+    db_get cyberhud/boot-config || true
+    if [ "$RET" = "true" ]; then
+        if "$DAEMON" -boot-config "$panel" -boot-config-apply >&2; then
+            touch /run/reboot-required 2>/dev/null || true
+            echo cyberhud >> /run/reboot-required.pkgs 2>/dev/null || true
+            # Show the warning every time the file is changed, not only the
+            # first time this note was ever displayed.
+            db_subst cyberhud/boot-config-reboot panel "$panel" || true
+            db_fset cyberhud/boot-config-reboot seen false || true
+            db_input high cyberhud/boot-config-reboot || true
+            db_go || true
+        else
+            echo "cyberhud: could not update the boot configuration for the $panel panel; add these lines to config.txt yourself:" >&2
+            printf '%s\n' "$missing" | sed 's/^/  /' >&2
+        fi
+    else
+        echo "cyberhud: config.txt was not changed. The $panel panel needs these lines there before it works:" >&2
+        printf '%s\n' "$missing" | sed 's/^/  /' >&2
+    fi
+}
+
 write_web_defaults() {
     db_get cyberhud/web-enable || true
     WEB_ENABLE="$RET"
@@ -123,14 +169,22 @@ write_web_defaults() {
 # Enable or disable cyberhudweb to match the debconf answer. The answer is
 # seeded from the unit's current state, so this never undoes a manual change
 # unless the admin answered differently.
+#
+# This uses systemctl, not deb-systemd-helper: deb-systemd-helper enable only
+# creates links on a unit's first install, and debhelper's --no-enable snippet
+# above has already recorded cyberhudweb as installed with no links, so it
+# would never act on a "yes" here.
 apply_web_enable() {
+    if ! command -v systemctl >/dev/null 2>&1; then
+        return 0
+    fi
     if [ "$WEB_ENABLE" = "true" ]; then
-        deb-systemd-helper enable "$WEB_UNIT" >/dev/null || true
+        systemctl enable "$WEB_UNIT" >/dev/null 2>&1 || true
         if [ -d /run/systemd/system ]; then
             deb-systemd-invoke restart "$WEB_UNIT" >/dev/null || true
         fi
-    elif deb-systemd-helper is-enabled "$WEB_UNIT" >/dev/null 2>&1; then
-        deb-systemd-helper disable "$WEB_UNIT" >/dev/null || true
+    elif systemctl --quiet is-enabled "$WEB_UNIT" 2>/dev/null; then
+        systemctl disable "$WEB_UNIT" >/dev/null 2>&1 || true
         if [ -d /run/systemd/system ]; then
             deb-systemd-invoke stop "$WEB_UNIT" >/dev/null || true
         fi
@@ -148,6 +202,8 @@ case "$1" in
         apply_device_access
         migrate_legacy_unit
         write_panel_config
+        ensure_config_owner
+        write_boot_config
         write_web_defaults
         ;;
 esac

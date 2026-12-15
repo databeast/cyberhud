@@ -1,12 +1,17 @@
 package region
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"image"
 	"image/draw"
 	"log"
 	"sort"
+	"strings"
+	"sync"
+
+	"github.com/databeast/cyberhud/hardware/driver"
 )
 
 // FlushPath is the FlushPath architectural component: it extracts Physical
@@ -14,10 +19,33 @@ import (
 // screen's pixel data to hardware via the screen's DrawTarget. One FlushPath
 // exists per Panel and is called once per frame by the [RenderLoop].
 type FlushPath struct {
-	vd      *VirtualDisplay
+	vd *VirtualDisplay
+
+	// mu guards screens[i].Rotation, orients and hwBufs, which
+	// [FlushPath.SetOrientation] changes while the render loop flushes.
+	mu      sync.Mutex
 	screens []ScreenPosition
-	buffers []*image.RGBA // pre-allocated per-screen buffers (logical dimensions), reused each flush
-	hwBufs  []*image.RGBA // pre-allocated per-screen buffers (hardware dimensions) for rotated screens; nil if no rotation
+	orients []driver.Orientation // current user orientation per screen, never ""
+	buffers []*image.RGBA        // pre-allocated per-screen buffers (logical dimensions), reused each flush
+	hwBufs  []*image.RGBA        // pre-allocated per-screen buffers (hardware dimensions) for rotated screens; nil if no rotation
+
+	// sent holds, per screen, a copy of the VirtualDisplay pixels last pushed
+	// to that screen, and sentOK whether that copy is current. A screen whose
+	// pixels match what it already shows is not composited or pushed again.
+	sent   []*image.RGBA
+	sentOK []bool
+}
+
+// ErrOrientationNeedsRestart is returned by [FlushPath.SetOrientation] when the
+// new orientation would swap the screen's width and height. Every region and
+// style on the screen was sized for the current shape, so that change only
+// takes effect when the display is started again.
+var ErrOrientationNeedsRestart = errors.New("orientation swaps the screen's width and height; it takes effect after a restart")
+
+// ScreenOrientation is one screen's current user orientation.
+type ScreenOrientation struct {
+	Name        string
+	Orientation driver.Orientation
 }
 
 // NewFlushPath creates a [FlushPath] for the given VirtualDisplay and screens.
@@ -65,12 +93,89 @@ func NewFlushPath(vd *VirtualDisplay, screens []ScreenPosition) *FlushPath {
 		hwBufs = nil
 	}
 
+	orients := make([]driver.Orientation, len(sorted))
+	for i, screen := range sorted {
+		orients[i] = screen.Orientation
+		if orients[i] == "" {
+			orients[i] = driver.OrientationNormal
+		}
+	}
+
+	sent := make([]*image.RGBA, len(sorted))
+	for i, b := range buffers {
+		if b != nil {
+			sent[i] = image.NewRGBA(b.Bounds())
+		}
+	}
+
 	return &FlushPath{
 		vd:      vd,
 		screens: sorted,
+		orients: orients,
 		buffers: buffers,
 		hwBufs:  hwBufs,
+		sent:    sent,
+		sentOK:  make([]bool, len(sorted)),
 	}
+}
+
+// Orientations returns every screen's current user orientation, in index
+// order.
+func (fp *FlushPath) Orientations() []ScreenOrientation {
+	fp.mu.Lock()
+	defer fp.mu.Unlock()
+	out := make([]ScreenOrientation, len(fp.screens))
+	for i, screen := range fp.screens {
+		out[i] = ScreenOrientation{Name: screen.Name, Orientation: fp.orients[i]}
+	}
+	return out
+}
+
+// SetOrientation changes a screen's user orientation from the next flush on,
+// by turning its software rotation by the difference. Only a change that keeps
+// the screen's width and height (normal and flip, or cw and ccw) can be made
+// while running; any other change returns [ErrOrientationNeedsRestart] and
+// leaves the screen as it was.
+func (fp *FlushPath) SetOrientation(screen string, o driver.Orientation) error {
+	fp.mu.Lock()
+	defer fp.mu.Unlock()
+	i := -1
+	names := make([]string, 0, len(fp.screens))
+	for j, s := range fp.screens {
+		names = append(names, s.Name)
+		if strings.EqualFold(s.Name, strings.TrimSpace(screen)) {
+			i = j
+		}
+	}
+	if i < 0 {
+		return fmt.Errorf("no screen named %q; available: %s", screen, strings.Join(names, ", "))
+	}
+	delta := (o.Degrees() - fp.orients[i].Degrees() + 360) % 360
+	if delta == 0 {
+		fp.orients[i] = o
+		return nil
+	}
+	if delta%180 != 0 {
+		return ErrOrientationNeedsRestart
+	}
+	// The same pixels now land differently on the hardware: push them again.
+	fp.sentOK[i] = false
+	rot := (fp.screens[i].Rotation + delta) % 360
+	if rot != 0 && fp.buffers[i] != nil {
+		if fp.hwBufs == nil {
+			fp.hwBufs = make([]*image.RGBA, len(fp.screens))
+		}
+		if fp.hwBufs[i] == nil {
+			w, h := fp.buffers[i].Bounds().Dx(), fp.buffers[i].Bounds().Dy()
+			if rot == 90 || rot == 270 {
+				w, h = h, w
+			}
+			fp.hwBufs[i] = image.NewRGBA(image.Rect(0, 0, w, h))
+		}
+	}
+	fp.screens[i].Rotation = rot
+	fp.orients[i] = o
+	return nil
 }
 
 // Flush extracts each screen's sub-rectangle from the VirtualDisplay framebuffer,
@@ -82,6 +187,8 @@ func NewFlushPath(vd *VirtualDisplay, screens []ScreenPosition) *FlushPath {
 //
 // Pre-allocated buffers are reused each frame to avoid per-flush allocations.
 func (fp *FlushPath) Flush() error {
+	fp.mu.Lock()
+	defer fp.mu.Unlock()
 	var errs []error
 
 	// Iterate each Physical Screen in index order. Each screen corresponds to a
@@ -103,6 +210,12 @@ func (fp *FlushPath) Flush() error {
 
 		dst := fp.buffers[i]
 		if dst == nil {
+			continue
+		}
+
+		// The screen already shows exactly these pixels: skip compositing and
+		// the hardware push. Most frames of most modes change nothing.
+		if fp.sentOK[i] && samePixels(fp.vd.fb, screenBounds, fp.sent[i]) {
 			continue
 		}
 
@@ -143,10 +256,38 @@ func (fp *FlushPath) Flush() error {
 		if err := screen.Target.DrawImage(output); err != nil {
 			log.Printf("flush: screen %q (index %d): DrawImage error: %v", screen.Name, screen.Index, err)
 			errs = append(errs, fmt.Errorf("screen %q (index %d): %w", screen.Name, screen.Index, err))
+			fp.sentOK[i] = false // retry on the next flush
+			continue
 		}
+		copyPixels(fp.sent[i], fp.vd.fb, screenBounds)
+		fp.sentOK[i] = true
 	}
 
 	return errors.Join(errs...)
+}
+
+// samePixels reports whether the r sub-rectangle of src holds the same bytes
+// as prev, which is r's size at a zero origin.
+func samePixels(src *image.RGBA, r image.Rectangle, prev *image.RGBA) bool {
+	n := r.Dx() * 4
+	for y := 0; y < r.Dy(); y++ {
+		s := src.PixOffset(r.Min.X, r.Min.Y+y)
+		p := y * prev.Stride
+		if !bytes.Equal(src.Pix[s:s+n], prev.Pix[p:p+n]) {
+			return false
+		}
+	}
+	return true
+}
+
+// copyPixels copies the r sub-rectangle of src into dst, which is r's size at
+// a zero origin.
+func copyPixels(dst, src *image.RGBA, r image.Rectangle) {
+	n := r.Dx() * 4
+	for y := 0; y < r.Dy(); y++ {
+		s := src.PixOffset(r.Min.X, r.Min.Y+y)
+		copy(dst.Pix[y*dst.Stride:y*dst.Stride+n], src.Pix[s:s+n])
+	}
 }
 
 // fillOpaqueBlack fills an RGBA buffer with opaque black (0,0,0,255) without

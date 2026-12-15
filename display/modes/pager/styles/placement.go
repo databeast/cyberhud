@@ -68,7 +68,6 @@ func placeScroll(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 		LineOffsets: offsets,
 		OffsetY:     style.TTYY(snap.OffsetY), // pager scroll offset is TTY-block space
 		PaddingPct:  pagerPaddingPct,
-		
 	}
 }
 
@@ -157,7 +156,7 @@ func placePage(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleContex
 	}
 
 	return style.ViewData{
-		
+
 		PaddingPct: pagerPaddingPct,
 		Sprites: []widgets.Sprite{{
 			Image:    page,

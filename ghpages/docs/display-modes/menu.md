@@ -24,9 +24,9 @@ The display updates are event-driven: a redraw occurs only when a directional bu
 
 The data source is the hardcoded list of navigation targets built into the mode. If the items list were ever empty (which cannot occur in normal operation), the mode would display a single "(no menu items)" placeholder row. The cursor position and visible scroll window are tracked internally, with automatic scroll windowing when the list exceeds the panel's visible row count.
 
-The `style` option controls the visual frame presentation:
+The `substyle` option picks the visual frame presentation. Empty (the default) picks one for each region:
 
-- **framed** (default) — renders the menu list inside an 8-pixel decorative tile border that covers the full panel bounds. Content is inset from the border, providing visual separation and a polished look. Requires a minimum panel size of 32×32 pixels.
+- **framed** — renders the menu list inside an 8-pixel decorative tile border that covers the full panel bounds. Content is inset from the border, providing visual separation and a polished look. Requires a region at least 36 pixels wide.
 - **plain** — renders the menu list with no border or decoration, maximizing the content area. Text rows fill the full panel width with zero padding. Works on panels of any size including the smallest OLEDs.
 
 !!! note
@@ -36,16 +36,16 @@ The `style` option controls the visual frame presentation:
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| style | string | Visual frame style for the menu | framed | framed, plain |
+| substyle | string | Visual frame style for the menu; empty picks one for each region | (empty) | empty, framed, plain |
 
 Configure options via the CLI:
 
 ```sh
-cyberhudctl display menu style=<value>
+cyberhudctl display menu substyle=<value>
 ```
 
 !!! tip
-    Use `style=framed` for a bordered menu with visual separators, or `style=plain` for a minimal undecorated list.
+    Use `substyle=framed` for a bordered menu with visual separators, or `substyle=plain` for a minimal undecorated list.
 
 ## CLI Examples
 
@@ -55,16 +55,16 @@ Activate the menu mode on the main region:
 cyberhudctl display set 0 menu
 ```
 
-Set the menu style to framed:
+Set the menu to framed:
 
 ```sh
-cyberhudctl display menu style=framed
+cyberhudctl display menu substyle=framed
 ```
 
 Switch to a plain undecorated layout:
 
 ```sh
-cyberhudctl display menu style=plain
+cyberhudctl display menu substyle=plain
 ```
 
 Query the current menu settings:

@@ -21,7 +21,7 @@ func (slogansSnapshotter) SnapshotPolicy() map[string]interface{} {
 
 func (slogansSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
-	for key, dst := range map[string]*string{"style": &p.Style, "palette": &p.Palette, "order": &p.Order} {
+	for key, dst := range map[string]*string{"palette": &p.Palette, "order": &p.Order} {
 		if s, ok := data[key].(string); ok {
 			*dst = s
 		}
@@ -29,13 +29,56 @@ func (slogansSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	if n, ok := cmdutil.ToInt(data["dwell"]); ok {
 		p.Dwell = n
 	}
+	if s, ok := data["file"].(string); ok {
+		p.File = source.SloganFile(s)
+	}
 	for _, k := range source.EffectKeys {
 		if b, ok := data[k.Key()].(bool); ok {
 			k.Set(&p.Effects, b)
 		}
 	}
 	SetPolicy(p)
-	return nil
+	return fileState.err()
+}
+
+// fileState is the slogan list loaded from the policy's file. A file that
+// fails to load leaves the built-in list showing.
+var fileState sloganFileState
+
+type sloganFileState struct {
+	sync.RWMutex
+	path    source.SloganFile
+	list    []string
+	loadErr error
+}
+
+// load reads f, replacing the held list. An empty f clears it.
+func (s *sloganFileState) load(f source.SloganFile) {
+	var list []string
+	var err error
+	if f != "" {
+		list, err = f.Load()
+	}
+	s.Lock()
+	defer s.Unlock()
+	s.path, s.list, s.loadErr = f, list, err
+}
+
+func (s *sloganFileState) err() error {
+	s.RLock()
+	defer s.RUnlock()
+	return s.loadErr
+}
+
+// slogans is the list the show runs through: the policy's file if it loaded,
+// otherwise the built-in list.
+func slogans(p source.Policy) []string {
+	fileState.RLock()
+	defer fileState.RUnlock()
+	if p.File != "" && fileState.path == p.File && len(fileState.list) > 0 {
+		return fileState.list
+	}
+	return source.Slogans()
 }
 
 // wallpaperDefault is the synthwave horizon in the palette's accent, rolling
@@ -69,9 +112,11 @@ func GetPolicy() source.Policy {
 
 // SetPolicy replaces the policy, normalizing it first.
 func SetPolicy(p source.Policy) {
+	p = normalizePolicy(p)
 	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
+	policyState.policy = p
+	policyState.Unlock()
+	fileState.load(p.File)
 }
 
 // DefaultPolicy returns the default policy.
@@ -79,10 +124,6 @@ func DefaultPolicy() source.Policy { return source.DefaultPolicy() }
 
 func normalizePolicy(p source.Policy) source.Policy {
 	d := source.DefaultPolicy()
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style == source.AutoStyle || (p.Style != "" && slogansRegistry.Lookup(p.Style) == nil) {
-		p.Style = ""
-	}
 	p.Palette = strings.ToLower(strings.TrimSpace(p.Palette))
 	if !isAllowed(p.Palette, source.AllowedPalettes) {
 		p.Palette = d.Palette
@@ -92,6 +133,7 @@ func normalizePolicy(p source.Policy) source.Policy {
 		p.Order = d.Order
 	}
 	p.Dwell = clampDwell(p.Dwell)
+	p.File = source.SloganFile(strings.TrimSpace(string(p.File)))
 	return p
 }
 

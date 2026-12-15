@@ -28,7 +28,6 @@ The mode is well suited to:
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| `style` | string | Visual style name for gauge rendering or empty for automatic fitness-based selection | gauges-default | any valid string (style names or empty for auto) |
 | `shape` | string | Default gauge shape used when the payload does not override it per individual gauge | auto | auto, linear, ring, arc, pie |
 | `show_labels` | bool | Render labels above each gauge tile showing the gauge name text for identification | true | true, false |
 | `label_tier` | string | Font tier used for gauge labels controlling text size relative to gauge tile height | normal | auto, small, normal, large, fullsize |
@@ -44,7 +43,6 @@ The mode is well suited to:
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `style` | string | gauges-default | Visual style name, or empty for automatic selection |
 | `shape` | string | auto | Default gauge shape (`auto`, `linear`, `ring`, `arc`, `pie`) |
 | `show_labels` | bool | true | Render a label above each gauge tile |
 | `label_tier` | string | normal | Font tier used for labels |

@@ -53,8 +53,8 @@ func TestMaxCharsIsContentWidthOverAdvance(t *testing.T) {
 
 func TestNewLayoutBridgeClampsAndDerivesTheContentBox(t *testing.T) {
 	cases := []struct {
-		name          string
-		w, h, pad     int
+		name           string
+		w, h, pad      int
 		ox, oy, cw, ch int
 	}{
 		{"no padding", 100, 50, 0, 0, 0, 100, 50},

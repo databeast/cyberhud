@@ -55,6 +55,11 @@ func showcaseSnapshot() (source.Snapshot, source.Policy) {
 // snapshotOutputDir is the persistent directory where schedule snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
+// TestScheduleStylePins guards the snapshot tests: schedule has no
+// sub-styles, so each style's own panel alone must select it.
+func TestScheduleStylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "schedule", scheduleRegistry)
+}
 
 // TestSchedulePNGSnapshots enumerates every registered schedule style and
 // renders a snapshot PNG for each through the full production render pipeline.
@@ -97,7 +102,6 @@ func TestSchedulePNGSnapshots(t *testing.T) {
 					// style under test. SetSnapshotForTest installs both snapshot
 					// and policy atomically; set the target style on that policy.
 					snap, p := showcaseSnapshot()
-					p.Style = s.Name()
 					source.SetSnapshotForTest(snap, p)
 				}),
 			)
@@ -146,7 +150,6 @@ func TestScheduleGIFSnapshots(t *testing.T) {
 	const name = "color-fast-240x240"
 	seed := func(i int) {
 		snap, p := storySnapshot(i)
-		p.Style = name
 		source.SetSnapshotForTest(snap, p)
 	}
 	t.Cleanup(source.ResetForTest)

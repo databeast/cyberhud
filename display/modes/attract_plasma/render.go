@@ -1,10 +1,11 @@
 package attract_plasma
 
 import (
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"image"
 	"image/color"
 	"math"
+
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 
 	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
@@ -67,7 +68,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 
 	// Build compositor for this frame.
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		Slow:          false,
+		Slow:            false,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
@@ -183,7 +184,7 @@ func buildStillFrame(p source.Policy, panelWidth, panelHeight int, hints textlay
 	// Luminance on mono and grayscale panels, the colour palette on a colour one.
 	sprite := renderPlasmaSprite(p, panelWidth, panelHeight, 0, plasmaRegistry.BestFitCapability(hints, "attract_plasma") != style.ColorSlow)
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		Slow:          true,
+		Slow:            true,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
@@ -198,14 +199,12 @@ func buildStillFrame(p source.Policy, panelWidth, panelHeight int, hints textlay
 	return vd
 }
 
-
 // staticRenderable wraps a *widgets.Sprite to satisfy the widgets.Renderable interface.
 type staticRenderable struct {
 	s *widgets.Sprite
 }
 
 func (sr *staticRenderable) RenderFrame() *widgets.Sprite { return sr.s }
-
 
 // resolvePanelType infers mono/slow flags from the best-fit style's SurfaceRequirements.
 func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {

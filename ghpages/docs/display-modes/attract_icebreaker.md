@@ -16,7 +16,6 @@ The scene loops: it plays for the dwell, leaves through a piece of old-screen th
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| `style` | string | Visual presentation style; auto picks the best fit for the panel | auto | auto, or any registered style name |
 | `dwell` | int | Seconds each run of the scene plays (6-120); slow panels hold the still at least 30 | 20 | 6-120 |
 | `glitch` | bool | Tear the scene in and out and burst signal glitches while it plays | true | true, false |
 | `chroma` | bool | Colour fringes either side of lit shapes, flaring with each glitch | true | true, false |

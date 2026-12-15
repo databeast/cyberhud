@@ -21,8 +21,8 @@ func (cpuSnapshotter) SnapshotPolicy() map[string]interface{} {
 // them exactly as SetPolicy does.
 func (cpuSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
-	if s, ok := data["style"].(string); ok {
-		p.Style = s
+	if s, ok := data["substyle"].(string); ok {
+		p.Substyle = s
 	}
 	if s, ok := data["font"].(string); ok {
 		p.Font = s
@@ -52,12 +52,10 @@ func SetPolicy(p Policy) {
 // DefaultPolicy returns the default cpu policy.
 func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
-// normalizePolicy normalizes fields and drops a style the registry does not know.
+// normalizePolicy normalizes fields and drops a sub-style the registry does not know.
 func normalizePolicy(p Policy) Policy {
 	p = source.NormalizePolicy(p)
-	if p.Style != "" && cpuRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
+	p.Substyle = cpuRegistry.NormalizeSubstyle(p.Substyle)
 	return p
 }
 

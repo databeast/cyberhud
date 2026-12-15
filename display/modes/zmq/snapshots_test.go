@@ -12,7 +12,6 @@ import (
 
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // snapshotMinDimension is the floor applied to snapshot render dimensions.
 //
 // A style may declare a surface smaller than this (e.g. 128x32 or 64x128), but
@@ -79,7 +78,6 @@ func TestZMQPNGSnapshots(t *testing.T) {
 			reqs := s.Requirements()
 			width, height := dimensionsFromRequirements(reqs)
 			policy := content.DefaultPolicy()
-			policy.Style = s.Name()
 			policy.Font = "auto"
 			policy.MaxLines = 24
 
@@ -127,7 +125,6 @@ func TestZMQGIFSnapshots(t *testing.T) {
 	const framesPerMessage = 15 // two messages a second at 33 ms frames
 	const name = "color-fast-240x240"
 	policy := content.DefaultPolicy()
-	policy.Style = name
 	policy.Font = "auto"
 	policy.MaxLines = 24
 	t.Cleanup(ResetTestState)

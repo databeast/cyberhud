@@ -1,7 +1,6 @@
 package stemma
 
 import (
-	"strings"
 	"sync"
 
 	"github.com/databeast/cyberhud/display/catalog"
@@ -22,9 +21,9 @@ func (stemmaSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (stemmaSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 
@@ -65,9 +64,6 @@ func DefaultPolicy() source.Policy {
 
 // normalizePolicy ensures registry-dependent policy fields contain valid values.
 func normalizePolicy(p source.Policy) source.Policy {
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && stemmaRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
+	p.Substyle = stemmaRegistry.NormalizeSubstyle(p.Substyle)
 	return p
 }

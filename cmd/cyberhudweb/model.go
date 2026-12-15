@@ -5,6 +5,10 @@ package main
 type State struct {
 	Regions  []Region
 	Geometry Geometry
+	// Screens and Presets drive the layout controls. Both are empty when the
+	// daemon does not report them, and the controls are then not shown.
+	Screens []Screen
+	Presets []string
 }
 
 // RegionByID returns the region with the given addressing ID (e.g. "main.0"),
@@ -83,7 +87,14 @@ func (c *Client) FetchState() (*State, error) {
 		}
 	}
 
-	return &State{Regions: regions, Geometry: geo}, nil
+	st := &State{Regions: regions, Geometry: geo}
+	if lines, err := c.Send("display screens"); err == nil && !IsErr(lines) {
+		st.Screens = parseScreens(lines)
+	}
+	if lines, err := c.Send("display presets"); err == nil && !IsErr(lines) {
+		st.Presets = parsePresets(lines)
+	}
+	return st, nil
 }
 
 // daemonError wraps an ERR response from the daemon.

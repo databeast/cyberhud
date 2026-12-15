@@ -1,9 +1,10 @@
 package clock
 
 import (
-	"github.com/databeast/cyberhud/display/decorations"
 	"strings"
 	"sync"
+
+	"github.com/databeast/cyberhud/display/decorations"
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
@@ -50,13 +51,9 @@ func SetPolicy(p source.Policy) {
 func normalizePolicy(p source.Policy) source.Policy {
 	d := source.DefaultPolicy()
 
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
+	p.Substyle = clockRegistry.NormalizeSubstyle(p.Substyle)
 	p.FGColor = strings.ToLower(strings.TrimSpace(p.FGColor))
 	p.SecondsBar = strings.ToLower(strings.TrimSpace(p.SecondsBar))
-
-	if p.Style != "" && clockRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
 
 	if !isAllowed(p.TimeFormat, source.AllowedTimeFormats) {
 		p.TimeFormat = d.TimeFormat
@@ -102,9 +99,9 @@ func (clockSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (clockSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 	if v, ok := data["show_seconds"]; ok {

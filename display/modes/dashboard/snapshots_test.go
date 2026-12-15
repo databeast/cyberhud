@@ -12,6 +12,12 @@ import (
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
+// TestDashboardStylePins guards the snapshot tests: dashboard has no
+// sub-styles, so each style's own panel alone must select it.
+func TestDashboardStylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "dashboard", dashboardRegistry)
+}
+
 // snapshotOutputDir is the persistent directory where snapshot PNGs are written.
 // Located at snapshots/ relative to this test file, so the output
 // survives the test run and can be visually inspected or committed as golden files.
@@ -62,7 +68,6 @@ func TestDashboardPNGSnapshots(t *testing.T) {
 				}),
 				testsnapshot.WithPreRender(func() {
 					source.SetTestDashboardContent(source.MockDashboardContent())
-					HandleCommand([]string{"style=" + s.Name()})
 				}),
 			)
 
@@ -84,7 +89,6 @@ func stubIconGetter(name string) (image.Image, bool) {
 	return img, true
 }
 
-
 // TestDashboardGIFSnapshots records the large-colour hero layout, the one
 // dashboard layout that animates: its uptime heartbeat dot pulses once a
 // second. Every other layout is static between data samples.
@@ -98,7 +102,6 @@ func TestDashboardGIFSnapshots(t *testing.T) {
 		}),
 		testsnapshot.WithPreRender(func() {
 			source.SetTestDashboardContent(source.MockDashboardContent())
-			HandleCommand([]string{"style=" + hero})
 		}),
 	)
 }
@@ -150,7 +153,6 @@ func TestDashboardStoryGIFSnapshots(t *testing.T) {
 		testsnapshot.WithReset(reset),
 		testsnapshot.WithPreRender(func() {
 			source.SetTestDashboardContent(storyContent(0))
-			HandleCommand([]string{"style=" + name})
 		}),
 		testsnapshot.WithBeforeFrame(func(frame int) {
 			if frame > 0 && frame%framesPerReading == 0 {

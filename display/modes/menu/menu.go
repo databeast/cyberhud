@@ -45,14 +45,14 @@ func init() {
 		Summary:  "Interactive main menu for navigating top-level screens.",
 		Order:    10,
 		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: menuRegistry.RegisteredNames()},
+			{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: menuRegistry.Substyles()},
 		},
 	})
 
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "menu",
 		Summary: "Query or set menu display options.",
-		Usage:   "menu [style=<framed|plain>]",
+		Usage:   "menu [substyle=<framed|plain>]",
 		Handle:  HandleCommand,
 	})
 }

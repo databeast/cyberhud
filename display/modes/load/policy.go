@@ -21,9 +21,6 @@ func (loadSnapshotter) SnapshotPolicy() map[string]interface{} {
 // them exactly as SetPolicy does.
 func (loadSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
-	if s, ok := data["style"].(string); ok {
-		p.Style = s
-	}
 	if s, ok := data["font"].(string); ok {
 		p.Font = s
 	}
@@ -52,13 +49,9 @@ func SetPolicy(p Policy) {
 // DefaultPolicy returns the default load policy.
 func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
-// normalizePolicy normalizes fields and drops a style the registry does not know.
+// normalizePolicy normalizes fields.
 func normalizePolicy(p Policy) Policy {
-	p = source.NormalizePolicy(p)
-	if p.Style != "" && loadRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
-	return p
+	return source.NormalizePolicy(p)
 }
 
 // policyState holds the mutex-protected active policy.

@@ -26,7 +26,7 @@ Three severity levels drive color coding across all styles: normal (green), warn
 
 ## Styles
 
-Each style targets a specific panel form factor (resolution and display capability). The `style` option accepts registered per-resolution names, including:
+Each style targets a specific panel form factor (resolution and display capability) and belongs to a sub-style: the suffix after the resolution, such as `overview`, `timegraph`, `thermometer` or `compact`. The `substyle` option picks one; each region then draws the style of that sub-style that best fits its own size and capability. The registered styles include:
 
 - **color-fast-320x240-overview** — one row per zone with label, temperature, and progress bar. Targets ColorFast 320×240 landscape panels. Zones are ordered by zone ID ascending and truncated to the number of rows that fit. Zone labels render in the active foreground color while temperature values use severity colors.
 
@@ -50,7 +50,7 @@ Each style targets a specific panel form factor (resolution and display capabili
 
 - **grayscale-fast-400x300-overview** — overview layout for grayscale displays with room for multiple zones and history. Targets GrayscaleFast 400×300 panels.
 
-When no explicit style is configured, the daemon first uses the panel's thermal style alias if one is registered. Otherwise, it selects the best style using fitness scoring. Each registered style declares the resolution and capability it supports; the style with the highest fitness score for the current panel is selected, with registration-order tie-breaking (first registered wins).
+When no sub-style is chosen, or the chosen sub-style has no style that fits the region, the daemon uses the panel's thermal style alias if one is registered and it fits the region. Otherwise, it selects the best style using fitness scoring. Each registered style declares the resolution and capability it supports; the style with the highest fitness score for the current panel is selected, with registration-order tie-breaking (first registered wins).
 
 Each style automatically selects the best bitmap font for the available panel space.
 
@@ -2427,7 +2427,7 @@ Each style automatically selects the best bitmap font for the available panel sp
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| `style` | string | Visual presentation style controlling the thermal data layout and detail level | (auto-selected) | color-fast-320x240-overview, color-fast-320x240-timegraph, color-fast-240x320-thermometer, color-fast-240x320-spark, color-fast-240x320-heatmap, color-fast-240x320-leds, color-fast-240x320-avg-thermo, mono-slow-128x64-compact, mono-fast-128x128-detail, grayscale-slow-296x128-overview, grayscale-fast-400x300-overview |
+| `substyle` | string | Presentation; empty picks one for each region | (empty) | empty, overview, compact, minimal, thermometer, spark, heatmap, leds, avg-thermo, detail, graph, timegraph |
 | `font` | string | Font selection (auto or a registered font ID) | auto | any valid string (auto or a registered font ID) |
 | `refresh_ms` | int | Sampling interval in milliseconds controlling how often thermal zones are polled | 2000 | 500–120000 |
 | `warn_threshold` | int | Warning temperature threshold in °C; must be strictly less than `crit_threshold` (rejected if not) | 70 | 0 or above (must be < crit_threshold) |
@@ -2453,28 +2453,28 @@ Activate the thermal display mode on the main panel:
 cyberhudctl display set 0 thermal
 ```
 
-Select the overview layout for a 320×240 color panel:
+Select the overview layout:
 
 ```sh
-cyberhudctl display thermal style=color-fast-320x240-overview
+cyberhudctl display thermal substyle=overview
 ```
 
-Switch to the time-graph variant on a 320×240 color panel:
+Switch to the time-graph layout:
 
 ```sh
-cyberhudctl display thermal style=color-fast-320x240-timegraph
+cyberhudctl display thermal substyle=timegraph
 ```
 
-Use the monochrome style for a 128×64 OLED:
+Use the compact layout, made for small OLEDs:
 
 ```sh
-cyberhudctl display thermal style=mono-slow-128x64-compact
+cyberhudctl display thermal substyle=compact
 ```
 
-Select a portrait thermometer layout for a 240×320 color panel:
+Select the thermometer layout, made for portrait panels:
 
 ```sh
-cyberhudctl display thermal style=color-fast-240x320-thermometer
+cyberhudctl display thermal substyle=thermometer
 ```
 
 Display temperatures in Fahrenheit:
@@ -2516,7 +2516,7 @@ cyberhudctl display thermal show_refresh_bar=false
 Combine multiple options in a single command:
 
 ```sh
-cyberhudctl display thermal style=color-fast-320x240-timegraph unit=F refresh_ms=1000
+cyberhudctl display thermal substyle=timegraph unit=F refresh_ms=1000
 ```
 
 Query all current settings (zero arguments returns the active configuration):
@@ -2528,7 +2528,7 @@ cyberhudctl display thermal
 This returns all key=value pairs reflecting the active configuration, for example:
 
 ```
-OK thermal style=color-fast-320x240-overview font=auto refresh_ms=2000 warn_threshold=70 crit_threshold=90 unit=C fgcolor=thermal show_led=true show_refresh_bar=true
+OK thermal substyle= font=auto refresh_ms=2000 warn_threshold=70 crit_threshold=90 unit=C fgcolor=thermal show_led=true show_refresh_bar=true
 ```
 
 ## Temperature Sources
@@ -2615,9 +2615,8 @@ The thermal mode works on all panels regardless of input controls. It does not r
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — color-mapped temperature (blue→green→red gradient) with animated graph |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color temperature frame, updates at refresh interval |
 
-On panels with joystick or button inputs, physical controls provide quick access to styles:
+On panels with joystick or button inputs, a physical control provides quick access to the menu:
 
-- **Left / Right** — cycle through styles (overview → detail → graph → minimal, wrapping around)
 - **Secondary** — navigate to the menu
 
 !!! tip

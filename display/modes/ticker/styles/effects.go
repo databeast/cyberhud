@@ -17,7 +17,6 @@ func isColorFast(hints textlayout.TextHints) bool {
 	return hints.Capability == textlayout.CapColorFast
 }
 
-
 // buildGlowBackground creates a panel-bounds *image.RGBA filled with a linear
 // gradient from the dimmed accent color at the top to black at the bottom.
 func buildGlowBackground(width, height int, accent color.RGBA) widgets.Sprite {

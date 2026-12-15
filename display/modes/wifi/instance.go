@@ -43,12 +43,12 @@ func init() {
 		Category: "System",
 		Summary:  "Real-time wireless network status with signal bars, quality bar, and connection details.",
 		Order:    30,
-		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "style", Type: "string", Summary: "Visual layout variant for WiFi display.", Default: "", Allowed: wifiRegistry.RegisteredNames()}),
+		Options:  source.Policy{}.Options(),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "wifi",
 		Summary: "Query or set WiFi display options.",
-		Usage:   "wifi [style=<name>] [fgcolor=<cyan|green|amber|red|white|none>] [signal_display=<bars|percentage|dbm>] [show_frequency=<true|false>] [show_interface=<true|false>] [show_channel=<true|false>]",
+		Usage:   "wifi [fgcolor=<cyan|green|amber|red|white|none>] [signal_display=<bars|percentage|dbm>] [show_frequency=<true|false>] [show_interface=<true|false>] [show_channel=<true|false>]",
 		Handle:  HandleCommand,
 	})
 }

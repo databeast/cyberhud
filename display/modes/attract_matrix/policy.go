@@ -110,7 +110,6 @@ func floatPositiveValidator() cmdutil.KeyValidator {
 	}
 }
 
-
 // getPolicy returns the current value for a given policy key.
 func getPolicy(key string) string {
 	p := GetPolicy()

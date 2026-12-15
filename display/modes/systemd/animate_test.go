@@ -52,6 +52,29 @@ func TestAnimatorEntranceResolvesAndSettles(t *testing.T) {
 	}
 }
 
+func TestAnimatorShutdownFrameHasNoBootCounter(t *testing.T) {
+	var a animator
+	t0 := time.Unix(1000, 0)
+	snap := source.Snapshot{
+		Shutdown: source.ShutdownReboot,
+		Stages:   []source.Stage{source.ShutdownReboot.Stage()},
+		Uptime:   90 * time.Second,
+	}
+	a.observe(snap, t0)
+	later := t0.Add(2 * time.Second)
+	a.observe(snap, later)
+	f := a.frame(snap, later, true)
+	if len(f.Rows) != 1 || (f.Rows[0].Text != "[>] rebooting..." && f.Rows[0].Text != "[ ] rebooting...") {
+		t.Fatalf("rows = %+v, want the single rebooting stage", f.Rows)
+	}
+	if f.Footer.Text != "" || f.Footer.Count != nil {
+		t.Errorf("shutdown footer = %+v, want empty", f.Footer)
+	}
+	if f.Complete {
+		t.Error("a shutdown frame must not read as boot complete")
+	}
+}
+
 func TestAnimatorStateChangeRescrambles(t *testing.T) {
 	var a animator
 	t0 := time.Unix(1000, 0)

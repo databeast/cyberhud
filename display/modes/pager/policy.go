@@ -41,10 +41,7 @@ func normalizePolicy(p source.Policy) source.Policy {
 	p = source.NormalizePolicy(p)
 	p.Source = strings.TrimSpace(p.Source)
 	p.Font = strings.TrimSpace(p.Font)
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && pagerRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
+	p.Substyle = pagerRegistry.NormalizeSubstyle(p.Substyle)
 	return p
 }
 
@@ -62,7 +59,7 @@ func (pagerSnapshotter) SnapshotPolicy() map[string]interface{} {
 		"max_lines":    p.MaxLines,
 		"scan_ms":      p.ScanMS,
 		"font":         p.Font,
-		"style":        p.Style,
+		"substyle":     p.Substyle,
 		"fade_out_ms":  p.FadeOutMS,
 		"fade_in_ms":   p.FadeInMS,
 		"line_time_ms": p.LineTimeMS,
@@ -105,9 +102,9 @@ func (pagerSnapshotter) RestorePolicy(data map[string]interface{}) error {
 			p.Font = s
 		}
 	}
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 	if v, ok := data["fade_out_ms"]; ok {

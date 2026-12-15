@@ -13,6 +13,12 @@ import (
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
+// TestStorageSubstylePins guards the snapshot tests: pinning a style's
+// sub-style on its own panel must select that style.
+func TestStorageSubstylePins(t *testing.T) {
+	testsnapshot.AssertSubstylePins(t, "storage", storage.StorageRegistry)
+}
+
 // snapshotOutputDir is the persistent directory where storage snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
@@ -48,7 +54,6 @@ func testRateHistory(base float64, phase int) []host.BytesPerSecond {
 	}
 	return out
 }
-
 
 func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 	width, height := reqs.MinWidth, reqs.MinHeight
@@ -91,7 +96,7 @@ func TestStoragePNGSnapshots(t *testing.T) {
 			width, height := dimensionsFromRequirements(reqs)
 
 			p := storage.DefaultPolicy()
-			p.Style = s.Name()
+			p.Substyle = style.SubstyleOf(s.Name())
 
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithMode("storage"),
@@ -139,7 +144,7 @@ func TestStorageGIFSnapshots(t *testing.T) {
 	const framesPerReading = 15 // two readings a second at 33 ms frames
 	const name = "color-fast-240x240"
 	p := storage.DefaultPolicy()
-	p.Style = name
+	p.Substyle = style.SubstyleOf(name)
 	reset := func() {
 		storage.SetPolicy(storage.DefaultPolicy())
 		storage.ResetSnapshotState()

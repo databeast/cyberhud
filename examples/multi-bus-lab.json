@@ -11,12 +11,10 @@
   },
   "policies": {
     "dashboard": {
-      "style": "color-fast-240x240",
       "color_accent": "green"
     },
     "stemma": {},
     "ticker": {
-      "style": "plain",
       "font_tier": "normal",
       "line_mode": "truncate",
       "direction": "vertical",

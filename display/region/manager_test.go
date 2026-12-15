@@ -58,7 +58,7 @@ func TestAllocateAcceptsTouchingAndMaximalBounds(t *testing.T) {
 	rm := newManager(t, 30, 10)
 	for _, spec := range []RegionSpec{
 		{Name: "left", Bounds: image.Rect(0, 0, 10, 10)},
-		{Name: "right", Bounds: image.Rect(10, 0, 20, 10)}, // shares an edge, no overlap
+		{Name: "right", Bounds: image.Rect(10, 0, 20, 10)},                 // shares an edge, no overlap
 		{Name: strings.Repeat("n", 64), Bounds: image.Rect(20, 0, 30, 10)}, // longest legal name, flush with the edge
 	} {
 		if err := rm.Allocate(spec); err != nil {

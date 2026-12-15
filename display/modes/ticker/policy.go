@@ -1,8 +1,9 @@
 package ticker
 
 import (
-	"github.com/databeast/cyberhud/display/decorations"
 	"strings"
+
+	"github.com/databeast/cyberhud/display/decorations"
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
@@ -23,7 +24,6 @@ type tickerSnapshotter struct{}
 func (tickerSnapshotter) SnapshotPolicy() map[string]interface{} {
 	p := PolicySnapshot()
 	return map[string]interface{}{
-		"style":          p.Style,
 		"font":           p.Font,
 		"font_tier":      p.FontTier,
 		"line_mode":      p.LineMode,
@@ -39,11 +39,6 @@ func (tickerSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (tickerSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
-		}
-	}
 	if v, ok := data["font"]; ok {
 		if s, ok := v.(string); ok {
 			p.Font = s
@@ -104,11 +99,6 @@ func SetPolicy(policy Policy) {
 
 func normalizePolicy(policy Policy) Policy {
 	d := source.DefaultPolicy()
-
-	policy.Style = strings.ToLower(strings.TrimSpace(policy.Style))
-	if policy.Style != "" && tickerRegistry.Lookup(policy.Style) == nil {
-		policy.Style = ""
-	}
 
 	policy.Font = strings.TrimSpace(policy.Font)
 	if policy.Font == "" {

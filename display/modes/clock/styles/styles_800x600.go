@@ -162,13 +162,13 @@ func monoSlowPoster800x480(data source.ClockData, pol source.Policy, ctx style.S
 	}
 
 	return style.ViewData{
-		PaddingPct: 2,
+		PaddingPct:  2,
 		Items:       items,
 		Tiers:       tiers,
 		LineOffsets: offsets,
 		OffsetY:     offsetY,
-		
-		Sprites:     sprites,
+
+		Sprites: sprites,
 	}
 }
 

@@ -1,11 +1,12 @@
 package attract_popsquares
 
 import (
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
-	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 	"math"
+
+	"github.com/databeast/cyberhud/display/mathx"
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 
 	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
@@ -74,7 +75,7 @@ func (s *State) BuildView(hints textlayout.TextHints) style.ViewData {
 	sprite := renderGrid(p, panelWidth, panelHeight, s.timePhase, isMono)
 
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		Slow:          false,
+		Slow:            false,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
@@ -166,7 +167,7 @@ func cellColor(gx, gy, cols, rows int, t float64, p source.Policy, mono bool) co
 	// field combines the swell with the per-cell jitter. The wave is damped to a
 	// modulation band rather than a full 0..1 swing so it never bottoms/tops out
 	// the whole grid: it rides as variance, not a washout.
-	field := mathx.Clamp(0.5 + 0.35*(wave-0.5) + 0.30*cellJitter, 0, 1)
+	field := mathx.Clamp(0.5+0.35*(wave-0.5)+0.30*cellJitter, 0, 1)
 
 	// Pulse: each cell has its own phase (from a stable hash) and an
 	// irrational-period cycle, so pulses are scattered and never repeat.
@@ -257,7 +258,7 @@ func buildStillFrame(p source.Policy, width, height int, hints textlayout.TextHi
 	sprite := renderGrid(p, width, height, frozenT, mono)
 
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		Slow:          true,
+		Slow:            true,
 		AvailableWidth:  width,
 		AvailableHeight: height,
 	})
@@ -272,15 +273,12 @@ func buildStillFrame(p source.Policy, width, height int, hints textlayout.TextHi
 	return vd
 }
 
-
-
 // staticRenderable wraps a *widgets.Sprite to satisfy widgets.Renderable.
 type staticRenderable struct {
 	s *widgets.Sprite
 }
 
 func (sr *staticRenderable) RenderFrame() *widgets.Sprite { return sr.s }
-
 
 // resolvePanelType infers mono/slow flags from the best-fit style's requirements.
 func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {

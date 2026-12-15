@@ -8,11 +8,20 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/load"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
+
+// TestLoadStylePins guards the snapshot test: load has no sub-styles, so each
+// style's own panel alone must select it.
+func TestLoadStylePins(t *testing.T) {
+	t.Cleanup(func() { load.SetPolicy(load.DefaultPolicy()) })
+	testsnapshot.AssertPins(t, testsnapshot.PinnedStyles(load.RegistryEnumerate()), func(h textlayout.TextHints, _ string) string {
+		return load.BuildView(h).StyleReport.Name
+	})
+}
 
 // snapshotOutputDir is the directory where load snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
-
 
 // TestLoadPNGSnapshots renders one deterministic PNG per registered style at
 // the panel resolution the style declares.
@@ -41,7 +50,7 @@ func TestLoadPNGSnapshots(t *testing.T) {
 				testsnapshot.WithBasename(s.Name()),
 				testsnapshot.WithReset(func() { load.SetPolicy(load.DefaultPolicy()) }),
 				testsnapshot.WithPreRender(func() {
-					load.SetPolicy(load.Policy{Style: s.Name(), Font: "auto"})
+					load.SetPolicy(load.Policy{Font: "auto"})
 					load.SetSamplerForTest(load.NewFakeSampler())
 					// A minute of readings: severities settle and the load
 					// sparkline fills, so the snapshot shows the sustained

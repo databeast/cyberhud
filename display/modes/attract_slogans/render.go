@@ -23,7 +23,7 @@ func BuildView(hints textlayout.TextHints) style.ViewData {
 func buildViewAt(hints textlayout.TextHints, now time.Time, a *animator) style.ViewData {
 	p := GetPolicy()
 	snap := resolveSnapshot(hints, now, a, p)
-	s, reason := style.ResolveStyle(slogansRegistry, hints, modeID, p.Style)
+	s, reason := style.ResolveStyle(slogansRegistry, hints, modeID, "")
 	ctx := style.NewStyleContext(hints).WithFrameTime(now)
 	vd := s.Build(snap, p, ctx)
 	vd.StyleReport = style.ReportFor(s, reason, hints)
@@ -35,10 +35,9 @@ func resolveSnapshot(hints textlayout.TextHints, now time.Time, a *animator, p s
 	return source.Snapshot{Frame: a.frame(now, frameOpts{
 		Animate: style.IsFastPanel(hints),
 		Policy:  p,
-		Slogans: source.Slogans(),
+		Slogans: slogans(p),
 	})}
 }
-
 
 // frameCacheKey fingerprints the visible frame. On a fast panel the horizon
 // and scanlines move every frame, so the key carries the frame tick and the

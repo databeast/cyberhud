@@ -19,7 +19,6 @@ type Policy = source.Policy
 
 // gpioRegistry is the per-mode StyleRegistry for the gpio display mode.
 // Registration order follows capability ordering: MonoSlow → MonoFast → GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast.
-// Legacy styles (list, icons, detail, dashboard, activity) are registered first as the default.
 
 // Persistent widget instances for the GPIO mode. These survive across frames
 // and are reconfigured each frame via the Configurable interface before being
@@ -61,7 +60,6 @@ func MaxCharsPerRow(hints textlayout.TextHints) int {
 	}
 	return hints.PixelWidth / hints.GlyphAdvance
 }
-
 
 // buildListInternal replicates the list-style rendering logic from BuildView.
 // buildListInternal renders the GPIO LIVE-FUNCTIONS view — the one idea this
@@ -217,6 +215,5 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 
 	return style.ViewData{
 		Sprites: comp.Sprites(),
-		
 	}
 }

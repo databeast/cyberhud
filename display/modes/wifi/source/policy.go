@@ -15,7 +15,6 @@ var AllowedSignalDisplay = []string{"bars", "percentage", "dbm"}
 
 // Policy captures all runtime-configurable parameters for the WiFi mode.
 type Policy struct {
-	Style         string
 	FGColor       string
 	SignalDisplay string
 	ShowFrequency bool
@@ -24,12 +23,11 @@ type Policy struct {
 }
 
 func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%s|%v|%v|%v", p.Style, p.FGColor, p.SignalDisplay, p.ShowFrequency, p.ShowInterface, p.ShowChannel)
+	return fmt.Sprintf("%s|%s|%v|%v|%v", p.FGColor, p.SignalDisplay, p.ShowFrequency, p.ShowInterface, p.ShowChannel)
 }
 
 func (p Policy) ToMap() map[string]interface{} {
 	return map[string]interface{}{
-		"style":          p.Style,
 		"fgcolor":        p.FGColor,
 		"signal_display": p.SignalDisplay,
 		"show_frequency": p.ShowFrequency,

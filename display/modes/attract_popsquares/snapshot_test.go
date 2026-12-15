@@ -39,7 +39,6 @@ func gifFramesIdentical(t *testing.T, path string) bool {
 	return true
 }
 
-
 func TestSnapshotPanelCapabilities(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -178,7 +177,7 @@ func TestPopsquaresGIFSnapshots(t *testing.T) {
 	testsnapshot.RenderGIFSet(t, "attract_popsquares", snapshotOutputDir,
 		testsnapshot.SelectGIFStyles(popsquaresRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
 		// Popsquares is calm by design; six seconds shows several pulses rise and ease back.
-		testsnapshot.WithFrameCount(int(6 * time.Second / testsnapshot.DefaultGIFInterval)),
+		testsnapshot.WithFrameCount(int(6*time.Second/testsnapshot.DefaultGIFInterval)),
 		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
 	)
 }

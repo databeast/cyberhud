@@ -1,7 +1,6 @@
 package dashboard
 
 import (
-	"strings"
 	"sync"
 
 	"github.com/databeast/cyberhud/display/catalog"
@@ -32,11 +31,6 @@ func (dashboardSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (dashboardSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
-		}
-	}
 	if v, ok := data["color_accent"]; ok {
 		if s, ok := v.(string); ok {
 			p.ColorAccent = s
@@ -71,15 +65,8 @@ func ResetPolicy() {
 }
 
 // normalizePolicy validates and corrects all Policy fields.
-// Empty Style means auto-detect via fitness; only validate non-empty values.
 // Invalid ColorAccent → "cyan".
 func normalizePolicy(p source.Policy) source.Policy {
-	// Validate Style against the registry; empty means auto-detect via fitness.
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && dashboardRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
-
 	// Validate ColorAccent against allowed accents.
 	validAccent := false
 	for _, a := range source.AllowedAccents {

@@ -1,12 +1,13 @@
 package attract_waveform
 
 import (
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
-	"github.com/databeast/cyberhud/display/mathx"
 	"fmt"
 	"image"
 	"image/color"
 	"math"
+
+	"github.com/databeast/cyberhud/display/mathx"
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 
 	"github.com/databeast/cyberhud/display/frameclock"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
@@ -574,10 +575,6 @@ func resolveVertical(direction string, w, h int) bool {
 		return h > w // portrait panels get vertical traces
 	}
 }
-
-
-
-
 
 func tunePolicyForUltraLowRes(p source.Policy, panelWidth, panelHeight int) source.Policy {
 	longEdge, shortEdge := panelWidth, panelHeight

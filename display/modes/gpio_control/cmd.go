@@ -8,15 +8,14 @@ import (
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "gpio-control",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(gpioControlRegistry.RegisteredNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(gpioControlRegistry.Substyles())},
 		{Name: "font", Validate: cmdutil.FontValidator()},
 	},
-	PostApply: fitnessNotesPostApply,
 	Get: func(key string) string {
 		p := PolicySnapshot()
 		switch key {
-		case "style":
-			return p.Style
+		case "substyle":
+			return p.Substyle
 		case "font":
 			return p.Font
 		}
@@ -26,8 +25,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 		policyMu.Lock()
 		defer policyMu.Unlock()
 		switch key {
-		case "style":
-			policy.Style = value
+		case "substyle":
+			policy.Substyle = gpioControlRegistry.NormalizeSubstyle(value)
 		case "font":
 			policy.Font = value
 		}
@@ -47,7 +46,7 @@ func init() {
 		Summary:  "Interactive mode for toggling GPIO pins. Navigate with up/down, toggle with primary button.",
 		Order:    42,
 		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style", Default: "", Allowed: gpioControlRegistry.RegisteredNames()},
+			{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: gpioControlRegistry.Substyles()},
 			{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
 		},
 	})
@@ -55,7 +54,7 @@ func init() {
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "gpio-control",
 		Summary: "Query or set GPIO control mode configuration",
-		Usage:   "gpio-control [style=<list|compact|grid>] [font=<auto|font-id>]",
+		Usage:   "gpio-control [substyle=<list|compact|grid>] [font=<auto|font-id>]",
 		Handle:  HandleCommand,
 	})
 }

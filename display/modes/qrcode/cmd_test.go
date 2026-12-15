@@ -40,12 +40,12 @@ func TestAddListRemove(t *testing.T) {
 func TestAddRejects(t *testing.T) {
 	reset(t)
 	for _, args := range [][]string{
-		{"add", "wifi", "label=x"},                       // missing ssid
-		{"add", "bogus", "label=x"},                      // unknown kind
-		{"add", "text", "text=hi"},                       // no label
-		{"add", "text", "label=caf\u00e9", "text=hi"},    // non-ASCII label
-		{"add", "url", "label=x", "url=https://"},        // payload does not build
-		{"add", "text", "label=x", "text=hi", "nope=1"},  // unknown field
+		{"add", "wifi", "label=x"},                      // missing ssid
+		{"add", "bogus", "label=x"},                     // unknown kind
+		{"add", "text", "text=hi"},                      // no label
+		{"add", "text", "label=caf\u00e9", "text=hi"},   // non-ASCII label
+		{"add", "url", "label=x", "url=https://"},       // payload does not build
+		{"add", "text", "label=x", "text=hi", "nope=1"}, // unknown field
 	} {
 		if got := HandleCommand(args); !strings.HasPrefix(got, "ERR") {
 			t.Errorf("%v = %q, want ERR", args, got)

@@ -7,10 +7,6 @@ import (
 	"github.com/databeast/cyberhud/display/catalog"
 )
 
-// AutoStyle is the style value that lets the registry pick the best fit for
-// the panel; the policy stores it as "".
-const AutoStyle = "auto"
-
 var boolAllowed = []string{"true", "false"}
 
 // EffectKeys lists every effect switch, in display order.
@@ -30,8 +26,7 @@ var EffectKeys = []EffectKey{
 // Policy holds every runtime-configurable parameter of a single-scene attract
 // mode.
 type Policy struct {
-	Style   string // resolution-specific style name, "" = best fit for the panel
-	Dwell   int    // seconds each run of the scene plays, MinDwell..MaxDwell
+	Dwell   int // seconds each run of the scene plays, MinDwell..MaxDwell
 	Effects Effects
 }
 
@@ -49,7 +44,6 @@ func DefaultPolicy() Policy {
 // Options is the policy's catalog option list.
 func (p Policy) Options() []catalog.OptionDefinition {
 	opts := []catalog.OptionDefinition{
-		{Key: "style", Type: "string", Summary: "Visual presentation style; auto picks the best fit for the panel.", Default: "auto", Allowed: nil},
 		{Key: "dwell", Type: "int", Summary: "Seconds each run of the scene plays (6-120); slow panels hold the still at least 30.", Default: "20"},
 	}
 	for _, k := range EffectKeys {
@@ -61,7 +55,7 @@ func (p Policy) Options() []catalog.OptionDefinition {
 // Fingerprint encodes every field, so any policy change forces a redraw.
 func (p Policy) Fingerprint() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%d", p.Style, p.Dwell)
+	fmt.Fprintf(&b, "%d", p.Dwell)
 	for _, k := range EffectKeys {
 		if k.Get(p.Effects) {
 			b.WriteString("|1")
@@ -75,7 +69,6 @@ func (p Policy) Fingerprint() string {
 // ToMap is the policy as the persisted key/value map.
 func (p Policy) ToMap() map[string]interface{} {
 	m := map[string]interface{}{
-		"style": p.Style,
 		"dwell": p.Dwell,
 	}
 	for _, k := range EffectKeys {

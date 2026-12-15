@@ -10,6 +10,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/surface"
+	"github.com/databeast/cyberhud/hardware/driver"
 )
 
 // RegionManager is the RegionManager architectural component: it owns Region
@@ -24,11 +25,23 @@ type RegionManager struct {
 	configPPI     float64          // config-level PPI override; zero means "no override"
 	regions       []*Region
 	byName        map[string]*Region // keyed by lowercase name
+	byAlias       map[string]*Region // keyed by lowercase alias; nil until one is set
 	modeValidator func(string) bool  // if nil, all modes are considered valid
+	modeFactory   ModeFactory        // given to regions created by ReplaceLayout
+	// initial records each region allocated at startup, so ResetLayout can
+	// put a sliced screen back the way it started.
+	initial []initialRegion
+
+	// mu guards regions, byName and byAlias. Allocate and ReplaceLayout take it
+	// exclusively; every reader takes it shared.
+	mu sync.RWMutex
 
 	// controlMu serializes mode-change requests (SetMode, Set, Next, Prev) and
 	// the hand-over of regions to a running RenderLoop. See SetMode.
 	controlMu sync.Mutex
+	// layoutQueue holds validated layout replacements waiting for the running
+	// RenderLoop to apply them. Guarded by controlMu.
+	layoutQueue []layoutRequest
 	// loopOwned is true while a RenderLoop is running over these regions.
 	// Guarded by controlMu.
 	loopOwned bool
@@ -39,11 +52,13 @@ type RegionManager struct {
 
 // RegionStatus is a read-only snapshot of one region state.
 type RegionStatus struct {
-	Index      int
-	Name       string
-	Controller string
-	Current    string
-	Modes      []string
+	Index       int
+	Name        string
+	Alias       string
+	Controller  string
+	Current     string
+	Modes       []string
+	Orientation driver.Orientation
 }
 
 // RegionDefinition is a static view of one region and the modes it advertises.
@@ -93,6 +108,9 @@ func (rm *RegionManager) SetModeValidator(validator func(string) bool) {
 // overlap with existing regions, or invalid mode). The first allocated Region
 // receives input focus automatically.
 func (rm *RegionManager) Allocate(spec RegionSpec) error {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+
 	if err := rm.validateSpec(spec); err != nil {
 		return err
 	}
@@ -111,6 +129,7 @@ func (rm *RegionManager) Allocate(spec RegionSpec) error {
 	}
 	r.controller = strings.ToLower(strings.TrimSpace(spec.Controller))
 	r.modes = normalizeModeList(spec.Modes)
+	r.modeFactory = rm.modeFactory
 
 	// Set default mode if specified.
 	if spec.DefaultMode != "" {
@@ -125,8 +144,16 @@ func (rm *RegionManager) Allocate(spec RegionSpec) error {
 
 	rm.regions = append(rm.regions, r)
 	rm.byName[strings.ToLower(spec.Name)] = r
+	rm.initial = append(rm.initial, initialRegion{name: spec.Name, bounds: spec.Bounds, modes: r.modes})
 
 	return nil
+}
+
+// initialRegion is a region as it was allocated at startup.
+type initialRegion struct {
+	name   string
+	bounds image.Rectangle
+	modes  []string
 }
 
 func normalizeModeList(modes []string) []string {
@@ -195,11 +222,13 @@ func prevMode(r *Region) (string, error) {
 
 func regionStatus(index int, r *Region) RegionStatus {
 	return RegionStatus{
-		Index:      index,
-		Name:       r.Name(),
-		Controller: r.Controller(),
-		Current:    r.CurrentMode(),
-		Modes:      r.Modes(),
+		Index:       index,
+		Name:        r.Name(),
+		Alias:       r.Alias(),
+		Controller:  r.Controller(),
+		Current:     r.CurrentMode(),
+		Modes:       r.Modes(),
+		Orientation: r.Orientation(),
 	}
 }
 
@@ -235,6 +264,7 @@ func (rm *RegionManager) AllocateLayout(layout RegionLayout) error {
 	// Track specs validated so far to check inter-spec overlap and name uniqueness.
 	var pending []pendingRegion
 
+	rm.mu.RLock()
 	for _, spec := range layout.Specs {
 		if err := rm.validateSpecWithPending(spec, pending); err != nil {
 			errs = append(errs, err.Error())
@@ -242,6 +272,8 @@ func (rm *RegionManager) AllocateLayout(layout RegionLayout) error {
 			pending = append(pending, pendingRegion{name: spec.Name, bounds: spec.Bounds})
 		}
 	}
+
+	rm.mu.RUnlock()
 
 	if len(errs) > 0 {
 		return fmt.Errorf("%s", strings.Join(errs, "; "))
@@ -262,23 +294,34 @@ func (rm *RegionManager) AllocateLayout(layout RegionLayout) error {
 // The index parameter identifies the Region positionally. Returns the Region and
 // true if found, or nil and false if the index is out of range.
 func (rm *RegionManager) Region(index int) (*Region, bool) {
+	rm.mu.RLock()
+	defer rm.mu.RUnlock()
 	if index < 0 || index >= len(rm.regions) {
 		return nil, false
 	}
 	return rm.regions[index], true
 }
 
-// RegionByName returns the Region matching the given name (case-insensitive lookup).
-// The name parameter is the region identifier to search for. Returns the Region and
-// true if found, or nil and false if no region has that name.
+// RegionByName returns the Region matching the given name or alias
+// (case-insensitive lookup). The name parameter is the region identifier or
+// alias to search for. A name wins over an alias. Returns the Region and true
+// if found, or nil and false if no region has that name or alias.
 func (rm *RegionManager) RegionByName(name string) (*Region, bool) {
-	r, ok := rm.byName[strings.ToLower(name)]
+	rm.mu.RLock()
+	defer rm.mu.RUnlock()
+	key := strings.ToLower(name)
+	if r, ok := rm.byName[key]; ok {
+		return r, true
+	}
+	r, ok := rm.byAlias[key]
 	return r, ok
 }
 
 // Regions returns a copy of all allocated Regions in allocation order. The returned
 // slice is a shallow copy so callers cannot mutate the manager's internal list.
 func (rm *RegionManager) Regions() []*Region {
+	rm.mu.RLock()
+	defer rm.mu.RUnlock()
 	result := make([]*Region, len(rm.regions))
 	copy(result, rm.regions)
 	return result
@@ -420,7 +463,7 @@ func (rm *RegionManager) releaseFromLoop() {
 // render them straight away.
 func (rm *RegionManager) applyPendingModes() []*Region {
 	var changed []*Region
-	for _, r := range rm.regions {
+	for _, r := range rm.Regions() {
 		p := r.pending.Load()
 		if p == nil {
 			continue
@@ -465,8 +508,9 @@ func (rm *RegionManager) HasRegion(index int) bool {
 
 // Status returns region snapshots in allocation order.
 func (rm *RegionManager) Status() []RegionStatus {
-	out := make([]RegionStatus, 0, len(rm.regions))
-	for i, r := range rm.regions {
+	regions := rm.Regions()
+	out := make([]RegionStatus, 0, len(regions))
+	for i, r := range regions {
 		out = append(out, regionStatus(i, r))
 	}
 	return out
@@ -474,8 +518,9 @@ func (rm *RegionManager) Status() []RegionStatus {
 
 // Definitions returns region metadata enriched with built-in mode descriptions.
 func (rm *RegionManager) Definitions() []RegionDefinition {
-	out := make([]RegionDefinition, 0, len(rm.regions))
-	for i, r := range rm.regions {
+	regions := rm.Regions()
+	out := make([]RegionDefinition, 0, len(regions))
+	for i, r := range regions {
 		out = append(out, regionDefinition(i, r))
 	}
 	return out
@@ -484,7 +529,7 @@ func (rm *RegionManager) Definitions() []RegionDefinition {
 // InputActiveRegion returns the Region currently receiving input events, or nil
 // if no region has input focus. Part of the RegionManager's input focus management.
 func (rm *RegionManager) InputActiveRegion() *Region {
-	for _, r := range rm.regions {
+	for _, r := range rm.Regions() {
 		if r.HasInputFocus() {
 			return r
 		}
@@ -503,7 +548,7 @@ func (rm *RegionManager) SetInputFocus(target string) error {
 	}
 
 	// Remove focus from all regions.
-	for _, existing := range rm.regions {
+	for _, existing := range rm.Regions() {
 		existing.SetInputFocus(false)
 	}
 

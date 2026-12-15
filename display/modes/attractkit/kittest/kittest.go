@@ -17,7 +17,6 @@ import (
 // package directory.
 var OutputDir = filepath.Join("snapshots")
 
-
 // stillDwell is the shortest run, so a still lands mid-scene in few frames.
 const stillDwell = kit.MinDwell
 
@@ -43,6 +42,9 @@ func PNGSnapshots(t *testing.T, m *kit.Mode) {
 		t.Fatalf("create snapshot dir: %v", err)
 	}
 	t.Cleanup(func() { m.SetPolicy(kit.DefaultPolicy()) })
+	// The snapshots below select each style by its own panel alone: an attract
+	// mode has no sub-styles to pin.
+	testsnapshot.AssertSubstylePins(t, m.ID(), m.Registry())
 	for _, s := range styles {
 		s := s
 		t.Run(s.Name(), func(t *testing.T) {
@@ -56,7 +58,6 @@ func PNGSnapshots(t *testing.T, m *kit.Mode) {
 				testsnapshot.WithReset(func() { m.SetPolicy(kit.DefaultPolicy()) }),
 				testsnapshot.WithPreRender(func() {
 					p := kit.DefaultPolicy()
-					p.Style = s.Name()
 					p.Dwell = stillDwell
 					// No glitch while the still is taken: a burst could land on it.
 					p.Effects.NoGlitch = true
@@ -88,7 +89,6 @@ func GIFSnapshots(t *testing.T, m *kit.Mode) {
 			testsnapshot.WithFrameInterval(interval),
 			testsnapshot.WithPreRender(func() {
 				p := kit.DefaultPolicy()
-				p.Style = s.Name
 				p.Dwell = dwell
 				m.SetPolicy(p)
 			}),

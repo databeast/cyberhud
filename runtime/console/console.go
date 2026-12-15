@@ -19,6 +19,7 @@
 //	display modes                           – list available modes per region
 //	display set <region> <mode> [key=value ...] – set region mode with optional config
 //	display config <region> [key=value ...]  – query or configure the active mode
+//	display orientation <screen|region> <o>  – orient a screen or turn one region (normal|flip|cw|ccw)
 //	display next <region>                    – switch region to next mode
 //	display prev <region>                    – switch region to previous mode
 //	display <mode> [args...]                – mode-specific data commands (ticker, image, etc.)
@@ -48,7 +49,9 @@ import (
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/coordinator"
 	_ "github.com/databeast/cyberhud/display/modes"
+	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/regionid"
+	"github.com/databeast/cyberhud/hardware/driver"
 	gpiopkg "github.com/databeast/cyberhud/hardware/gpio"
 )
 
@@ -104,7 +107,10 @@ const (
 
 // Freeze subcommands
 const (
-	freezePolicy = "policy"
+	freezePolicy      = "policy"
+	freezeLayout      = "layout"
+	freezeOrientation = "orientation"
+	freezeAll         = "all"
 )
 
 // Response prefixes
@@ -132,8 +138,10 @@ const (
 	msgStemmaUsage          = "ERR usage: stemma status"
 	msgPolicyUsage          = "ERR usage: policy dump"
 	msgPolicyStoreNil       = "ERR policy store not configured"
-	msgDisplayUsage         = "ERR usage: display <status|regions|geometry|modes|set|config|next|prev|<mode>> ..."
+	msgDisplayUsage         = "ERR usage: display <status|regions|geometry|screens|presets|modes|layout|orientation|set|config|next|prev|<mode>> ..."
 	msgDisplayModesUsage    = "ERR usage: display modes"
+	msgDisplayScreensUsage  = "ERR usage: display screens"
+	msgDisplayPresetsUsage  = "ERR usage: display presets"
 	msgDisplayGeometryUsage = "ERR usage: display geometry"
 	msgDisplaySetUsage      = "ERR usage: display set <region> <mode> [key=value ...]"
 	msgDisplayNextUsage     = "ERR usage: display next <region>"
@@ -141,6 +149,8 @@ const (
 	msgPresent              = "present"
 	msgAbsent               = "absent"
 )
+
+const msgDisplayOrientationUsage = "ERR usage: display orientation <screen|region> <normal|flip|cw|ccw>"
 
 // Server listens on a Unix domain socket and answers queries about the
 // cyberhud hardware state.
@@ -387,25 +397,201 @@ func (s *Server) handlePolicyDump() string {
 }
 
 func (s *Server) handleFreeze(args []string) string {
+	var build func() ([]configEdit, string)
+	switch {
 	// No args or first arg is "policy" → freeze policy
-	if len(args) == 0 || strings.ToLower(args[0]) == freezePolicy {
-		return s.handleFreezePolicy()
+	case len(args) == 0 || strings.ToLower(args[0]) == freezePolicy:
+		build = s.policyEdits
+	case len(args) == 1 && strings.ToLower(args[0]) == freezeLayout:
+		build = s.layoutEdits
+	case len(args) == 1 && strings.ToLower(args[0]) == freezeOrientation:
+		build = s.orientationEdits
+	case len(args) == 1 && strings.ToLower(args[0]) == freezeAll:
+		build = s.allEdits
+	default:
+		return "ERR usage: freeze [policy|layout|orientation|all]"
 	}
-	return "ERR usage: freeze [policy]"
-}
-
-func (s *Server) handleFreezePolicy() string {
 	if s.configPath == "" {
 		return "ERR config path not configured"
 	}
-	if s.policyStore == nil {
-		return msgPolicyStoreNil
+	edits, msg := build()
+	if msg != "" {
+		return msg
 	}
+	return s.writeConfig(func(existing map[string]json.RawMessage) string {
+		for _, edit := range edits {
+			if msg := edit(existing); msg != "" {
+				return msg
+			}
+		}
+		return ""
+	})
+}
 
-	// Step 1: Snapshot all policies from the PolicyStore.
-	policies := s.policyStore.All()
+// configEdit changes the top-level keys of the config file. A non-empty
+// return is an ERR response that aborts the write.
+type configEdit func(existing map[string]json.RawMessage) string
 
-	// Step 2: Read existing config file (if it exists).
+// editDisplay applies change to the config's display section, keeping every
+// display key change does not touch.
+func editDisplay(existing map[string]json.RawMessage, change func(display map[string]json.RawMessage) string) string {
+	display := map[string]json.RawMessage{}
+	if raw, ok := existing["display"]; ok {
+		if err := json.Unmarshal(raw, &display); err != nil {
+			return fmt.Sprintf("ERR cannot parse config display section: %v", err)
+		}
+	}
+	if msg := change(display); msg != "" {
+		return msg
+	}
+	data, err := json.Marshal(display)
+	if err != nil {
+		return fmt.Sprintf("ERR failed to serialize config: %v", err)
+	}
+	existing["display"] = json.RawMessage(data)
+	return ""
+}
+
+// allEdits saves everything the console can change, in one write: every
+// mode's policy, and, while the display runs, the screen layouts (with each
+// region's mode) and orientations. Orientation goes last because it drops the
+// layout of a screen whose width and height are about to swap.
+func (s *Server) allEdits() ([]configEdit, string) {
+	var edits []configEdit
+	if s.policyStore != nil {
+		e, msg := s.policyEdits()
+		if msg != "" {
+			return nil, msg
+		}
+		edits = append(edits, e...)
+	}
+	var sections []func() ([]configEdit, string)
+	if s.modes != nil && len(s.modes.Screens()) > 0 {
+		sections = append(sections, s.layoutEdits)
+	}
+	if s.modes != nil && len(s.modes.Orientations()) > 0 {
+		sections = append(sections, s.orientationEdits)
+	}
+	for _, section := range sections {
+		e, msg := section()
+		if msg != "" {
+			return nil, msg
+		}
+		edits = append(edits, e...)
+	}
+	if len(edits) == 0 {
+		return nil, "ERR nothing to save: no policy store and the display is not running"
+	}
+	return edits, ""
+}
+
+// orientationEdits writes every screen's wanted orientation (its pending one
+// if set, else its current one) to display.orientation, as a per-screen
+// object. A screen whose wanted orientation swaps its width and height also
+// loses its display.layout entry, because that layout was sized for the old
+// shape and would not fit after the restart.
+func (s *Server) orientationEdits() ([]configEdit, string) {
+	orients := s.modes.Orientations()
+	if len(orients) == 0 {
+		return nil, "ERR the display is not running, so there is no orientation to save"
+	}
+	wanted := make(map[string]string, len(orients))
+	var reshaped []string
+	for _, o := range orients {
+		wanted[o.Name] = string(o.Wanted())
+		if o.SwapsSize() {
+			reshaped = append(reshaped, o.Name)
+		}
+	}
+	orientJSON, err := json.Marshal(wanted)
+	if err != nil {
+		return nil, fmt.Sprintf("ERR failed to serialize orientation: %v", err)
+	}
+	return []configEdit{func(existing map[string]json.RawMessage) string {
+		return editDisplay(existing, func(display map[string]json.RawMessage) string {
+			return setOrientation(display, orientJSON, reshaped)
+		})
+	}}, ""
+}
+
+// setOrientation stores orientJSON as display.orientation and removes the
+// display.layout entry of each reshaped screen.
+func setOrientation(display map[string]json.RawMessage, orientJSON []byte, reshaped []string) string {
+	display["orientation"] = json.RawMessage(orientJSON)
+	raw, ok := display["layout"]
+	if !ok || len(reshaped) == 0 {
+		return ""
+	}
+	layout := map[string]json.RawMessage{}
+	if err := json.Unmarshal(raw, &layout); err != nil {
+		return fmt.Sprintf("ERR cannot parse config display.layout: %v", err)
+	}
+	for _, name := range reshaped {
+		for key := range layout {
+			if strings.EqualFold(key, name) {
+				delete(layout, key)
+			}
+		}
+	}
+	if len(layout) == 0 {
+		delete(display, "layout")
+		return ""
+	}
+	data, err := json.Marshal(layout)
+	if err != nil {
+		return fmt.Sprintf("ERR failed to serialize layout: %v", err)
+	}
+	display["layout"] = json.RawMessage(data)
+	return ""
+}
+
+// policyEdits writes every mode's current policy to the policies key.
+func (s *Server) policyEdits() ([]configEdit, string) {
+	if s.policyStore == nil {
+		return nil, msgPolicyStoreNil
+	}
+	policiesJSON, err := json.Marshal(s.policyStore.All())
+	if err != nil {
+		return nil, fmt.Sprintf("ERR failed to serialize policies: %v", err)
+	}
+	return []configEdit{func(existing map[string]json.RawMessage) string {
+		existing["policies"] = json.RawMessage(policiesJSON)
+		return ""
+	}}, ""
+}
+
+// layoutEdits writes the current layout of every sliced screen, including
+// each region's mode, to display.layout, keeping every other display key.
+// With no sliced screen it removes display.layout, so the panel starts with
+// its default region again.
+func (s *Server) layoutEdits() ([]configEdit, string) {
+	layouts := s.modes.Layouts()
+	var layoutJSON []byte
+	if len(layouts) > 0 {
+		var err error
+		if layoutJSON, err = json.Marshal(layouts); err != nil {
+			return nil, fmt.Sprintf("ERR failed to serialize layout: %v", err)
+		}
+	}
+	return []configEdit{func(existing map[string]json.RawMessage) string {
+		return editDisplay(existing, func(display map[string]json.RawMessage) string {
+			if layoutJSON == nil {
+				delete(display, "layout")
+			} else {
+				display["layout"] = json.RawMessage(layoutJSON)
+			}
+			return ""
+		})
+	}}, ""
+}
+
+// writeConfig reads the config file (an empty object if it does not exist),
+// lets mutate change its top-level keys, and rewrites it in place after trying
+// to save the old file as <config>.bak (which needs a writable directory and is
+// skipped when there is none). A non-empty string from mutate is an
+// ERR response that aborts the write.
+func (s *Server) writeConfig(mutate func(existing map[string]json.RawMessage) string) string {
+	// Read existing config file (if it exists).
 	var existing map[string]json.RawMessage
 	data, err := os.ReadFile(s.configPath)
 	if err != nil {
@@ -421,14 +607,14 @@ func (s *Server) handleFreezePolicy() string {
 		if err := json.Unmarshal(data, &existing); err != nil {
 			return fmt.Sprintf("ERR cannot parse config: %v", err)
 		}
+		if existing == nil {
+			existing = make(map[string]json.RawMessage)
+		}
 	}
 
-	// Step 3: Merge policies into the existing config.
-	policiesJSON, err := json.Marshal(policies)
-	if err != nil {
-		return fmt.Sprintf("ERR failed to serialize policies: %v", err)
+	if msg := mutate(existing); msg != "" {
+		return msg
 	}
-	existing["policies"] = json.RawMessage(policiesJSON)
 
 	// Step 4: Marshal back to JSON with indentation.
 	output, err := json.MarshalIndent(existing, "", "  ")
@@ -447,39 +633,25 @@ func (s *Server) handleFreezePolicy() string {
 		}
 	}
 
-	// Step 6: Atomic write — write to temp file, then rename.
-	dir := filepath.Dir(s.configPath)
-	tmp, err := os.CreateTemp(dir, ".cyberhud-cfg-*.tmp")
+	// Step 6: Write the config file in place. The daemon may write its own
+	// config file but not create files beside it (under the systemd unit /etc
+	// is read-only apart from that file), so there is no temp file and rename.
+	f, err := os.OpenFile(s.configPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		if os.IsPermission(err) {
 			return "ERR cannot write config: permission denied"
 		}
 		return fmt.Sprintf("ERR cannot write config: %v", err)
 	}
-	tmpName := tmp.Name()
-
-	if _, err := tmp.Write(output); err != nil {
-		tmp.Close()
-		os.Remove(tmpName)
-		if os.IsPermission(err) {
-			return "ERR cannot write config: permission denied"
-		}
+	if _, err := f.Write(output); err != nil {
+		f.Close()
 		return fmt.Sprintf("ERR cannot write config: %v", err)
 	}
-	if err := tmp.Chmod(0644); err != nil {
-		tmp.Close()
-		os.Remove(tmpName)
+	if err := f.Sync(); err != nil {
+		f.Close()
 		return fmt.Sprintf("ERR cannot write config: %v", err)
 	}
-	if err := tmp.Close(); err != nil {
-		os.Remove(tmpName)
-		return fmt.Sprintf("ERR cannot write config: %v", err)
-	}
-	if err := os.Rename(tmpName, s.configPath); err != nil {
-		os.Remove(tmpName)
-		if os.IsPermission(err) {
-			return "ERR cannot write config: permission denied"
-		}
+	if err := f.Close(); err != nil {
 		return fmt.Sprintf("ERR cannot write config: %v", err)
 	}
 
@@ -606,6 +778,64 @@ func (s *Server) handleDisplay(args []string) string {
 			return msgDisplayModesUsage
 		}
 		return s.listDisplayModes()
+	case "screens":
+		if len(args) != 1 {
+			return msgDisplayScreensUsage
+		}
+		return s.listDisplayScreens()
+	case "presets":
+		if len(args) != 1 {
+			return msgDisplayPresetsUsage
+		}
+		var sb strings.Builder
+		sb.WriteString("OK")
+		for _, name := range region.PresetNames() {
+			fmt.Fprintf(&sb, "\n  preset=%s", name)
+		}
+		return sb.String()
+	case "orientation":
+		if len(args) != 3 {
+			return msgDisplayOrientationUsage
+		}
+		orient, err := driver.ParseOrientation(args[2])
+		if err != nil {
+			return fmt.Sprintf("ERR %v", err)
+		}
+		// A bare screen name turns the screen; anything else that names a
+		// region (main.1, an alias, an index) turns just that region.
+		if !s.isScreen(args[1]) {
+			region, errMsg := s.parseRegion(args[1])
+			if errMsg != "" {
+				return errMsg
+			}
+			if err := s.modes.SetRegionOrientation(region, orient); err != nil {
+				return fmt.Sprintf("ERR %v", err)
+			}
+			// The region's screen is laid out again, which renames a screen's
+			// unsliced region to <screen>.0, so echo the target as given.
+			return fmt.Sprintf("OK region=%s orientation=%s", strings.ToLower(args[1]), orient)
+		}
+		applied, err := s.modes.SetOrientation(args[1], orient)
+		if err != nil {
+			return fmt.Sprintf("ERR %v", err)
+		}
+		screen := strings.ToLower(args[1])
+		if !applied {
+			return fmt.Sprintf("OK screen=%s pending=%s restart=required", screen, orient)
+		}
+		return fmt.Sprintf("OK screen=%s orientation=%s", screen, orient)
+	case "layout":
+		if len(args) != 3 {
+			return "ERR usage: display layout <screen> <preset>; presets: " + strings.Join(region.PresetNames(), ", ")
+		}
+		preset, err := region.ParsePreset(args[2])
+		if err != nil {
+			return fmt.Sprintf("ERR %v", err)
+		}
+		if err := s.modes.ApplyPreset(args[1], preset); err != nil {
+			return fmt.Sprintf("ERR %v", err)
+		}
+		return fmt.Sprintf("OK screen=%s layout=%s", strings.ToLower(args[1]), preset)
 	case "set":
 		if len(args) < 3 {
 			return msgDisplaySetUsage
@@ -701,6 +931,15 @@ func (s *Server) parseRegion(arg string) (int, string) {
 		return 0, fmt.Sprintf("ERR unknown region %q; available: %s", arg, s.availableRegions())
 	}
 
+	// A region of a sliced screen is named <surface>.<n>, and any region may
+	// have an alias. Match those whole before reading arg as <surface>.<index>.
+	for _, p := range s.modes.Status() {
+		if (strings.Contains(p.Name, ".") && strings.EqualFold(p.Name, arg)) ||
+			(p.Alias != "" && strings.EqualFold(p.Alias, arg)) {
+			return p.Index, ""
+		}
+	}
+
 	// Try surface.index notation.
 	id, err := regionid.Parse(strings.ToLower(arg))
 	if err == nil {
@@ -717,6 +956,16 @@ func (s *Server) parseRegion(arg string) (int, string) {
 	return 0, fmt.Sprintf("ERR unknown region %q; available: %s", arg, s.availableRegions())
 }
 
+// isScreen reports whether arg is the name of a physical screen.
+func (s *Server) isScreen(arg string) bool {
+	for _, sc := range s.modes.Screens() {
+		if strings.EqualFold(sc.Name, strings.TrimSpace(arg)) {
+			return true
+		}
+	}
+	return false
+}
+
 // regionID returns the region identifier for a region index in <surface>.0 format.
 func (s *Server) regionID(regionIndex int) string {
 	ps, ok := s.modes.Region(regionIndex)
@@ -726,7 +975,26 @@ func (s *Server) regionID(regionIndex int) string {
 	if ps.Name == "" {
 		return fmt.Sprintf("%d.0", regionIndex)
 	}
-	return ps.Name + ".0"
+	return regionLabel(ps.Name)
+}
+
+// regionLabel returns the region identifier for a region name. A region named
+// after its surface is <surface>.0. A region of a sliced screen is already
+// named <surface>.<n>, so it is used as it is.
+func regionLabel(name string) string {
+	if strings.Contains(name, ".") {
+		return name
+	}
+	return name + ".0"
+}
+
+// aliasField renders a region's alias as a key=value field with a leading
+// space, or nothing when it has none, so existing output is unchanged.
+func aliasField(alias string) string {
+	if alias == "" {
+		return ""
+	}
+	return " alias=" + alias
 }
 
 // availableRegions returns a comma-separated list of available regions in
@@ -742,7 +1010,7 @@ func (s *Server) availableRegions() string {
 		if name == "" {
 			name = fmt.Sprintf("%d", r.Index)
 		}
-		names = append(names, fmt.Sprintf("%s.0", name))
+		names = append(names, regionLabel(name))
 	}
 	return strings.Join(names, ", ")
 }
@@ -772,6 +1040,12 @@ func (s *Server) restoreModePolicy(modeID string) {
 		return
 	}
 	log.Printf("policy restore: applied saved policy for mode %q", modeID)
+}
+
+// RestoreModePolicy applies the saved policy, if any, for a mode that was just
+// started outside the console, such as by a layout loaded from the config file.
+func (s *Server) RestoreModePolicy(modeID string) {
+	s.restoreModePolicy(modeID)
 }
 
 // RestoreInitialPolicies restores saved policies for all currently active modes.
@@ -822,12 +1096,16 @@ func (s *Server) listDisplay() string {
 		if name == "" {
 			name = fmt.Sprintf("%d", r.Index)
 		}
-		fmt.Fprintf(&sb, "\n  region=%s.0", name)
+		fmt.Fprintf(&sb, "\n  region=%s", regionLabel(name))
 		if r.Name != "" {
 			fmt.Fprintf(&sb, " name=%q", r.Name)
 		}
 		if r.Controller != "" {
 			fmt.Fprintf(&sb, " controller=%s", r.Controller)
+		}
+		sb.WriteString(aliasField(r.Alias))
+		if r.Orientation != "" && r.Orientation != driver.OrientationNormal {
+			fmt.Fprintf(&sb, " orientation=%s", r.Orientation)
 		}
 		fmt.Fprintf(&sb, " mode=%s modes=%s", r.Current, strings.Join(r.Modes, ","))
 	}
@@ -846,7 +1124,7 @@ func (s *Server) listDisplayRegions() string {
 		if name == "" {
 			name = fmt.Sprintf("region%d", r.Index)
 		}
-		fmt.Fprintf(&sb, "\n%s.0 mode=%s modes=%s", name, r.Current, strings.Join(r.Modes, ","))
+		fmt.Fprintf(&sb, "\n%s%s mode=%s modes=%s", regionLabel(name), aliasField(r.Alias), r.Current, strings.Join(r.Modes, ","))
 	}
 	return sb.String()
 }
@@ -873,8 +1151,38 @@ func (s *Server) listDisplayGeometry() string {
 		if name == "" {
 			name = fmt.Sprintf("region%d", r.Index)
 		}
-		fmt.Fprintf(&sb, "\n  region=%s.0 index=%d name=%q x=%d y=%d w=%d h=%d",
-			name, r.Index, r.Name, r.X, r.Y, r.W, r.H)
+		fmt.Fprintf(&sb, "\n  region=%s index=%d name=%q x=%d y=%d w=%d h=%d%s",
+			regionLabel(name), r.Index, r.Name, r.X, r.Y, r.W, r.H, aliasField(r.Alias))
+	}
+	return sb.String()
+}
+
+// listDisplayScreens reports each physical screen and its size, which is the
+// space a layout is defined in.
+//
+// Format:
+//
+//	OK
+//	  screen=<name> w=<W> h=<H>
+func (s *Server) listDisplayScreens() string {
+	screens := s.modes.Screens()
+	if len(screens) == 0 {
+		return "OK (none)"
+	}
+	var sb strings.Builder
+	sb.WriteString("OK")
+	orients := map[string]coordinator.ScreenOrientation{}
+	for _, o := range s.modes.Orientations() {
+		orients[strings.ToLower(o.Name)] = o
+	}
+	for _, sc := range screens {
+		fmt.Fprintf(&sb, "\n  screen=%s w=%d h=%d", sc.Name, sc.Size.X, sc.Size.Y)
+		if o, ok := orients[strings.ToLower(sc.Name)]; ok {
+			fmt.Fprintf(&sb, " orientation=%s", o.Current)
+			if o.Pending != "" {
+				fmt.Fprintf(&sb, " pending=%s", o.Pending)
+			}
+		}
 	}
 	return sb.String()
 }
@@ -891,7 +1199,7 @@ func (s *Server) listDisplayModes() string {
 		if name == "" {
 			name = fmt.Sprintf("%d", r.Index)
 		}
-		fmt.Fprintf(&sb, "\n  region=%s.0", name)
+		fmt.Fprintf(&sb, "\n  region=%s", regionLabel(name))
 		if r.Name != "" {
 			fmt.Fprintf(&sb, " name=%q", r.Name)
 		}

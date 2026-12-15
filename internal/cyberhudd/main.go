@@ -19,6 +19,7 @@
 //	-noinput          disable GPIO buttons/joystick       (useful for display-only panels)
 //	-panel            select a built-in display panel
 //	-list-panels      print built-in panel names and exit
+//	-pprof            serve Go runtime profiles on an address (off by default)
 package cyberhudd
 
 import (
@@ -97,10 +98,30 @@ func Main() {
 	inputPress := flag.String("input-press", "", "override GPIO pin name for D-pad press")
 	listPanels := flag.Bool("list-panels", false,
 		"print the built-in panel names, one per line, and exit")
+	bootConfigPanel := flag.String("boot-config", "",
+		"print the Raspberry Pi config.txt lines the named panel still needs, one per line, and exit")
+	bootConfigApply := flag.Bool("boot-config-apply", false,
+		"with -boot-config: add the missing lines to config.txt and report the change")
+	bootConfigFile := flag.String("boot-config-file", "",
+		"with -boot-config: the config.txt to use instead of finding it")
+	pprofAddr := flag.String("pprof", "",
+		"serve Go runtime profiles on this address (e.g. 127.0.0.1:6060); empty disables")
 	flag.Parse()
 	if *listPanels {
 		for _, name := range panels.Names() {
 			fmt.Println(name)
+		}
+		return
+	}
+	if *bootConfigPanel != "" {
+		def, err := panels.Get(*bootConfigPanel)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "cyberhud: %v\n", err)
+			os.Exit(2)
+		}
+		if err := runBootConfig(os.Stdout, def.Name, def.BootConfig, *bootConfigFile, *bootConfigApply); err != nil {
+			fmt.Fprintf(os.Stderr, "cyberhud: %v\n", err)
+			os.Exit(1)
 		}
 		return
 	}
@@ -243,6 +264,8 @@ func Main() {
 	}
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 
+	startPprof(*pprofAddr)
+
 	// ── periph host initialisation ────────────────────────────────────────
 	if _, err := host.Init(); err != nil {
 		log.Fatalf("periph host init: %v", err)
@@ -301,7 +324,7 @@ func Main() {
 
 	if !*noDisplay {
 		go func() {
-			if err := runDisplayWithRegions(stopUI, profile, !*noInput, *spiDevice, modeState, configPPI); err != nil {
+			if err := runDisplayWithRegions(stopUI, profile, !*noInput, *spiDevice, modeState, configPPI, layoutsFromConfig(cfg), consoleServer.RestoreModePolicy); err != nil {
 				log.Printf("display error: %v", err)
 			}
 		}()

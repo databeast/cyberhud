@@ -13,7 +13,6 @@ import (
 // snapshotOutputDir is the persistent directory where matrix snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // cyclePeak is the midpoint of the 45s rain intensity cycle, where the
 // "CYBERHUD" splash shows.
 const cyclePeak = 22500 * time.Millisecond
@@ -155,7 +154,7 @@ func TestMatrixGIFSnapshots(t *testing.T) {
 		testsnapshot.SelectGIFStyles(SnapshotStyles(), testsnapshot.StandardGIFStyles...),
 		testsnapshot.WithReset(ResetDerivedCaches),
 		// The rain is slow to build; five seconds shows columns falling the full panel.
-		testsnapshot.WithFrameCount(int(5 * time.Second / testsnapshot.DefaultGIFInterval)),
+		testsnapshot.WithFrameCount(int(5*time.Second/testsnapshot.DefaultGIFInterval)),
 		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
 	)
 }

@@ -213,6 +213,21 @@ func AllowedValidator(allowed []string) KeyValidator {
 	}
 }
 
+// SubstyleValidator returns a KeyValidator for a mode's substyle key: empty
+// (automatic) or one of the mode's sub-styles, case-insensitively.
+func SubstyleValidator(substyles []string) KeyValidator {
+	allowed := AllowedValidator(substyles)
+	return func(value string) string {
+		if strings.TrimSpace(value) == "" {
+			return ""
+		}
+		if reason := allowed(value); reason != "" {
+			return reason + " (or empty for automatic)"
+		}
+		return ""
+	}
+}
+
 // BoolValidator returns a KeyValidator that accepts boolean-like strings
 // (true/false/yes/no/on/off/1/0).
 func BoolValidator() KeyValidator {

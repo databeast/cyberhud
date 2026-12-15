@@ -268,6 +268,14 @@ func AliasesForProduct(product string) []AliasEntry {
 	return entries
 }
 
+// ResolveStyle selects the style that draws one region, from the region's
+// hints and the mode's chosen sub-style ("" for automatic; see [SubstyleOf]):
+//
+//  1. a chosen sub-style: its best-fitting style, when one fits the region;
+//  2. the panel's alias for the mode, when its style fits the region;
+//  3. the best-fitting style of the whole registry.
+//
+// The reason returned is "substyle", "alias" or "fitness".
 //
 // The returned style is wrapped so its Build sees the mode's resolved
 // decorations (StyleContext.Border, StyleContext.Wallpaper), and the resulting
@@ -277,9 +285,9 @@ func ResolveStyle[S any, P catalog.ConfigPolicy](
 	registry *StyleRegistry[S, P],
 	hints textlayout.TextHints,
 	modeID string,
-	configuredStyle string,
+	substyle string,
 ) (Style[S, P], string) {
-	s, reason := resolveStyle(registry, hints, modeID, configuredStyle)
+	s, reason := resolveStyle(registry, hints, modeID, substyle)
 	return decorationAware[S, P]{Style: s, modeID: modeID}, reason
 }
 
@@ -325,30 +333,40 @@ func (b decorationAware[S, P]) Build(snapshot S, pol P, ctx StyleContext) ViewDa
 	return vd
 }
 
-// resolveStyle selects a style: configured, then alias, then fitness.
+// resolveStyle selects a style for one region: the chosen sub-style, then
+// alias, then fitness.
 func resolveStyle[S any, P catalog.ConfigPolicy](
 	registry *StyleRegistry[S, P],
 	hints textlayout.TextHints,
 	modeID string,
-	configuredStyle string,
+	substyle string,
 ) (Style[S, P], string) {
-	// 1. Configured style takes precedence.
-	if configuredStyle != "" {
-		if s := registry.Lookup(configuredStyle); s != nil {
-			return s, "configured"
+	// 1. A chosen sub-style: the style of that sub-style that fits this region
+	// best. A region none of them fits gets the automatic choice below.
+	if sub := normalizeName(substyle); sub != "" {
+		if s, fit := registry.bestOfSubstyle(sub, hints); s != nil && fit >= Full {
+			return s, "substyle"
 		}
-		// Configured style not found in registry — fall through to alias/fitness.
 	}
 
 	// 2. Alias resolution via compound key (product/screen fallback to product-only).
+	//
+	// An alias names the style chosen for a mode on a whole screen of that
+	// product, but every region of the screen carries the same product. A
+	// region sliced out of the screen is smaller, so the alias is used only
+	// when its style meets every minimum requirement of this region; a region
+	// it does not fit falls through to fitness.
 	if hints.PanelProduct != "" {
 		aliasName, found := LookupCompound(hints.PanelProduct, hints.ScreenName, modeID)
 		if found {
-			if s := registry.Lookup(aliasName); s != nil {
+			s := registry.Lookup(aliasName)
+			switch {
+			case s == nil:
+				// Alias target not in registry — log warning, fall through to fitness.
+				log.Printf("style-alias: unresolved alias %q for mode %q on product %q — falling back to fitness", aliasName, modeID, hints.PanelProduct)
+			case s.Supports(hints) >= Full:
 				return s, "alias"
 			}
-			// Alias target not in registry — log warning, fall through to fitness.
-			log.Printf("style-alias: unresolved alias %q for mode %q on product %q — falling back to fitness", aliasName, modeID, hints.PanelProduct)
 		}
 	}
 

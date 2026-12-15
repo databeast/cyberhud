@@ -24,8 +24,8 @@ func BuildView(now time.Time, hints textlayout.TextHints) style.ViewData {
 	p := GetPolicy()
 	data := BuildSnapshot(now)
 
-	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(clockRegistry, hints, "clock", p.Style)
+	// Registry-based dispatch: sub-style → alias → fitness.
+	s, reason := style.ResolveStyle(clockRegistry, hints, "clock", p.Substyle)
 
 	ctx := style.NewStyleContext(hints)
 	vd := s.Build(data, p, ctx)

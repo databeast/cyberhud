@@ -36,8 +36,6 @@ func getZmqPolicyValue(key string) string {
 		return strconv.Itoa(p.MaxLines)
 	case "json_fields":
 		return p.JSONFields
-	case "style":
-		return p.Style
 	case "font":
 		return p.Font
 	default:
@@ -62,8 +60,6 @@ func applyZmqPolicyValue(key, value string) {
 		}
 	case "json_fields":
 		p.JSONFields = strings.TrimSpace(value)
-	case "style":
-		p.Style = strings.TrimSpace(value)
 	case "font":
 		p.Font = strings.TrimSpace(value)
 	}

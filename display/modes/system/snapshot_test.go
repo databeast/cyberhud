@@ -8,11 +8,11 @@ import (
 	"github.com/databeast/cyberhud/display/modes/system"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
 // snapshotOutputDir is the persistent directory where system snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
-
 
 // dimensionsFromRequirements renders each style at its own declared panel
 // resolution. Post-refactor every system style is resolution-specific (its
@@ -67,11 +67,21 @@ func TestSystemPNGSnapshots(t *testing.T) {
 					system.SetPolicy(system.DefaultPolicy())
 				}),
 				testsnapshot.WithPreRender(func() {
-					system.SetPolicy(system.Policy{Style: s.Name(), Font: "auto"})
+					system.SetPolicy(system.Policy{Substyle: style.SubstyleOf(s.Name()), Font: "auto"})
 				}),
 			)
 
 			testsnapshot.VerifyAll(t, pngPath, width, height)
 		})
 	}
+}
+
+// TestSystemSubstylePins guards the snapshot test above: pinning a style's
+// sub-style on its own panel must draw that style.
+func TestSystemSubstylePins(t *testing.T) {
+	t.Cleanup(func() { system.SetPolicy(system.DefaultPolicy()) })
+	testsnapshot.AssertPins(t, testsnapshot.PinnedStyles(system.SystemRegistryEnumerate()), func(h textlayout.TextHints, sub string) string {
+		system.SetPolicy(system.Policy{Substyle: sub, Font: "auto"})
+		return system.BuildView(h, nil).StyleReport.Name
+	})
 }

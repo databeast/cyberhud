@@ -8,6 +8,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/databeast/cyberhud/display/region"
 )
 
 type fileConfig struct {
@@ -36,6 +38,11 @@ type fileDisplayConfig struct {
 	//     {"main": "normal", "left-aux": "cw", "right-aux": "ccw"}.
 	// Valid orientation values: "normal", "flip", "cw", "ccw".
 	Orientation *orientationField `json:"orientation,omitempty"`
+
+	// Layout slices screens into regions. Keys are screen names; each value
+	// lists that screen's regions in index order, in screen-local pixels.
+	// Written by "freeze layout".
+	Layout map[string][]region.SliceConfig `json:"layout,omitempty"`
 
 	Width   *int   `json:"width,omitempty"`
 	Height  *int   `json:"height,omitempty"`
@@ -246,6 +253,15 @@ func orientationFromConfig(cfg *fileConfig) string {
 		return ""
 	}
 	return cfg.Display.Orientation.Single
+}
+
+// layoutsFromConfig returns the display.layout section of the config file, or
+// nil if there is no config or no layout.
+func layoutsFromConfig(cfg *fileConfig) map[string][]region.SliceConfig {
+	if cfg == nil {
+		return nil
+	}
+	return cfg.Display.Layout
 }
 
 // screenOrientationsFromConfig extracts per-screen orientation overrides from

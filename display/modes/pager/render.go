@@ -56,7 +56,7 @@ func buildView(hints textlayout.TextHints, pol source.Policy, s style.Style[sour
 // resolveStyle picks the pager style for a panel through the registry:
 // configured → alias → fitness.
 func resolveStyle(hints textlayout.TextHints, pol source.Policy) (style.Style[source.PagerSnapshot, source.Policy], string) {
-	return style.ResolveStyle(pagerRegistry, hints, "pager", pol.Style)
+	return style.ResolveStyle(pagerRegistry, hints, "pager", pol.Substyle)
 }
 
 // resolveFrame advances the active scroll or page animation by elapsed and
@@ -134,8 +134,7 @@ type instanceAnim struct {
 // buildNoSourceView is the neutral status shown when no data source is set.
 func buildNoSourceView() style.ViewData {
 	return style.ViewData{
-		Items:  []string{"[pager] no source"},
-		
+		Items: []string{"[pager] no source"},
 	}
 }
 

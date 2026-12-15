@@ -61,6 +61,18 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 	surf := surface.New(bounds)
 
 	// 3. Create Region with PNGPanel's TextHints via ScreenPosition.
+	screenPos := region.ScreenPosition{
+		Bounds:       bounds,
+		HintProvider: hintProviderFor(cfg, panel),
+	}
+	reg := region.NewRegionWithScreens("test", bounds, surf, []region.ScreenPosition{screenPos}, "", 0, 0)
+	runRegion(t, cfg, reg, panel, onPass, onFinal)
+}
+
+// hintProviderFor is the panel's text hints, adjusted to the configured
+// display category so a mono or slow style is resolved and drawn the way it
+// is on that kind of panel.
+func hintProviderFor(cfg *snapshotConfig, panel *pngpanel.PNGPanel) func() textlayout.TextHints {
 	hintProvider := panel.TextHints
 	if cfg.displayCategory != nil && *cfg.displayCategory == CategoryMono {
 		hintProvider = func() textlayout.TextHints {
@@ -89,11 +101,15 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 			return hints
 		}
 	}
-	screenPos := region.ScreenPosition{
-		Bounds:       bounds,
-		HintProvider: hintProvider,
-	}
-	reg := region.NewRegionWithScreens("test", bounds, surf, []region.ScreenPosition{screenPos}, "", 0, 0)
+	return hintProvider
+}
+
+// runRegion runs the snapshot passes over a region built by runPipeline.
+func runRegion(t *testing.T, cfg *snapshotConfig, reg *region.Region, panel *pngpanel.PNGPanel,
+	onPass func(panel *pngpanel.PNGPanel, fb *image.RGBA),
+	onFinal func(panel *pngpanel.PNGPanel, fb *image.RGBA),
+) {
+	t.Helper()
 
 	// The region's clock is manual, starting at a fixed instant and stepped
 	// once per pass below. It is installed before SetMode, so a mode that
@@ -157,7 +173,7 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 			t.Fatalf("snapshottest: RegionRenderer.Render failed on frame %d: %v", n, err)
 		}
 		if onPass != nil {
-			onPass(panel, surf.FrameBuffer())
+			onPass(panel, reg.Surface().FrameBuffer())
 		}
 	}
 
@@ -185,7 +201,7 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 
 	// 13. Hand the final framebuffer to the caller.
 	if onFinal != nil {
-		onFinal(panel, surf.FrameBuffer())
+		onFinal(panel, reg.Surface().FrameBuffer())
 	}
 
 	// 14. Deactivate the mode to stop any background goroutines (e.g., thermal

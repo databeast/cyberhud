@@ -24,7 +24,7 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 	}
 
 	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(storageRegistry, hints, "storage", pol.Style)
+	s, reason := style.ResolveStyle(storageRegistry, hints, "storage", pol.Substyle)
 
 	ctx := style.NewStyleContext(hints)
 	vd := s.Build(snap, pol, ctx)
@@ -43,7 +43,7 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 // a style that does not is not redrawn on every rate tick.
 func renderCacheKey(snap source.StorageSnapshot, hints textlayout.TextHints) uint32 {
 	pol := GetPolicy()
-	s, _ := style.ResolveStyle(storageRegistry, hints, "storage", pol.Style)
+	s, _ := style.ResolveStyle(storageRegistry, hints, "storage", pol.Substyle)
 	rates := showsRates(s)
 	var b strings.Builder
 	for i, m := range snap.Mounts {

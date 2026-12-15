@@ -15,7 +15,6 @@ import (
 // picture: no glow, fringes or scanlines. There is no room for decoration.
 const TinyPanel = 24
 
-
 // CacheKey fingerprints the visible frame. On a fast panel the scene moves
 // every frame, so the key carries the frame tick and the region redraws each
 // step. A slow panel's frame changes only with the run.

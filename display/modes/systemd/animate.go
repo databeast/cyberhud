@@ -211,8 +211,12 @@ func (a *animator) doneFade(i int, st source.Stage, now, enter time.Time, floor 
 }
 
 // footer is the line under the ladder: a live T+ counter while booting, the
-// resolved boot time once complete.
+// resolved boot time once complete, nothing while the host shuts down.
 func (a *animator) footer(snap source.Snapshot, now time.Time, animate bool, outro texteffect.Fade, fx source.Effects) source.FrameRow {
+	if snap.Shutdown != source.ShutdownNone {
+		// A T+ boot counter has no meaning while the host goes down.
+		return source.FrameRow{}
+	}
 	if snap.BootComplete {
 		text, short := "BOOT OK", "OK"
 		if snap.BootTime > 0 {

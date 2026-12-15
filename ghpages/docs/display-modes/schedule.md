@@ -46,7 +46,7 @@ On color panels an active event is accented (amber) to read as "live now"; idle 
 
 ## Styles
 
-Schedule has a single visual intent — the "what's on now" card — that adapts to the panel rather than splitting into separate named looks. A style is selected automatically by panel capability and resolution; the `style` option lets you pin a specific per-panel variant by name (for example `color-fast-320x240` or `mono-slow-400x300`), but the default auto-selection is almost always what you want.
+Schedule has a single visual intent — the "what's on now" card — that adapts to the panel rather than splitting into separate named looks. Each region gets the per-panel style that best fits its capability and resolution; there is no sub-style to choose.
 
 The card sizes the active event's title in the largest font tier the panel can carry, with its time window on the row beneath and, when `show_upcoming` is enabled, a preview of the next event below that. Long titles and locations are truncated with an ellipsis to fit the panel width.
 
@@ -59,7 +59,6 @@ The card sizes the active event's title in the largest font tier the panel can c
 | time_format | string | Event time display format | 24h | 24h, 12h |
 | show_upcoming | bool | Show the next upcoming event beneath the active one | true | true, false |
 | font | string | Font for rendering text | auto | auto, or any registered font ID |
-| style | string | Per-panel style name (empty auto-selects by panel) | (empty) | empty, or a registered per-panel style name |
 
 Configure options via the CLI:
 

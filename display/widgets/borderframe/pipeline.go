@@ -1,9 +1,10 @@
 package borderframe
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
+
+	"github.com/databeast/cyberhud/display/mathx"
 )
 
 // applySegmentRevealMask sets alpha to 0 for all unrevealed tile positions.

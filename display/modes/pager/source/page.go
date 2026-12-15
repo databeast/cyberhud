@@ -22,14 +22,14 @@ const (
 
 // pageState tracks the state of page transitions for slow-display rendering.
 type PageState struct {
-	currentPage []string      // lines currently displayed
-	nextPage    []string      // lines queued for next transition
-	phase       PagePhase     // idle | fadeOut | fadeIn
-	phaseTime   time.Duration // time spent in the current fade phase
+	currentPage []string        // lines currently displayed
+	nextPage    []string        // lines queued for next transition
+	phase       PagePhase       // idle | fadeOut | fadeIn
+	phaseTime   time.Duration   // time spent in the current fade phase
 	fade        texteffect.Fade // how faded the page is; derived from phaseTime, never accumulated
-	cadence     time.Duration // computed from visible rows × per_line_time
-	waitTimer   time.Duration // tracks time waiting for a full page
-	nextLine    uint64        // absolute position of the first unread line
+	cadence     time.Duration   // computed from visible rows × per_line_time
+	waitTimer   time.Duration   // tracks time waiting for a full page
+	nextLine    uint64          // absolute position of the first unread line
 }
 
 // newPageState creates a pageState with the given cadence.

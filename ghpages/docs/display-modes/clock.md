@@ -24,13 +24,13 @@ The mode renders up to three rows of information — time, date, and weekday —
 
 ## Styles
 
-The daemon automatically selects a style based on your panel's resolution and capability. You don't normally need to set this manually. Use `cyberhudctl display clock` to see what style is active.
+Each region gets the style that best fits its resolution and capability. The `substyle` option picks a presentation instead: `odometer` rolls the digits over as they change. With a sub-style set, each region draws the best-fitting style of that sub-style, and falls back to the automatic choice when none fits.
 
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| style | string | Resolution-specific visual layout (auto-selected based on panel) | (auto) | Resolution-specific names (e.g., color-fast-240x240, mono-fast-128x64) |
+| substyle | string | Presentation of the time; empty picks one for each region | (empty) | empty, odometer |
 | show_seconds | bool | Whether to display seconds | true | true, false |
 | time_format | string | 12-hour or 24-hour time | 24h | 24h, 12h |
 | date_format | string | Date layout or hidden | YYYY-MM-DD | YYYY-MM-DD, DD-MM-YYYY, MM-DD-YYYY, none |

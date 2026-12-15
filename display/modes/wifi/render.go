@@ -23,7 +23,7 @@ func buildView(data source.WifiData) style.ViewData {
 		return style.ViewData{Items: []string{"error"}}
 	}
 
-	s, reason := style.ResolveStyle(wifiRegistry, hints, "wifi", p.Style)
+	s, reason := style.ResolveStyle(wifiRegistry, hints, "wifi", "")
 	ctx := style.NewStyleContext(hints)
 	vd := s.Build(data, p, ctx)
 	vd.StyleReport = style.ReportFor(s, reason, hints)
@@ -49,7 +49,7 @@ func renderCacheKey(snap source.WifiData) uint32 {
 func BuildViewWithHints(hints textlayout.TextHints) style.ViewData {
 	p := normalizePolicy(GetPolicy())
 	data := source.GatherWifiState()
-	s, reason := style.ResolveStyle(wifiRegistry, hints, "wifi", p.Style)
+	s, reason := style.ResolveStyle(wifiRegistry, hints, "wifi", "")
 	ctx := style.NewStyleContext(hints)
 	vd := s.Build(data, p, ctx)
 	vd.StyleReport = style.ReportFor(s, reason, hints)

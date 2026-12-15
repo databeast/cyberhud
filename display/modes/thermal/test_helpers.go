@@ -6,7 +6,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/modes/thermal/styles"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 type ZoneHistory = source.ZoneHistory
@@ -35,6 +34,7 @@ func ApplyPanelDefaults(p *Policy, isColor bool, width, height int, explicit map
 	styles.ApplyPanelDefaults((*source.Policy)(p), isColor, width, height, explicit)
 }
 func AllowedStyles() []string { return allowedStyleNames() }
+func Substyles() []string     { return thermalRegistry.Substyles() }
 
 var ThermalRegistry = thermalRegistry
 
@@ -49,7 +49,6 @@ func ThermalRegistryEnumerate() []interface{} {
 var AllowedFGColors = source.AllowedFGColors
 var AllowedUnits = source.AllowedUnits
 
-func CycleStyle(delta int) action.Result { return cycleStyle(delta) }
 func BuildLEDSprite(pol Policy, snap ThermalSnapshot, ledTick, effectiveWidth, effectiveHeight, contentOffsetX, contentOffsetY, fontRowHeight, numTextRows int, isColor bool, nativeFG color.RGBA) *widgets.Sprite {
 	return styles.BuildLEDSprite(pol, snap, ledTick, effectiveWidth, effectiveHeight, contentOffsetX, contentOffsetY, fontRowHeight, numTextRows, isColor, nativeFG)
 }

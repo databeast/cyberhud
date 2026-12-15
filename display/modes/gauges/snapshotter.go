@@ -18,7 +18,6 @@ type gaugesSnapshotter struct{}
 func (gaugesSnapshotter) SnapshotPolicy() map[string]interface{} {
 	p := sourcePolicySnapshot()
 	return map[string]interface{}{
-		"style":       p.Style,
 		"shape":       p.Shape,
 		"show_labels": p.ShowLabels,
 		"label_tier":  p.LabelTier,
@@ -38,9 +37,6 @@ func (gaugesSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (gaugesSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
 
-	if v, ok := data["style"].(string); ok {
-		p.Style = v
-	}
 	if v, ok := data["shape"].(string); ok {
 		p.Shape = v
 	}

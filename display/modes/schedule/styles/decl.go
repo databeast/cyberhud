@@ -27,9 +27,13 @@ func stamp(prefix string, w, h int, cap style.Capability, color bool) def {
 	}
 }
 
-func monoSlowStyle(w, h int) def      { return stamp("mono-slow", w, h, style.MonoSlow, false) }
-func monoFastStyle(w, h int) def      { return stamp("mono-fast", w, h, style.MonoFast, false) }
-func grayscaleSlowStyle(w, h int) def { return stamp("grayscale-slow", w, h, style.GrayscaleSlow, false) }
-func grayscaleFastStyle(w, h int) def { return stamp("grayscale-fast", w, h, style.GrayscaleFast, false) }
-func colorSlowStyle(w, h int) def     { return stamp("color-slow", w, h, style.ColorSlow, true) }
-func colorFastStyle(w, h int) def     { return stamp("color-fast", w, h, style.ColorFast, true) }
+func monoSlowStyle(w, h int) def { return stamp("mono-slow", w, h, style.MonoSlow, false) }
+func monoFastStyle(w, h int) def { return stamp("mono-fast", w, h, style.MonoFast, false) }
+func grayscaleSlowStyle(w, h int) def {
+	return stamp("grayscale-slow", w, h, style.GrayscaleSlow, false)
+}
+func grayscaleFastStyle(w, h int) def {
+	return stamp("grayscale-fast", w, h, style.GrayscaleFast, false)
+}
+func colorSlowStyle(w, h int) def { return stamp("color-slow", w, h, style.ColorSlow, true) }
+func colorFastStyle(w, h int) def { return stamp("color-fast", w, h, style.ColorFast, true) }

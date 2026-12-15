@@ -1,8 +1,6 @@
 package menu
 
 import (
-	"strings"
-
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/modes/menu/source"
 )
@@ -13,10 +11,7 @@ func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
 // normalizePolicy ensures the policy fields contain valid values, falling back to defaults.
 func normalizePolicy(p source.Policy) source.Policy {
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && menuRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
+	p.Substyle = menuRegistry.NormalizeSubstyle(p.Substyle)
 	return p
 }
 
@@ -28,7 +23,7 @@ type menuSnapshotter struct{}
 func (menuSnapshotter) SnapshotPolicy() map[string]interface{} {
 	p := GetPolicy()
 	return map[string]interface{}{
-		"style": p.Style,
+		"substyle": p.Substyle,
 	}
 }
 
@@ -37,9 +32,9 @@ func (menuSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (menuSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
 
-	if v, ok := data["style"]; ok {
+	if v, ok := data["substyle"]; ok {
 		if s, ok := v.(string); ok {
-			p.Style = s
+			p.Substyle = s
 		}
 	}
 

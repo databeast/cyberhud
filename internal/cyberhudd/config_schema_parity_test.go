@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/databeast/cyberhud/display/region"
 )
 
 // TestConfigSchemaParity validates that the set of JSON keys documented in the
@@ -20,6 +22,8 @@ func TestConfigSchemaParity(t *testing.T) {
 	// Step 1: Extract JSON struct tags from fileConfig and fileDisplayConfig using reflection.
 	topLevelKeys := extractJSONKeys(reflect.TypeOf(fileConfig{}))
 	displayKeys := extractJSONKeys(reflect.TypeOf(fileDisplayConfig{}))
+	// display.layout holds region entries, whose keys are documented too.
+	displayKeys = append(displayKeys, extractJSONKeys(reflect.TypeOf(region.SliceConfig{}))...)
 
 	// The "display" key is a nested struct in fileConfig, so it appears as a
 	// top-level key. Its children are the displayKeys.

@@ -10,14 +10,13 @@ import (
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "menu",
 	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(menuRegistry.RegisteredNames())},
+		{Name: "substyle", Validate: cmdutil.SubstyleValidator(menuRegistry.Substyles())},
 	},
-	PostApply: fitnessNotesPostApply,
 	Get: func(key string) string {
 		p := GetPolicy()
 		switch strings.ToLower(key) {
-		case "style":
-			return p.Style
+		case "substyle":
+			return p.Substyle
 		}
 		return ""
 	},
@@ -25,8 +24,8 @@ var cmdHandler = &cmdutil.CmdHandler{
 		policyState.Lock()
 		defer policyState.Unlock()
 		switch strings.ToLower(key) {
-		case "style":
-			policyState.policy.Style = strings.ToLower(value)
+		case "substyle":
+			policyState.policy.Substyle = menuRegistry.NormalizeSubstyle(value)
 		}
 	},
 }

@@ -8,12 +8,12 @@ import (
 	"github.com/databeast/cyberhud/display/modes/menu"
 	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // snapshotOutputDir is the persistent directory where menu snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
-
 
 func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 	width, height := reqs.MinWidth, reqs.MinHeight
@@ -30,6 +30,16 @@ func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 		height = 320
 	}
 	return width, height
+}
+
+// TestMenuSubstylePins guards the snapshot tests: pinning a style's sub-style
+// on its own panel must draw that style.
+func TestMenuSubstylePins(t *testing.T) {
+	t.Cleanup(func() { menu.SetPolicy(menu.DefaultPolicy()) })
+	testsnapshot.AssertPins(t, testsnapshot.PinnedStyles(menu.MenuRegistryEnumerate()), func(h textlayout.TextHints, sub string) string {
+		menu.SetPolicy(menu.Policy{Substyle: sub})
+		return menu.BuildView(h, nil).StyleReport.Name
+	})
 }
 
 // TestMenuPNGSnapshots enumerates all registered menu styles and renders one
@@ -53,7 +63,7 @@ func TestMenuPNGSnapshots(t *testing.T) {
 			reqs := s.Requirements()
 			width, height := dimensionsFromRequirements(reqs)
 			policy := menu.DefaultPolicy()
-			policy.Style = s.Name()
+			policy.Substyle = style.SubstyleOf(s.Name())
 
 			pngPath := testsnapshot.RenderSnapshot(t,
 				testsnapshot.WithDimensions(width, height),
@@ -90,7 +100,7 @@ func TestMenuGIFSnapshots(t *testing.T) {
 		presses = append(presses, action.Up)
 	}
 	policy := menu.DefaultPolicy()
-	policy.Style = name
+	policy.Substyle = style.SubstyleOf(name)
 	t.Cleanup(func() { menu.SetPolicy(menu.DefaultPolicy()) })
 	testsnapshot.RenderGIFSet(t, "menu", snapshotOutputDir,
 		testsnapshot.SelectGIFStyles(menu.MenuRegistryEnumerate(), name),

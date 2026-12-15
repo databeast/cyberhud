@@ -12,10 +12,7 @@ func init() {
 		Category: "Data",
 		Summary:  "Live ZeroMQ message stream with JSON field filtering.",
 		Order:    37,
-		Options: append(content.Policy{}.Options(), catalog.OptionDefinition{
-			Key: "style", Type: "string", Summary: "Visual presentation style.",
-			Default: "", Allowed: zmqRegistry.RegisteredNames(),
-		}),
+		Options:  content.Policy{}.Options(),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "zmq",

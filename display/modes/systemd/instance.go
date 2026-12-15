@@ -78,14 +78,8 @@ func init() {
 	})
 }
 
-// catalogOptions is the policy's own option list, with the style option's
-// allowed values filled in from the registry (which the source package cannot see).
+// catalogOptions is the policy's option list. systemd has one look, so there
+// is no sub-style to choose; the style for each region is picked from its size.
 func catalogOptions() []catalog.OptionDefinition {
-	opts := source.DefaultPolicy().Options()
-	for i := range opts {
-		if opts[i].Key == "style" {
-			opts[i].Allowed = systemdRegistry.RegisteredNames()
-		}
-	}
-	return opts
+	return source.DefaultPolicy().Options()
 }

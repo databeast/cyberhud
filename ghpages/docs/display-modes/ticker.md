@@ -24,7 +24,7 @@ The display updates are driven by two mechanisms: content-change events (a new `
 
 The data source is the external feed buffer populated by `cyberhudctl display ticker set` commands — the ticker generates no content of its own. When the feed buffer is empty and no sprites are being rendered, the mode displays "(ticker idle)" as a placeholder. Content can be plain pipe-delimited text or a JSON array of line directives with per-line rendering overrides.
 
-The `style` option is set automatically via fitness-based panel matching — the ticker selects the best resolution-specific style for the connected hardware. You can override with an explicit style name if needed.
+The style is chosen automatically by fitness-based panel matching: each region gets the resolution-specific style that best fits it. There is no sub-style to choose.
 
 Visual effects are controlled by policy fields:
 
@@ -35,7 +35,6 @@ Visual effects are controlled by policy fields:
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| style | string | Display-profile style name (empty for auto-selection) | (empty) | registered style names or empty |
 | font | string | Default font for rendering ticker text | auto | registered font ID or auto |
 | font_tier | string | Font size tier for panel-appropriate rendering | auto | auto, small, normal, large, fullsize |
 | line_mode | string | Text overflow behavior | truncate | truncate, clip |
@@ -143,7 +142,7 @@ Returns the current feed buffer as pretty-printed JSON. See [ticker get response
 cyberhudctl display ticker <key>=<value> [<key>=<value> ...]
 ```
 
-Sets global rendering policy values that apply to all lines unless overridden by a per-line directive. Supported keys: `style`, `font`, `font_tier`, `line_mode`, `direction`, `auto_scroll_ms`, `accent`, `show_glow`, and the shared [`border_*` keys](../configuration/border-frame.md).
+Sets global rendering policy values that apply to all lines unless overridden by a per-line directive. Supported keys: `font`, `font_tier`, `line_mode`, `direction`, `auto_scroll_ms`, `accent`, `show_glow`, and the shared [`border_*` keys](../configuration/border-frame.md).
 
 Multiple keys can be set in a single command:
 
@@ -154,7 +153,7 @@ cyberhudctl display ticker font_tier=large accent=amber
 On success, the response includes all current policy values:
 
 ```
-OK ticker style= font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=amber show_glow=false border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
+OK ticker font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=amber show_glow=false border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
 ```
 
 Invalid values return an error without modifying the policy:
@@ -294,7 +293,7 @@ The ticker uses a fitness-based style registry — it automatically selects the 
 
 ### Style Selection
 
-When `style` is empty (the default), the registry evaluates all styles and selects the best match for the panel's capability and dimensions. You can override with an explicit style name to force a specific profile.
+The registry evaluates all styles and selects the best match for each region's capability and dimensions.
 
 ### Visual Effects
 

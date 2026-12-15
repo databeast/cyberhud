@@ -9,7 +9,6 @@ import (
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 )
 
-
 // cmdHandler is the declarative CmdHandler for the "attract_starfield" command verb.
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "attract_starfield",

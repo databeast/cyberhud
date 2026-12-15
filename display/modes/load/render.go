@@ -28,12 +28,11 @@ func buildViewAt(hints textlayout.TextHints, now time.Time) style.ViewData {
 		now = time.Time{}
 	}
 	p := GetPolicy()
-	s, reason := style.ResolveStyle(loadRegistry, hints, "load", p.Style)
+	s, reason := style.ResolveStyle(loadRegistry, hints, "load", "")
 	vd := s.Build(source.Latest(), p, style.NewStyleContext(hints).WithFrameTime(now))
 	vd.StyleReport = style.ReportFor(s, reason, hints)
 	return vd
 }
-
 
 // RenderCacheKey fingerprints the latest snapshot with the policy (no frame
 // instant: the settled frame).

@@ -1,6 +1,6 @@
 # Display Modes
 
-Display modes control what content is rendered on your attached panel. Each mode is a self-contained module that produces a view — title, items, sprites — which the UI loop renders to the display surface. CyberHUD ships with 29 user-facing display modes covering everything from clocks and system dashboards to serial monitors, interactive menus, and user-driven gauges.
+Display modes control what content is rendered on your attached panel. Each mode is a self-contained module that produces a view — title, items, sprites — which the UI loop renders to the display surface. CyberHUD ships with 30 user-facing display modes covering everything from clocks and system dashboards to serial monitors, interactive menus, and user-driven gauges.
 
 ## Mode Summary
 
@@ -40,6 +40,7 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [gpio](gpio.md) | GPIO | Read-only view of GPIO pin states with color coding |
 | [gpio_control](gpio_control.md) | GPIO Control | Interactive GPIO pin toggling via buttons/joystick |
 | [image](image.md) | Image | Displays a static image on the panel |
+| [launch](launch.md) | Launch | Runs a command while active and shows its stdout and stderr |
 | [load](load.md) | Load | Processes straining the system right now, and why |
 | [menu](menu.md) | Menu | Interactive on-display navigation menu |
 | [pager](pager.md) | Pager | Tails a data source and presents text with smooth scrolling or page transitions |
