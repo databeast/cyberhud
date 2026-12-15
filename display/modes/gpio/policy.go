@@ -13,13 +13,7 @@ type gpioSnapshotter struct{}
 // SnapshotPolicy returns the current gpio policy as a JSON-serializable map
 // using snake_case keys matching the protocol wire format.
 func (gpioSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"substyle":   p.Substyle,
-		"color":   p.Color,
-		"font":    p.Font,
-		"fgcolor": p.FGColor,
-	}
+	return GetPolicy().ToMap()
 }
 
 // RestorePolicy applies policy values from a JSON map, running them through
@@ -27,19 +21,9 @@ func (gpioSnapshotter) SnapshotPolicy() map[string]interface{} {
 func (gpioSnapshotter) RestorePolicy(data map[string]interface{}) error {
 	p := source.DefaultPolicy()
 
-	if v, ok := data["substyle"]; ok {
-		if s, ok := v.(string); ok {
-			p.Substyle = s
-		}
-	}
 	if v, ok := data["color"]; ok {
 		if b, ok := v.(bool); ok {
 			p.Color = b
-		}
-	}
-	if v, ok := data["font"]; ok {
-		if s, ok := v.(string); ok {
-			p.Font = s
 		}
 	}
 	if v, ok := data["fgcolor"]; ok {
@@ -54,14 +38,9 @@ func (gpioSnapshotter) RestorePolicy(data map[string]interface{}) error {
 
 // normalizePolicy ensures policy fields contain valid values.
 func normalizePolicy(p Policy) Policy {
-	p.Substyle = gpioRegistry.NormalizeSubstyle(p.Substyle)
 	p.FGColor = strings.ToLower(strings.TrimSpace(p.FGColor))
 	if !isAllowedAccent(p.FGColor) {
 		p.FGColor = "cyan"
-	}
-	p.Font = strings.TrimSpace(p.Font)
-	if p.Font == "" {
-		p.Font = "auto"
 	}
 	return p
 }

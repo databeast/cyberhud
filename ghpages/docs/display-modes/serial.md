@@ -44,11 +44,9 @@ Once connected, incoming data is read from the serial port continuously:
 ## Styles
 
 Serial has a single visual intent — a console instrument panel — that adapts to
-the panel it runs on rather than splitting into separate named looks. A style is
-selected automatically by panel capability and resolution; the `style` option
-lets you pin a specific per-panel variant by name (e.g. `color-fast-320x240`,
-`mono-slow-400x300`), but the default auto-selection is almost always what you
-want.
+the panel it runs on rather than splitting into separate named looks. Each region gets
+the per-panel style that best fits its capability and resolution; there is no
+sub-style to choose.
 
 ### The instrument panel
 
@@ -87,7 +85,6 @@ panel size.
 | lines | int | Number of lines to keep in the scroll buffer | 24 | any integer >= 1 |
 | autoselect | bool | Automatically select first available serial port | true | true, false |
 | scan_ms | int | Interval in ms between port scans when autoselect is enabled | 500 | any integer >= 1 |
-| style | string | Per-panel style name (empty auto-selects by panel) | (empty) | empty, or a registered per-panel style name |
 | font | string | Font for rendering serial text | auto | auto, or any registered font ID |
 | raw | bool | Show serial output bytes only, suppressing the connection/status chrome | false | true, false |
 

@@ -20,6 +20,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/coordinator"
+	systemdsource "github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
@@ -839,7 +840,13 @@ func runDisplayWithRegions(
 	activation.RenderLoop.Run()
 
 	// ── Clear non-e-paper screens on exit (burn-in prevention) ────────────
-	clearScreensOnExit(screens, profile)
+	// Not when the host is going down: the panel keeps the shutdown message
+	// until power drops, and clearing would wipe it.
+	if kind := systemdsource.PendingShutdown(time.Time{}); kind != systemdsource.ShutdownNone {
+		log.Printf("display: host is shutting down, leaving the shutdown message on screen")
+	} else {
+		clearScreensOnExit(screens, profile)
+	}
 
 	return nil
 }

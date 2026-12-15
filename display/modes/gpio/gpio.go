@@ -21,12 +21,6 @@ func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
 // gpioRegistry is the per-mode StyleRegistry for the gpio display mode.
 var gpioRegistry = style.NewRegistry[source.GpioSnapshot, source.Policy](
-	// Legacy (5) — first entry is the default returned by gpioRegistry.Default().
-	styles.ListStyle,
-	styles.IconsStyle,
-	styles.DetailStyle,
-	styles.DashboardStyle,
-	styles.ActivityStyle,
 	// MonoSlow
 	styles.MonoSlow104x212Style,
 	styles.MonoSlow122x250Style,
@@ -276,15 +270,6 @@ func boolStr(b bool) string {
 		return "true"
 	}
 	return "false"
-}
-
-// sortInts sorts a slice of ints in ascending order (insertion sort for small slices).
-func sortInts(a []int) {
-	for i := 1; i < len(a); i++ {
-		for j := i; j > 0 && a[j-1] > a[j]; j-- {
-			a[j-1], a[j] = a[j], a[j-1]
-		}
-	}
 }
 
 // BuildItems returns GPIO mode row text for the primary list screen.

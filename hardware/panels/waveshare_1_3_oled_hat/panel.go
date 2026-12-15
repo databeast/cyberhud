@@ -39,7 +39,7 @@ func init() {
 		"thermal":   "mono-fast-128x64-overview",
 		"ticker":    "mono-fast-128x64",
 		"wifi":      "mono-fast-128x64",
-		"gpio":      "list",
+		"gpio":      "mono-fast-128x64",
 		"serial":    "mono-fast-128x64",
 		"usb":       "mono-slow-128x64",
 	})

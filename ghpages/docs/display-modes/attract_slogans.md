@@ -14,7 +14,6 @@ The slogans mode shows retro-futurist one-liners, one at a time, set as large as
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| `style` | string | Visual presentation style; auto picks the best fit for the panel | auto | auto, or any registered style name |
 | `palette` | string | Color scheme for the slogans and horizon | sunset | sunset, amber, green, chrome |
 | `order` | string | Shuffle the slogans or show them in list order | shuffle | shuffle, sequential |
 | `dwell` | int | Minimum seconds each slogan is held (2-60); long slogans hold longer | 6 | 2-60 |

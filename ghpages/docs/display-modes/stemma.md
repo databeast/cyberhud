@@ -24,10 +24,10 @@ The display updates on a fixed interval driven by the background scanner gorouti
 
 The data source is the Linux I2C subsystem accessed via direct bus reads on the configured bus paths. When no I2C devices are detected, the mode displays a placeholder message. When the scanner is nil (no I2C hardware available or not yet initialized), the mode gracefully returns a valid view with zero data items. Unrecognized device addresses are labeled "unknown" in the device name column.
 
-The `style` option controls the visual presentation:
+The `substyle` option picks the visual presentation. Empty (the default) picks one for each region:
 
-- **Device list** (the default, every panel style such as `mono-slow-128x64`) — displays each detected device as a separate row with a presence icon, bus assignment, hex address, and device name. Rows are color-coded green (present) or red (absent). The number of visible rows adapts to the panel's available vertical space.
-- **Compact variants** (`<panel>-compact`, on the 128x32 and 128x64 panels) — show a single summary line with the count of present devices out of total detected (e.g., "3/5 present"). Useful for narrow panels or when a quick glance is all you need.
+- **Device list** (the plain per-panel styles, such as `mono-slow-128x64`) — displays each detected device as a separate row with a presence icon, bus assignment, hex address, and device name. Rows are color-coded green (present) or red (absent). The number of visible rows adapts to the panel's available vertical space.
+- **compact** (`substyle=compact`, styles on the 128x32 and 128x64 panels) — show a single summary line with the count of present devices out of total detected (e.g., "3/5 present"). Useful for narrow panels or when a quick glance is all you need.
 
 !!! tip
     Use this mode to verify hardware connections before switching to a mode that depends on a specific I2C peripheral.
@@ -36,19 +36,19 @@ The `style` option controls the visual presentation:
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| style | string | Visual presentation style | | registered style name |
+| substyle | string | Presentation; empty picks one for each region | (empty) | empty, compact |
 
 Configure options via the CLI:
 
 ```sh
-cyberhudctl display stemma style=<value>
+cyberhudctl display stemma substyle=<value>
 ```
 
 ### Style Variants
 
 - **Device list** (every panel style such as `mono-slow-128x64`) — displays each detected device as a separate row with a presence icon, bus assignment, hex address, and device name. Rows are color-coded green (present) or red (absent). The number of visible rows adapts to the panel's available vertical space.
-- **Compact variants** (`<panel>-compact`, on the 128x32 and 128x64 panels) — show a single summary line with the count of present devices out of total detected (e.g. `3/5 present`). Useful for narrow panels or when a quick glance is all you need.
-- **Panel styles** — every supported panel has its own style, named `<capability>-<W>x<H>` (for example `mono-slow-128x64` or `color-fast-240x240`). Leave `style` empty and the mode picks the one that fits the panel.
+- **compact** (`substyle=compact`, styles on the 128x32 and 128x64 panels) — show a single summary line with the count of present devices out of total detected (e.g. `3/5 present`). Useful for narrow panels or when a quick glance is all you need.
+- **Panel styles** — every supported panel has its own style, named `<capability>-<W>x<H>` (for example `mono-slow-128x64` or `color-fast-240x240`). Leave `substyle` empty and each region gets the one that fits it.
 
 ## CLI Examples
 
@@ -67,13 +67,13 @@ cyberhudctl display stemma
 Switch to compact summary layout:
 
 ```sh
-cyberhudctl display stemma style=mono-slow-128x64-compact
+cyberhudctl display stemma substyle=compact
 ```
 
 Switch back to the full device list:
 
 ```sh
-cyberhudctl display stemma style=mono-slow-128x64
+cyberhudctl display stemma substyle=
 ```
 
 ## Panel Compatibility

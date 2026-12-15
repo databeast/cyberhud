@@ -28,6 +28,9 @@ type RegionManager struct {
 	byAlias       map[string]*Region // keyed by lowercase alias; nil until one is set
 	modeValidator func(string) bool  // if nil, all modes are considered valid
 	modeFactory   ModeFactory        // given to regions created by ReplaceLayout
+	// initial records each region allocated at startup, so ResetLayout can
+	// put a sliced screen back the way it started.
+	initial []initialRegion
 
 	// mu guards regions, byName and byAlias. Allocate and ReplaceLayout take it
 	// exclusively; every reader takes it shared.
@@ -141,8 +144,16 @@ func (rm *RegionManager) Allocate(spec RegionSpec) error {
 
 	rm.regions = append(rm.regions, r)
 	rm.byName[strings.ToLower(spec.Name)] = r
+	rm.initial = append(rm.initial, initialRegion{name: spec.Name, bounds: spec.Bounds, modes: r.modes})
 
 	return nil
+}
+
+// initialRegion is a region as it was allocated at startup.
+type initialRegion struct {
+	name   string
+	bounds image.Rectangle
+	modes  []string
 }
 
 func normalizeModeList(modes []string) []string {

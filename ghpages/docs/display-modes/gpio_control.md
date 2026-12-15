@@ -29,9 +29,9 @@ Navigation uses up/down directional input to move the cursor through the pin lis
 
 ## Styles
 
-The `style` option controls the visual layout and navigation model:
+The `substyle` option picks the visual layout and navigation model. Empty (the default) picks one for each region:
 
-- **list** (default) — a scrollable text list showing each pin with its number, mode, level, and an LED state indicator for output pins. The cursor highlights the selected pin. Supports adaptive font selection and TextLabel rendering.
+- **list** — a scrollable text list showing each pin with its number, mode, level, and an LED state indicator for output pins. The cursor highlights the selected pin. Supports adaptive font selection and TextLabel rendering.
 - **compact** — a condensed text list fitting more pins on screen by using shorter labels. Same navigation and toggle behavior as list style.
 - **grid** — a visual LED grid where each pin is shown as a circle indicator arranged in a row-major grid. The cursor-selected pin is highlighted with a decorative border frame. Navigation moves the cursor by ±1 position through the linear grid. Best for smaller displays with many pins, giving a denser visual than the text-based styles.
 
@@ -41,7 +41,7 @@ When the pin count exceeds the visible area (in any style), the view scrolls to 
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| style | string | Visual layout for the control interface | list | list, compact, grid |
+| substyle | string | Visual layout for the control interface; empty picks one for each region | (empty) | empty, list, compact, grid |
 | font | string | Font selection for text rendering | auto | auto, or any registered font ID (e.g., ascii-4x6, ascii-5x7) |
 
 Configure options via the CLI:
@@ -52,22 +52,22 @@ cyberhudctl display config <region> <key>=<value> [<key>=<value> ...]
 
 ## CLI Examples
 
-Set the display style to list:
+Set the layout to list:
 
 ```sh
-cyberhudctl display config 0 style=list
+cyberhudctl display config 0 substyle=list
 ```
 
 Switch to compact layout:
 
 ```sh
-cyberhudctl display config 0 style=compact
+cyberhudctl display config 0 substyle=compact
 ```
 
 Switch to the LED grid view:
 
 ```sh
-cyberhudctl display config 0 style=grid
+cyberhudctl display config 0 substyle=grid
 ```
 
 Set a specific font:
@@ -79,7 +79,7 @@ cyberhudctl display config 0 font=ascii-4x6
 Combine options:
 
 ```sh
-cyberhudctl display config 0 style=grid font=auto
+cyberhudctl display config 0 substyle=grid font=auto
 ```
 
 Query all current settings:
@@ -134,7 +134,7 @@ GPIO Control requires input controls (buttons or joystick) for pin selection and
 For a read-only view that works on all panels, see [GPIO](gpio.md).
 
 !!! tip
-    Use `style=grid` on small panels with many pins for maximum density, or `style=list` when you need full text labels and state descriptions.
+    Use `substyle=grid` on small panels with many pins for maximum density, or `substyle=list` when you need full text labels and state descriptions.
 
 ## Related Pages
 

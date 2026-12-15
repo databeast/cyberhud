@@ -32,20 +32,19 @@ On panels with a pixel width below 128, the dashboard automatically selects a co
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
 | `color_accent` | string | Accent color for the uptime heartbeat indicator and highlight elements on color panels | cyan | cyan, green, amber, red, white, none |
-| `style` | string | Resolution-specific visual presentation style controlling layout density and information shown | | Resolution-specific style names (e.g., color-fast-240x240, mono-fast-128x32, mono-slow-250x122) |
 
 Configure options via the CLI:
 
 ```sh
-cyberhudctl display dashboard style=<value>
+cyberhudctl display dashboard color_accent=<value>
 ```
 
-### Style Variants
+### Styles
 
-The dashboard uses a resolution-specific style registry — the best layout is chosen automatically based on your panel's pixel dimensions. In general, styles fall into two density categories:
+The dashboard has one style per panel resolution and no sub-styles to choose: each region gets the layout that best fits its pixel dimensions. In general, styles fall into two density categories:
 
 - **full-resolution styles** — display hostname, uptime, IP address, Wi-Fi SSID, and version as separate text rows. Best for panels with enough vertical space to show all rows.
-- **compact styles** — condense output to just hostname and IP, omitting rows that would be truncated. Automatically selected for narrow panels (< 128px wide) unless the user explicitly sets a style.
+- **compact styles** — condense output to just hostname and IP, omitting rows that would be truncated. Selected for narrow panels (< 128px wide).
 
 ## CLI Examples
 
@@ -61,22 +60,10 @@ Query the current dashboard settings:
 cyberhudctl display dashboard
 ```
 
-Switch to compact layout for small panels:
-
-```sh
-cyberhudctl display dashboard style=compact
-```
-
 Set a green accent color:
 
 ```sh
 cyberhudctl display dashboard color_accent=green
-```
-
-Combine style and accent in one command:
-
-```sh
-cyberhudctl display dashboard style=compact color_accent=amber
 ```
 
 ## Panel Compatibility

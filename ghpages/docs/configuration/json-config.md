@@ -429,8 +429,8 @@ Save mode-specific settings so they survive daemon restarts. Use `cyberhudctl fr
     "panel": "waveshare-1.3hat"
   },
   "policies": {
-    "clock": {"style": "digital", "show_seconds": "true"},
-    "thermal": {"layout": "overview"}
+    "clock": {"substyle": "odometer", "show_seconds": "true"},
+    "thermal": {"substyle": "overview"}
   }
 }
 ```

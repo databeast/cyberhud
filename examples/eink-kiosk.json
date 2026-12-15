@@ -7,7 +7,6 @@
   },
   "policies": {
     "dashboard": {
-      "style": "mono-slow-250x122"
     },
     "clock": {
       "show_seconds": false,
@@ -21,7 +20,6 @@
       "show_daybar": true
     },
     "ticker": {
-      "style": "plain",
       "font_tier": "normal",
       "line_mode": "clip",
       "direction": "none",

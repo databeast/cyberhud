@@ -26,10 +26,7 @@ The display updates via a dual mechanism: a configurable polling interval (`poll
 
 The data source is the Linux sysfs filesystem at `/sys/bus/usb/devices`, where each USB device exposes manufacturer, product, idVendor, idProduct, busnum, devnum, and serial attributes. When no USB device has been connected since mode activation, the display shows "Waiting for USB device..." with a "Plug device into bench" prompt. Root hub entries are hidden by default to focus on actual peripherals.
 
-The `style` option controls the visual layout:
-
-- **default** — full device card with icon, all detail rows (name, VID:PID, bus/dev, serial, status), and a connection LED indicator. Optimized for panels 240×240 and above.
-- **compact** — condensed single-device summary with fewer detail rows and smaller font, suited for narrower panels or when you only need quick device identification.
+The layout follows the region size: a full device card with icon, all detail rows (name, VID:PID, bus/dev, serial, status) and a connection LED on large regions, a condensed summary on smaller ones. The `substyle` option picks `minimal` instead, the narrow-panel layout: the device name and its icon alone. Empty (the default) picks one for each region.
 
 !!! tip
     Set `hide_root_hubs` to `true` (the default) to filter out USB root hub entries and reduce noise in the device list. This keeps the display focused on actual peripherals.
@@ -41,7 +38,7 @@ The `style` option controls the visual layout:
 | poll_ms | int | Polling interval in milliseconds for device tree updates | 500 | any positive integer |
 | hold_unplugged_ms | int | How long to keep showing a device after it disconnects (0 = remove immediately) | 0 | any non-negative integer |
 | hide_root_hubs | bool | Whether to hide USB root hub entries from the list | true | true, false |
-| style | string | Visual layout for the device list | default | default, compact |
+| substyle | string | Visual layout for the device; empty picks one for each region | (empty) | empty, minimal |
 
 Configure options via the CLI:
 
@@ -75,16 +72,16 @@ Show root hubs in the device list:
 cyberhudctl display usb hide_root_hubs=false
 ```
 
-Switch to compact layout:
+Switch to the minimal layout:
 
 ```sh
-cyberhudctl display usb style=compact
+cyberhudctl display usb substyle=minimal
 ```
 
 Combine options for a quick-scan setup:
 
 ```sh
-cyberhudctl display usb poll_ms=250 style=compact hide_root_hubs=true
+cyberhudctl display usb poll_ms=250 substyle=minimal hide_root_hubs=true
 ```
 
 Query current USB mode settings:

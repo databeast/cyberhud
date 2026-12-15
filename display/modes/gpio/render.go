@@ -12,8 +12,8 @@ import (
 )
 
 // RenderCacheKey returns a change-detection string that incorporates a fingerprint
-// of all Policy fields that affect rendering (Style, Color, Font, PinLabels,
-// FGColor) plus a fingerprint of each pin's state
+// of all Policy fields that affect rendering (Color, FGColor) plus a
+// fingerprint of each pin's state
 // (Number, Mode, Level). The display runtime compares consecutive keys to
 // skip unnecessary re-renders when nothing has changed.
 //
@@ -24,38 +24,7 @@ func RenderCacheKey(pins []gpiomgr.PinState) uint32 {
 
 	var b strings.Builder
 	// Policy fingerprint: all fields that affect rendering output.
-	b.WriteString(p.Substyle)
-	b.WriteByte('|')
-	if p.Color {
-		b.WriteByte('1')
-	} else {
-		b.WriteByte('0')
-	}
-	b.WriteByte('|')
-	b.WriteString(p.Font)
-	b.WriteByte('|')
-	b.WriteString(p.FGColor)
-	b.WriteByte('|')
-
-	b.WriteByte('0')
-
-	b.WriteByte('|')
-	b.WriteByte('0')
-
-	b.WriteByte('|')
-
-	// PinLabels: encode sorted by pin number for determinism.
-	if len(p.PinLabels) > 0 {
-		// Collect and sort keys for deterministic output.
-		keys := make([]int, 0, len(p.PinLabels))
-		for k := range p.PinLabels {
-			keys = append(keys, k)
-		}
-		sortInts(keys)
-		for _, k := range keys {
-			fmt.Fprintf(&b, "%d=%s,", k, p.PinLabels[k])
-		}
-	}
+	b.WriteString(p.Fingerprint())
 	b.WriteByte('|')
 
 	// Pin state fingerprint.
@@ -85,9 +54,10 @@ func RenderCacheKey(pins []gpiomgr.PinState) uint32 {
 // The warnings parameter carries hardware pin notices; when non-empty the first
 // warning is prepended to the Hint with a "WARN: " prefix.
 //
-// Dispatch flow: gpioRegistry.Lookup(style) → fallback gpioRegistry.Default() →
-// style.Build(snapshot, hints). The expanded Policy is passed into GpioSnapshot so
-// resolution styles access accent/label preferences without calling GetPolicy().
+// Dispatch flow: style.ResolveStyle picks the style that fits the region (panel
+// alias, then fitness) → style.Build(snapshot, hints). The expanded Policy is
+// passed into GpioSnapshot so resolution styles access accent preferences
+// without calling GetPolicy().
 //
 // Framework pattern demonstrated: Registry-based dispatch with accent color integration.
 func BuildView(pins []gpiomgr.PinState, hints textlayout.TextHints, warnings []string) style.ViewData {
@@ -101,11 +71,12 @@ func BuildView(pins []gpiomgr.PinState, hints textlayout.TextHints, warnings []s
 
 	pol := GetPolicy()
 
-	// Registry-based dispatch: configured → alias → fitness.
-	s, reason := style.ResolveStyle(gpioRegistry, hints, "gpio", pol.Substyle)
+	// Registry-based dispatch: alias → fitness. The mode has one view, so there
+	// is no sub-style to choose.
+	s, reason := style.ResolveStyle(gpioRegistry, hints, "gpio", "")
 
 	// Pass expanded Policy into GpioSnapshot so resolution styles can access
-	// accent/label preferences without relying on package-level state.
+	// accent preferences without relying on package-level state.
 	snap := source.GpioSnapshot{Pins: pins, Policy: pol}
 	ctx := style.NewStyleContext(hints)
 	svd := s.Build(snap, pol, ctx)

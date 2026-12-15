@@ -12,6 +12,13 @@
 // five seconds after boot completes the runtime hands the region to the
 // dashboard (source.BootHold, checked by runtime/ui/mode_sync.go).
 //
+// The mode also announces shutdown. When systemd queues a reboot, power-off
+// or halt job (source.PendingShutdown, polled by runtime/ui/mode_sync.go),
+// every region switches to this mode, whatever it was showing. The ladder is
+// replaced by one active stage, "rebooting...", "shutting down..." or
+// "halting...", with no boot counter. The daemon then leaves the panel
+// uncleared on exit, so the message stays until power drops.
+//
 // # Package layout: who owns what
 //
 // The mode is split by responsibility, and each layer may only do its own job:
@@ -85,8 +92,8 @@
 //
 // # Policy
 //
-// style picks a style by name (empty means fitness-based selection).
-// color_accent themes the active stage. decrypt, fade, sweep, odometer, blink
+// There is no sub-style to choose: each region gets the style that best fits
+// it. color_accent themes the active stage. decrypt, fade, sweep, odometer, blink
 // and brackets switch each effect; all default to on. The moving floor is the
 // shared wallpaper_* keys (wallpaper=none turns it off). The
 // switches are described once, in source.EffectKeys, and the command keys,

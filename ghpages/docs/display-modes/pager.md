@@ -21,10 +21,10 @@ cyberhudctl display pager source=/var/log/syslog
 
 The pager mode manages a background reader goroutine that tails the configured source path, splitting incoming data on newlines into a thread-safe ring buffer. The rendering strategy is selected automatically based on the panel's surface classification:
 
-- **Fast displays** (OLED, TFT): The presentation is chosen by style. Each fast panel size has three sub-styles:
-    - `<capability>-<W>x<H>` (the default) scrolls lines upward at `scroll_speed` pixels per second, speeding up when the buffer exceeds visible capacity.
-    - `<capability>-<W>x<H>-typer` reveals incoming text at `type_speed` characters per second, including incomplete lines, wrapping long lines and scrolling up a row when the screen fills.
-    - `<capability>-<W>x<H>-smooth` scrolls with eased acceleration and fades lines in and out at the top and bottom edges.
+- **Fast displays** (OLED, TFT): The presentation is chosen by the `substyle` option. Each fast panel size has three styles:
+    - `<capability>-<W>x<H>` (no sub-style, the default) scrolls lines upward at `scroll_speed` pixels per second, speeding up when the buffer exceeds visible capacity.
+    - `<capability>-<W>x<H>-typer` (`substyle=typer`) reveals incoming text at `type_speed` characters per second, including incomplete lines, wrapping long lines and scrolling up a row when the screen fills.
+    - `<capability>-<W>x<H>-smooth` (`substyle=smooth`) scrolls with eased acceleration and fades lines in and out at the top and bottom edges.
 
     Unread input can be discarded if it exceeds the buffer capacity.
 - **Slow displays** (MonoSlow, GrayscaleSlow, ColorSlow): Page transitions display one screenful of new lines at a time, advancing with a fade-out/fade-in animation. The current page stays visible when there are no unread lines. Reading cadence is derived from visible row count and `line_time_ms`, with `max_wait_s` as an upper bound before partial pages are shown. If unread lines exceed the buffer capacity, the oldest are discarded.
@@ -45,7 +45,7 @@ When the source is empty or unset, the mode displays a neutral status message in
 | `fade_in_ms` | int | Fade-in duration in milliseconds for page transitions on slow-refresh displays | 300 | any valid int (0+) |
 | `line_time_ms` | int | Per-line reading time in milliseconds controlling page cadence pacing on slow displays | 1000 | any valid int (1+) |
 | `max_wait_s` | int | Maximum wait seconds for a full page before showing a partial page on slow displays | 30 | any valid int (1+) |
-| `style` | string | Visual style name controlling resolution-specific rendering, empty for automatic fitness selection | mono-slow-122x250 | any valid string (style names or empty for auto) |
+| `substyle` | string | Presentation; empty picks one for each region | (empty) | empty, typer, smooth |
 
 ## Policy Fields
 
@@ -57,7 +57,7 @@ When the source is empty or unset, the mode displays a neutral status message in
 | max_lines | int | [1, 1000] | 24 | Maximum buffered lines in the ring buffer |
 | scan_ms | int | [100, 30000] | 500 | Reconnect/retry interval in milliseconds |
 | font | string | any | (empty) | Font family identifier; empty for auto-selection |
-| style | string | any | (empty) | Visual style name; empty for default |
+| substyle | string | empty, typer, smooth | (empty) | Presentation; empty picks one for each region |
 | fade_out_ms | int | >= 0 | 300 | Fade-out duration in ms for page transitions |
 | fade_in_ms | int | >= 0 | 300 | Fade-in duration in ms for page transitions |
 | line_time_ms | int | >= 1 | 1000 | Per-line reading time in ms for page cadence |
@@ -89,10 +89,10 @@ Configure scroll speed and buffer size:
 cyberhudctl display pager scroll_speed=120 max_lines=48
 ```
 
-Use the typewriter sub-style on a fast 128x64 display:
+Use the typewriter sub-style:
 
 ```sh
-cyberhudctl display pager style=mono-fast-128x64-typer type_speed=30
+cyberhudctl display pager substyle=typer type_speed=30
 ```
 
 Adjust page transition timing for slow displays:

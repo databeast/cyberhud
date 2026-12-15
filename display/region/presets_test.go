@@ -8,6 +8,7 @@ import (
 func TestPresetRectsTileTheScreen(t *testing.T) {
 	sizes := []image.Point{image.Pt(480, 800), image.Pt(800, 480), image.Pt(240, 240), image.Pt(131, 77)}
 	wantCount := map[Preset]int{
+		PresetFull:             1,
 		PresetTwoHorizontal:    2,
 		PresetTwoVertical:      2,
 		PresetThreeLargeTop:    3,
@@ -49,6 +50,7 @@ func TestPresetRectsTileTheScreen(t *testing.T) {
 func TestPresetRectsGeometry(t *testing.T) {
 	size := image.Pt(100, 100)
 	cases := map[Preset][]image.Rectangle{
+		PresetFull:          {image.Rect(0, 0, 100, 100)},
 		PresetTwoHorizontal: {image.Rect(0, 0, 50, 100), image.Rect(50, 0, 100, 100)},
 		PresetTwoVertical:   {image.Rect(0, 0, 100, 50), image.Rect(0, 50, 100, 100)},
 		PresetThreeLargeTop: {image.Rect(0, 0, 100, 50), image.Rect(0, 50, 50, 100), image.Rect(50, 50, 100, 100)},

@@ -55,6 +55,11 @@ type Snapshot struct {
 	// Uptime is time since kernel start at the sample, for the live T+ counter.
 	Uptime time.Duration
 
+	// Shutdown is the reboot, power-off or halt the host is carrying out, or
+	// ShutdownNone. While it is set, Stages holds the one stage describing it
+	// and BootComplete is false.
+	Shutdown ShutdownKind
+
 	// Frame is the animated presentation of this snapshot at one frame instant,
 	// resolved by the mode's BuildView. Styles that animate place it; it is the
 	// zero value for a bare poll.
@@ -131,8 +136,8 @@ func Signature(p Policy) string { return SignatureOf(PollSnapshot(), p) }
 // SignatureOf is Signature for a snapshot already in hand, so a render path
 // that has just polled does not poll again.
 func SignatureOf(snap Snapshot, p Policy) string {
-	return fmt.Sprintf("%t|%s|%s|%s|%d/%d|%s|%t|%s|%s",
-		snap.BootComplete, snap.Desired, snap.Loading, snap.Loaded,
+	return fmt.Sprintf("%t|%d|%s|%s|%s|%d/%d|%s|%t|%s|%s",
+		snap.BootComplete, snap.Shutdown, snap.Desired, snap.Loading, snap.Loaded,
 		snap.ActiveTargets, snap.TotalTargets,
 		stageSignature(snap.Stages), snap.BootFailed, snap.BootTime,
 		p.Fingerprint())

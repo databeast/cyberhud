@@ -407,7 +407,8 @@ func (s *State) Screens() []region.ScreenInfo {
 }
 
 // ApplyPreset replaces the regions of the named screen with the panes of a
-// layout preset. See [region.RegionManager.ReplaceLayout] for what happens to
+// layout preset. The "1-full" preset returns the screen to its single starting
+// region ([region.RegionManager.ResetLayout]). See [region.RegionManager.ReplaceLayout] for what happens to
 // the old regions and when the change takes effect. It returns an error until
 // the State is bound to a live RegionManager.
 func (s *State) ApplyPreset(screen string, preset region.Preset) error {
@@ -421,6 +422,9 @@ func (s *State) ApplyPreset(screen string, preset region.Preset) error {
 		names = append(names, sc.Name)
 		if !strings.EqualFold(sc.Name, strings.TrimSpace(screen)) {
 			continue
+		}
+		if preset == region.PresetFull {
+			return rm.ResetLayout(sc.Name)
 		}
 		slices, err := region.SlicesFromPreset(preset, sc.Size)
 		if err != nil {

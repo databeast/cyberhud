@@ -39,6 +39,8 @@ type probeFuncs struct {
 	bootTime func() time.Duration
 	// uptime returns time since kernel start.
 	uptime func() time.Duration
+	// shutdown returns the shutdown the host is carrying out, if any.
+	shutdown func() ShutdownKind
 }
 
 var probes = probeFuncs{
@@ -49,6 +51,7 @@ var probes = probeFuncs{
 	stageStates:      queryStageStates,
 	bootTime:         queryBootTime,
 	uptime:           host.Uptime,
+	shutdown:         queryShutdown,
 }
 
 // Sample is one raw reading of the host's boot state, before the transition
@@ -65,6 +68,8 @@ type Sample struct {
 	BootTime time.Duration
 	// Uptime is time since kernel start, for the live T+ counter.
 	Uptime time.Duration
+	// Shutdown is the shutdown the host is carrying out, if any.
+	Shutdown ShutdownKind
 }
 
 // sampler takes one Sample at a frame instant. Production ignores the instant
@@ -89,13 +94,14 @@ var state struct {
 }
 
 // probeSample reads the host through the probe functions.
-func probeSample(time.Time) Sample {
+func probeSample(now time.Time) Sample {
 	s := Sample{
 		Desired:  probes.desiredTarget(),
 		Loading:  probes.loadingTarget(),
 		Complete: probes.reachedMultiUser(),
 	}
 	s.Active, s.Total = probes.listTargets()
+	s.Shutdown = PendingShutdown(now)
 	if probes.stageStates != nil {
 		s.Stages = probes.stageStates()
 	}
@@ -149,6 +155,16 @@ func PollSnapshotAt(now time.Time) Snapshot {
 	desired := sanitizeTarget(raw.Desired)
 	if desired == "" {
 		desired = defaultDesiredTarget
+	}
+	if raw.Shutdown != ShutdownNone {
+		// The host is going down: the ladder gives way to one stage naming
+		// how. Boot bookkeeping is left alone; it no longer matters.
+		return Snapshot{
+			Desired:  desired,
+			Stages:   []Stage{raw.Shutdown.Stage()},
+			Uptime:   raw.Uptime,
+			Shutdown: raw.Shutdown,
+		}
 	}
 	loading := sanitizeTarget(raw.Loading)
 	bootComplete := raw.Complete
@@ -243,17 +259,19 @@ func queryLoadingTarget() string {
 	if err != nil || strings.TrimSpace(out) == "" {
 		return ""
 	}
+	return parseLoadingTarget(out)
+}
+
+// parseLoadingTarget returns the first target in `systemctl list-jobs
+// --no-legend` output, whose lines read "JOB UNIT TYPE STATE". The first field
+// is the job number, so the unit is the second.
+func parseLoadingTarget(out string) string {
 	for _, line := range strings.Split(out, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
 		fields := strings.Fields(line)
-		if len(fields) == 0 {
+		if len(fields) < 2 {
 			continue
 		}
-		target := sanitizeTarget(fields[0])
-		if target != "" {
+		if target := sanitizeTarget(fields[1]); target != "" {
 			return target
 		}
 	}
@@ -409,6 +427,7 @@ func ResetStateForTest() {
 	state.completedAt = time.Time{}
 	state.last, state.lastAt = Sample{}, time.Time{}
 	state.Unlock()
+	resetShutdownForTest()
 }
 
 // SetStageProbesForTest replaces the ladder-state and boot-time probes.

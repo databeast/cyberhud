@@ -13,6 +13,10 @@ import (
 type Preset string
 
 const (
+	// PresetFull undoes any split: the screen goes back to the single region
+	// it started with, under its original name, and drops out of the saved
+	// layout. See [RegionManager.ResetLayout].
+	PresetFull Preset = "1-full"
 	// PresetTwoHorizontal splits the screen into a left and a right pane.
 	PresetTwoHorizontal Preset = "2-horizontal"
 	// PresetTwoVertical splits the screen into a top and a bottom pane.
@@ -36,6 +40,7 @@ const (
 )
 
 var allPresets = []Preset{
+	PresetFull,
 	PresetTwoHorizontal,
 	PresetTwoVertical,
 	PresetThreeLargeTop,
@@ -83,6 +88,8 @@ func (p Preset) Rects(size image.Point) ([]image.Rectangle, error) {
 
 	var rects []image.Rectangle
 	switch p {
+	case PresetFull:
+		rects = []image.Rectangle{image.Rect(0, 0, w, h)}
 	case PresetTwoHorizontal:
 		rects = []image.Rectangle{
 			image.Rect(0, 0, xMid, h),

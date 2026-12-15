@@ -67,6 +67,9 @@ func SlicesFromPreset(p Preset, size image.Point) ([]Slice, error) {
 type layoutRequest struct {
 	screen ScreenPosition
 	slices []Slice
+	// reset puts the screen back to the region it started with (see
+	// ResetLayout) instead of slicing it.
+	reset *initialRegion
 }
 
 // Screens lists the panel's physical screens in index order.
@@ -86,6 +89,14 @@ func (rm *RegionManager) screenByName(name string) (ScreenPosition, bool) {
 		}
 	}
 	return ScreenPosition{}, false
+}
+
+func (rm *RegionManager) unknownScreen(name string) error {
+	names := make([]string, 0, len(rm.screens))
+	for _, s := range rm.screens {
+		names = append(names, s.Name)
+	}
+	return fmt.Errorf("region: no screen named %q; available: %s", name, strings.Join(names, ", "))
 }
 
 // SetModeFactory sets the ModeFactory for every current region and for every
@@ -124,17 +135,46 @@ func (rm *RegionManager) SetModeFactory(factory ModeFactory) {
 func (rm *RegionManager) ReplaceLayout(screen string, slices []Slice) error {
 	scr, ok := rm.screenByName(screen)
 	if !ok {
-		names := make([]string, 0, len(rm.screens))
-		for _, s := range rm.screens {
-			names = append(names, s.Name)
-		}
-		return fmt.Errorf("region: no screen named %q; available: %s", screen, strings.Join(names, ", "))
+		return rm.unknownScreen(screen)
 	}
 	if err := rm.validateSlices(scr, slices); err != nil {
 		return err
 	}
-	req := layoutRequest{screen: scr, slices: append([]Slice(nil), slices...)}
+	return rm.submitLayout(layoutRequest{screen: scr, slices: append([]Slice(nil), slices...)})
+}
 
+// ResetLayout undoes any split of the named screen: its regions are replaced
+// by the single region the screen started with, under that region's original
+// name and allowed modes, in normal orientation. It shows the mode the
+// screen's first region was showing. The screen then has no layout of its own,
+// so [RegionManager.Layouts] leaves it out and "freeze layout" drops it from
+// the config. Resetting a screen that was never split restarts its mode.
+//
+// It takes effect the way [RegionManager.ReplaceLayout] does.
+func (rm *RegionManager) ResetLayout(screen string) error {
+	scr, ok := rm.screenByName(screen)
+	if !ok {
+		return rm.unknownScreen(screen)
+	}
+	rm.mu.RLock()
+	var orig *initialRegion
+	for _, ir := range rm.initial {
+		if ir.bounds.In(scr.Bounds) {
+			orig = &ir
+			break
+		}
+	}
+	rm.mu.RUnlock()
+	if orig == nil {
+		return fmt.Errorf("region: screen %q has no starting region to return to", scr.Name)
+	}
+	local := orig.bounds.Sub(scr.Bounds.Min)
+	return rm.submitLayout(layoutRequest{screen: scr, slices: []Slice{{Bounds: local}}, reset: orig})
+}
+
+// submitLayout applies a validated request now, or queues it for the running
+// RenderLoop.
+func (rm *RegionManager) submitLayout(req layoutRequest) error {
 	rm.controlMu.Lock()
 	defer rm.controlMu.Unlock()
 	if !rm.loopOwned {
@@ -270,14 +310,20 @@ func (rm *RegionManager) applyLayout(req layoutRequest) ([]*Region, error) {
 		abs := s.Bounds.Add(scr.Bounds.Min)
 		surf := surface.NewFromSubImage(rm.vd.FrameBuffer(), abs)
 		name := fmt.Sprintf("%s.%d", scr.Name, i)
+		if req.reset != nil {
+			name = req.reset.name
+		}
 		r := NewRegionWithScreens(name, abs, surf, rm.screens, rm.panelProduct, rm.panelPPI, rm.configPPI)
 		if o, err := driver.ParseOrientation(string(s.Orientation)); err == nil {
 			r.turn(o)
 		}
 		r.controller = controller
 		r.alias = strings.ToLower(s.Alias)
-		r.sliced = true
+		r.sliced = req.reset == nil
 		r.modes = allowed
+		if req.reset != nil {
+			r.modes = req.reset.modes
+		}
 		if len(s.Modes) > 0 {
 			r.modes = normalizeModeList(s.Modes)
 			r.ownModes = true
