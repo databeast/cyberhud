@@ -1,9 +1,10 @@
 package styles
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
+
+	"github.com/databeast/cyberhud/display/mathx"
 
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/style"
@@ -233,4 +234,3 @@ func lerp8(a, b uint8, f float64) uint8 {
 func dimRGBA(c color.RGBA, k float64) color.RGBA {
 	return color.RGBA{R: uint8(float64(c.R) * k), G: uint8(float64(c.G) * k), B: uint8(float64(c.B) * k), A: 255}
 }
-

@@ -1,12 +1,13 @@
 package source
 
 import (
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"image"
 	"image/color"
 	"math"
 	"math/rand"
 	"time"
+
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/widgets"
@@ -27,7 +28,7 @@ func RenderStillBokehPicture(panelWidth, panelHeight int, p Policy, colour bool)
 	}
 
 	return style.ViewData{
-		
+
 		Sprites: []widgets.Sprite{
 			{
 				Image:    img,
@@ -192,8 +193,6 @@ func alphaBlend(dst, src color.RGBA) color.RGBA {
 		A: uint8(outA),
 	}
 }
-
-
 
 // CircleCount computes the number of circles for the given panel area and density.
 // Formula: max(1, floor(area/4096 * density))

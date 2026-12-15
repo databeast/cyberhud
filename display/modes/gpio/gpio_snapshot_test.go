@@ -60,7 +60,6 @@ func testGpioPolicy() Policy {
 	}
 }
 
-
 func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 	width, height := reqs.MinWidth, reqs.MinHeight
 	if width == 0 {

@@ -12,7 +12,7 @@ type imageSnapshotter struct{}
 func (imageSnapshotter) SnapshotPolicy() map[string]interface{} {
 	p := PolicySnapshot()
 	return map[string]interface{}{
-		"fit":   p.Fit,
+		"fit":      p.Fit,
 		"substyle": p.Substyle,
 	}
 }

@@ -63,7 +63,6 @@ func (p Policy) ToMap() map[string]interface{} {
 	}
 }
 
-
 // policyState holds the mutex-protected active policy.
 var policyState = struct {
 	sync.RWMutex

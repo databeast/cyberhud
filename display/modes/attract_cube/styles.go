@@ -53,7 +53,7 @@ func (s cubeStyle) Build(f frame, policy Policy, ctx style.StyleContext) style.V
 		return style.ViewData{Items: []string{"cube: unsupported display"}}
 	}
 	return style.ViewData{
-		
+
 		Sprites: []widgets.Sprite{{Image: img, Bounds: image.Rect(0, 0, w, h), Label: "cube"}},
 	}
 }

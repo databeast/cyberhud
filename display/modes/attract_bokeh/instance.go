@@ -27,5 +27,3 @@ func (i *instance) Activate() {} // animation is frame-driven, no background wor
 func (i *instance) Deactivate() {} // no background work to stop
 
 func (i *instance) ActionHandler() action.Handler { return nil }
-
-

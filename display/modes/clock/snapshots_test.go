@@ -45,7 +45,6 @@ func resetTestBorder() {
 	border.Decoration.Clear("clock")
 }
 
-
 // snapshotOutputDir is the persistent directory where snapshot PNGs are written.
 // Located at snapshots/ relative to this test file so the output survives the
 // test run and can be visually inspected or committed as golden files.

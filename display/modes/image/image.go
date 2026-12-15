@@ -2,7 +2,6 @@
 package image
 
 import (
-	"github.com/databeast/cyberhud/display/decorations"
 	"bytes"
 	"encoding/base64"
 	"fmt"
@@ -12,6 +11,8 @@ import (
 	"os"
 	"strings"
 	"sync"
+
+	"github.com/databeast/cyberhud/display/decorations"
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
@@ -383,10 +384,10 @@ func BuildView(hints textlayout.TextHints) ViewData {
 	}
 
 	return ViewData{
-		Title:        "",
-		Items:        items,
-		Hint:         "[K1]menu",
-		
+		Title: "",
+		Items: items,
+		Hint:  "[K1]menu",
+
 		Sprites:      sprites,
 		ScaledBounds: scaledBounds,
 	}

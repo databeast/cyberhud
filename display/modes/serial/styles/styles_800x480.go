@@ -139,7 +139,6 @@ func posterPanel800x480(snap source.Snapshot, pol source.Policy, ctx style.Style
 
 	return style.ViewData{
 		PaddingPct: 3,
-		Sprites: comp.Sprites(),
-		
+		Sprites:    comp.Sprites(),
 	}
 }

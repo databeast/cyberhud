@@ -26,7 +26,7 @@ var EffectKeys = []EffectKey{
 // Policy holds every runtime-configurable parameter of a single-scene attract
 // mode.
 type Policy struct {
-	Dwell   int    // seconds each run of the scene plays, MinDwell..MaxDwell
+	Dwell   int // seconds each run of the scene plays, MinDwell..MaxDwell
 	Effects Effects
 }
 

@@ -15,7 +15,7 @@ type noteReporter struct {
 	fit  style.Fitness
 }
 
-func (n noteReporter) Requirements() style.SurfaceRequirements    { return n.reqs }
+func (n noteReporter) Requirements() style.SurfaceRequirements     { return n.reqs }
 func (n noteReporter) Supports(textlayout.TextHints) style.Fitness { return n.fit }
 
 func notesFor(reqs style.SurfaceRequirements, hints textlayout.TextHints) []string {

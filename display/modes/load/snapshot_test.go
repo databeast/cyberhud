@@ -23,7 +23,6 @@ func TestLoadStylePins(t *testing.T) {
 // snapshotOutputDir is the directory where load snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // TestLoadPNGSnapshots renders one deterministic PNG per registered style at
 // the panel resolution the style declares.
 func TestLoadPNGSnapshots(t *testing.T) {

@@ -1,11 +1,12 @@
 package attract_waveform
 
 import (
-	"github.com/databeast/cyberhud/display/surface/raster"
-	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 	"math"
+
+	"github.com/databeast/cyberhud/display/mathx"
+	"github.com/databeast/cyberhud/display/surface/raster"
 
 	"github.com/databeast/cyberhud/display/modes/attract_waveform/source"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
@@ -125,7 +126,6 @@ func drawStillDot(img *image.RGBA, x, y int, c color.RGBA, thickness int) {
 		}
 	}
 }
-
 
 func drawStillLine(img *image.RGBA, x0, y0, x1, y1 int, c color.RGBA, thickness int) {
 	raster.Walk(x0, y0, x1, y1, func(x, y int) bool {

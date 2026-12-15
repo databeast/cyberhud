@@ -14,11 +14,11 @@ import (
 // re-reads it. The remaining fields are presentation knobs owned here so every
 // panel size honours them uniformly.
 type Policy struct {
-	Source      string // http(s) URL or local path to an .ics file; empty disables fetching
-	RefreshSec  int    // Seconds between calendar re-fetches
-	TimeFormat  string // "24h" or "12h"
-	ShowUpcoming bool  // Show the next upcoming event beneath the active one
-	Font        string // "auto" or a specific font ID
+	Source       string // http(s) URL or local path to an .ics file; empty disables fetching
+	RefreshSec   int    // Seconds between calendar re-fetches
+	TimeFormat   string // "24h" or "12h"
+	ShowUpcoming bool   // Show the next upcoming event beneath the active one
+	Font         string // "auto" or a specific font ID
 }
 
 const (

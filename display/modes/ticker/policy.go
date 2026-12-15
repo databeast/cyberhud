@@ -1,8 +1,9 @@
 package ticker
 
 import (
-	"github.com/databeast/cyberhud/display/decorations"
 	"strings"
+
+	"github.com/databeast/cyberhud/display/decorations"
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
@@ -98,7 +99,6 @@ func SetPolicy(policy Policy) {
 
 func normalizePolicy(policy Policy) Policy {
 	d := source.DefaultPolicy()
-
 
 	policy.Font = strings.TrimSpace(policy.Font)
 	if policy.Font == "" {

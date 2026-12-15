@@ -17,7 +17,6 @@ import (
 // package directory.
 var OutputDir = filepath.Join("snapshots")
 
-
 // stillDwell is the shortest run, so a still lands mid-scene in few frames.
 const stillDwell = kit.MinDwell
 

@@ -100,7 +100,6 @@ var matrixRegistry = style.NewRegistry[source.MatrixSnapshot, source.Policy](
 	matrixstyles.ColorStyle{Width: 128, Height: 128},
 )
 
-
 func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {
 	if cachedPanelTypeSet && cachedPanelHintsW == hints.PixelWidth && cachedPanelHintsH == hints.PixelHeight {
 		return cachedMono, cachedSlow

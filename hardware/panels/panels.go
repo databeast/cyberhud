@@ -120,6 +120,12 @@ type Definition struct {
 	// PPI is the optional pixels-per-inch for this panel product. Zero means
 	// "undeclared." Negative values are clamped to zero during registration.
 	PPI float64
+
+	// BootConfig lists the Raspberry Pi config.txt lines the panel needs
+	// before the kernel can drive it, such as a device-tree overlay. It is
+	// empty for panels cyberhud drives itself over SPI or I2C. The package
+	// installer reads it through cyberhudd -boot-config.
+	BootConfig []string
 }
 
 var (

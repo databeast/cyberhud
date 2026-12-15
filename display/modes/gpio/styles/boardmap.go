@@ -198,6 +198,5 @@ func buildBoardMap(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
 
 	return style.ViewData{
 		Sprites: comp.Sprites(),
-		
 	}
 }

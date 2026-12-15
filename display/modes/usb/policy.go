@@ -24,7 +24,7 @@ func (usbSnapshotter) SnapshotPolicy() map[string]interface{} {
 		"poll_ms":           p.PollMS,
 		"hold_unplugged_ms": p.HoldUnpluggedMS,
 		"hide_root_hubs":    p.HideRootHubs,
-		"substyle":             p.Substyle,
+		"substyle":          p.Substyle,
 	}
 }
 

@@ -48,7 +48,6 @@ func resolveSnapshot(hints textlayout.TextHints, now time.Time, a *animator) sou
 	return snap
 }
 
-
 // frameTick is the mode's animation step: its registered tick interval, and the
 // granularity the cache key sees the moving backdrop at.
 const frameTick = 33 * time.Millisecond

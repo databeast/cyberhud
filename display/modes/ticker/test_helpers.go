@@ -25,6 +25,7 @@ func TickerRegistryEnumerate() []style.Style[source.TickerSnapshot, source.Polic
 
 // TickerRegistry is the ticker style registry, for snapshot tests.
 var TickerRegistry = tickerRegistry
+
 func AllowedFontTiers() []string      { return source.AllowedFontTiers }
 func NormalizePolicy(p Policy) Policy { return normalizePolicy(p) }
 func NewSnapshotterForTest() interface {

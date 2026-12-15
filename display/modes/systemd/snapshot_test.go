@@ -20,7 +20,6 @@ func TestSystemdStylePins(t *testing.T) {
 	testsnapshot.AssertSubstylePins(t, "systemd", systemd.SystemdRegistryExported)
 }
 
-
 // TestSystemdPNGSnapshots enumerates all registered systemd styles and generates
 // a snapshot PNG for each via the full production render pipeline using the
 // snapshottest framework.

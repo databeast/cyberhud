@@ -25,8 +25,8 @@ func newCmdHandler() *cmdutil.CmdHandler {
 			{Name: "font", Validate: cmdutil.FontValidator()},
 			{Name: "raw", Validate: cmdutil.BoolValidator()},
 		},
-		Get:       getPolicyValue,
-		Apply:     applyPolicyValue,
+		Get:   getPolicyValue,
+		Apply: applyPolicyValue,
 	}
 }
 

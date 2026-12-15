@@ -12,7 +12,6 @@ import (
 // snapshotOutputDir is the persistent directory where bokeh snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // TestBokehPNGSnapshots enumerates all registered bokeh styles and renders each
 // through the full production pipeline via the snapshottest framework.
 func TestBokehPNGSnapshots(t *testing.T) {

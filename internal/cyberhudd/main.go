@@ -98,12 +98,30 @@ func Main() {
 	inputPress := flag.String("input-press", "", "override GPIO pin name for D-pad press")
 	listPanels := flag.Bool("list-panels", false,
 		"print the built-in panel names, one per line, and exit")
+	bootConfigPanel := flag.String("boot-config", "",
+		"print the Raspberry Pi config.txt lines the named panel still needs, one per line, and exit")
+	bootConfigApply := flag.Bool("boot-config-apply", false,
+		"with -boot-config: add the missing lines to config.txt and report the change")
+	bootConfigFile := flag.String("boot-config-file", "",
+		"with -boot-config: the config.txt to use instead of finding it")
 	pprofAddr := flag.String("pprof", "",
 		"serve Go runtime profiles on this address (e.g. 127.0.0.1:6060); empty disables")
 	flag.Parse()
 	if *listPanels {
 		for _, name := range panels.Names() {
 			fmt.Println(name)
+		}
+		return
+	}
+	if *bootConfigPanel != "" {
+		def, err := panels.Get(*bootConfigPanel)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "cyberhud: %v\n", err)
+			os.Exit(2)
+		}
+		if err := runBootConfig(os.Stdout, def.Name, def.BootConfig, *bootConfigFile, *bootConfigApply); err != nil {
+			fmt.Fprintf(os.Stderr, "cyberhud: %v\n", err)
+			os.Exit(1)
 		}
 		return
 	}

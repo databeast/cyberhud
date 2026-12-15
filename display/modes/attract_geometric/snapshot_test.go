@@ -11,7 +11,6 @@ import (
 
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 func TestGeometricPNGSnapshots(t *testing.T) {
 	t.Cleanup(func() { SetPolicy(DefaultPolicy()) })
 

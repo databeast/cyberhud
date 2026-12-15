@@ -30,7 +30,7 @@ func (gpioControlSnapshotter) SnapshotPolicy() map[string]interface{} {
 	p := PolicySnapshot()
 	return map[string]interface{}{
 		"substyle": p.Substyle,
-		"font":  p.Font,
+		"font":     p.Font,
 	}
 }
 

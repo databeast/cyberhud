@@ -38,7 +38,6 @@ func snapshotFileName(basename string) string {
 	return basename + "_0001.png"
 }
 
-
 // sampleLines generates representative text content for snapshot rendering.
 func sampleLines(count int) []byte {
 	var data []byte

@@ -20,7 +20,6 @@ func TestQRCodeStylePins(t *testing.T) {
 	testsnapshot.AssertSubstylePins(t, "qrcode", qrcode.QRRegistryExported)
 }
 
-
 // scriptedPolicy is the state the snapshots show: a WiFi join code first,
 // then two more, so the cycle has somewhere to go.
 func scriptedPolicy(styleName string) source.Policy {

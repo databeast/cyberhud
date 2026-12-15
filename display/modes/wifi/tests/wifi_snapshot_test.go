@@ -19,7 +19,6 @@ func TestWifiStylePins(t *testing.T) {
 	testsnapshot.AssertSubstylePins(t, "wifi", wifi.WifiRegistryExported)
 }
 
-
 // cleanDirContents removes every entry inside dir without removing dir itself.
 // This avoids the Windows "device or resource busy" failure that os.RemoveAll
 // hits when an external process (e.g. an IDE file watcher) holds an open handle

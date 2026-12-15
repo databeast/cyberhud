@@ -1,9 +1,10 @@
 package source
 
 import (
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"image"
 	"math"
+
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
@@ -145,8 +146,6 @@ func clampByte(v float64) uint8 {
 	}
 	return uint8(v)
 }
-
-
 
 // strokeRect is a rotated rectangle outline: the canvas strokeRect(-w/2, -h/2,
 // w, h) after translate(cx, cy) and rotate(rotation), stroked strokeWidth wide.

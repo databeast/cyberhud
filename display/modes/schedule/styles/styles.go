@@ -7,13 +7,13 @@ package styles
 
 var (
 	// MonoSlow — e-paper mono.
-	MonoSlow128x64Style   = monoSlowStyle(128, 64)
-	MonoSlow128x128Style  = monoSlowStyle(128, 128)
-	MonoSlow200x200Style  = monoSlowStyle(200, 200)
-	MonoSlow250x122Style  = monoSlowStyle(250, 122)
-	MonoSlow296x128Style  = monoSlowStyle(296, 128)
-	MonoSlow400x300Style  = monoSlowStyle(400, 300)
-	MonoSlow800x480Style  = monoSlowStyle(800, 480)
+	MonoSlow128x64Style  = monoSlowStyle(128, 64)
+	MonoSlow128x128Style = monoSlowStyle(128, 128)
+	MonoSlow200x200Style = monoSlowStyle(200, 200)
+	MonoSlow250x122Style = monoSlowStyle(250, 122)
+	MonoSlow296x128Style = monoSlowStyle(296, 128)
+	MonoSlow400x300Style = monoSlowStyle(400, 300)
+	MonoSlow800x480Style = monoSlowStyle(800, 480)
 
 	// MonoFast — OLED mono.
 	MonoFast128x32Style  = monoFastStyle(128, 32)

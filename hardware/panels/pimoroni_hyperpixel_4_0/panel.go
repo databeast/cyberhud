@@ -24,5 +24,9 @@ func init() {
 			Height: 800,
 		},
 		PPI: panels.CalcPPI(480, 800, 4.0),
+		// The overlay ships with the Raspberry Pi kernel; it only needs
+		// enabling. It also requires vc4-kms-v3d, which Raspberry Pi OS
+		// enables by default.
+		BootConfig: []string{"dtoverlay=vc4-kms-dpi-hyperpixel4"},
 	})
 }

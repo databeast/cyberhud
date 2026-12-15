@@ -11,8 +11,8 @@ import (
 
 // cmdHandler is the shared CmdHandler for the mode's command verb.
 var cmdHandler = &cmdutil.CmdHandler{
-	Verb:      modeID,
-	Keys:      commandKeys(),
+	Verb: modeID,
+	Keys: commandKeys(),
 	Get: func(key string) string {
 		p := GetPolicy()
 		switch key {

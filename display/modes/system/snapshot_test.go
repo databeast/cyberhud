@@ -14,7 +14,6 @@ import (
 // snapshotOutputDir is the persistent directory where system snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // dimensionsFromRequirements renders each style at its own declared panel
 // resolution. Post-refactor every system style is resolution-specific (its
 // MinWidth/MinHeight is the WxH encoded in its name), so the snapshot is drawn

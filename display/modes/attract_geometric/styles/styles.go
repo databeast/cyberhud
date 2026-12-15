@@ -329,4 +329,3 @@ func place(snap source.GeometricFrame) style.ViewData {
 		}},
 	}
 }
-

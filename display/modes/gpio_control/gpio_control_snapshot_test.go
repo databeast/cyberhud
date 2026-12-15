@@ -29,7 +29,6 @@ func (m *mockSnapshotter) Snapshot() []gpiomgr.PinState {
 // snapshotOutputDir is the persistent directory where gpio_control snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // testGpioPins returns a deterministic set of 8 GPIO pins for snapshot rendering.
 // Includes: 3 ModeOutput+HIGH, 2 ModeOutput+LOW, 3 ModeInput — satisfying
 // Requirement 6.2 (≥2 output HIGH, ≥2 output LOW, ≥1 input).

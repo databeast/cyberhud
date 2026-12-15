@@ -29,8 +29,7 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 			// Fall through to normal rendering below.
 		} else {
 			return style.ViewData{
-				Items:  []string{"Sampling..."},
-				
+				Items: []string{"Sampling..."},
 			}
 		}
 	}

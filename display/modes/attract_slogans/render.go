@@ -39,7 +39,6 @@ func resolveSnapshot(hints textlayout.TextHints, now time.Time, a *animator, p s
 	})}
 }
 
-
 // frameCacheKey fingerprints the visible frame. On a fast panel the horizon
 // and scanlines move every frame, so the key carries the frame tick and the
 // region redraws each step. A slow panel's frame changes only with the slogan.

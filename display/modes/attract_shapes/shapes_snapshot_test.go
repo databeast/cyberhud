@@ -12,7 +12,6 @@ import (
 // snapshotOutputDir is the persistent directory where shapes snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // TestShapesPNGSnapshots enumerates all registered shapes styles and renders each
 // through the full production pipeline via the snapshottest framework.
 func TestShapesPNGSnapshots(t *testing.T) {

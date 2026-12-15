@@ -294,7 +294,6 @@ func sharedListBuild(data source.Data, _ source.Policy, ctx style.StyleContext, 
 		Sprites: sprites,
 		Cursor:  style.CursorAt(data.Cursor),
 		TopRow:  data.TopRow,
-		
 	}
 }
 
@@ -317,7 +316,6 @@ func sharedGridBuild(data source.Data, _ source.Policy, ctx style.StyleContext, 
 		Items:   items,
 		Colors:  colors,
 		Sprites: gridSprites,
-		
 	}
 }
 

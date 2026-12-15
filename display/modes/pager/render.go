@@ -134,8 +134,7 @@ type instanceAnim struct {
 // buildNoSourceView is the neutral status shown when no data source is set.
 func buildNoSourceView() style.ViewData {
 	return style.ViewData{
-		Items:  []string{"[pager] no source"},
-		
+		Items: []string{"[pager] no source"},
 	}
 }
 

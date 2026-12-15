@@ -64,7 +64,6 @@ func (s *State) RenderCacheKey() uint32 {
 	return region.CalcRegionCacheKey(s.Frames(), GetPolicy().Fingerprint())
 }
 
-
 // panelSize returns the panel's pixel size, degrading to 240x240 when the
 // hints are not yet set.
 func panelSize(hints textlayout.TextHints) (width, height int) {

@@ -12,7 +12,6 @@ import (
 
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // snapshotMinDimension is the floor applied to snapshot render dimensions.
 //
 // A style may declare a surface smaller than this (e.g. 128x32 or 64x128), but

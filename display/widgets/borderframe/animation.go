@@ -1,9 +1,10 @@
 package borderframe
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"math"
 	"time"
+
+	"github.com/databeast/cyberhud/display/mathx"
 
 	"github.com/databeast/cyberhud/display/widgets"
 )
@@ -308,7 +309,6 @@ func (w *borderframeWidget) perimeterTileCount() int {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
 
 // clampDuration clamps d to [min, max].
 func clampDuration(d, min, max time.Duration) time.Duration {

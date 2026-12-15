@@ -93,15 +93,15 @@ func TestTierForHeightThresholds(t *testing.T) {
 
 func TestSecondaryTierStepsOneBelow(t *testing.T) {
 	cases := map[tiercatalog.Tier]tiercatalog.Tier{
-		tiercatalog.TierFull:       tiercatalog.TierHuge,
-		tiercatalog.TierFullsize:   tiercatalog.TierHuge, // alias of TierFull
-		tiercatalog.TierColossal:   tiercatalog.TierHuge,
-		tiercatalog.TierHuge:       tiercatalog.TierLarge,
-		tiercatalog.TierLarge:      tiercatalog.TierNormal,
-		tiercatalog.TierNormal:     tiercatalog.TierSmall,
-		tiercatalog.TierSmall:      tiercatalog.TierSmall,
-		tiercatalog.Tier("bogus"):  tiercatalog.TierSmall,
-		tiercatalog.Tier(""):       tiercatalog.TierSmall,
+		tiercatalog.TierFull:      tiercatalog.TierHuge,
+		tiercatalog.TierFullsize:  tiercatalog.TierHuge, // alias of TierFull
+		tiercatalog.TierColossal:  tiercatalog.TierHuge,
+		tiercatalog.TierHuge:      tiercatalog.TierLarge,
+		tiercatalog.TierLarge:     tiercatalog.TierNormal,
+		tiercatalog.TierNormal:    tiercatalog.TierSmall,
+		tiercatalog.TierSmall:     tiercatalog.TierSmall,
+		tiercatalog.Tier("bogus"): tiercatalog.TierSmall,
+		tiercatalog.Tier(""):      tiercatalog.TierSmall,
 	}
 	for in, want := range cases {
 		if got := style.SecondaryTier(in); got != want {
@@ -182,9 +182,9 @@ func TestMaxItemLenCountsBytes(t *testing.T) {
 
 func TestClampListCases(t *testing.T) {
 	cases := []struct {
-		name                                  string
-		cursor, top, visible, count           int
-		wantCursor, wantTop                   int
+		name                        string
+		cursor, top, visible, count int
+		wantCursor, wantTop         int
 	}{
 		{"empty list", 5, 3, 4, 0, 0, 0},
 		{"negative count", 5, 3, 4, -2, 0, 0},

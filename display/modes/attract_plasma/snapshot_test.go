@@ -12,7 +12,6 @@ import (
 // snapshotOutputDir is the persistent directory where plasma snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // TestPlasmaPNGSnapshots enumerates all registered plasma styles and renders each
 // through the full production pipeline via the snapshottest framework.
 func TestPlasmaPNGSnapshots(t *testing.T) {

@@ -15,7 +15,6 @@ import (
 // snapshotOutputDir is the persistent directory where menu snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 	width, height := reqs.MinWidth, reqs.MinHeight
 	if width == 0 {

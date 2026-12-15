@@ -10,7 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
 )
 
-
 // TestZMQPNGSnapshots enumerates all registered ZMQ styles and generates
 // a snapshot PNG for each through the full production pipeline using the
 // snapshottest framework.

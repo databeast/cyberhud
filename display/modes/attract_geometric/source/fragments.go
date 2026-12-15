@@ -1,9 +1,10 @@
 package source
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"math"
 	"math/rand"
+
+	"github.com/databeast/cyberhud/display/mathx"
 )
 
 // PseudocodePool contains the 48 pseudocode text snippets used for fragments.

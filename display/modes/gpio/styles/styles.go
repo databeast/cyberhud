@@ -61,7 +61,6 @@ func MaxCharsPerRow(hints textlayout.TextHints) int {
 	return hints.PixelWidth / hints.GlyphAdvance
 }
 
-
 // buildListInternal replicates the list-style rendering logic from BuildView.
 // buildListInternal renders the GPIO LIVE-FUNCTIONS view — the one idea this
 // mode exists to deliver on a headless box's only screen: "what is the header
@@ -216,6 +215,5 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 
 	return style.ViewData{
 		Sprites: comp.Sprites(),
-		
 	}
 }

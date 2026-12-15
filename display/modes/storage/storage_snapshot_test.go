@@ -55,7 +55,6 @@ func testRateHistory(base float64, phase int) []host.BytesPerSecond {
 	return out
 }
 
-
 func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
 	width, height := reqs.MinWidth, reqs.MinHeight
 	if width == 0 {

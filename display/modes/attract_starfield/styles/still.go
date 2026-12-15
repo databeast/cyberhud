@@ -17,14 +17,14 @@ func BuildStillView(panelWidth, panelHeight int, p source.Policy) style.ViewData
 	sprite := renderStillStarfield(panelWidth, panelHeight, p)
 
 	compositor := widgets.NewCompositor(widgets.SuppressionContext{
-		Slow:          true,
+		Slow:            true,
 		AvailableWidth:  panelWidth,
 		AvailableHeight: panelHeight,
 	})
 	compositor.Add(source.NewStaticSprite(sprite))
 
 	return style.ViewData{
-		
+
 		Sprites: compositor.Sprites(),
 	}
 }

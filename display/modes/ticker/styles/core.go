@@ -8,8 +8,9 @@ package styles
 // the escape hatch for bespoke layouts.
 
 import (
-	"github.com/databeast/cyberhud/display/decorations"
 	"image/color"
+
+	"github.com/databeast/cyberhud/display/decorations"
 
 	"github.com/databeast/cyberhud/display/modes/ticker/source"
 	"github.com/databeast/cyberhud/display/style"
@@ -93,11 +94,11 @@ func fastBuild(snapshot source.TickerSnapshot, pol source.Policy, ctx style.Styl
 	allSprites = append(allSprites, snapshot.StripSprites...)
 
 	return style.ViewData{
-		Items:        items,
-		Tiers:        tiers,
-		Sprites:      allSprites,
-		OffsetY:      offsetY,
-		Accent: borderAccent(hints, effective),
+		Items:   items,
+		Tiers:   tiers,
+		Sprites: allSprites,
+		OffsetY: offsetY,
+		Accent:  borderAccent(hints, effective),
 	}
 }
 
@@ -121,10 +122,10 @@ func slowBuild(snapshot source.TickerSnapshot, pol source.Policy, ctx style.Styl
 	offsetY := source.ComputeOffsetY(formatted, hints, effective)
 
 	return style.ViewData{
-		Items:        items,
-		Tiers:        tiers,
-		OffsetY:      offsetY,
-		Accent: borderAccent(hints, effective),
+		Items:   items,
+		Tiers:   tiers,
+		OffsetY: offsetY,
+		Accent:  borderAccent(hints, effective),
 	}
 }
 

@@ -88,8 +88,6 @@ func (s *State) RenderCacheKey() uint32 {
 	return region.CalcRegionCacheKey(fmt.Sprintf("attract_shapes:%d|%s", s.Frames(), GetPolicy().Fingerprint()))
 }
 
-
-
 func tunePolicyForUltraLowRes(p source.Policy, panelWidth, panelHeight int) source.Policy {
 	longEdge, shortEdge := panelWidth, panelHeight
 	if panelHeight > panelWidth {

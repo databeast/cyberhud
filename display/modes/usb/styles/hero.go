@@ -172,8 +172,8 @@ func buildHero(snapshot source.Snapshot, pol source.Policy, ctx style.StyleConte
 	}
 
 	return style.ViewData{
-		Sprites:    sprites,
-		
+		Sprites: sprites,
+
 		PaddingPct: 6,
 	}
 }

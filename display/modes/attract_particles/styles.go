@@ -132,4 +132,3 @@ func resolvePanelType(hints textlayout.TextHints) (mono bool, slow bool) {
 	}
 	return
 }
-

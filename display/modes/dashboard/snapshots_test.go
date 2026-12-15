@@ -89,7 +89,6 @@ func stubIconGetter(name string) (image.Image, bool) {
 	return img, true
 }
 
-
 // TestDashboardGIFSnapshots records the large-colour hero layout, the one
 // dashboard layout that animates: its uptime heartbeat dot pulses once a
 // second. Every other layout is static between data samples.

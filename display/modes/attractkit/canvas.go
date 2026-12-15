@@ -15,7 +15,6 @@
 package attractkit
 
 import (
-	"github.com/databeast/cyberhud/display/surface/raster"
 	"image"
 	"image/color"
 	"image/draw"
@@ -24,6 +23,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/databeast/cyberhud/display/surface/raster"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/scale"

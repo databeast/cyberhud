@@ -100,4 +100,3 @@ var starfieldRegistry = func() *style.StyleRegistry[source.Snapshot, source.Poli
 		styles.ColorFastStyle{Width: 128, Height: 128},
 	)
 }()
-

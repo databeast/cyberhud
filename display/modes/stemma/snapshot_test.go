@@ -25,7 +25,6 @@ func TestStemmaSubstylePins(t *testing.T) {
 // snapshotOutputDir is the persistent directory where stemma snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // TestStemmaPNGSnapshots enumerates all registered stemma styles and generates
 // a snapshot PNG for each through the full production pipeline via the
 // testsnapshot framework.

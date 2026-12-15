@@ -13,7 +13,6 @@ import (
 // snapshotOutputDir is where snapshot PNGs and GIFs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // stillSlogan is the slogan every still shows: long enough to wrap on most
 // panels, short enough to be set large.
 const stillSlogan = "Brain the size of a planet and I'm used for this?"

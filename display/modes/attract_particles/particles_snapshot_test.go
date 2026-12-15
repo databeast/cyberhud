@@ -12,7 +12,6 @@ import (
 // snapshotOutputDir is the persistent directory where particles snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // TestParticlesPNGSnapshots enumerates all registered particles styles and renders each
 // through the full production pipeline via the snapshottest framework.
 func TestParticlesPNGSnapshots(t *testing.T) {

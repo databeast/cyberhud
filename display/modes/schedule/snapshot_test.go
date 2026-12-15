@@ -61,7 +61,6 @@ func TestScheduleStylePins(t *testing.T) {
 	testsnapshot.AssertSubstylePins(t, "schedule", scheduleRegistry)
 }
 
-
 // TestSchedulePNGSnapshots enumerates every registered schedule style and
 // renders a snapshot PNG for each through the full production render pipeline.
 // The background calendar fetcher is never activated here, so each style renders

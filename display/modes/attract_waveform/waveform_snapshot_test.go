@@ -12,7 +12,6 @@ import (
 // snapshotOutputDir is the persistent directory where waveform snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // TestWaveformPNGSnapshots enumerates all registered waveform styles and renders each
 // through the full production pipeline via the snapshottest framework.
 func TestWaveformPNGSnapshots(t *testing.T) {

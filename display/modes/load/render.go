@@ -34,7 +34,6 @@ func buildViewAt(hints textlayout.TextHints, now time.Time) style.ViewData {
 	return vd
 }
 
-
 // RenderCacheKey fingerprints the latest snapshot with the policy (no frame
 // instant: the settled frame).
 func RenderCacheKey() uint32 {

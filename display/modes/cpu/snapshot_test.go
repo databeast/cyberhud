@@ -24,7 +24,6 @@ func TestCPUSubstylePins(t *testing.T) {
 // snapshotOutputDir is the directory where cpu snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("snapshots")
 
-
 // TestCPUPNGSnapshots renders one deterministic PNG per registered style at
 // the panel resolution the style declares.
 func TestCPUPNGSnapshots(t *testing.T) {

@@ -62,7 +62,7 @@ func buildColorItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.Style
 		VisibleCount: visible,
 		PaddingPct:   cfg.paddingPct,
 		// See buildItemsOnly: a feed is a non-interactive static tail.
-		
+
 	}
 }
 

@@ -23,7 +23,6 @@ func TestUSBSubstylePins(t *testing.T) {
 // snapshotOutputDir is the persistent directory where usb snapshot PNGs are written.
 var snapshotOutputDir = filepath.Join("..", "snapshots")
 
-
 // cleanDirContents removes every entry inside dir without removing dir itself.
 // This avoids the Windows "device or resource busy" failure that os.RemoveAll
 // hits when an external process (e.g. an IDE file watcher) holds an open handle

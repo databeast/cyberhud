@@ -1,9 +1,10 @@
 package styles
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
+
+	"github.com/databeast/cyberhud/display/mathx"
 
 	"github.com/databeast/cyberhud/display/modes/wifi/source"
 	"github.com/databeast/cyberhud/display/style"
@@ -65,8 +66,8 @@ func buildSlowWifi(data source.WifiData, pol source.Policy, ctx style.StyleConte
 	}
 
 	return style.ViewData{
-		Sprites:    sprites,
-		
+		Sprites: sprites,
+
 		PaddingPct: paddingPct,
 	}
 }

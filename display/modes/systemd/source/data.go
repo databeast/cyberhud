@@ -118,11 +118,11 @@ type FrameRow struct {
 type Count struct {
 	Prefix, Suffix string
 	// ShortPrefix replaces Prefix in the short and bare forms.
-	ShortPrefix string
-	Decimals    int
-	Digits         int
-	BlankLeading   bool
-	Value          float64
+	ShortPrefix  string
+	Decimals     int
+	Digits       int
+	BlankLeading bool
+	Value        float64
 }
 
 // BuildItems returns formatted boot-progress lines for panel rendering.

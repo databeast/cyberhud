@@ -61,7 +61,7 @@ func BuildStillView(width, height int, p source.Policy, isMono bool) style.ViewD
 	}
 
 	return style.ViewData{
-		
+
 		Sprites: []widgets.Sprite{{Image: img, Position: image.Point{}, Label: "particles-still"}},
 	}
 }

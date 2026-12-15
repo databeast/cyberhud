@@ -40,8 +40,7 @@ func init() {
 		Scope:    "any",
 		Summary:  "Shows the calendar event active right now from a local or remote iCalendar (.ics) source.",
 		Order:    37,
-		Options: append(source.Policy{}.Options(), []catalog.OptionDefinition{
-		}...),
+		Options:  append(source.Policy{}.Options(), []catalog.OptionDefinition{}...),
 	})
 	catalog.RegisterCommand(catalog.CommandDefinition{
 		Verb:    "schedule",

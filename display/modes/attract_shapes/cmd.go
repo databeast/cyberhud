@@ -10,7 +10,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/attract_shapes/source"
 )
 
-
 // cmdHandler is the declarative CmdHandler for the "attract_shapes" command verb.
 var cmdHandler = &cmdutil.CmdHandler{
 	Verb: "attract_shapes",

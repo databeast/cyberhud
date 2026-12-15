@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
-	"github.com/databeast/cyberhud/runtime/host"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // BuildView returns the full dashboard view result using registry-based dispatch.

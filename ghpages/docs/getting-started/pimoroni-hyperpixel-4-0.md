@@ -11,7 +11,20 @@ One panel definition covers both the plain and the touch version of the board. T
 
 ## Quick Start
 
-The board needs its device-tree overlay enabled before the Pi will drive it. Add this line to `/boot/firmware/config.txt` (`/boot/config.txt` on older releases) and reboot:
+The board needs two things besides `cyberhudd`: its device-tree overlay enabled in the boot configuration, and cage installed.
+
+### With the cyberhud package
+
+Install the `.deb` from [GitHub Releases](https://github.com/databeast/cyberhud/releases) and choose `pimoroni-hyperpixel-4.0` when asked for the display panel. The package then:
+
+- offers to add `dtoverlay=vc4-kms-dpi-hyperpixel4` to `config.txt`, saving the previous file as a timestamped backup next to it, and reports what it changed
+- installs cage along with it, as a recommended package
+
+Reboot once the overlay is added. To choose a different panel, or to be asked about the overlay again, run `sudo dpkg-reconfigure cyberhud`.
+
+### By hand
+
+Add this line to `/boot/firmware/config.txt` (`/boot/config.txt` on older releases) and reboot:
 
 ```ini
 dtoverlay=vc4-kms-dpi-hyperpixel4
@@ -72,9 +85,9 @@ sudo journalctl -u cyberhudd.service -n 50
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
-| `wayland: cage is not installed` | cage is missing | `sudo apt install cage` |
+| `wayland: cage is not installed` | cage is missing; the package only recommends it, so it is skipped when recommended packages are not installed | `sudo apt install cage` |
 | `cage exited before it was ready` with a session or seat message | cage cannot take control of the display: another compositor holds it, or cyberhudd has no seat access | Free the display, and give `cyberhudd` seat access |
-| Screen stays dark after boot | The overlay is not enabled | Add `dtoverlay=vc4-kms-dpi-hyperpixel4` to `config.txt` and reboot |
+| Screen stays dark after boot | The overlay is not enabled | Run `sudo dpkg-reconfigure cyberhud` and accept the boot configuration change, or add `dtoverlay=vc4-kms-dpi-hyperpixel4` to `config.txt` yourself, then reboot |
 | Other HATs or I2C sensors stop working | DPI claims most of the GPIO header | Move other hardware off the pins the overlay uses, or use a different display |
 
 ## Related Pages

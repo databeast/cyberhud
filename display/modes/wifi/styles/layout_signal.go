@@ -1,10 +1,11 @@
 package styles
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"fmt"
 	"image"
 	"image/color"
+
+	"github.com/databeast/cyberhud/display/mathx"
 
 	"github.com/databeast/cyberhud/display/modes/wifi/source"
 	"github.com/databeast/cyberhud/display/style"
@@ -130,8 +131,8 @@ func signalForwardStatus(bridge layout.LayoutCalculator, ctx style.StyleContext,
 	sprites = placeLabel(sprites, ctx, msg, ox, msgY, msgW, msgH, textColor, "wifi-status")
 
 	return style.ViewData{
-		Sprites:    sprites,
-		
+		Sprites: sprites,
+
 		PaddingPct: paddingPct,
 	}
 }
@@ -255,8 +256,8 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 	}
 
 	return style.ViewData{
-		Sprites:    sprites,
-		
+		Sprites: sprites,
+
 		PaddingPct: paddingPct,
 	}
 }
@@ -598,7 +599,6 @@ func minInt(a, b int) int {
 	}
 	return b
 }
-
 
 // combinedRadioLine builds a single consolidated radio-info fragment from the
 // frequency and channel, honoring the show_frequency / show_channel policy

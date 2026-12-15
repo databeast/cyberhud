@@ -1,9 +1,10 @@
 package clock
 
 import (
-	"github.com/databeast/cyberhud/display/decorations"
 	"strings"
 	"sync"
+
+	"github.com/databeast/cyberhud/display/decorations"
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
