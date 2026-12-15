@@ -29,6 +29,7 @@ var expectedModeIDs = []string{
 	"image",
 	"usb",
 	"serial",
+	"launch",
 	"schedule",
 	"thermal",
 	"gpio-control",

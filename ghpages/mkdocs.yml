@@ -134,6 +134,7 @@ nav:
           - Content Display:
               - Clock: display-modes/clock.md
               - Image: display-modes/image.md
+              - Launch: display-modes/launch.md
               - Pager: display-modes/pager.md
               - QR Code: display-modes/qrcode.md
               - Schedule: display-modes/schedule.md

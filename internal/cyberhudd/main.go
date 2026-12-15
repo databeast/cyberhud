@@ -19,6 +19,7 @@
 //	-noinput          disable GPIO buttons/joystick       (useful for display-only panels)
 //	-panel            select a built-in display panel
 //	-list-panels      print built-in panel names and exit
+//	-pprof            serve Go runtime profiles on an address (off by default)
 package cyberhudd
 
 import (
@@ -97,6 +98,8 @@ func Main() {
 	inputPress := flag.String("input-press", "", "override GPIO pin name for D-pad press")
 	listPanels := flag.Bool("list-panels", false,
 		"print the built-in panel names, one per line, and exit")
+	pprofAddr := flag.String("pprof", "",
+		"serve Go runtime profiles on this address (e.g. 127.0.0.1:6060); empty disables")
 	flag.Parse()
 	if *listPanels {
 		for _, name := range panels.Names() {
@@ -242,6 +245,8 @@ func Main() {
 		log.Printf("  Config file: %s", *configPath)
 	}
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+
+	startPprof(*pprofAddr)
 
 	// ── periph host initialisation ────────────────────────────────────────
 	if _, err := host.Init(); err != nil {

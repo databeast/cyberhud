@@ -38,6 +38,7 @@ import (
 	_ "github.com/databeast/cyberhud/display/modes/gpio"
 	_ "github.com/databeast/cyberhud/display/modes/gpio_control"
 	_ "github.com/databeast/cyberhud/display/modes/image"
+	_ "github.com/databeast/cyberhud/display/modes/launch"
 	_ "github.com/databeast/cyberhud/display/modes/load"
 	_ "github.com/databeast/cyberhud/display/modes/menu"
 	_ "github.com/databeast/cyberhud/display/modes/pager"
