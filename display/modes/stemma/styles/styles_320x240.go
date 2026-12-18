@@ -8,8 +8,8 @@ import (
 // Stemma style declarations for 320x240 panels.
 
 var MonoSlow320x240Style = def{
-	name: "mono-slow-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.MonoSlow, MinRows: 2, MinCharsPerLine: 10},
+	id:   style.ID{Cap: style.MonoSlow, W: 320, H: 240},
+	need: style.TextNeed{Rows: 2, Chars: 10},
 	p:    Params{BuildFn: buildMonoSlow320x240},
 }
 
@@ -18,16 +18,16 @@ var MonoSlow320x240Style = def{
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildMonoSlow320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+// engine call with custom layout code; see pattern.go for examples.
+func buildMonoSlow320x240(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
 	vd := listBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleSlow320x240Style = def{
-	name: "grayscale-slow-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.GrayscaleSlow, MinRows: 2, MinCharsPerLine: 10},
+	id:   style.ID{Cap: style.GrayscaleSlow, W: 320, H: 240},
+	need: style.TextNeed{Rows: 2, Chars: 10},
 	p:    Params{BuildFn: buildGrayscaleSlow320x240},
 }
 
@@ -36,16 +36,16 @@ var GrayscaleSlow320x240Style = def{
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildGrayscaleSlow320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+// engine call with custom layout code; see pattern.go for examples.
+func buildGrayscaleSlow320x240(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
 	vd := listBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleFast320x240Style = def{
-	name: "grayscale-fast-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.GrayscaleFast, MinRows: 2, MinCharsPerLine: 10},
+	id:   style.ID{Cap: style.GrayscaleFast, W: 320, H: 240},
+	need: style.TextNeed{Rows: 2, Chars: 10},
 	p:    Params{BuildFn: buildGrayscaleFast320x240},
 }
 
@@ -54,16 +54,16 @@ var GrayscaleFast320x240Style = def{
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildGrayscaleFast320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+// engine call with custom layout code; see pattern.go for examples.
+func buildGrayscaleFast320x240(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
 	vd := listBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorSlow320x240Style = def{
-	name: "color-slow-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.ColorSlow, MinRows: 2, MinCharsPerLine: 10},
+	id:   style.ID{Cap: style.ColorSlow, W: 320, H: 240},
+	need: style.TextNeed{Rows: 2, Chars: 10},
 	p:    Params{BuildFn: buildColorSlow320x240},
 }
 
@@ -72,16 +72,16 @@ var ColorSlow320x240Style = def{
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildColorSlow320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+// engine call with custom layout code; see pattern.go for examples.
+func buildColorSlow320x240(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
 	vd := listBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorFast320x240Style = def{
-	name: "color-fast-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.ColorFast, MinRows: 2, MinCharsPerLine: 10},
+	id:   style.ID{Cap: style.ColorFast, W: 320, H: 240},
+	need: style.TextNeed{Rows: 2, Chars: 10},
 	p:    Params{BuildFn: buildColorFast320x240},
 }
 
@@ -90,8 +90,8 @@ var ColorFast320x240Style = def{
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildColorFast320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+// engine call with custom layout code; see pattern.go for examples.
+func buildColorFast320x240(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
 	vd := listBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd

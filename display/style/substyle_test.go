@@ -1,63 +1,53 @@
 package style_test
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-func TestSubstyleOf(t *testing.T) {
-	for name, want := range map[string]string{
-		"color-fast-240x240-overview":   "overview",
-		"mono-slow-128x64-cores-bars":   "cores-bars",
-		"color-fast-240x240":            "",
-		" Grayscale-Slow-296x128 ":      "",
-		"framed":                        "framed",
-		"list":                          "list",
-		"color-fast-320x240-avg-thermo": "avg-thermo",
+func TestIDSubstyle(t *testing.T) {
+	for _, tc := range []struct {
+		id   style.ID
+		want string
+	}{
+		{style.ID{Cap: style.ColorFast, W: 240, H: 240, Sub: "overview"}, "overview"},
+		{style.ID{Cap: style.MonoSlow, W: 128, H: 64, Sub: "Cores-Bars"}, "cores-bars"},
+		{style.ID{Cap: style.ColorFast, W: 240, H: 240}, ""},
+		{style.ID{Named: " Framed "}, "framed"},
 	} {
-		if got := style.SubstyleOf(name); got != want {
-			t.Errorf("SubstyleOf(%q) = %q, want %q", name, got, want)
+		if got := tc.id.Substyle(); got != tc.want {
+			t.Errorf("%+v.Substyle() = %q, want %q", tc.id, got, tc.want)
 		}
+	}
+	if got := (style.ID{Cap: style.ColorFast, W: 320, H: 240, Sub: "avg-thermo"}).Name(); got != "color-fast-320x240-avg-thermo" {
+		t.Errorf("Name() = %q", got)
 	}
 }
 
-func TestRegistrySubstyles(t *testing.T) {
-	r := newReg(
-		fakeStyle{name: "color-fast-240x240"},
-		fakeStyle{name: "color-fast-240x240-bars"},
-		fakeStyle{name: "mono-fast-128x64-bars"},
-		fakeStyle{name: "color-fast-240x240-focus"},
-		fakeStyle{name: "framed"},
-	)
-	if got, want := r.Substyles(), []string{"bars", "focus", "framed"}; !slices.Equal(got, want) {
-		t.Errorf("Substyles() = %v, want %v", got, want)
-	}
-	if got := r.NormalizeSubstyle(" BARS "); got != "bars" {
-		t.Errorf("NormalizeSubstyle(BARS) = %q", got)
-	}
-	if got := r.NormalizeSubstyle("color-fast-240x240-bars"); got != "" {
-		t.Errorf("a full style name normalized to %q, want automatic", got)
-	}
+// substyled is a panel-grid style of sub-style sub, sized as its identity
+// states.
+func substyled(c style.Capability, w, h int, sub string) fakeStyle {
+	s := grid(c, w, h)
+	s.id.Sub = sub
+	return s
 }
 
 // A chosen sub-style picks, per region, its style that fits the region best;
 // a region none of them fits gets the automatic choice.
 func TestResolveStyleSubstylePerRegion(t *testing.T) {
 	quiet(t)
-	sized := func(name string, w, h int) fakeStyle {
-		return fakeStyle{name: name, eval: true, reqs: style.SurfaceRequirements{MinWidth: w, MinHeight: h}}
-	}
 	r := newReg(
-		sized("color-fast-160x120", 160, 120),
-		sized("color-fast-320x240", 320, 240),
-		sized("color-fast-160x120-bars", 160, 120),
-		sized("color-fast-320x240-bars", 320, 240),
-		sized("color-fast-320x240-focus", 320, 240),
+		grid(style.ColorFast, 160, 120),
+		grid(style.ColorFast, 320, 240),
+		substyled(style.ColorFast, 160, 120, "bars"),
+		substyled(style.ColorFast, 320, 240, "bars"),
+		substyled(style.ColorFast, 320, 240, "focus"),
 	)
-	hints := func(w, h int) textlayout.TextHints { return textlayout.TextHints{PixelWidth: w, PixelHeight: h} }
+	hints := func(w, h int) textlayout.TextHints {
+		return textlayout.TextHints{PixelWidth: w, PixelHeight: h, Capability: style.ColorFast}
+	}
 
 	cases := []struct {
 		w, h       int
@@ -71,9 +61,9 @@ func TestResolveStyleSubstylePerRegion(t *testing.T) {
 		{320, 240, "", "color-fast-320x240", "fitness"},
 	}
 	for _, c := range cases {
-		s, reason := style.ResolveStyle(r, hints(c.w, c.h), "wifi", c.sub)
-		if s.Name() != c.wantStyle || reason != c.wantReason {
-			t.Errorf("%dx%d substyle %q: got (%s, %s), want (%s, %s)", c.w, c.h, c.sub, s.Name(), reason, c.wantStyle, c.wantReason)
+		res := style.ResolveStyle(r, hints(c.w, c.h), "wifi", c.sub)
+		if got := res.Style.ID().Name(); got != c.wantStyle || res.Reason != c.wantReason {
+			t.Errorf("%dx%d substyle %q: got (%s, %s), want (%s, %s)", c.w, c.h, c.sub, got, res.Reason, c.wantStyle, c.wantReason)
 		}
 	}
 }

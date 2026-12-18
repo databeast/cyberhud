@@ -3,17 +3,16 @@ package cycle
 import (
 	"time"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
-	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
 	displaymodes.RegisterFactory("cycle", newInstance)
 }
 
-// cycleInstance implements displaymodes.ModeInstance for the cycle mode.
+// cycleInstance implements modeapi.ModeInstance for the cycle mode.
 //
 // Cycling is a deadline checked on render, not a background timer. Each
 // BuildView compares the region clock against the last advance and, once the
@@ -29,8 +28,8 @@ type cycleInstance struct {
 	activateIdx int // region index that activated this instance (defaults to 0)
 }
 
-func newInstance() displaymodes.ModeInstance {
-	return &cycleInstance{activateIdx: 0}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &cycleInstance{RegionClock: displaymodes.NewRegionClock(env), activateIdx: 0}
 }
 
 func (i *cycleInstance) ID() string { return ModeID }
@@ -58,7 +57,7 @@ func (i *cycleInstance) tick() {
 	// advances, flicking through several modes at once.
 	i.lastAdvance = now
 
-	state := getGlobalModeState()
+	state := getControl()
 	if state == nil {
 		return
 	}
@@ -75,25 +74,18 @@ func (i *cycleInstance) tick() {
 	}
 }
 
-func (i *cycleInstance) ActionHandler() action.Handler { return Handler{} }
+func (i *cycleInstance) ActionHandler() modeapi.Handler { return Handler{} }
 
 // Handler is the action handler for the cycle mode (no-op).
 type Handler struct{}
 
 // HandleAction is a no-op for the cycle mode.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return action.Result{}
+func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
+	return modeapi.Result{}
 }
 
 // BuildView checks the cycle deadline, then returns a static placeholder.
 func (i *cycleInstance) BuildView() style.ViewData {
 	i.tick()
-	return style.ViewData{
-		Items: []string{"Cycling modes..."},
-	}
-}
-
-// RenderCacheKey returns a stable cache key since cycle mode content doesn't change.
-func (i *cycleInstance) RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey("cycle")
+	return style.PlainText("Cycling modes...")
 }

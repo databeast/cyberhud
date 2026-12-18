@@ -32,8 +32,8 @@ func BufferSeq() uint64 {
 	return msgBuffer.Seq()
 }
 
-// ClearMessagesForTest clears the package-level message buffer.
-func ClearMessagesForTest() { msgBuffer.Clear() }
+// ClearMessages clears the package-level message buffer.
+func ClearMessages() { msgBuffer.Clear() }
 
-// PushMessageForTest appends one line to the package-level message buffer.
-func PushMessageForTest(msg string) { msgBuffer.Push(msg) }
+// PushMessage appends one line to the package-level message buffer.
+func PushMessage(msg string) { msgBuffer.Push(msg) }

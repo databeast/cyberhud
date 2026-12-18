@@ -47,9 +47,9 @@ func RenderSplash(panelWidth, panelHeight int, f texteffect.Fade, st texteffect.
 	texteffect.Apply(img, image.Point{}, f, st)
 
 	return &widgets.Sprite{
-		Image:    img,
-		Position: image.Point{},
-		Label:    "splash",
+		Image: img,
+		Place: widgets.At(image.Point{}),
+		Label: "splash",
 	}
 }
 

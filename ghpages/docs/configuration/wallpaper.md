@@ -19,15 +19,7 @@ A mode shows one wallpaper type at a time.
 
 ## Options
 
-| Key | Type | Description | Default | Values |
-|-----|------|-------------|---------|--------|
-| wallpaper | string | Wallpaper type, or `none`. | auto | none, grid, grid-shimmer, gradient, horizon, shimmer, auto |
-| wallpaper_color | string | Wallpaper color from the shared palette, or `accent` to use the display mode's accent color. | auto | amber, cyan, emerald, green, red, white, accent, auto |
-| wallpaper_intensity | int | Strength, as a percent of the type's tuned intensity (100 = as designed). | auto | 0–300, auto |
-| wallpaper_gradient | string | Two to eight comma-separated colors for the `gradient` type, or `none` to fade `wallpaper_color` out. | auto | none, or e.g. `amber,red` |
-| wallpaper_gradient_style | string | Shape of the `gradient` type. | auto | linear, radial, auto |
-| wallpaper_angle | int | Direction of a linear gradient, in degrees clockwise from 12 o'clock (0 = top to bottom, 90 = left to right). | auto | 0–359, auto |
-| wallpaper_animate | bool | Animate the wallpaper (drift, twinkle, breathe) on fast-refresh panels. | auto | true, false, auto |
+--8<-- "_generated/options/_wallpaper.md"
 
 ## `auto`: let the display mode decide
 

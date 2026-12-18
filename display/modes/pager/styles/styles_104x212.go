@@ -8,8 +8,8 @@ import (
 // Pager style declarations for 104x212 panels.
 
 var MonoSlow104x212Style = def{
-	name: "mono-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.MonoSlow, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.MonoSlow, W: 104, H: 212},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildMonoSlow104x212},
 }
 
@@ -18,15 +18,15 @@ var MonoSlow104x212Style = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildMonoSlow104x212(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildMonoSlow104x212(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleSlow104x212Style = def{
-	name: "grayscale-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleSlow, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.GrayscaleSlow, W: 104, H: 212},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildGrayscaleSlow104x212},
 }
 
@@ -35,15 +35,15 @@ var GrayscaleSlow104x212Style = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildGrayscaleSlow104x212(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildGrayscaleSlow104x212(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorSlow104x212Style = def{
-	name: "color-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorSlow, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.ColorSlow, W: 104, H: 212},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildColorSlow104x212},
 }
 
@@ -52,8 +52,8 @@ var ColorSlow104x212Style = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildColorSlow104x212(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildColorSlow104x212(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }

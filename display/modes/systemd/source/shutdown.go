@@ -107,13 +107,13 @@ func parseShutdownJobs(out string) ShutdownKind {
 	return ShutdownNone
 }
 
-// SetShutdownProbeForTest replaces the shutdown probe; nil disables probing.
-func SetShutdownProbeForTest(fn func() ShutdownKind) {
+// SetShutdownProbe replaces the shutdown probe; nil disables probing.
+func SetShutdownProbe(fn func() ShutdownKind) {
 	probes.shutdown = fn
-	resetShutdownForTest()
+	resetShutdown()
 }
 
-func resetShutdownForTest() {
+func resetShutdown() {
 	shutdownState.Lock()
 	shutdownState.kind, shutdownState.last, shutdownState.lastAt = ShutdownNone, ShutdownNone, time.Time{}
 	shutdownState.Unlock()

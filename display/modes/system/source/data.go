@@ -8,5 +8,5 @@ type SystemSnapshot struct {
 	OSArch   string
 	Uptime   string
 	IPs      []string
-	GetIcon  func(name string) (image.Image, bool)
+	GetIcon  func(name string) (*image.RGBA, bool)
 }

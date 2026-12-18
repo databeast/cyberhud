@@ -3,74 +3,44 @@ package tests
 import (
 	"testing"
 
+	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/modes/attract_matrix"
 	"pgregory.net/rapid"
 )
 
-// TestProperty_RestoreNormalizationEquivalence verifies that for any policy values
-// (including out-of-range values), restoring a policy from a JSON map via
-// RestorePolicy() produces the same result as calling SetPolicy() directly with
-// the same raw values. Both paths must apply identical normalization.
-//
-// RestorePolicy(values) == normalizePolicy(fromRawValues(values))
+// For any values, out-of-range ones included, restoring them from a
+// persisted map gives the same policy as setting them directly: both paths
+// normalize alike.
 func TestProperty_RestoreNormalizationEquivalence(t *testing.T) {
+	snap := catalog.Snapshotter("attract_matrix")
+	if snap == nil {
+		t.Fatal("attract_matrix registers no policy snapshotter")
+	}
+	defer attract_matrix.SetPolicy(attract_matrix.DefaultPolicy())
 	rapid.Check(t, func(rt *rapid.T) {
-		// Generate random values including out-of-range: negative speeds,
-		// trail lengths outside [4,128], density outside [0.1,1.0].
-		minSpeed := rapid.Float64Range(-10.0, 100.0).Draw(rt, "minSpeed")
-		maxSpeed := rapid.Float64Range(-10.0, 200.0).Draw(rt, "maxSpeed")
-		trailLength := rapid.IntRange(-50, 256).Draw(rt, "trailLength")
-		density := rapid.Float64Range(-1.0, 5.0).Draw(rt, "density")
-		showBackground := rapid.Bool().Draw(rt, "showBackground")
-
-		// Path 1: RestorePolicy with a map (simulates JSON restore from disk).
-		data := map[string]interface{}{
-			"min_speed":       minSpeed,
-			"max_speed":       maxSpeed,
-			"trail_length":    trailLength,
-			"density":         density,
-			"show_background": showBackground,
+		raw := attract_matrix.Policy{
+			MinSpeed:       rapid.Float64Range(-10.0, 100.0).Draw(rt, "minSpeed"),
+			MaxSpeed:       rapid.Float64Range(-10.0, 200.0).Draw(rt, "maxSpeed"),
+			TrailLength:    rapid.IntRange(-50, 256).Draw(rt, "trailLength"),
+			Density:        rapid.Float64Range(-1.0, 5.0).Draw(rt, "density"),
+			ShowBackground: rapid.Bool().Draw(rt, "showBackground"),
 		}
 
-		if err := attract_matrix.RestorePolicyForTest(data); err != nil {
+		attract_matrix.SetPolicy(attract_matrix.DefaultPolicy())
+		if err := snap.RestorePolicy(map[string]any{
+			"min_speed":       raw.MinSpeed,
+			"max_speed":       raw.MaxSpeed,
+			"trail_length":    raw.TrailLength,
+			"density":         raw.Density,
+			"show_background": raw.ShowBackground,
+		}); err != nil {
 			t.Fatalf("RestorePolicy failed: %v", err)
 		}
-		restoredPolicy := attract_matrix.GetPolicy()
+		restored := attract_matrix.GetPolicy()
 
-		// Path 2: SetPolicy directly with same raw values.
-		directPolicy := attract_matrix.Policy{
-			MinSpeed:       minSpeed,
-			MaxSpeed:       maxSpeed,
-			TrailLength:    trailLength,
-			Density:        density,
-			ShowBackground: showBackground,
-		}
-		attract_matrix.SetPolicy(directPolicy)
-		setPolicyResult := attract_matrix.GetPolicy()
-
-		// Reset to default after test.
-		defer attract_matrix.SetPolicy(attract_matrix.DefaultPolicy())
-
-		// Both paths must produce identical results.
-		if restoredPolicy.MinSpeed != setPolicyResult.MinSpeed {
-			t.Fatalf("MinSpeed mismatch: RestorePolicy got %v, SetPolicy got %v (raw: %v)",
-				restoredPolicy.MinSpeed, setPolicyResult.MinSpeed, minSpeed)
-		}
-		if restoredPolicy.MaxSpeed != setPolicyResult.MaxSpeed {
-			t.Fatalf("MaxSpeed mismatch: RestorePolicy got %v, SetPolicy got %v (raw: %v)",
-				restoredPolicy.MaxSpeed, setPolicyResult.MaxSpeed, maxSpeed)
-		}
-		if restoredPolicy.TrailLength != setPolicyResult.TrailLength {
-			t.Fatalf("TrailLength mismatch: RestorePolicy got %v, SetPolicy got %v (raw: %v)",
-				restoredPolicy.TrailLength, setPolicyResult.TrailLength, trailLength)
-		}
-		if restoredPolicy.Density != setPolicyResult.Density {
-			t.Fatalf("Density mismatch: RestorePolicy got %v, SetPolicy got %v (raw: %v)",
-				restoredPolicy.Density, setPolicyResult.Density, density)
-		}
-		if restoredPolicy.ShowBackground != setPolicyResult.ShowBackground {
-			t.Fatalf("ShowBackground mismatch: RestorePolicy got %v, SetPolicy got %v (raw: %v)",
-				restoredPolicy.ShowBackground, setPolicyResult.ShowBackground, showBackground)
+		attract_matrix.SetPolicy(raw)
+		if direct := attract_matrix.GetPolicy(); restored != direct {
+			t.Fatalf("RestorePolicy gave %+v, SetPolicy gave %+v (raw %+v)", restored, direct, raw)
 		}
 	})
 }

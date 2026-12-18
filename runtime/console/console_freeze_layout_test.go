@@ -9,11 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/coordinator"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
-	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/runtime/console"
 )
@@ -32,8 +30,8 @@ func newFreezeLayoutServer(t *testing.T, configPath string) string {
 		t.Fatal(err)
 	}
 	rm := region.NewRegionManagerWithScreens(vd, screens)
-	rm.SetModeFactory(func(id string, _ textlayout.TextHints) (region.ModeInstance, bool) {
-		inst, ok := displaymodes.GetInstance(id)
+	rm.SetModeFactory(func(id modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		inst, ok := displaymodes.GetInstance(string(id), env)
 		if !ok {
 			return nil, false
 		}
@@ -42,15 +40,13 @@ func newFreezeLayoutServer(t *testing.T, configPath string) string {
 	if err := rm.Allocate(region.RegionSpec{Name: "default", Bounds: vd.Bounds(), Modes: []string{"clock"}, DefaultMode: "clock"}); err != nil {
 		t.Fatal(err)
 	}
-	first, _ := rm.Region(0)
-	if err := first.SetMode("clock"); err != nil {
+	// No render loop runs, so the switch applies now.
+	if _, err := rm.Switch("default", "clock", modeapi.CauseBootstrap); err != nil {
 		t.Fatal(err)
 	}
-	modes := coordinator.NewState()
-	modes.Bind(rm)
+	modes := rm
 
-	scanner := source.New(nil, 0)
-	srv := console.New(sockPath, func() *source.Scanner { return scanner }, gpiomgr.New(), func() string { return "OK" }, modes, nil, nil, configPath)
+	srv := console.New(sockPath, nil, gpiomgr.New(), func() string { return "OK" }, modes, nil, nil, nil, console.NewConfigFile(configPath))
 	if err := srv.Start(); err != nil {
 		t.Fatal(err)
 	}

@@ -28,19 +28,7 @@ Each region gets the style that best fits its resolution and capability. The `su
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| substyle | string | Presentation of the time; empty picks one for each region | (empty) | empty, odometer |
-| show_seconds | bool | Whether to display seconds | true | true, false |
-| time_format | string | 12-hour or 24-hour time | 24h | 24h, 12h |
-| date_format | string | Date layout or hidden | YYYY-MM-DD | YYYY-MM-DD, DD-MM-YYYY, MM-DD-YYYY, none |
-| timezone | string | IANA timezone or system local | local | Any valid IANA timezone (e.g., America/New_York, Europe/London, UTC) or "local" |
-| show_weekday | bool | Show the weekday name row | true | true, false |
-| blink_colon | bool | Animate colon separator on/off each second | false | true, false |
-| fgcolor | string | Foreground color for time text on color panels | cyan | cyan, green, amber, red, white, none |
-| show_led | bool | Show LED seconds indicator when seconds digits are hidden | true | true, false |
-| seconds_bar | string | Progress bar style showing seconds within current minute | none | none, horizontal, pie |
-| show_daybar | bool | Show sparkline bar indicating day progress | false | true, false |
+--8<-- "_generated/options/clock.md"
 
 The clock also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 

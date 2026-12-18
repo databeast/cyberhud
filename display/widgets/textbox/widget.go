@@ -1,34 +1,30 @@
 package textbox
 
 import (
-	"image"
-
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
 // Compile-time interface assertions.
 var (
-	_ widgets.Renderable   = (*textboxWidget)(nil)
-	_ widgets.Described    = (*textboxWidget)(nil)
-	_ widgets.Configurable = (*textboxWidget)(nil)
+	_ widgets.Renderable = (*Widget)(nil)
 )
 
-// textboxWidget is the internal struct implementing Renderable, Described,
-// and Configurable interfaces for the textbox widget.
-type textboxWidget struct {
+// Widget is the internal struct implementing Renderable, Informer
+// interfaces for the textbox widget.
+type Widget struct {
 	cfg   Config
 	opts  widgets.OptionSet
 	cache widgets.RenderCache[Config, widgets.Sprite]
 }
 
 // New creates a textbox widget instance satisfying widgets.Renderable.
-// The returned value also implements widgets.Described and widgets.Configurable.
+// The returned value also implements widgets.Informer.
 // When WithCaching is provided, the render path is wrapped in a render cache.
 // When WithLabel is provided, the sprite label is overridden.
-func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
+func New(cfg Config, opts ...widgets.Option) *Widget {
 	optSet := widgets.ApplyOptions(opts...)
 
-	w := &textboxWidget{
+	w := &Widget{
 		cfg:  cfg,
 		opts: optSet,
 	}
@@ -42,7 +38,7 @@ func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
 
 // RenderFrame executes the textbox render logic and returns a positioned
 // Sprite, or nil if the widget cannot render (invalid bounds).
-func (w *textboxWidget) RenderFrame() *widgets.Sprite {
+func (w *Widget) RenderFrame() *widgets.Sprite {
 	if w.cache != nil {
 		return w.cache.Render(w.cfg)
 	}
@@ -50,7 +46,7 @@ func (w *textboxWidget) RenderFrame() *widgets.Sprite {
 }
 
 // renderSprite performs the actual rendering, producing a *widgets.Sprite.
-func (w *textboxWidget) renderSprite(cfg Config) *widgets.Sprite {
+func (w *Widget) renderSprite(cfg Config) *widgets.Sprite {
 	sprite := Render(cfg)
 	if sprite == nil {
 		return nil
@@ -64,30 +60,10 @@ func (w *textboxWidget) renderSprite(cfg Config) *widgets.Sprite {
 	return sprite
 }
 
-// Describe returns the widget's Descriptor for registry and suppression evaluation.
-// Textbox is static-safe since it just renders text.
-func (w *textboxWidget) Describe() widgets.Descriptor {
-	return widgets.Descriptor{
-		Name:         "textbox",
-		MinWidth:     1,
-		MinHeight:    1,
-		Capabilities: []string{"static-safe"},
-	}
-}
+// SlowSafe implements widgets.Informer: the widget draws a settled frame, safe on a slow panel.
+func (w *Widget) SlowSafe() bool { return true }
 
-// Configure updates the widget's configuration for the next RenderFrame call.
-// Accepts a Config value; panics on type mismatch (programming error).
-func (w *textboxWidget) Configure(cfg interface{}) {
-	w.cfg = cfg.(Config)
-}
-
-// init registers the textbox widget type in the global widget registry.
-func init() {
-	widgets.Register("textbox", func() widgets.Described {
-		return &textboxWidget{
-			cfg: Config{
-				Bounds: image.Rect(0, 0, 10, 10),
-			},
-		}
-	})
+// SetConfig replaces the widget's parameters between frames.
+func (w *Widget) SetConfig(cfg Config) {
+	w.cfg = cfg
 }

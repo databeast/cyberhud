@@ -1,17 +1,18 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"net"
 	"os"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/databeast/cyberhud/hardware/panels"
+	_ "github.com/databeast/cyberhud/hardware/panels/all"
+	"github.com/databeast/cyberhud/internal/consoleproto"
 )
 
 func main() {
@@ -48,17 +49,17 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 		return 2
 	}
 	if local {
-		// Command was handled locally (e.g., help)
+		runLocal(remaining, out)
 		return 0
 	}
 
-	resp, err := sendCommand(*socketPath, cmd, *timeout)
+	resp, err := consoleproto.Roundtrip(*socketPath, cmd, *timeout)
 	if err != nil {
 		fmt.Fprintf(errOut, "ERR %v\n", err)
 		return 1
 	}
 	fmt.Fprintln(out, formatResponseForDisplay(cmd, resp))
-	if isErrorResponse(resp) {
+	if !resp.OK {
 		return 1
 	}
 	return 0
@@ -96,6 +97,7 @@ func runMultiCommand(args []string, sockPath string, timeout time.Duration, out 
 			return 2
 		}
 		if local {
+			runLocal(group, out)
 			continue
 		}
 		protoCmds = append(protoCmds, cmd)
@@ -105,19 +107,19 @@ func runMultiCommand(args []string, sockPath string, timeout time.Duration, out 
 		return 0
 	}
 
-	responses, err := sendMultipleCommands(sockPath, protoCmds, timeout)
-	if err != nil {
-		for _, r := range responses {
-			if !isErrorResponse(r) {
-				fmt.Fprintln(out, r)
-			}
+	// One connection per command (D13), so a multi-line response cannot leak
+	// into the next one. Execution stops at the first failure.
+	for _, cmd := range protoCmds {
+		resp, err := consoleproto.Roundtrip(sockPath, cmd, timeout)
+		if err != nil {
+			fmt.Fprintf(errOut, "ERR %v\n", err)
+			return 1
 		}
-		fmt.Fprintf(errOut, "ERR %v\n", err)
-		return 1
-	}
-
-	for _, r := range responses {
-		fmt.Fprintln(out, r)
+		if !resp.OK {
+			fmt.Fprintf(errOut, "ERR command %q failed: %s\n", cmd, displayText(resp))
+			return 1
+		}
+		fmt.Fprintln(out, displayText(resp))
 	}
 	return 0
 }
@@ -183,6 +185,9 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  cyberhudctl [flags] display set main.0 clock ';' status")
 	fmt.Fprintln(w, "  Each command is explicit; there is no client-side region context.")
 	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Panels (local, no daemon needed):")
+	fmt.Fprintln(w, "  cyberhudctl list-panels                              # panel names the -panel flag accepts")
+	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Advanced:")
 	fmt.Fprintln(w, "  cyberhudctl [flags] raw <line...>                    # send raw protocol line")
 	fmt.Fprintln(w, "  cyberhudctl [flags] help modes                       # query daemon mode help")
@@ -196,6 +201,16 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "Flags:")
 	fmt.Fprintln(w, "  -socket   Unix socket path (default /run/cyberhudd/console.sock)")
 	fmt.Fprintln(w, "  -timeout  socket timeout (default 2s)")
+}
+
+// runLocal runs a command protocolCommand marked local, without the daemon.
+func runLocal(args []string, out io.Writer) {
+	switch strings.ToLower(args[0]) {
+	case "list-panels":
+		for _, name := range panels.Names() {
+			fmt.Fprintln(out, name)
+		}
+	}
 }
 
 // protocolCommand routes CLI args to a protocol command string.
@@ -372,18 +387,11 @@ func protocolCommand(args []string) (string, bool, error) {
 			return "", false, errors.New("usage: policy dump")
 		}
 
-	case "region":
-		// In single-command mode, "region" is treated as a protocol command
-		// that the daemon resolves (or used as context in multi-command mode).
-		// For single commands, we pass it through to the daemon.
-		if len(args) < 2 {
-			return "", false, errors.New("usage: region <region_id>")
+	case "list-panels":
+		if len(args) != 1 {
+			return "", false, errors.New("usage: list-panels")
 		}
-		parts := make([]string, 0, len(args))
-		for _, a := range args {
-			parts = append(parts, strings.TrimSpace(a))
-		}
-		return strings.Join(parts, " "), false, nil
+		return "", true, nil
 
 	case "raw":
 		if len(args) < 2 {
@@ -402,272 +410,72 @@ func protocolCommand(args []string) (string, bool, error) {
 	}
 }
 
-// sendMultipleCommands opens a single socket connection, sends each command
-// sequentially, reads each response, and only sends "quit" at the end.
-// If any command returns an error response, execution stops immediately.
-func sendMultipleCommands(sockPath string, cmds []string, timeout time.Duration) ([]string, error) {
-	if timeout <= 0 {
-		timeout = 2 * time.Second
+// displayText is a response as cyberhudctl prints it: one line per response
+// line, trimmed.
+func displayText(resp consoleproto.Response) string {
+	lines := resp.Lines()
+	for i, l := range lines {
+		lines[i] = strings.TrimSpace(l)
 	}
-	if len(cmds) == 0 {
-		return nil, errors.New("no commands to send")
-	}
-
-	conn, err := net.DialTimeout("unix", sockPath, timeout)
-	if err != nil {
-		return nil, err
-	}
-	defer conn.Close()
-
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-
-	r := bufio.NewReader(conn)
-
-	// Read greeting line — must start with "OK"
-	greeting, err := r.ReadString('\n')
-	if err != nil {
-		return nil, fmt.Errorf("reading greeting: %w", err)
-	}
-	greeting = strings.TrimSpace(greeting)
-	if !strings.HasPrefix(greeting, "OK") {
-		return nil, fmt.Errorf("unexpected greeting: %s", greeting)
-	}
-
-	var responses []string
-
-	for _, cmd := range cmds {
-		// Extend deadline for each command
-		_ = conn.SetDeadline(time.Now().Add(timeout))
-
-		// Send command
-		if _, err := io.WriteString(conn, cmd+"\n"); err != nil {
-			return responses, fmt.Errorf("writing command %q: %w", cmd, err)
-		}
-
-		// Read response lines until we get a line starting with "OK" or "ERR"
-		var respLines []string
-		for {
-			line, err := r.ReadString('\n')
-			if err != nil {
-				if ne, ok := err.(net.Error); ok && ne.Timeout() {
-					return responses, fmt.Errorf("timeout reading response for %q", cmd)
-				}
-				if errors.Is(err, io.EOF) {
-					return responses, fmt.Errorf("connection closed reading response for %q", cmd)
-				}
-				return responses, fmt.Errorf("reading response for %q: %w", cmd, err)
-			}
-			line = strings.TrimSpace(line)
-			if line == "" {
-				continue
-			}
-			respLines = append(respLines, line)
-			if strings.HasPrefix(line, "OK") || strings.HasPrefix(line, "ERR") {
-				break
-			}
-		}
-
-		resp := strings.Join(respLines, "\n")
-		responses = append(responses, resp)
-
-		// Stop on first error response
-		if isErrorResponse(resp) {
-			// Send quit before returning
-			_, _ = io.WriteString(conn, "quit\n")
-			return responses, fmt.Errorf("command %q failed: %s", cmd, resp)
-		}
-	}
-
-	// All commands succeeded — send quit
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-	_, _ = io.WriteString(conn, "quit\n")
-
-	return responses, nil
+	return strings.Join(lines, "\n")
 }
 
-func sendCommand(sockPath, cmd string, timeout time.Duration) (string, error) {
-	if timeout <= 0 {
-		timeout = 2 * time.Second
-	}
-	conn, err := net.DialTimeout("unix", sockPath, timeout)
-	if err != nil {
-		return "", err
-	}
-	defer conn.Close()
-
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-
-	r := bufio.NewReader(conn)
-	if _, err := r.ReadString('\n'); err != nil {
-		return "", err
-	}
-
-	if _, err := io.WriteString(conn, cmd+"\n"); err != nil {
-		return "", err
-	}
-	if _, err := io.WriteString(conn, "quit\n"); err != nil {
-		return "", err
-	}
-
-	lines := make([]string, 0, 8)
-	for {
-		line, err := r.ReadString('\n')
-		if err != nil {
-			if ne, ok := err.(net.Error); ok && ne.Timeout() {
-				break
-			}
-			if errors.Is(err, io.EOF) {
-				break
-			}
-			return "", err
-		}
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
-		if line == "OK bye" {
-			break
-		}
-		lines = append(lines, line)
-	}
-	if len(lines) == 0 {
-		return "", errors.New("empty response")
-	}
-	return strings.Join(lines, "\n"), nil
-}
-
-func isErrorResponse(resp string) bool {
-	resp = strings.TrimSpace(resp)
-	if resp == "" {
-		return true
-	}
-	firstLine := resp
-	if idx := strings.IndexByte(resp, '\n'); idx >= 0 {
-		firstLine = resp[:idx]
-	}
-	return strings.HasPrefix(firstLine, "ERR ")
-}
-
-func formatResponseForDisplay(cmd, resp string) string {
-	if strings.EqualFold(strings.TrimSpace(cmd), "help modes") {
-		if pretty := formatHelpModesResponse(resp); pretty != "" {
+func formatResponseForDisplay(cmd string, resp consoleproto.Response) string {
+	if resp.OK && strings.EqualFold(strings.TrimSpace(cmd), "help modes") {
+		if pretty := formatHelpModes(consoleproto.ParseHelpModes(resp)); pretty != "" {
 			return pretty
 		}
 	}
-	return resp
+	return displayText(resp)
 }
 
-func formatHelpModesResponse(resp string) string {
-	lines := strings.Split(strings.TrimSpace(resp), "\n")
-	if len(lines) == 0 {
-		return ""
-	}
-	if strings.TrimSpace(lines[0]) != "OK" {
-		return ""
-	}
-
-	type modeOption struct {
-		key     string
-		typ     string
-		def     string
-		summary string
-	}
-	type modeCommand struct {
-		verb    string
-		usage   string
-		summary string
-		title   string
-		scope   string
-		options []modeOption
-	}
-
-	var out []modeCommand
-	var current *modeCommand
-	for _, raw := range lines[1:] {
-		line := strings.TrimSpace(raw)
-		if line == "" {
-			continue
-		}
-		if strings.HasPrefix(line, "verb=") {
-			kv := parseKeyValueLine(line)
-			if kv["verb"] == "" {
-				continue
-			}
-			cmd := modeCommand{
-				verb:    kv["verb"],
-				usage:   kv["usage"],
-				summary: kv["summary"],
-				title:   kv["mode_title"],
-				scope:   kv["scope"],
-			}
-			out = append(out, cmd)
-			current = &out[len(out)-1]
-			continue
-		}
-		if strings.HasPrefix(line, "option=") && current != nil {
-			kv := parseKeyValueLine(line)
-			if kv["option"] == "" {
-				continue
-			}
-			current.options = append(current.options, modeOption{
-				key:     kv["option"],
-				typ:     kv["type"],
-				def:     kv["default"],
-				summary: kv["summary"],
-			})
-		}
-	}
-	if len(out) == 0 {
-		return ""
-	}
-
+// formatHelpModes renders a "help modes" response for reading, or "" when
+// it lists no commands.
+func formatHelpModes(cmds []consoleproto.HelpCommand) string {
 	var b strings.Builder
-	b.WriteString("Mode Commands:\n")
-	for i, cmd := range out {
-		if i > 0 {
+	n := 0
+	for _, cmd := range cmds {
+		if cmd.Verb == "" {
+			continue
+		}
+		if n == 0 {
+			b.WriteString("Mode Commands:\n")
+		} else {
 			b.WriteByte('\n')
 		}
-		fmt.Fprintf(&b, "- %s", cmd.verb)
-		if cmd.title != "" || cmd.scope != "" {
-			fmt.Fprintf(&b, " (%s", cmd.title)
-			if cmd.scope != "" {
-				fmt.Fprintf(&b, ", scope=%s", cmd.scope)
+		n++
+		var title, scope string
+		var options []consoleproto.OptionRow
+		if cmd.Mode != nil {
+			title, scope, options = cmd.Mode.Title, cmd.Mode.Scope, cmd.Mode.Options
+		}
+		fmt.Fprintf(&b, "- %s", cmd.Verb)
+		if title != "" || scope != "" {
+			fmt.Fprintf(&b, " (%s", title)
+			if scope != "" {
+				fmt.Fprintf(&b, ", scope=%s", scope)
 			}
 			b.WriteString(")")
 		}
 		b.WriteByte('\n')
-		if cmd.summary != "" {
-			fmt.Fprintf(&b, "  %s\n", cmd.summary)
+		if cmd.Summary != "" {
+			fmt.Fprintf(&b, "  %s\n", cmd.Summary)
 		}
-		if cmd.usage != "" {
-			fmt.Fprintf(&b, "  usage: %s\n", cmd.usage)
+		if cmd.Usage != "" {
+			fmt.Fprintf(&b, "  usage: %s\n", cmd.Usage)
 		}
-		if len(cmd.options) > 0 {
+		var shown []consoleproto.OptionRow
+		for _, opt := range options {
+			if opt.Key != "" {
+				shown = append(shown, opt)
+			}
+		}
+		if len(shown) > 0 {
 			b.WriteString("  options:\n")
-			for _, opt := range cmd.options {
-				fmt.Fprintf(&b, "    - %s (%s, default=%s): %s\n", opt.key, opt.typ, opt.def, opt.summary)
+			for _, opt := range shown {
+				fmt.Fprintf(&b, "    - %s (%s, default=%s): %s\n", opt.Key, opt.Type, opt.Default, opt.Summary)
 			}
 		}
 	}
 	return strings.TrimRight(b.String(), "\n")
-}
-
-var keyValuePattern = regexp.MustCompile(`([a-zA-Z_]+)=("[^"]*"|[^ ]+)`)
-
-func parseKeyValueLine(line string) map[string]string {
-	out := map[string]string{}
-	matches := keyValuePattern.FindAllStringSubmatch(line, -1)
-	for _, m := range matches {
-		if len(m) != 3 {
-			continue
-		}
-		val := m[2]
-		if strings.HasPrefix(val, `"`) && strings.HasSuffix(val, `"`) {
-			if u, err := strconv.Unquote(val); err == nil {
-				val = u
-			}
-		}
-		out[m[1]] = val
-	}
-	return out
 }

@@ -10,6 +10,7 @@ import (
 	"testing/quick"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/scale"
 )
 
 // ---------------------------------------------------------------------------
@@ -59,8 +60,7 @@ func TestPropertyDrawImageScaledNearestNeighborCorrectness(t *testing.T) {
 			}
 		}
 
-		// Call scaleNearestNeighbor directly.
-		result := scaleNearestNeighbor(src, input.DstW, input.DstH)
+		result := scale.NearestNeighbor(src, input.DstW, input.DstH)
 
 		// Verify the result dimensions.
 		if result.Bounds().Dx() != input.DstW || result.Bounds().Dy() != input.DstH {

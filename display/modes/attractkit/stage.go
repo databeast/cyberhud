@@ -1,12 +1,11 @@
 package attractkit
 
 import (
-	"hash/fnv"
 	"math"
-	"time"
 
-	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/widgets"
 )
@@ -14,15 +13,6 @@ import (
 // TinyPanel is the shorter-side size below which a scene's panel gets the bare
 // picture: no glow, fringes or scanlines. There is no room for decoration.
 const TinyPanel = 24
-
-// CacheKey fingerprints the visible frame. On a fast panel the scene moves
-// every frame, so the key carries the frame tick and the region redraws each
-// step. A slow panel's frame changes only with the run.
-func CacheKey(f Frame, now time.Time, fast bool, fingerprint string) uint32 {
-	h := fnv.New32a()
-	WriteTick(h, now, fast)
-	return region.CalcRegionCacheKey(fingerprint, f.Cycle, h.Sum32())
-}
 
 // Stage is the engine every attract-scene style drives. It draws the scene at
 // the panel's size onto a canvas at the frame's moment, composes the scene's
@@ -33,17 +23,18 @@ func CacheKey(f Frame, now time.Time, fast bool, fingerprint string) uint32 {
 func Stage(sc Scene, f Frame, ctx style.StyleContext, fx Effects) style.ViewData {
 	h := ctx.Hints()
 	w, ht := h.PixelWidth, h.PixelHeight
-	vd := style.ViewData{Accent: sc.Palette.Accent}
+	vd := style.ViewData{Accent: sharedcolor.AccentOf(sc.Palette.Accent)}
 	if w < 1 || ht < 1 || f.Fade.Clamp() >= 1 {
-		style.GuardEmptyItems(&vd)
+		modekit.GuardEmptyItems(&vd)
 		return vd
 	}
-	mono := ctx.Cap().FadeStyle() == texteffect.Dissolve
+	mono := texteffect.FadeStyleFor(ctx.Cap()) == texteffect.Dissolve
 	c := NewCanvas(w, ht, sc, mono)
 	c.P, c.T, c.Seed = f.P, f.T, f.Seed
+	c.Depth = ctx.Cap().Depth()
 	c.At = FrameTime(ctx)
 	sc.Draw(c)
-	vd.Accent = c.Pal.Accent
+	vd.Accent = sharedcolor.AccentOf(c.Pal.Accent)
 
 	lk := LookFor(ctx, fx, TinyPanel)
 	screen := Compose(c.Back, c.Fore, lk, Layers{
@@ -62,8 +53,16 @@ func Stage(sc Scene, f Frame, ctx style.StyleContext, fx Effects) style.ViewData
 			vd.Sprites = append(vd.Sprites, *s)
 		}
 	}
-	style.GuardEmptyItems(&vd)
+	modekit.GuardEmptyItems(&vd)
 	return vd
+}
+
+// StageBuild is the engine a style of a mode with no knobs of its own
+// drives: Stage on the view's scene, at the frame's moment, with the view's
+// effect switches. Every animated value arrives resolved in the frame; this
+// only places and draws.
+func StageBuild(v View, ctx style.StyleContext, _ Params) style.ViewData {
+	return Stage(v.Scene, v.Frame, ctx, v.Effects)
 }
 
 // chromaShift is how far the fringes sit from the picture: a resting unit on

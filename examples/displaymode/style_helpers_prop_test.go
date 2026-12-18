@@ -58,12 +58,12 @@ func TestPropertyViewDataConversionEmptyItemsGuard(t *testing.T) {
 
 		if allEmptyItems(items) {
 			expected := []string{"(template)"}
-			if !reflect.DeepEqual(result.Items, expected) {
-				t.Fatalf("allEmptyItems=true: expected %v, got %v", expected, result.Items)
+			if !reflect.DeepEqual(convertFromStyleViewData(result).Items, expected) {
+				t.Fatalf("allEmptyItems=true: expected %v, got %v", expected, convertFromStyleViewData(result).Items)
 			}
 		} else {
-			if !reflect.DeepEqual(result.Items, items) {
-				t.Fatalf("allEmptyItems=false: expected items %v preserved, got %v", items, result.Items)
+			if !reflect.DeepEqual(convertFromStyleViewData(result).Items, items) {
+				t.Fatalf("allEmptyItems=false: expected items %v preserved, got %v", items, convertFromStyleViewData(result).Items)
 			}
 		}
 	})

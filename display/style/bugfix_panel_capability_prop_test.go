@@ -5,6 +5,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
@@ -40,7 +41,7 @@ func TestBugCondition_RapidRefreshInversion(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelW,
 			PixelHeight: pixelH,
-			Capability:  int(style.ColorFast),
+			Capability:  style.ColorFast,
 		}
 
 		fitness := style.EvaluateFitness(reqs, hints)
@@ -78,7 +79,7 @@ func TestBugCondition_ColorCapabilityMissing(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelW,
 			PixelHeight: pixelH,
-			Capability:  int(style.MonoFast),
+			Capability:  style.MonoFast,
 		}
 
 		fitness := style.EvaluateFitness(reqs, hints)
@@ -141,12 +142,8 @@ func genPreservationHints(t *rapid.T) textlayout.TextHints {
 	return textlayout.TextHints{
 		PixelWidth:         rapid.IntRange(0, 1000).Draw(t, "pixelWidth"),
 		PixelHeight:        rapid.IntRange(0, 1000).Draw(t, "pixelHeight"),
-		GlyphWidth:         rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-		GlyphHeight:        rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-		GlyphAdvance:       rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-		RowHeight:          rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 		PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-		Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+		Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 	}
 }
 
@@ -163,23 +160,15 @@ func TestPreservation_ZeroDimensionUnsupported(t *testing.T) {
 			hints = textlayout.TextHints{
 				PixelWidth:         0,
 				PixelHeight:        rapid.IntRange(0, 1000).Draw(t, "pixelHeight"),
-				GlyphWidth:         rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-				GlyphHeight:        rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-				GlyphAdvance:       rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-				RowHeight:          rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 				PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-				Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+				Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 			}
 		} else {
 			hints = textlayout.TextHints{
 				PixelWidth:         rapid.IntRange(0, 1000).Draw(t, "pixelWidth"),
 				PixelHeight:        0,
-				GlyphWidth:         rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-				GlyphHeight:        rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-				GlyphAdvance:       rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-				RowHeight:          rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 				PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-				Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+				Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 			}
 		}
 
@@ -219,12 +208,8 @@ func TestPreservation_UndersizedDimensionsUnsupported(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:         pixW,
 			PixelHeight:        pixH,
-			GlyphWidth:         rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-			GlyphHeight:        rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-			GlyphAdvance:       rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-			RowHeight:          rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 			PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-			Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+			Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 		}
 
 		fitness := style.EvaluateFitness(reqs, hints)
@@ -263,12 +248,8 @@ func TestPreservation_AdequateDimensionsOptimal(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:         pixW,
 			PixelHeight:        pixH,
-			GlyphWidth:         rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-			GlyphHeight:        rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-			GlyphAdvance:       rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-			RowHeight:          rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 			PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-			Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+			Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 		}
 
 		fitness := style.EvaluateFitness(reqs, hints)
@@ -308,12 +289,8 @@ func TestPreservation_MeetsMinButNotPreferredFull(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:         pixW,
 			PixelHeight:        pixH,
-			GlyphWidth:         rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-			GlyphHeight:        rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-			GlyphAdvance:       rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-			RowHeight:          rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 			PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-			Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+			Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 		}
 
 		fitness := style.EvaluateFitness(reqs, hints)
@@ -345,12 +322,8 @@ func TestPreservation_TextConstraintsUnsupported(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:         rapid.IntRange(10, 30).Draw(t, "pixelWidth"),
 			PixelHeight:        rapid.IntRange(10, 30).Draw(t, "pixelHeight"),
-			GlyphWidth:         5,
-			GlyphHeight:        7,
-			GlyphAdvance:       6,
-			RowHeight:          10,
 			PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-			Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+			Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 		}
 
 		fitness := style.EvaluateFitness(reqs, hints)
@@ -378,11 +351,11 @@ func TestPreservation_FullBehaviorAcrossAllInputs(t *testing.T) {
 			t.Fatalf("EvaluateFitness tier mismatch for non-capability inputs.\n"+
 				"reqs: {MinWidth: %d, MinHeight: %d, PreferredWidth: %d, PreferredHeight: %d, "+
 				"MinRows: %d, MinCharsPerLine: %d}\n"+
-				"hints: {PixelWidth: %d, PixelHeight: %d, GlyphAdvance: %d, RowHeight: %d}\n"+
+				"hints: {PixelWidth: %d, PixelHeight: %d}\n"+
 				"expected tier: %d, actual: %d (tier: %d)",
 				reqs.MinWidth, reqs.MinHeight, reqs.PreferredWidth, reqs.PreferredHeight,
 				reqs.MinRows, reqs.MinCharsPerLine,
-				hints.PixelWidth, hints.PixelHeight, hints.GlyphAdvance, hints.RowHeight,
+				hints.PixelWidth, hints.PixelHeight,
 				expectedTier, actual, actualTier)
 		}
 	})

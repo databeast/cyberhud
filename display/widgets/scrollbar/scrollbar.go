@@ -45,9 +45,9 @@ func Render(cfg Config) *widgets.Sprite {
 			}
 		}
 		return &widgets.Sprite{
-			Image:    img,
-			Position: cfg.Bounds.Min,
-			Label:    "scrollbar",
+			Image: img,
+			Place: widgets.At(cfg.Bounds.Min),
+			Label: "scrollbar",
 		}
 	}
 
@@ -84,8 +84,8 @@ func Render(cfg Config) *widgets.Sprite {
 	}
 
 	return &widgets.Sprite{
-		Image:    img,
-		Position: cfg.Bounds.Min,
-		Label:    "scrollbar",
+		Image: img,
+		Place: widgets.At(cfg.Bounds.Min),
+		Label: "scrollbar",
 	}
 }

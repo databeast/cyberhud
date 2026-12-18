@@ -16,7 +16,7 @@ func TestScoredFitness_ColorFastPanel_PrefersColorStyle(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:  128,
 		PixelHeight: 128,
-		Capability:  int(style.ColorFast),
+		Capability:  style.ColorFast,
 	}
 
 	monoFitness := style.EvaluateFitness(style.SurfaceRequirements{
@@ -45,7 +45,7 @@ func TestScoredFitness_CapabilityProximityTiebreak(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:  128,
 		PixelHeight: 128,
-		Capability:  int(style.ColorFast),
+		Capability:  style.ColorFast,
 	}
 
 	// Both fit the panel, but ColorFast should score higher than MonoFast.
@@ -69,7 +69,7 @@ func TestScoredFitness_ResolutionProximityTiebreak(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:  128,
 		PixelHeight: 128,
-		Capability:  int(style.ColorFast),
+		Capability:  style.ColorFast,
 	}
 
 	exactFitness := style.EvaluateFitness(style.SurfaceRequirements{
@@ -92,7 +92,7 @@ func TestScoredFitness_MonoPanel_BlocksColorStyles(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:  128,
 		PixelHeight: 64,
-		Capability:  int(style.MonoFast),
+		Capability:  style.MonoFast,
 	}
 
 	colorFitness := style.EvaluateFitness(style.SurfaceRequirements{

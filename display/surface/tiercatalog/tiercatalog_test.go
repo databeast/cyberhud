@@ -162,7 +162,7 @@ func TestBuild_128x128_DesignExample(t *testing.T) {
 		{tiercatalog.TierLarge, 16, 8, 9, 18},
 		{tiercatalog.TierHuge, 16, 8, 9, 18},
 		{tiercatalog.TierColossal, 16, 8, 9, 18},
-		{tiercatalog.TierFullsize, 16, 8, 9, 18},
+		{tiercatalog.TierFull, 16, 8, 9, 18},
 	}
 
 	for _, tc := range tests {
@@ -251,7 +251,7 @@ func TestBuild_TwoQualifyingFonts(t *testing.T) {
 	smallEntry, _ := cat.Get(tiercatalog.TierSmall)
 	normalEntry, _ := cat.Get(tiercatalog.TierNormal)
 	largeEntry, _ := cat.Get(tiercatalog.TierLarge)
-	fullEntry, _ := cat.Get(tiercatalog.TierFullsize)
+	fullEntry, _ := cat.Get(tiercatalog.TierFull)
 
 	// Small should be height 8 (exact match for target 8).
 	if smallEntry.GlyphHeight != 8 {
@@ -384,7 +384,7 @@ func TestBuild_TieBreaking_MixedHeights(t *testing.T) {
 	}
 
 	// Fullsize tier should be height 16 with spleen's metrics (spleen wins tie at height 16).
-	fullEntry, _ := cat.Get(tiercatalog.TierFullsize)
+	fullEntry, _ := cat.Get(tiercatalog.TierFull)
 	if fullEntry.GlyphHeight != 16 {
 		t.Errorf("fullsize: GlyphHeight = %d, want 16", fullEntry.GlyphHeight)
 	}
@@ -520,36 +520,6 @@ func TestBuild_Monotonicity(t *testing.T) {
 	}
 	if colossal.GlyphHeight > full.GlyphHeight {
 		t.Errorf("monotonicity: colossal(%d) > full(%d)", colossal.GlyphHeight, full.GlyphHeight)
-	}
-}
-
-// TestBackwardCompat_TierFullsizeAlias verifies that Get(TierFullsize) returns
-// the exact same entry as Get(TierFull). This is the alias handling requirement.
-func TestBackwardCompat_TierFullsizeAlias(t *testing.T) {
-	restore := font.SnapshotAndClear()
-	defer restore()
-	registerTestFonts()
-
-	cat, err := tiercatalog.Build(tiercatalog.Params{
-		PixelWidth:  128,
-		PixelHeight: 128,
-		MinChars:    10,
-	})
-	if err != nil {
-		t.Fatalf("Build failed: %v", err)
-	}
-
-	fullEntry, fullOK := cat.Get(tiercatalog.TierFull)
-	fullsizeEntry, fullsizeOK := cat.Get(tiercatalog.TierFullsize)
-
-	if !fullOK {
-		t.Fatal("Get(TierFull) returned false")
-	}
-	if !fullsizeOK {
-		t.Fatal("Get(TierFullsize) returned false")
-	}
-	if fullEntry != fullsizeEntry {
-		t.Errorf("TierFullsize alias broken:\n  TierFull    = %+v\n  TierFullsize = %+v", fullEntry, fullsizeEntry)
 	}
 }
 
@@ -944,37 +914,6 @@ func TestBuild_CustomMMOverride(t *testing.T) {
 	normalCustom, _ := catCustom.Get(tiercatalog.TierNormal)
 	if normalCustom.GlyphHeight != 12 {
 		t.Errorf("Normal (custom 3.0mm): GlyphHeight = %d, want 12", normalCustom.GlyphHeight)
-	}
-}
-
-// TestBuild_TierFullsize_Alias explicitly tests that Get(TierFullsize) returns
-// the same entry as Get(TierFull).
-func TestBuild_TierFullsize_Alias(t *testing.T) {
-	restore := font.SnapshotAndClear()
-	defer restore()
-	registerTestFonts()
-
-	cat, err := tiercatalog.Build(tiercatalog.Params{
-		PixelWidth:  128,
-		PixelHeight: 128,
-		MinChars:    10,
-	})
-	if err != nil {
-		t.Fatalf("Build failed: %v", err)
-	}
-
-	fullEntry, fullOK := cat.Get(tiercatalog.TierFull)
-	fullsizeEntry, fullsizeOK := cat.Get(tiercatalog.TierFullsize)
-
-	if !fullOK {
-		t.Fatal("Get(TierFull) returned false")
-	}
-	if !fullsizeOK {
-		t.Fatal("Get(TierFullsize) returned false")
-	}
-	if fullEntry != fullsizeEntry {
-		t.Errorf("TierFullsize alias mismatch:\n  TierFull    = %+v\n  TierFullsize = %+v",
-			fullEntry, fullsizeEntry)
 	}
 }
 

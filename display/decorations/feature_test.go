@@ -21,7 +21,7 @@ var toyFeature = New("toy", func() toy { return toy{Mode: "plain", Size: 1} },
 		Set:     func(s *toy, v string) { s.Mode = v }},
 	Spec[toy]{Key: "toy_size", Kind: KindInt, Min: 0, Max: 10, Summary: "Size.",
 		Set: func(s *toy, v string) { s.Size = Atoi(v) }},
-	Spec[toy]{Key: "toy_colors", Kind: KindColorList, Summary: "Colors.", Allowed: ColorNames,
+	Spec[toy]{Key: "toy_colors", Kind: KindColorList, Summary: "Colors.",
 		Set: func(s *toy, v string) { s.Colors = ColorList(v) }},
 )
 
@@ -167,6 +167,19 @@ func TestDefaultsAreTaggedAndMerge(t *testing.T) {
 	}
 	if !toyFeature.Resolve("toy-defaults", m.For("toy"), panel).On {
 		t.Error("a tagged style default should apply")
+	}
+}
+
+func TestParseColorName(t *testing.T) {
+	for in, want := range map[string]ColorName{" Accent ": Accent, "RED": "red", "amber": "amber"} {
+		if got, err := ParseColorName(in); err != nil || got != want {
+			t.Errorf("ParseColorName(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"", "none", "auto", "magenta"} {
+		if got, err := ParseColorName(in); err == nil {
+			t.Errorf("ParseColorName(%q) = %q, want an error", in, got)
+		}
 	}
 }
 

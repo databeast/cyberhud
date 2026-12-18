@@ -13,7 +13,7 @@ import (
 // policy, snapshot data, and layout parameters.
 //
 // Rules:
-//   - If !pol.ShowLED → return nil
+//   - If !v.ShowLED → return nil
 //   - If effectiveWidth < 6 → return nil (suppression)
 //   - LED state: On for even ticks (ledTick%2 == 0), Off for odd
 //   - Position: top-right corner = (contentOffsetX + effectiveWidth - 6, contentOffsetY), diameter 6
@@ -21,8 +21,7 @@ import (
 //   - Foreground: highest-severity zone's color (lowest ZoneID tiebreaker) on color; native FG on mono
 //   - Returns Sprite with label "led/on" or "led/off"
 func buildLEDSprite(
-	pol source.Policy,
-	snap source.ThermalSnapshot,
+	v source.View,
 	ledTick int,
 	effectiveWidth int,
 	effectiveHeight int,
@@ -34,7 +33,7 @@ func buildLEDSprite(
 	nativeFG color.RGBA,
 ) *widgets.Sprite {
 	// Suppress if show_led is disabled.
-	if !pol.ShowLED {
+	if !v.ShowLED {
 		return nil
 	}
 
@@ -67,7 +66,7 @@ func buildLEDSprite(
 	}
 
 	// Determine foreground color.
-	fg := determineLEDForeground(pol, snap, isColor, nativeFG)
+	fg := determineLEDForeground(v, isColor, nativeFG)
 
 	// Render the LED widget.
 	result := led.Render(led.Config{
@@ -87,16 +86,16 @@ func buildLEDSprite(
 // determineLEDForeground determines the LED foreground color.
 // On color panels: uses the highest-severity zone's severity color (lowest ZoneID tiebreaker).
 // On monochrome panels: uses the native foreground color.
-func determineLEDForeground(pol source.Policy, snap source.ThermalSnapshot, isColor bool, nativeFG color.RGBA) color.RGBA {
+func determineLEDForeground(v source.View, isColor bool, nativeFG color.RGBA) color.RGBA {
 	if !isColor {
 		return nativeFG
 	}
 
 	// Find the highest severity across all zones; lowest ZoneID breaks ties.
 	highestSeverity := 0
-	for _, z := range snap.Zones {
-		ec := effectiveCritical(z, float64(pol.CritThreshold))
-		sev := severity(z.TempC, float64(pol.WarnThreshold), ec)
+	for _, z := range v.Zones {
+		ec := effectiveCritical(z, float64(v.CritThreshold))
+		sev := severity(z.TempC, float64(v.WarnThreshold), ec)
 		if sev > highestSeverity {
 			highestSeverity = sev
 		}

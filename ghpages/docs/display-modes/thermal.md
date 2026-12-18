@@ -2425,17 +2425,7 @@ Each style automatically selects the best bitmap font for the available panel sp
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `substyle` | string | Presentation; empty picks one for each region | (empty) | empty, overview, compact, minimal, thermometer, spark, heatmap, leds, avg-thermo, detail, graph, timegraph |
-| `font` | string | Font selection (auto or a registered font ID) | auto | any valid string (auto or a registered font ID) |
-| `refresh_ms` | int | Sampling interval in milliseconds controlling how often thermal zones are polled | 2000 | 500–120000 |
-| `warn_threshold` | int | Warning temperature threshold in °C; must be strictly less than `crit_threshold` (rejected if not) | 70 | 0 or above (must be < crit_threshold) |
-| `crit_threshold` | int | Critical temperature threshold in °C; must be strictly greater than `warn_threshold` | 90 | 0 or above (must be > warn_threshold) |
-| `unit` | string | Temperature display unit | C | C, F |
-| `fgcolor` | string | Foreground color palette for thermal zone visuals on color panels | thermal | thermal, cyan, green, amber, red, white, none |
-| `show_led` | bool | Show LED activity indicator in the top-right corner blinking on each refresh cycle | true | true, false |
-| `show_refresh_bar` | bool | Show refresh progress bar at bottom edge indicating time until next sample | true | true, false |
+--8<-- "_generated/options/thermal.md"
 
 Thermal also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 

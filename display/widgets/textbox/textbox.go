@@ -134,8 +134,8 @@ func Render(cfg Config) *widgets.Sprite {
 	}
 
 	return &widgets.Sprite{
-		Image:    img,
-		Position: cfg.Bounds.Min,
-		Label:    label,
+		Image: img,
+		Place: widgets.At(cfg.Bounds.Min),
+		Label: label,
 	}
 }

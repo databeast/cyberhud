@@ -6,7 +6,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/system/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
 // buildCompactStyle is the shared "compact" variant builder — the name tag.
@@ -17,8 +16,7 @@ import (
 // compact instead presents a centred, accented two-line block (hostname above
 // its primary address) that occupies the panel with intent. Emptiness, where it
 // remains, is balanced around the block rather than dumped below it.
-func buildCompactStyle(snapshot source.SystemSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	_ = pol
+func buildCompactStyle(snapshot source.SystemSnapshot, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 0})
 	isColor := isColorPanel(ctx)
@@ -33,50 +31,26 @@ func buildCompactStyle(snapshot source.SystemSnapshot, pol source.Policy, ctx st
 	cw := bridge.AvailableContentWidth()
 	visibleRows := bridge.MaxVisibleRows(m)
 
-	// fitRow sizes a row down from the default tier until its whole text fits the
+	// row sizes a row down from the default tier until its whole text fits the
 	// width (never truncated — a clipped "myhost: 192.16…" is useless, and the
-	// ellipsis would tofu on the bitmap fonts). Returns the text, its tier, and
-	// that tier's row height.
-	fitRow := func(s string) (string, tiercatalog.Tier, int) {
-		tier, ok := ctx.FitTier(s, cw, tiercatalog.TierNormal)
-		if !ok {
-			if all := ctx.FontCatalog().Tiers(); len(all) > 0 {
-				tier = all[0]
-			}
-		}
-		return s, tier, ctx.Metrics(tier).RowHeight()
+	// ellipsis would tofu on the bitmap fonts).
+	row := func(s string, c color.Color) style.Row {
+		m := ctx.Metrics(fitTier(ctx, s, cw))
+		return style.Row{Text: s, Font: m, Height: m.RowHeight(), Color: pick(isColor, c, nil)}
 	}
 
 	// Short strip: one dense line.
 	if visibleRows <= 2 {
-		line, tier, _ := fitRow(host + ": " + ip)
-		var colors []color.Color
-		if isColor {
-			colors = []color.Color{defHostColor}
-		}
-		return style.ViewData{Items: []string{line}, Colors: colors, Tiers: []tiercatalog.Tier{tier}}
+		return style.ViewData{Text: style.TextBlock{Rows: []style.Row{row(host+": "+ip, defHostColor)}, Visible: 1}}
 	}
 
 	// Roomier panel: centred two-line block so the space reads as authored.
-	hostText, hostTier, hostH := fitRow(host)
-	ipText, ipTier, ipH := fitRow(ip)
-	blockH := hostH + ipH
+	rows := []style.Row{row(host, defHostColor), row(ip, defLabelColor)}
+	blockH := rows[0].Height + rows[1].Height
 	availH := bridge.AvailableContentHeight()
 	offsetY := style.TTYY(0)
 	if availH > blockH {
 		offsetY = style.TTYY((availH - blockH) / 2)
 	}
-
-	var colors []color.Color
-	if isColor {
-		colors = []color.Color{defHostColor, defLabelColor}
-	}
-
-	return style.ViewData{
-		Items:      []string{hostText, ipText},
-		Colors:     colors,
-		Tiers:      []tiercatalog.Tier{hostTier, ipTier},
-		OffsetY:    offsetY,
-		RowHeights: []int{hostH, ipH},
-	}
+	return style.ViewData{Text: style.TextBlock{Rows: rows, OffsetY: offsetY, Visible: 2}}
 }

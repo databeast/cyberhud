@@ -6,7 +6,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-var gaugesRegistry = style.NewRegistry[source.GaugeSet, source.Policy](
+var gaugesRegistry = style.NewRegistry[source.View](
 	styles.GaugesDefaultStyle,
 	styles.GaugesMonoSlowStyle,
 	styles.GaugesMonoFastStyle,

@@ -41,8 +41,16 @@ plugins:
 
 exclude_docs: |
   display-modes/img/**/_gallery.md
+  _generated/
 
 markdown_extensions:
+  # Generated tables (buildtools/docgen) are included with
+  # --8<-- "_generated/options/<mode>.md"; a missing fragment fails the build.
+  # base_path is relative to where mkdocs runs: ghpages/ for make
+  # docs-preview, the repository root in docs.yml.
+  - pymdownx.snippets:
+      base_path: [docs, ghpages/docs]
+      check_paths: true
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences:

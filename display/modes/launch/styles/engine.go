@@ -9,6 +9,7 @@ import (
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/modes/launch/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
@@ -31,13 +32,13 @@ const (
 // launchTier is the font tier the output is set in.
 const launchTier = tiercatalog.TierNormal
 
-func buildTail(snap source.Snapshot, _ source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func buildTail(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
 	m := ctx.Metrics(launchTier)
 	bridge := ctx.Layout(0)
 	cw := bridge.AvailableContentWidth()
 	budget := bridge.MaxVisibleRows(m)
 	if !m.Usable() || cw <= 0 || budget <= 0 {
-		return style.ViewData{Items: []string{msgTooSmall}}
+		return modekit.Message(ctx, msgTooSmall)
 	}
 
 	lines := snap.Lines
@@ -60,20 +61,16 @@ func buildTail(snap source.Snapshot, _ source.Policy, ctx style.StyleContext, d 
 		items, colors = []string{msgWaiting}, []color.Color{nil}
 	}
 
-	ox, _ := bridge.ContentOrigin()
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 	offsets := make([]style.TTYX, len(items))
 	tiers := make([]tiercatalog.Tier, len(items))
 	for i := range items {
 		offsets[i] = style.TTYX(ox)
 		tiers[i] = launchTier
 	}
-	return style.ViewData{
-		Items:        items,
-		Colors:       colors,
-		Tiers:        tiers,
-		LineOffsets:  offsets,
-		VisibleCount: len(items),
-	}
+	rows := modekit.PlacedRows(ctx, items, colors, tiers, offsets)
+	return style.ViewData{Text: style.TextBlock{Rows: rows, Visible: len(rows)}}
 }
 
 // render returns a line's row text and color for this style's panel class.

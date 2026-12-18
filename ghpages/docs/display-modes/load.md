@@ -41,9 +41,7 @@ Load is a difference between two readings, so for the first second after the mod
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| font | string | Font selection | auto | registered font ID or auto |
+--8<-- "_generated/options/load.md"
 
 The mode has one look, with one style per panel named `<capability>-<W>x<H>` (e.g. `color-fast-240x240`). Each region gets the style that best fits it; there is no sub-style to choose.
 

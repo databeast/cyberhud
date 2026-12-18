@@ -8,11 +8,10 @@ import (
 // Load style declarations for 16x8 LED matrix panels.
 
 var GrayscaleFast16x8Style = def{
-	name: "grayscale-fast-16x8",
-	reqs: style.SurfaceRequirements{MinWidth: 16, MinHeight: 8, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast16x8},
+	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8},
+	p:  Params{BuildFn: buildGrayscaleFast16x8},
 }
 
-func buildGrayscaleFast16x8(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return strainListBuild(snap, pol, ctx, d.p)
+func buildGrayscaleFast16x8(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return strainListBuild(snap, ctx, d.p)
 }

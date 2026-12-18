@@ -16,7 +16,7 @@ func TestProperty_OrientationFlipProducesTrue180Rotation(t *testing.T) {
 		}
 
 		// Main screen is index 0
-		screen := def.Virtual[0]
+		screen := def.Screens[0]
 		config, ok := screen.Orientations[driver.OrientationFlip]
 		if !ok {
 			t.Fatalf("main screen has no OrientationFlip config")
@@ -78,11 +78,11 @@ func TestProperty_PreservationNonFlipOrientations(t *testing.T) {
 			t.Fatalf("panels.Get failed: %v", err)
 		}
 
-		if c.ScreenIndex >= len(def.Virtual) {
-			t.Fatalf("screen index %d out of range (have %d screens)", c.ScreenIndex, len(def.Virtual))
+		if c.ScreenIndex >= len(def.Screens) {
+			t.Fatalf("screen index %d out of range (have %d screens)", c.ScreenIndex, len(def.Screens))
 		}
 
-		screen := def.Virtual[c.ScreenIndex]
+		screen := def.Screens[c.ScreenIndex]
 		config, ok := screen.Orientations[c.Orientation]
 		if !ok {
 			t.Fatalf("screen[%d] %q has no orientation %q", c.ScreenIndex, screen.Name, c.Orientation)

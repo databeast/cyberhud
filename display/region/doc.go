@@ -11,7 +11,9 @@
 //   - RegionManager: Owns region lifecycle — allocation, validation, lookup, and mode routing — operating on sub-image views of the VirtualDisplay.
 //   - FlushPath: Extracts per-screen rectangles from the VirtualDisplay and pushes pixel data to hardware draw targets.
 //   - RenderLoop: Tick-driven renderer that coordinates per-frame rendering and input dispatch across all regions managed by the RegionManager, flushing results through the FlushPath.
-//   - ModeSwitch: Command handler that routes runtime mode-change requests through the RegionManager to individual regions.
+//
+// Every mode switch goes through [RegionManager.Switch] (off the render
+// goroutine) or [LoopControl] (on it).
 //
 // # How to Wire a Region from Scratch
 //
@@ -19,9 +21,9 @@
 //
 //  1. Call [ActivatePanel] with a [PanelActivationConfig] containing screen positions,
 //     layout, and available modes. This constructs the [VirtualDisplay],
-//     [RegionManager], [FlushPath], [RenderLoop], and [ModeSwitch].
+//     [RegionManager], [FlushPath] and [RenderLoop].
 //  2. For each [Region], call [Region.SetModeFactory] to inject the [ModeFactory]
-//     that constructs [ModeInstance] values for that region's available display modes.
+//     that constructs [modeapi.ModeInstance] values for that region's available display modes.
 //  3. Call [RenderLoop.Apply] with [WithRenderer] to set the [Renderer] responsible
 //     for rendering each region's active mode instance every frame.
 //  4. Call [RenderLoop.Apply] with [WithInputDispatcher] to set the [InputDispatcher]
@@ -43,7 +45,7 @@
 //
 // [Region.SetMode] performs a three-phase lifecycle transition with panic recovery:
 //
-//  1. Construct: The [ModeFactory] is called to build a new [ModeInstance] for the
+//  1. Construct: The [ModeFactory] is called to build a new [modeapi.ModeInstance] for the
 //     requested mode. If the factory panics, the panic is recovered, the previous
 //     mode is retained, and an error is returned.
 //  2. Activate: The new instance's Activate method is called. If Activate panics,
@@ -60,8 +62,8 @@
 // # Per-Region Tick Scheduling
 //
 // Each display mode may declare its own preferred tick interval via the
-// [TickRateProvider] interface. Modes register themselves by calling
-// [RegisterTickRate] from their package init functions, associating a mode ID
+// [modeapi.TickRateProvider] interface. Modes register themselves by calling
+// [modeapi.RegisterTickRate] from their package init functions, associating a mode ID
 // with a provider.
 //
 // The [DefaultTickRateResolver] queries the registry of registered providers to

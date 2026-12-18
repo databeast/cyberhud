@@ -12,13 +12,9 @@ The shapes mode renders pulsing and rotating geometric shapes (regular polygons)
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `speed` | float | Rotation speed multiplier controlling how quickly the polygon shapes spin continuously on screen | 1.0 | any valid float (0.1–10.0 recommended) |
-| `density` | float | Visual density factor from sparse placement (0.1) to maximum shape coverage (1.0) on panel | 0.5 | any valid float (0.1–1.0) |
-| `shape_count` | int | Number of shapes to display simultaneously on the panel surface as rotating polygon elements | 8 | any valid int (1–32 recommended) |
-| `pulse_rate` | float | Scale oscillation rate in oscillations per second controlling the breathing pulsation of each shape | 1.0 | any valid float (0.1–5.0 recommended) |
-| `complexity` | int | Number of polygon sides for each shape from triangle (3) to octagon (8) | 6 | any valid int (3–8) |
+--8<-- "_generated/options/attract_shapes.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## Policy Fields
 

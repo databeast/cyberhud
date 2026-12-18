@@ -4,63 +4,78 @@ import (
 	"image"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/input"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // --- Helpers for input dispatcher tests ---
 
 // mockHandler is a test action handler that records calls and returns a fixed result.
 type mockHandler struct {
-	calls  []action.Action
-	result action.Result
+	calls  []modeapi.Action
+	result modeapi.Result
 }
 
-func (h *mockHandler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
+func (h *mockHandler) HandleAction(act modeapi.Action) modeapi.Result {
 	h.calls = append(h.calls, act)
 	return h.result
 }
 
-// mockInstance implements region.ModeInstance for dispatcher tests.
+// mockInstance implements modeapi.ModeInstance for dispatcher tests.
 type mockInstance struct {
 	id      string
-	handler action.Handler
+	handler modeapi.Handler
 }
 
-func (m *mockInstance) ID() string                    { return m.id }
-func (m *mockInstance) Activate()                     {}
-func (m *mockInstance) Deactivate()                   {}
-func (m *mockInstance) ActionHandler() action.Handler { return m.handler }
+func (m *mockInstance) ID() string                     { return m.id }
+func (m *mockInstance) Activate()                      {}
+func (m *mockInstance) Deactivate()                    {}
+func (m *mockInstance) ActionHandler() modeapi.Handler { return m.handler }
 func (m *mockInstance) BuildView() style.ViewData {
 	return style.ViewData{}
 }
 
-// RenderCacheKey satisfies region.ModeInstance, which requires a uint32 change
-// signature. This mock previously returned a string, which no longer matched the
-// interface and left the whole ui test package uncompilable.
-func (m *mockInstance) RenderCacheKey() uint32 { return 0 }
+// recordingLoop is a LoopControl that records the switches asked of it.
+type recordingLoop struct {
+	switches []modeapi.ModeID
+}
 
-// inputDispatchTestRegionWithInstance creates a Region with a mock ModeInstance.
-func inputDispatchTestRegionWithInstance(name string, handler action.Handler) *region.Region {
-	bounds := image.Rect(0, 0, 128, 128)
-	surf := surface.New(bounds)
-	r := region.NewRegion(name, bounds, surf)
+func (l *recordingLoop) SwitchOnLoop(_ *region.Region, mode modeapi.ModeID, _ modeapi.SwitchCause) error {
+	l.switches = append(l.switches, mode)
+	return nil
+}
 
-	inst := &mockInstance{id: "test-mode", handler: handler}
+func (l *recordingLoop) ForceOnLoop(r *region.Region, mode modeapi.ModeID, cause modeapi.SwitchCause) error {
+	return l.SwitchOnLoop(r, mode, cause)
+}
 
-	// Configure a ModeFactory that returns our mock instance.
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
-		return inst, true
-	})
-	// Trigger SetMode to install the instance.
-	_ = r.SetMode("test-mode")
-
+// regionShowing is a region of its own RegionManager, switched to inst.
+func regionShowing(name string, inst modeapi.ModeInstance) *region.Region {
+	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 128, 128))
+	if err != nil {
+		panic(err)
+	}
+	rm := region.NewRegionManager(vd)
+	rm.SetModeValidator(func(string) bool { return true })
+	if err := rm.Allocate(region.RegionSpec{Name: name, Bounds: vd.Bounds(), DefaultMode: inst.ID()}); err != nil {
+		panic(err)
+	}
+	rm.SetModeFactory(func(modeapi.ModeID, modeapi.Env) (modeapi.ModeInstance, bool) { return inst, true })
+	// No render loop runs, so the switch applies now.
+	if _, err := rm.Switch(name, modeapi.ModeID(inst.ID()), modeapi.CauseBootstrap); err != nil {
+		panic(err)
+	}
+	r, _ := rm.RegionByName(name)
 	r.SetInputFocus(true)
 	return r
+}
+
+// inputDispatchTestRegionWithInstance creates a Region with a mock ModeInstance.
+func inputDispatchTestRegionWithInstance(name string, handler modeapi.Handler) *region.Region {
+	return regionShowing(name, &mockInstance{id: "test-mode", handler: handler})
 }
 
 // inputDispatchTestRegionNoInstance creates a Region with no active instance (Instance() returns nil).
@@ -74,9 +89,9 @@ func inputDispatchTestRegionNoInstance(name string) *region.Region {
 }
 
 // recordingMapper returns an InputMapper that records calls and returns the given action.
-func recordingMapper(returnAction action.Action) (InputMapper, *[]input.Event) {
+func recordingMapper(returnAction modeapi.Action) (InputMapper, *[]input.Event) {
 	var calls []input.Event
-	mapper := func(ev input.Event) action.Action {
+	mapper := func(ev input.Event) modeapi.Action {
 		calls = append(calls, ev)
 		return returnAction
 	}
@@ -87,14 +102,14 @@ func recordingMapper(returnAction action.Action) (InputMapper, *[]input.Event) {
 
 func TestRegionInputDispatcher_PressEvent_InvokesHandleAction(t *testing.T) {
 	// A press event that maps to a valid action should reach the instance's handler.
-	handler := &mockHandler{result: action.Result{}}
-	mapper, mapperCalls := recordingMapper(action.Up)
+	handler := &mockHandler{result: modeapi.Result{}}
+	mapper, mapperCalls := recordingMapper(modeapi.Up)
 
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	dispatcher := NewRegionInputDispatcher(mapper)
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	ev := input.Event{Key: input.JoyUp, Type: input.Press}
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, &recordingLoop{})
 
 	// The mapper should have been called with the event.
 	if len(*mapperCalls) != 1 {
@@ -108,25 +123,25 @@ func TestRegionInputDispatcher_PressEvent_InvokesHandleAction(t *testing.T) {
 	if len(handler.calls) != 1 {
 		t.Fatalf("expected handler called once, got %d calls", len(handler.calls))
 	}
-	if handler.calls[0] != action.Up {
-		t.Fatalf("handler received %v, want %v", handler.calls[0], action.Up)
+	if handler.calls[0] != modeapi.Up {
+		t.Fatalf("handler received %v, want %v", handler.calls[0], modeapi.Up)
 	}
 }
 
 func TestRegionInputDispatcher_PressEvent_MapsToDifferentActions(t *testing.T) {
 	// Verify that different mapped actions are dispatched correctly.
-	actions := []action.Action{action.Up, action.Down, action.Primary, action.Secondary}
+	actions := []modeapi.Action{modeapi.Up, modeapi.Down, modeapi.Primary, modeapi.Secondary}
 
 	for _, act := range actions {
 		t.Run(act.String(), func(t *testing.T) {
-			handler := &mockHandler{result: action.Result{}}
+			handler := &mockHandler{result: modeapi.Result{}}
 			mapper, _ := recordingMapper(act)
-			dispatcher := NewRegionInputDispatcher(nil, mapper)
+			dispatcher := NewRegionInputDispatcher(mapper)
 
 			r := inputDispatchTestRegionWithInstance("test", handler)
 
 			ev := input.Event{Key: input.Key1, Type: input.Press}
-			dispatcher.Dispatch(r, ev)
+			dispatcher.Dispatch(r, ev, &recordingLoop{})
 
 			if len(handler.calls) != 1 {
 				t.Fatalf("expected handler called once, got %d calls", len(handler.calls))
@@ -142,14 +157,14 @@ func TestRegionInputDispatcher_PressEvent_MapsToDifferentActions(t *testing.T) {
 
 func TestRegionInputDispatcher_ReleaseEvent_Discarded(t *testing.T) {
 	// Release events should be filtered without calling the mapper.
-	handler := &mockHandler{result: action.Result{}}
-	mapper, mapperCalls := recordingMapper(action.Up)
+	handler := &mockHandler{result: modeapi.Result{}}
+	mapper, mapperCalls := recordingMapper(modeapi.Up)
 
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	dispatcher := NewRegionInputDispatcher(mapper)
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	ev := input.Event{Key: input.JoyUp, Type: input.Release}
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, &recordingLoop{})
 
 	// The mapper should NOT have been called.
 	if len(*mapperCalls) != 0 {
@@ -163,16 +178,16 @@ func TestRegionInputDispatcher_ReleaseEvent_Discarded(t *testing.T) {
 
 func TestRegionInputDispatcher_NonPressEventTypes_AllDiscarded(t *testing.T) {
 	// Any event type that is not Press should be discarded.
-	handler := &mockHandler{result: action.Result{}}
-	mapper, mapperCalls := recordingMapper(action.Down)
+	handler := &mockHandler{result: modeapi.Result{}}
+	mapper, mapperCalls := recordingMapper(modeapi.Down)
 
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	dispatcher := NewRegionInputDispatcher(mapper)
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	nonPressTypes := []input.EventType{input.Release, input.EventType(2), input.EventType(99)}
 	for _, evType := range nonPressTypes {
 		ev := input.Event{Key: input.Key1, Type: evType}
-		dispatcher.Dispatch(r, ev)
+		dispatcher.Dispatch(r, ev, &recordingLoop{})
 	}
 
 	if len(*mapperCalls) != 0 {
@@ -186,15 +201,15 @@ func TestRegionInputDispatcher_NonPressEventTypes_AllDiscarded(t *testing.T) {
 // --- Tests: No-action mapping results in no dispatch (Req 10.2 precondition) ---
 
 func TestRegionInputDispatcher_NoActionMapping_NoDispatch(t *testing.T) {
-	// When the mapper returns action.None, HandleAction should not be invoked.
-	handler := &mockHandler{result: action.Result{}}
-	mapper, mapperCalls := recordingMapper(action.None)
+	// When the mapper returns modeapi.None, HandleAction should not be invoked.
+	handler := &mockHandler{result: modeapi.Result{}}
+	mapper, mapperCalls := recordingMapper(modeapi.None)
 
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	dispatcher := NewRegionInputDispatcher(mapper)
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	ev := input.Event{Key: input.Key3, Type: input.Press}
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, &recordingLoop{})
 
 	// Mapper is called (to determine the action) ...
 	if len(*mapperCalls) != 1 {
@@ -207,16 +222,16 @@ func TestRegionInputDispatcher_NoActionMapping_NoDispatch(t *testing.T) {
 }
 
 func TestRegionInputDispatcher_NilMapper_NoDispatch(t *testing.T) {
-	// When inputMapper is nil, the event maps to action.None and is discarded.
-	handler := &mockHandler{result: action.Result{}}
-	dispatcher := NewRegionInputDispatcher(nil, nil)
+	// When inputMapper is nil, the event maps to modeapi.None and is discarded.
+	handler := &mockHandler{result: modeapi.Result{}}
+	dispatcher := NewRegionInputDispatcher(nil)
 
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	ev := input.Event{Key: input.JoyDown, Type: input.Press}
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, &recordingLoop{})
 
-	// Handler should not be called since no mapper → action.None.
+	// Handler should not be called since no mapper → modeapi.None.
 	if len(handler.calls) != 0 {
 		t.Fatalf("expected handler not called with nil mapper, got %d calls", len(handler.calls))
 	}
@@ -226,23 +241,23 @@ func TestRegionInputDispatcher_NilMapper_NoDispatch(t *testing.T) {
 
 func TestRegionInputDispatcher_NilInstance_EventConsumed(t *testing.T) {
 	// When Instance() returns nil, the action should be discarded silently.
-	mapper, _ := recordingMapper(action.Up)
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	mapper, _ := recordingMapper(modeapi.Up)
+	dispatcher := NewRegionInputDispatcher(mapper)
 
 	r := inputDispatchTestRegionNoInstance("main")
 
 	ev := input.Event{Key: input.JoyUp, Type: input.Press}
 
 	// Should not panic even with nil instance.
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, &recordingLoop{})
 }
 
 // --- Tests: Nil ActionHandler discards action without error (Req 10.2) ---
 
 func TestRegionInputDispatcher_NilActionHandler_EventConsumed(t *testing.T) {
 	// When ActionHandler() returns nil, the action should be discarded silently.
-	mapper, _ := recordingMapper(action.Up)
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	mapper, _ := recordingMapper(modeapi.Up)
+	dispatcher := NewRegionInputDispatcher(mapper)
 
 	// Create a region with an instance whose ActionHandler returns nil.
 	r := inputDispatchTestRegionWithInstance("main", nil)
@@ -250,7 +265,7 @@ func TestRegionInputDispatcher_NilActionHandler_EventConsumed(t *testing.T) {
 	ev := input.Event{Key: input.JoyUp, Type: input.Press}
 
 	// Should not panic with nil handler.
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, &recordingLoop{})
 }
 
 // --- Tests: Navigate result triggers SetMode (Req 10.3) ---
@@ -258,35 +273,19 @@ func TestRegionInputDispatcher_NilActionHandler_EventConsumed(t *testing.T) {
 func TestRegionInputDispatcher_NavigateResult_CallsSetMode(t *testing.T) {
 	// When the handler returns a Navigate result, SetMode should be called
 	// on the region with the target mode ID.
-	handler := &mockHandler{result: action.Result{Navigate: "clock"}}
-	mapper, _ := recordingMapper(action.Primary)
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	handler := &mockHandler{result: modeapi.Result{Navigate: "clock"}}
+	mapper, _ := recordingMapper(modeapi.Primary)
+	dispatcher := NewRegionInputDispatcher(mapper)
 
-	// Set up a region with a ModeFactory that tracks mode changes.
-	bounds := image.Rect(0, 0, 128, 128)
-	surf := surface.New(bounds)
-	r := region.NewRegion("nav-test", bounds, surf)
-
-	var setModeRequests []string
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
-		setModeRequests = append(setModeRequests, id)
-		inst := &mockInstance{id: id, handler: handler}
-		return inst, true
-	})
-	_ = r.SetMode("dashboard") // initial mode
-	setModeRequests = nil      // reset to only track dispatch-triggered SetMode
-
-	r.SetInputFocus(true)
+	r := regionShowing("nav-test", &mockInstance{id: "dashboard", handler: handler})
+	loop := &recordingLoop{}
 
 	ev := input.Event{Key: input.Key1, Type: input.Press}
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, loop)
 
-	// SetMode should have been called with "clock".
-	if len(setModeRequests) != 1 {
-		t.Fatalf("expected 1 SetMode call, got %d", len(setModeRequests))
-	}
-	if setModeRequests[0] != "clock" {
-		t.Fatalf("SetMode called with %q, want %q", setModeRequests[0], "clock")
+	// The loop should have been asked to switch the region to "clock".
+	if len(loop.switches) != 1 || loop.switches[0] != "clock" {
+		t.Fatalf("switches = %v, want [clock]", loop.switches)
 	}
 }
 
@@ -295,44 +294,44 @@ func TestRegionInputDispatcher_NavigateResult_CallsSetMode(t *testing.T) {
 func TestRegionInputDispatcher_CursorDeltaResult_NoExternalAction(t *testing.T) {
 	// CursorDelta results should be processed without error. The instance
 	// manages its own scroll state internally.
-	handler := &mockHandler{result: action.Result{CursorDelta: 1}}
-	mapper, _ := recordingMapper(action.Down)
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	handler := &mockHandler{result: modeapi.Result{CursorDelta: 1}}
+	mapper, _ := recordingMapper(modeapi.Down)
+	dispatcher := NewRegionInputDispatcher(mapper)
 
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	ev := input.Event{Key: input.JoyDown, Type: input.Press}
 
 	// Should not panic — CursorDelta is handled internally by the instance.
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, &recordingLoop{})
 }
 
 func TestRegionInputDispatcher_DirtyResult_NoExternalAction(t *testing.T) {
 	// Dirty results should be processed without error. The render loop will
 	// pick up changes on the next tick.
-	handler := &mockHandler{result: action.Result{Dirty: true}}
-	mapper, _ := recordingMapper(action.Primary)
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	handler := &mockHandler{result: modeapi.Result{Dirty: true}}
+	mapper, _ := recordingMapper(modeapi.Primary)
+	dispatcher := NewRegionInputDispatcher(mapper)
 
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	ev := input.Event{Key: input.Key1, Type: input.Press}
 
 	// Should not panic — Dirty is a no-op for the dispatcher.
-	dispatcher.Dispatch(r, ev)
+	dispatcher.Dispatch(r, ev, &recordingLoop{})
 }
 
 // --- Tests: Multiple events and mixed types ---
 
 func TestRegionInputDispatcher_MultipleEvents_IndependentDispatch(t *testing.T) {
 	// Multiple press events should each be independently dispatched.
-	handler := &mockHandler{result: action.Result{}}
+	handler := &mockHandler{result: modeapi.Result{}}
 	callCount := 0
-	mapper := func(ev input.Event) action.Action {
+	mapper := func(ev input.Event) modeapi.Action {
 		callCount++
-		return action.Down
+		return modeapi.Down
 	}
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	dispatcher := NewRegionInputDispatcher(mapper)
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	events := []input.Event{
@@ -342,7 +341,7 @@ func TestRegionInputDispatcher_MultipleEvents_IndependentDispatch(t *testing.T) 
 	}
 
 	for _, ev := range events {
-		dispatcher.Dispatch(r, ev)
+		dispatcher.Dispatch(r, ev, &recordingLoop{})
 	}
 
 	if callCount != 3 {
@@ -355,13 +354,13 @@ func TestRegionInputDispatcher_MultipleEvents_IndependentDispatch(t *testing.T) 
 
 func TestRegionInputDispatcher_MixedEventTypes_OnlyPressDispatched(t *testing.T) {
 	// A sequence of mixed event types should only dispatch press events.
-	handler := &mockHandler{result: action.Result{}}
+	handler := &mockHandler{result: modeapi.Result{}}
 	callCount := 0
-	mapper := func(ev input.Event) action.Action {
+	mapper := func(ev input.Event) modeapi.Action {
 		callCount++
-		return action.Primary
+		return modeapi.Primary
 	}
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	dispatcher := NewRegionInputDispatcher(mapper)
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	events := []input.Event{
@@ -373,7 +372,7 @@ func TestRegionInputDispatcher_MixedEventTypes_OnlyPressDispatched(t *testing.T)
 	}
 
 	for _, ev := range events {
-		dispatcher.Dispatch(r, ev)
+		dispatcher.Dispatch(r, ev, &recordingLoop{})
 	}
 
 	if callCount != 3 {
@@ -391,18 +390,18 @@ func TestRegionInputDispatcher_AllKeys_PressEventsAccepted(t *testing.T) {
 		input.JoyUp, input.JoyDown, input.JoyLeft, input.JoyRight, input.JoyPressed,
 	}
 
-	handler := &mockHandler{result: action.Result{}}
+	handler := &mockHandler{result: modeapi.Result{}}
 	callCount := 0
-	mapper := func(ev input.Event) action.Action {
+	mapper := func(ev input.Event) modeapi.Action {
 		callCount++
-		return action.Up
+		return modeapi.Up
 	}
-	dispatcher := NewRegionInputDispatcher(nil, mapper)
+	dispatcher := NewRegionInputDispatcher(mapper)
 	r := inputDispatchTestRegionWithInstance("main", handler)
 
 	for _, key := range keys {
 		ev := input.Event{Key: key, Type: input.Press}
-		dispatcher.Dispatch(r, ev)
+		dispatcher.Dispatch(r, ev, &recordingLoop{})
 	}
 
 	if callCount != len(keys) {

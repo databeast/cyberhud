@@ -27,10 +27,7 @@ With a sub-style set, each region draws the style of that sub-style that best fi
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| substyle | string | Presentation; empty picks one for each region | (empty) | empty, compact, default |
-| font | string | Font selection | auto | registered font ID or auto |
+--8<-- "_generated/options/system.md"
 
 Configure options via the CLI:
 

@@ -40,15 +40,7 @@ Text is sized down until it fits; it is never cut or ellipsized.
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `color_accent` | string | Accent color for boot progress indicators and phase highlighting on color panels | amber | cyan, green, amber, red, white, none |
-| `decrypt` | bool | Resolve stage labels out of scrambled glyphs | true | true, false |
-| `fade` | bool | Fade rows in, recede reached stages, fade everything out at handoff | true | true, false |
-| `sweep` | bool | Scanline pass when a stage is reached and when boot completes | true | true, false |
-| `odometer` | bool | Roll the T+ counter and boot time on digit wheels | true | true, false |
-| `blink` | bool | Blink the active stage's marker and pip | true | true, false |
-| `brackets` | bool | Corner brackets framing the panel | true | true, false |
+--8<-- "_generated/options/systemd.md"
 
 Every effect is on by default. Slow-refresh (e-paper) panels never animate, whatever these say; they show the settled frame.
 

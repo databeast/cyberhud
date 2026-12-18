@@ -418,8 +418,8 @@ func sanitizeTarget(value string) string {
 // SanitizeTarget exposes target normalization for package-level tests.
 func SanitizeTarget(value string) string { return sanitizeTarget(value) }
 
-// ResetStateForTest clears the cached transition state used while polling.
-func ResetStateForTest() {
+// ResetState clears the cached transition state used while polling.
+func ResetState() {
 	state.Lock()
 	state.desired = ""
 	state.loading = ""
@@ -427,20 +427,20 @@ func ResetStateForTest() {
 	state.completedAt = time.Time{}
 	state.last, state.lastAt = Sample{}, time.Time{}
 	state.Unlock()
-	resetShutdownForTest()
+	resetShutdown()
 }
 
-// SetStageProbesForTest replaces the ladder-state and boot-time probes.
-func SetStageProbesForTest(stages func() []StageState, bootTime func() time.Duration) {
+// SetStageProbes replaces the ladder-state and boot-time probes.
+func SetStageProbes(stages func() []StageState, bootTime func() time.Duration) {
 	probes.stageStates = stages
 	probes.bootTime = bootTime
 }
 
-// SetScriptForTest replaces the whole sampler with a scripted boot timeline: fn
+// SetScript replaces the whole sampler with a scripted boot timeline: fn
 // is called with the frame instant and returns what the host would report then.
 // Pass nil to restore the probe-backed sampler. Used by the animated snapshot,
 // which plays a full boot against the snapshot's manual region clock.
-func SetScriptForTest(fn func(now time.Time) Sample) {
+func SetScript(fn func(now time.Time) Sample) {
 	state.Lock()
 	defer state.Unlock()
 	state.last, state.lastAt = Sample{}, time.Time{}
@@ -451,8 +451,8 @@ func SetScriptForTest(fn func(now time.Time) Sample) {
 	sampler = fn
 }
 
-// SetProbesForTest replaces systemctl probe functions for deterministic tests.
-func SetProbesForTest(desired func() string, loading func() string, reached func() bool, targets func() (int, int)) {
+// SetProbes replaces systemctl probe functions for deterministic tests.
+func SetProbes(desired func() string, loading func() string, reached func() bool, targets func() (int, int)) {
 	state.Lock()
 	sampler = probeSample
 	state.last, state.lastAt = Sample{}, time.Time{}
@@ -463,6 +463,6 @@ func SetProbesForTest(desired func() string, loading func() string, reached func
 		reachedMultiUser: reached,
 		listTargets:      targets,
 		// Stage probes are left unset so existing tests never shell out; use
-		// SetStageProbesForTest to exercise them.
+		// SetStageProbes to exercise them.
 	}
 }

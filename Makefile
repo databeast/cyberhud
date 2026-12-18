@@ -9,7 +9,9 @@ BINDIR    ?= $(PREFIX)/bin
 SVCDIR    ?= /lib/systemd/system
 
 PKGNAME      ?= cyberhud
-VERSION      ?= 0.8.1
+# VERSION is the release tag on HEAD without its "v". An untagged build leaves
+# it empty, and the binaries report "dev". `make VERSION=x.y.z` overrides it.
+VERSION      ?= $(shell git describe --tags --exact-match --match 'v*' 2>/dev/null | sed 's/^v//')
 RELEASE      ?= 1
 ARCH         ?= $(GOARCH_PI)
 MAINTAINER   ?= CyberHUD Maintainers
@@ -20,10 +22,9 @@ DEB_VERSION    ?= $(VERSION)-$(RELEASE)
 
 DISTDIR      ?= dist
 FONT_PKG      := ./display/surface/fonts/...
-ICONGEN_DIR   := buildtools/gen-icons
-MATERIAL_BASE := https://raw.githubusercontent.com/google/material-design-icons/master/variablefont
-MATERIAL_TTF  := MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf
-MATERIAL_CP   := MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].codepoints
+# fontgen and gen-icons fetch their pinned sources into this cache
+# (buildtools/internal/fetch.CacheDir).
+CACHE_DIR     := .cache
 
 # Default cross-compile target: Raspberry Pi (64-bit)
 GOOS_PI   := linux
@@ -32,11 +33,15 @@ SUDO      ?= sudo
 PROFILE   ?=
 DAEMON_FLAGS ?=
 
-.PHONY: all build build-pi install test mutate vet generate clean clean-fonts clean-icons \
+# Every go build of a shipped binary uses these flags, so all of them carry
+# the version.
+LDFLAGS   := -s -w -X github.com/databeast/cyberhud/internal/version.Version=$(VERSION)
+GOBUILD    = go build -trimpath -ldflags "$(LDFLAGS)"
+
+.PHONY: all build build-pi print-version install test race check-binary actionlint mutate mutate-pkgs vet generate clean clean-fonts clean-icons \
         run run-headless run-profile list-panels \
         install-service install-web-service uninstall service-status \
         prepare-debian deb \
-        download-icons extract-icons \
         collect-snapshots generate-gallery docs-preview snapshots gifs sizzle-reel \
         website-install website-build website-dev website-preview \
         website-test website-test-e2e website-test-a11y website-test-visual website-clean
@@ -46,43 +51,24 @@ DAEMON_FLAGS ?=
 all: vet test build
 
 build: generate
-	go build -o $(BINARY) $(CMD)
-	go build -o $(CTL) $(CTLCMD)
-	go build -o $(WEB) $(WEBCMD)
+	$(GOBUILD) -o $(BINARY) $(CMD)
+	$(GOBUILD) -o $(CTL) $(CTLCMD)
+	$(GOBUILD) -o $(WEB) $(WEBCMD)
 
+# debian/rules builds through this target too, setting GOARCH_PI to the
+# package architecture.
 build-pi: generate
-	GOOS=$(GOOS_PI) GOARCH=$(GOARCH_PI) go build -o $(BINARY) $(CMD)
-	GOOS=$(GOOS_PI) GOARCH=$(GOARCH_PI) go build -o $(CTL) $(CTLCMD)
-	GOOS=$(GOOS_PI) GOARCH=$(GOARCH_PI) go build -o $(WEB) $(WEBCMD)
+	GOOS=$(GOOS_PI) GOARCH=$(GOARCH_PI) $(GOBUILD) -o $(BINARY) $(CMD)
+	GOOS=$(GOOS_PI) GOARCH=$(GOARCH_PI) $(GOBUILD) -o $(CTL) $(CTLCMD)
+	GOOS=$(GOOS_PI) GOARCH=$(GOARCH_PI) $(GOBUILD) -o $(WEB) $(WEBCMD)
+
+print-version:
+	@echo $(VERSION)
 
 # --- Code generation ---
 
-generate: extract-icons
+generate:
 	go generate $(FONT_PKG)
-
-download-icons:
-	@mkdir -p $(ICONGEN_DIR)/.cache
-	@if [ -f "$(ICONGEN_DIR)/.cache/MaterialSymbolsOutlined.ttf" ] && [ -s "$(ICONGEN_DIR)/.cache/MaterialSymbolsOutlined.ttf" ]; then \
-		echo "Icon TTF already cached"; \
-	else \
-		echo "Downloading Material Symbols TTF..."; \
-		curl -gfL -o "$(ICONGEN_DIR)/.cache/MaterialSymbolsOutlined.ttf" \
-			"$(MATERIAL_BASE)/$(MATERIAL_TTF)" || \
-			{ rm -f "$(ICONGEN_DIR)/.cache/MaterialSymbolsOutlined.ttf"; \
-			  echo "ERROR: Failed to download $(MATERIAL_TTF)" >&2; exit 1; }; \
-	fi
-	@if [ -f "$(ICONGEN_DIR)/.cache/codepoints" ] && [ -s "$(ICONGEN_DIR)/.cache/codepoints" ]; then \
-		echo "Icon codepoints already cached"; \
-	else \
-		echo "Downloading Material Symbols codepoints..."; \
-		curl -gfL -o "$(ICONGEN_DIR)/.cache/codepoints" \
-			"$(MATERIAL_BASE)/$(MATERIAL_CP)" || \
-			{ rm -f "$(ICONGEN_DIR)/.cache/codepoints"; \
-			  echo "ERROR: Failed to download $(MATERIAL_CP)" >&2; exit 1; }; \
-	fi
-
-extract-icons: download-icons
-	@echo "Icon assets ready"
 
 # --- Quality ---
 
@@ -92,19 +78,44 @@ vet: generate
 test: generate
 	go test ./...
 
+race: generate
+	CGO_ENABLED=1 go test -race ./...
+
+# Fails if test-only code reached the daemon binary: anything from
+# internal/testkit, or a fake or scripted-story constructor. The release build
+# strips symbols, so this builds its own unstripped copy.
+CHECK_BINARY_SYMBOLS := internal/testkit|NewFake|NewStory
+check-binary: generate
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	go build -o "$$tmp/$(BINARY)" $(CMD) && \
+	if go tool nm "$$tmp/$(BINARY)" | grep -E '$(CHECK_BINARY_SYMBOLS)'; then \
+		echo "check-binary: test-only symbols in $(BINARY)" >&2; exit 1; \
+	else echo "check-binary: $(BINARY) has no test-only symbols"; fi
+
+ACTIONLINT_VERSION := v1.7.12
+actionlint:
+	go run github.com/rhysd/actionlint/cmd/actionlint@$(ACTIONLINT_VERSION)
+
 # Mutation testing (gremlins, pinned via the go.mod tool directive).
-# Defaults to the core pipeline packages (display modes, panels and wiring excluded).
-# Override with PKG, one or more directories: `make mutate PKG=./display/style`.
-MUTATE_PKGS := ./display/region ./display/coordinator ./display/surface ./display/style \
-               ./display/catalog ./display/regionid ./display/widgets \
-               ./runtime/action ./runtime/console ./runtime/host \
-               ./hardware/driver
-PKG ?= $(MUTATE_PKGS)
+# Defaults to the core pipeline: every package under display, runtime and
+# hardware except those matching MUTATE_EXCLUDE (display modes, panels, the
+# frozen drivers, hardware I/O and the runtime UI), so a new core package is
+# included without editing this file. Override with PKG, one or more
+# directories: `make mutate PKG=./display/style`.
+MUTATE_EXCLUDE := /display/modes(/|$$)|/hardware/panels(/|$$)|/hardware/driver/|/hardware/gpio(/|$$)|/hardware/input(/|$$)|/runtime/ui(/|$$)
+MUTATE_LIST     = go list -f '{{.Dir}}' ./display/... ./runtime/... ./hardware/... | grep -Ev '$(MUTATE_EXCLUDE)'
+PKG ?=
 mutate: generate
-	@for p in $(PKG); do \
+	@pkgs="$(PKG)"; \
+	if [ -z "$$pkgs" ]; then pkgs=$$($(MUTATE_LIST)); fi; \
+	for p in $$pkgs; do \
 		echo "=== gremlins $$p"; \
 		go tool gremlins unleash $$p || exit 1; \
 	done
+
+# The packages `make mutate` scans by default.
+mutate-pkgs:
+	@$(MUTATE_LIST)
 
 # --- Install / Uninstall ---
 
@@ -172,30 +183,30 @@ deb: prepare-debian
 
 # --- Documentation ---
 
+# Every mode's PNG and GIF snapshots, written into its snapshots/ directory.
+# Without CYBERHUD_UPDATE_SNAPSHOTS=1 the same tests render into a temporary
+# directory, so a plain go test leaves the tree untouched.
 snapshots:
-	go test -run PNGSnapshots -timeout 600s ./display/modes/...
+	CYBERHUD_UPDATE_SNAPSHOTS=1 go test -run '^TestSnapshots(PNG|GIF)$$' -timeout 600s ./display/modes/...
 
-# Animated GIF snapshots of the modes that move, written next to their PNGs.
-# Run after `snapshots`: each mode's PNG test clears its snapshots/ directory.
+# Only the animated GIF snapshots of the modes that move.
 gifs:
-	go test -run GIFSnapshots -timeout 600s ./display/modes/...
+	CYBERHUD_UPDATE_SNAPSHOTS=1 go test -run '^TestSnapshotsGIF$$' -timeout 600s ./display/modes/...
 
 # The display-mode gallery video (needs ffmpeg): a title card per mode, then
 # its color-fast-240x240 GIF playing on the LCD HAT board. Reads the snapshots
-# as they are; run `make snapshots gifs` first for fresh ones.
+# as they are; run `make snapshots` first for fresh ones.
 sizzle-reel:
 	go run ./buildtools/sizzlereel
 
-# GIFs must be rendered after the PNGs (the PNG tests clear snapshots/), so
-# they run in the recipe rather than as a parallel-safe prerequisite.
 collect-snapshots: snapshots
-	$(MAKE) gifs
 	go run ./buildtools/docsnap/collect
 
 generate-gallery:
 	go run ./buildtools/docsnap/gallery
 
 docs-preview: collect-snapshots generate-gallery
+	go run ./buildtools/docgen
 	cd ghpages && mkdocs serve
 
 # --- Website (cyberhud.io) ---
@@ -231,11 +242,11 @@ website-clean:
 
 clean-fonts:
 	rm -f display/surface/fonts/gen_*.go
-	rm -rf tools/fontgen/.cache
+	rm -rf $(CACHE_DIR)/fontgen
 
 clean-icons:
 	rm -f display/surface/fonts/gen_material_icons*.go
-	rm -rf $(ICONGEN_DIR)/.cache
+	rm -rf $(CACHE_DIR)/icons
 
 clean: clean-fonts clean-icons
 	rm -f $(BINARY)

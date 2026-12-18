@@ -2,6 +2,7 @@ package source
 
 import (
 	"github.com/databeast/cyberhud/display/style/layout"
+	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
@@ -14,18 +15,18 @@ import (
 func ComputeOffsetY(formatted []FormattedLine, hints textlayout.TextHints, effective Policy) layout.TTYY {
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{})
 	e := hints.Catalog.Entry(tiercatalog.TierNormal)
-	m := layout.NewMetrics(e.GlyphAdvance, e.GlyphWidth, e.RowHeight, e.FontID)
+	m := layout.NewMetrics(e.GlyphAdvance, e.GlyphWidth, e.RowHeight, font.ID(e.FontID))
 	maxRows := bridge.MaxVisibleRows(m)
 
 	// Disable centering when scrolling is active and content overflows.
-	if effective.AutoScrollMS > 0 && effective.Direction != textlayout.TickerDirectionNone {
+	if effective.AutoScroll > 0 && effective.Direction != textlayout.TickerDirectionNone {
 		if len(formatted) > maxRows {
 			return 0
 		}
 	}
 
 	// Disable centering when horizontal direction with marquee strips.
-	if effective.Direction == "horizontal" && effective.AutoScrollMS > 0 {
+	if effective.Direction == "horizontal" && effective.AutoScroll > 0 {
 		return 0
 	}
 

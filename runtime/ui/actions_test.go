@@ -3,40 +3,40 @@ package ui
 import (
 	"testing"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/hardware/input"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func TestBuildInputMapper_JoyLeftMapsToActionLeft(t *testing.T) {
-	mapper := BuildInputMapper(true, true, true, true)
+	mapper := BuildInputMapper(HasKey1 | HasKey2 | HasKey3 | HasJoyPress)
 	ev := input.Event{Key: input.JoyLeft, Type: input.Press}
 	got := mapper(ev)
-	if got != action.Left {
-		t.Errorf("JoyLeft mapped to %v, want action.Left", got)
+	if got != modeapi.Left {
+		t.Errorf("JoyLeft mapped to %v, want modeapi.Left", got)
 	}
 }
 
 func TestBuildInputMapper_JoyRightMapsToActionRight(t *testing.T) {
-	mapper := BuildInputMapper(true, true, true, true)
+	mapper := BuildInputMapper(HasKey1 | HasKey2 | HasKey3 | HasJoyPress)
 	ev := input.Event{Key: input.JoyRight, Type: input.Press}
 	got := mapper(ev)
-	if got != action.Right {
-		t.Errorf("JoyRight mapped to %v, want action.Right", got)
+	if got != modeapi.Right {
+		t.Errorf("JoyRight mapped to %v, want modeapi.Right", got)
 	}
 }
 
 func TestBuildInputMapper_ExistingMappingsUnchanged(t *testing.T) {
-	mapper := BuildInputMapper(true, true, true, true)
+	mapper := BuildInputMapper(HasKey1 | HasKey2 | HasKey3 | HasJoyPress)
 
 	tests := []struct {
 		name string
 		key  input.Key
-		want action.Action
+		want modeapi.Action
 	}{
-		{"JoyUp maps to Up", input.JoyUp, action.Up},
-		{"JoyDown maps to Down", input.JoyDown, action.Down},
-		{"Key1 maps to Primary", input.Key1, action.Primary},
-		{"JoyPressed maps to Secondary", input.JoyPressed, action.Secondary},
+		{"JoyUp maps to Up", input.JoyUp, modeapi.Up},
+		{"JoyDown maps to Down", input.JoyDown, modeapi.Down},
+		{"Key1 maps to Primary", input.Key1, modeapi.Primary},
+		{"JoyPressed maps to Secondary", input.JoyPressed, modeapi.Secondary},
 	}
 
 	for _, tc := range tests {
@@ -50,11 +50,23 @@ func TestBuildInputMapper_ExistingMappingsUnchanged(t *testing.T) {
 	}
 }
 
+func TestBuildInputMapper_UnwiredKeysMapToNone(t *testing.T) {
+	mapper := BuildInputMapper(HasKey3)
+	for _, k := range []input.Key{input.Key1, input.Key2, input.JoyPressed} {
+		if got := mapper(input.Event{Key: k, Type: input.Press}); got != modeapi.None {
+			t.Errorf("unwired key %v mapped to %v, want None", k, got)
+		}
+	}
+	if got := mapper(input.Event{Key: input.Key3, Type: input.Press}); got != modeapi.Down {
+		t.Errorf("wired Key3 mapped to %v, want Down", got)
+	}
+}
+
 func TestBuildInputMapper_Key3MapsToDown(t *testing.T) {
-	mapper := BuildInputMapper(true, true, true, true)
+	mapper := BuildInputMapper(HasKey1 | HasKey2 | HasKey3 | HasJoyPress)
 	ev := input.Event{Key: input.Key3, Type: input.Press}
 	got := mapper(ev)
-	if got != action.Down {
-		t.Errorf("Key3 mapped to %v, want action.Down", got)
+	if got != modeapi.Down {
+		t.Errorf("Key3 mapped to %v, want modeapi.Down", got)
 	}
 }

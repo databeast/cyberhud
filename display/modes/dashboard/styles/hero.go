@@ -21,7 +21,10 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
@@ -47,18 +50,19 @@ type heroField struct {
 // snapshot and composites sprites; it holds no per-frame state beyond reading
 // the frame clock for the heartbeat phase, which is a pure function of the
 // current time.
-func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, _ styleDef) style.ViewData {
+func buildColorHero(data source.View, ctx style.StyleContext, _ styleDef) style.ViewData {
 	bridge := ctx.Layout(4)
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
 	if cw <= 0 || chh <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
-	accent := source.ResolveUptimeAccent(pol.ColorAccent)
+	accent := data.Accent
 	white := color.RGBA{255, 255, 255, 255}
 	dimmed := color.RGBA{170, 170, 170, 255}
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	var sprites []widgets.Sprite
 
@@ -67,7 +71,7 @@ func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.S
 
 	// --- Title band: hostname as a large accent heading, with a computer icon
 	// and the live heartbeat dot to its right. ---
-	titleFace := ctx.Face(dashboardFontFamily, tiercatalog.TierLarge)
+	titleFace := textsprite.Face(ctx.Catalog(), dashboardFontFamily, tiercatalog.TierLarge)
 	titleH := tierHeight(ctx, tiercatalog.TierLarge, 24)
 	iconSize := titleH
 
@@ -105,7 +109,7 @@ func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.S
 		{font.IconWifi, data.WifiSSID, false},
 		{font.IconInfo, data.Version, false},
 	}
-	bodyFace := ctx.Face(dashboardFontFamily, tiercatalog.TierNormal)
+	bodyFace := textsprite.Face(ctx.Catalog(), dashboardFontFamily, tiercatalog.TierNormal)
 	fieldIconSize := bodyH
 
 	step := (bandBottom - bandTop) / len(fields)
@@ -137,12 +141,7 @@ func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.S
 	// --- Right column: the health roll-up. ---
 	sprites = append(sprites, placeHealth(ctx, data.Health, gutter, bandTop, bandBottom, (ox+cw)-gutter, accent)...)
 
-	return style.ViewData{
-		PaddingPct: 4,
-		Sprites:    sprites,
-		Accent:     accent,
-		// heartbeat animates
-	}
+	return style.ViewData{Sprites: sprites, Accent: sharedcolor.AccentOf(accent)}
 }
 
 // placeHealth renders the health vitals in the right column: a STATUS headline
@@ -152,8 +151,8 @@ func buildColorHero(data source.DashboardContent, pol source.Policy, ctx style.S
 // quiet, the degraded case points at the culprit.
 func placeHealth(ctx style.StyleContext, h host.Health, x, top, bottom, w int, accent color.RGBA) []widgets.Sprite {
 	var out []widgets.Sprite
-	headFace := ctx.Face(dashboardFontFamily, tiercatalog.TierNormal)
-	bodyFace := ctx.Face(dashboardFontFamily, tiercatalog.TierSmall)
+	headFace := textsprite.Face(ctx.Catalog(), dashboardFontFamily, tiercatalog.TierNormal)
+	bodyFace := textsprite.Face(ctx.Catalog(), dashboardFontFamily, tiercatalog.TierSmall)
 	headH := tierHeight(ctx, tiercatalog.TierNormal, 14)
 	lineH := tierHeight(ctx, tiercatalog.TierSmall, 10)
 
@@ -206,7 +205,7 @@ func placeIconInBand(sprites []widgets.Sprite, r rune, size int, tint color.RGBA
 	}
 	gh := g.Image.Bounds().Dy()
 	gw := g.Image.Bounds().Dx()
-	g.Position = image.Point{X: x, Y: bandY + (bandH-gh)/2}
+	g.Place = widgets.At(image.Point{X: x, Y: bandY + (bandH-gh)/2})
 	sprites = append(sprites, *g)
 	return sprites, x + gw + gw/3
 }
@@ -283,7 +282,7 @@ func heartbeatDot(x, y, size int, accent color.RGBA, now time.Time) *widgets.Spr
 			}
 		}
 	}
-	return &widgets.Sprite{Image: img, Position: image.Point{X: x, Y: y}, Label: "dashboard-heartbeat"}
+	return &widgets.Sprite{Image: img, Place: widgets.At(image.Point{X: x, Y: y}), Label: "dashboard-heartbeat"}
 }
 
 // tierHeight returns the row height for a tier, falling back to def when the
@@ -306,7 +305,7 @@ func ruleSprite(x, y, w int, c color.RGBA, label string) *widgets.Sprite {
 	for px := 0; px < w; px++ {
 		img.SetRGBA(px, 0, c)
 	}
-	return &widgets.Sprite{Image: img, Position: image.Point{X: x, Y: y}, Label: label}
+	return &widgets.Sprite{Image: img, Place: widgets.At(image.Point{X: x, Y: y}), Label: label}
 }
 
 // dividerColor returns a dimmed version of the accent for the structural rule,

@@ -11,10 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/coordinator"
-	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	tickermode "github.com/databeast/cyberhud/display/modes/ticker/source"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
+	"github.com/databeast/cyberhud/internal/consoleproto"
 	"github.com/databeast/cyberhud/runtime/console"
 
 	// Blank imports to trigger mode init() self-registration.
@@ -33,13 +32,12 @@ func newTestServer(t *testing.T) (*console.Server, string) {
 	if runtime.GOOS == "windows" {
 		sockPath = filepath.Join(t.TempDir(), "c.sock")
 	}
-	scanner := source.New(nil, 0)
 	gm := gpiomgr.New()
-	modes := coordinator.NewState(
-		coordinator.Region{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu", "dashboard"}, Default: "menu"},
-		coordinator.Region{Index: 1, Name: "aux", Controller: "st7735s", Modes: []string{"stemma", "gpio"}, Default: "stemma"},
+	modes := newTestDisplay(t,
+		testRegion{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu", "dashboard"}, Default: "menu"},
+		testRegion{Index: 1, Name: "aux", Controller: "st7735s", Modes: []string{"stemma", "gpio"}, Default: "stemma"},
 	)
-	srv := console.New(sockPath, func() *source.Scanner { return scanner }, gm, func() string { return "OK pin report\n  display_region=test" }, modes, nil, nil, "")
+	srv := console.New(sockPath, nil, gm, func() string { return "OK pin report\n  display_region=test" }, modes, nil, nil, nil, nil)
 	if err := srv.Start(); err != nil {
 		t.Fatalf("server start: %v", err)
 	}
@@ -191,15 +189,15 @@ func TestConsoleServer_GPIOSetUnknownPin(t *testing.T) {
 	}
 }
 
-func TestSendCommand(t *testing.T) {
+func TestRoundtrip(t *testing.T) {
 	_, sockPath := newTestServer(t)
 	time.Sleep(20 * time.Millisecond)
 
-	resp, err := console.SendCommand(sockPath, "status")
+	resp, err := consoleproto.Roundtrip(sockPath, "status", 0)
 	if err != nil {
-		t.Fatalf("SendCommand: %v", err)
+		t.Fatalf("Roundtrip: %v", err)
 	}
-	if !strings.HasPrefix(resp, "OK") {
+	if !resp.OK {
 		t.Fatalf("expected OK response, got %q", resp)
 	}
 }
@@ -346,7 +344,7 @@ func TestConsoleServer_DisplaySetUnsupportedMode(t *testing.T) {
 	conn.Write([]byte("display set 1 nope\n"))
 	sc.Scan()
 	resp := sc.Text()
-	if !strings.HasPrefix(resp, `ERR unsupported mode "nope" for region`) {
+	if resp != `ERR region "aux": display mode "nope": not allowed` {
 		t.Fatalf("unexpected response: %q", resp)
 	}
 }
@@ -502,12 +500,11 @@ func newTestServerWithConfig(t *testing.T, configFn func() string) (*console.Ser
 	if runtime.GOOS == "windows" {
 		sockPath = filepath.Join(t.TempDir(), "c.sock")
 	}
-	scanner := source.New(nil, 0)
 	gm := gpiomgr.New()
-	modes := coordinator.NewState(
-		coordinator.Region{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu"}, Default: "menu"},
+	modes := newTestDisplay(t,
+		testRegion{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu"}, Default: "menu"},
 	)
-	srv := console.New(sockPath, func() *source.Scanner { return scanner }, gm, func() string { return "OK" }, modes, configFn, nil, "")
+	srv := console.New(sockPath, nil, gm, func() string { return "OK" }, modes, nil, configFn, nil, nil)
 	if err := srv.Start(); err != nil {
 		t.Fatalf("server start: %v", err)
 	}
@@ -683,12 +680,11 @@ func newTestServerWithPolicyStore(t *testing.T, ps console.PolicyStoreAccess) (*
 	if runtime.GOOS == "windows" {
 		sockPath = filepath.Join(t.TempDir(), "c.sock")
 	}
-	scanner := source.New(nil, 0)
 	gm := gpiomgr.New()
-	modes := coordinator.NewState(
-		coordinator.Region{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu"}, Default: "menu"},
+	modes := newTestDisplay(t,
+		testRegion{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu"}, Default: "menu"},
 	)
-	srv := console.New(sockPath, func() *source.Scanner { return scanner }, gm, func() string { return "OK" }, modes, nil, ps, "")
+	srv := console.New(sockPath, nil, gm, func() string { return "OK" }, modes, nil, nil, ps, nil)
 	if err := srv.Start(); err != nil {
 		t.Fatalf("server start: %v", err)
 	}
@@ -911,12 +907,11 @@ func newTestServerWithPolicyStoreAndConfig(t *testing.T, ps console.PolicyStoreA
 	if runtime.GOOS == "windows" {
 		sockPath = filepath.Join(t.TempDir(), "c.sock")
 	}
-	scanner := source.New(nil, 0)
 	gm := gpiomgr.New()
-	modes := coordinator.NewState(
-		coordinator.Region{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu"}, Default: "menu"},
+	modes := newTestDisplay(t,
+		testRegion{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu"}, Default: "menu"},
 	)
-	srv := console.New(sockPath, func() *source.Scanner { return scanner }, gm, func() string { return "OK" }, modes, nil, ps, configPath)
+	srv := console.New(sockPath, nil, gm, func() string { return "OK" }, modes, nil, nil, ps, console.NewConfigFile(configPath))
 	if err := srv.Start(); err != nil {
 		t.Fatalf("server start: %v", err)
 	}
@@ -1045,12 +1040,11 @@ func TestConsoleServer_FreezePolicyNilStore(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		sockPath = filepath.Join(t.TempDir(), "c.sock")
 	}
-	scanner := source.New(nil, 0)
 	gm := gpiomgr.New()
-	modes := coordinator.NewState(
-		coordinator.Region{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu"}, Default: "menu"},
+	modes := newTestDisplay(t,
+		testRegion{Index: 0, Name: "main", Controller: "st7789", Modes: []string{"menu"}, Default: "menu"},
 	)
-	srv := console.New(sockPath, func() *source.Scanner { return scanner }, gm, func() string { return "OK" }, modes, nil, nil, configPath)
+	srv := console.New(sockPath, nil, gm, func() string { return "OK" }, modes, nil, nil, nil, console.NewConfigFile(configPath))
 	if err := srv.Start(); err != nil {
 		t.Fatalf("server start: %v", err)
 	}

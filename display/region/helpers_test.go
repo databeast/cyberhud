@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // quietLogs silences the package's log output for the duration of a test.
@@ -66,7 +66,7 @@ func (f *fakeTarget) count() int {
 
 var errTarget = errors.New("target failure")
 
-// stubInstance is a ModeInstance that records its lifecycle.
+// stubInstance is a modeapi.ModeInstance that records its lifecycle.
 type stubInstance struct {
 	id            string
 	log           *[]string
@@ -76,7 +76,6 @@ type stubInstance struct {
 	deactivated   int
 	hintsAtActive textlayout.TextHints
 	hints         textlayout.TextHints
-	gotHints      bool
 }
 
 func (s *stubInstance) ID() string { return s.id }
@@ -95,31 +94,24 @@ func (s *stubInstance) Deactivate() {
 		s.deactivateFn()
 	}
 }
-func (s *stubInstance) ActionHandler() action.Handler { return nil }
-func (s *stubInstance) BuildView() style.ViewData     { return style.ViewData{} }
-func (s *stubInstance) RenderCacheKey() uint32        { return 0 }
+func (s *stubInstance) ActionHandler() modeapi.Handler { return nil }
+func (s *stubInstance) BuildView() style.ViewData      { return style.ViewData{} }
+func (s *stubInstance) RenderCacheKey() uint32         { return 0 }
 func (s *stubInstance) record(ev string) {
 	if s.log != nil {
 		*s.log = append(*s.log, ev)
 	}
 }
 
-// hintedInstance additionally implements HintsReceiver.
-type hintedInstance struct{ stubInstance }
-
-func (h *hintedInstance) SetPanelHints(hints textlayout.TextHints) {
-	h.hints = hints
-	h.gotHints = true
-}
-
 // factoryOf builds a ModeFactory that serves the given instances by ID and
 // records the IDs it was asked for.
-func factoryOf(asked *[]string, instances ...ModeInstance) ModeFactory {
-	byID := map[string]ModeInstance{}
+func factoryOf(asked *[]string, instances ...modeapi.ModeInstance) ModeFactory {
+	byID := map[string]modeapi.ModeInstance{}
 	for _, in := range instances {
 		byID[in.ID()] = in
 	}
-	return func(id string, _ textlayout.TextHints) (ModeInstance, bool) {
+	return func(mid modeapi.ModeID, _ modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
 		if asked != nil {
 			*asked = append(*asked, id)
 		}

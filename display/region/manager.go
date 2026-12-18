@@ -3,12 +3,13 @@ package region
 import (
 	"fmt"
 	"image"
-	"log"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/hardware/driver"
 )
@@ -28,6 +29,9 @@ type RegionManager struct {
 	byAlias       map[string]*Region // keyed by lowercase alias; nil until one is set
 	modeValidator func(string) bool  // if nil, all modes are considered valid
 	modeFactory   ModeFactory        // given to regions created by ReplaceLayout
+	// activationHook runs inside every switch before Activate; see
+	// SetActivationHook.
+	activationHook func(r *Region, mode modeapi.ModeID, cause modeapi.SwitchCause)
 	// initial records each region allocated at startup, so ResetLayout can
 	// put a sliced screen back the way it started.
 	initial []initialRegion
@@ -42,6 +46,13 @@ type RegionManager struct {
 	// layoutQueue holds validated layout replacements waiting for the running
 	// RenderLoop to apply them. Guarded by controlMu.
 	layoutQueue []layoutRequest
+	// gate makes a mode wait for its earlier instances to finish
+	// deactivating before it activates again; shared by every region.
+	gate *modeGate
+
+	// nextRef is the last RegionRef handed out.
+	nextRef atomic.Uint64
+
 	// loopOwned is true while a RenderLoop is running over these regions.
 	// Guarded by controlMu.
 	loopOwned bool
@@ -79,6 +90,7 @@ func NewRegionManager(vd *VirtualDisplay) *RegionManager {
 		vd:     vd,
 		byName: make(map[string]*Region),
 		wake:   make(chan struct{}, 1),
+		gate:   newModeGate(),
 	}
 }
 
@@ -93,6 +105,7 @@ func NewRegionManagerWithScreens(vd *VirtualDisplay, screens []ScreenPosition) *
 		screens: screens,
 		byName:  make(map[string]*Region),
 		wake:    make(chan struct{}, 1),
+		gate:    newModeGate(),
 	}
 }
 
@@ -130,6 +143,8 @@ func (rm *RegionManager) Allocate(spec RegionSpec) error {
 	r.controller = strings.ToLower(strings.TrimSpace(spec.Controller))
 	r.modes = normalizeModeList(spec.Modes)
 	r.modeFactory = rm.modeFactory
+	r.gate = rm.gate
+	rm.assignRef(r)
 
 	// Set default mode if specified.
 	if spec.DefaultMode != "" {
@@ -189,35 +204,37 @@ func modeAllowed(modes []string, mode string) bool {
 	return false
 }
 
-func nextMode(r *Region) (string, error) {
-	modes := r.Modes()
-	if len(modes) == 0 {
-		return "", fmt.Errorf("region %q has no modes", r.Name())
-	}
-	current := strings.ToLower(strings.TrimSpace(r.targetMode()))
-	for i, mode := range modes {
-		if mode == current {
-			return modes[(i+1)%len(modes)], nil
-		}
-	}
-	return modes[0], nil
-}
+func nextMode(r *Region) (string, error) { return stepMode(r, 1) }
 
-func prevMode(r *Region) (string, error) {
+func prevMode(r *Region) (string, error) { return stepMode(r, -1) }
+
+// stepMode returns the allowed mode dir steps from the region's current (or
+// pending) one, skipping modes the catalog keeps out of cycling (Req 27.5).
+// From a mode not in the list, next starts at the first and prev at the last.
+func stepMode(r *Region, dir int) (string, error) {
 	modes := r.Modes()
 	if len(modes) == 0 {
 		return "", fmt.Errorf("region %q has no modes", r.Name())
 	}
+	n := len(modes)
 	current := strings.ToLower(strings.TrimSpace(r.targetMode()))
+	at := -1
+	if dir < 0 {
+		at = n
+	}
 	for i, mode := range modes {
 		if mode == current {
-			if i == 0 {
-				return modes[len(modes)-1], nil
-			}
-			return modes[i-1], nil
+			at = i
+			break
 		}
 	}
-	return modes[len(modes)-1], nil
+	for k := 1; k <= n; k++ {
+		mode := modes[((at+dir*k)%n+n)%n]
+		if def, ok := catalog.Describe(mode); !ok || !def.SkipCycle {
+			return mode, nil
+		}
+	}
+	return "", fmt.Errorf("region %q has no modes to step to", r.Name())
 }
 
 func regionStatus(index int, r *Region) RegionStatus {
@@ -338,88 +355,38 @@ func (rm *RegionManager) VirtualBounds() image.Rectangle {
 	return rm.vd.Bounds()
 }
 
-// SetMode changes the active display mode for a Region identified by target.
-// The target parameter is either a zero-based integer index (as a string) or a
-// region name (case-insensitive). The modeID parameter is the display mode
-// identifier to activate. Returns an error if the target cannot be resolved, the
-// mode is not registered (when a modeValidator is configured), or it is outside
-// the region's allowed modes.
-//
-// # Threading
-//
-// SetMode, Set, Next and Prev are the control surface used from other
-// goroutines (the console, the coordinator, ModeSwitch). A Region's instance and
-// surface belong to whoever renders it, so these never swap the instance
-// underneath a running RenderLoop:
-//
-//   - With no RenderLoop running (startup, tests, tools), the change is applied
-//     immediately and a failure to construct or activate the mode is returned.
-//   - While a RenderLoop runs, the change is validated, recorded as pending and
-//     the loop is woken; the loop applies it on its own goroutine before its next
-//     render. The call returns once the request is recorded, so CurrentMode shows
-//     the new mode only after the loop has applied it, and a failure to construct
-//     or activate the mode is logged by the loop instead of returned.
-//
-// Pending requests do not block, so code already running on the render
-// goroutine (a mode advancing its own region, the boot transition) may call
-// these safely.
-func (rm *RegionManager) SetMode(target string, modeID string) error {
-	r, err := rm.resolveTarget(target)
-	if err != nil {
-		return err
-	}
-
-	// Validate mode exists.
-	if rm.modeValidator != nil && !rm.modeValidator(modeID) {
-		return fmt.Errorf("region %q: display mode %q is not registered", r.Name(), modeID)
-	}
-	if !modeAllowed(r.modes, modeID) {
-		return fmt.Errorf("region %q: display mode %q is not allowed", r.Name(), modeID)
-	}
-
-	rm.controlMu.Lock()
-	defer rm.controlMu.Unlock()
-	return rm.changeModeLocked(r, modeID)
-}
-
-// changeModeLocked applies modeID now, or records it for the running loop.
-// controlMu must be held.
-func (rm *RegionManager) changeModeLocked(r *Region, modeID string) error {
-	if !rm.loopOwned {
-		return r.SetMode(modeID)
-	}
-	modeID = strings.ToLower(strings.TrimSpace(modeID))
-	r.pending.Store(&modeID)
-	select {
-	case rm.wake <- struct{}{}:
-	default: // a wake-up is already queued
-	}
-	return nil
+// SetMode switches the region target names to modeID on behalf of the
+// console; see [RegionManager.Switch].
+func (rm *RegionManager) SetMode(target string, mode modeapi.ModeID) error {
+	_, err := rm.Switch(target, mode, modeapi.CauseConsole)
+	return err
 }
 
 // Set switches a region by index to the named mode and returns the selected
-// mode. See [RegionManager.SetMode] for when the switch takes effect.
-func (rm *RegionManager) Set(index int, modeID string) (string, error) {
+// mode. See [RegionManager.Switch] for when the switch takes effect.
+func (rm *RegionManager) Set(index int, mode modeapi.ModeID) (modeapi.ModeID, error) {
 	if _, ok := rm.Region(index); !ok {
 		return "", fmt.Errorf("region %d is not configured", index)
 	}
-	if err := rm.SetMode(strconv.Itoa(index), modeID); err != nil {
-		return "", err
-	}
-	return strings.ToLower(strings.TrimSpace(modeID)), nil
+	return rm.Switch(strconv.Itoa(index), mode, modeapi.CauseConsole)
 }
 
 // Next advances a region by index to the next allowed mode and returns it,
 // stepping from any change still pending so repeated calls keep advancing.
-// See [RegionManager.SetMode] for when the switch takes effect.
-func (rm *RegionManager) Next(index int) (string, error) {
-	return rm.step(index, nextMode)
+//
+// Unlike Switch it does not wait: while a RenderLoop runs it queues the switch
+// and returns, so a mode running on the render goroutine (cycle) may call it.
+// A failure to apply the switch is logged by the loop.
+func (rm *RegionManager) Next(index int) (modeapi.ModeID, error) {
+	m, err := rm.step(index, nextMode)
+	return modeapi.ModeID(m), err
 }
 
 // Prev moves a region by index to the previous allowed mode and returns it.
 // See [RegionManager.Next].
-func (rm *RegionManager) Prev(index int) (string, error) {
-	return rm.step(index, prevMode)
+func (rm *RegionManager) Prev(index int) (modeapi.ModeID, error) {
+	m, err := rm.step(index, prevMode)
+	return modeapi.ModeID(m), err
 }
 
 func (rm *RegionManager) step(index int, pick func(*Region) (string, error)) (string, error) {
@@ -427,6 +394,10 @@ func (rm *RegionManager) step(index int, pick func(*Region) (string, error)) (st
 	if !ok {
 		return "", fmt.Errorf("region %d is not configured", index)
 	}
+	return rm.stepRegion(r, pick)
+}
+
+func (rm *RegionManager) stepRegion(r *Region, pick func(*Region) (string, error)) (string, error) {
 	// Choosing the target and recording it must be one step, or two concurrent
 	// calls both step from the same mode.
 	rm.controlMu.Lock()
@@ -435,9 +406,11 @@ func (rm *RegionManager) step(index int, pick func(*Region) (string, error)) (st
 	if err != nil {
 		return "", err
 	}
-	if err := rm.changeModeLocked(r, target); err != nil {
-		return "", err
+	req := switchReq{mode: target, cause: modeapi.CauseConsole}
+	if !rm.loopOwned {
+		return target, rm.apply(r, req)
 	}
+	rm.queueLocked(r, &req)
 	return target, nil
 }
 
@@ -451,35 +424,12 @@ func (rm *RegionManager) acquireForLoop() {
 }
 
 // releaseFromLoop returns the regions to inline mode changes once the loop has
-// stopped. Requests still pending are left for whoever renders next.
+// stopped. A caller still waiting on a request gets ErrLoopStopped.
 func (rm *RegionManager) releaseFromLoop() {
 	rm.controlMu.Lock()
 	rm.loopOwned = false
+	rm.failPendingLocked()
 	rm.controlMu.Unlock()
-}
-
-// applyPendingModes performs every queued mode change. It must run on the
-// render goroutine. It returns the regions whose mode changed, so the loop can
-// render them straight away.
-func (rm *RegionManager) applyPendingModes() []*Region {
-	var changed []*Region
-	for _, r := range rm.Regions() {
-		p := r.pending.Load()
-		if p == nil {
-			continue
-		}
-		if *p != r.CurrentMode() || r.Instance() == nil {
-			if err := r.SetMode(*p); err != nil {
-				log.Printf("region %q: requested mode %q could not be applied: %v", r.Name(), *p, err)
-			} else {
-				changed = append(changed, r)
-			}
-		}
-		// Clear the request only if no newer one replaced it meanwhile; a newer
-		// one has its own wake-up queued and is applied next pass.
-		r.pending.CompareAndSwap(p, nil)
-	}
-	return changed
 }
 
 // CurrentMode returns the current mode for the region index.
@@ -608,10 +558,10 @@ func (rm *RegionManager) validateSpecCore(spec RegionSpec) error {
 	}
 
 	// Validate mode if specified and validator is set.
-	if spec.DefaultMode != "" && rm.modeValidator != nil && !rm.modeValidator(spec.DefaultMode) {
+	if spec.DefaultMode != "" && rm.modeValidator != nil && !rm.modeValidator(normalizeMode(spec.DefaultMode)) {
 		return fmt.Errorf("region %q: display mode %q is not registered", spec.Name, spec.DefaultMode)
 	}
-	if spec.DefaultMode != "" && !modeAllowed(spec.Modes, spec.DefaultMode) {
+	if spec.DefaultMode != "" && !modeAllowed(normalizeModeList(spec.Modes), spec.DefaultMode) {
 		return fmt.Errorf("region %q: display mode %q is not allowed", spec.Name, spec.DefaultMode)
 	}
 

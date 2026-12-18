@@ -1,69 +1,30 @@
 package stemma
 
 import (
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 )
 
-// stemmaSnapshotter implements catalog.PolicySnapshotter for the stemma mode.
-type stemmaSnapshotter struct{}
-
-// SnapshotPolicy returns the current stemma policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (stemmaSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (stemmaSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
-
-	if v, ok := data["substyle"]; ok {
-		if s, ok := v.(string); ok {
-			p.Substyle = s
-		}
-	}
-
-	SetPolicy(p)
-	return nil
-}
+// policy is the mode's live policy. The substyle key's values come from the
+// registry, which the source package cannot see, so the keys live here.
+var policy = policykit.New(policykit.Spec[source.Policy]{
+	Verb:    "stemma",
+	Default: source.DefaultPolicy,
+	Keys: []policykit.Key[source.Policy]{
+		policykit.Field("substyle", policykit.Substyle(stemmaRegistry.Substyles(), stemmaRegistry.NormalizeSubstyle),
+			func(p *source.Policy) *string { return &p.Substyle }, "Presentation; empty picks one for each region."),
+	},
+})
 
 func init() {
-	catalog.RegisterSnapshotter("stemma", stemmaSnapshotter{})
-}
-
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
+	policy.Register("Query or set STEMMA display options.")
 }
 
 // GetPolicy returns the current Stemma policy (thread-safe).
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
+func GetPolicy() source.Policy { return policy.Get() }
 
 // SetPolicy updates the Stemma policy after normalization (thread-safe).
-func SetPolicy(p source.Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
+func SetPolicy(p source.Policy) { policy.Set(p) }
 
 // DefaultPolicy returns the default Stemma policy.
-func DefaultPolicy() source.Policy {
-	return source.DefaultPolicy()
-}
-
-// normalizePolicy ensures registry-dependent policy fields contain valid values.
-func normalizePolicy(p source.Policy) source.Policy {
-	p.Substyle = stemmaRegistry.NormalizeSubstyle(p.Substyle)
-	return p
-}
+func DefaultPolicy() source.Policy { return source.DefaultPolicy() }

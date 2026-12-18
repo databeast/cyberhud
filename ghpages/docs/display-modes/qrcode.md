@@ -59,10 +59,7 @@ The codes are saved with `freeze policy`, along with the options below. They hol
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `dwell_ms` | int | Milliseconds each code stays up before the next. Slow panels never go below 30000. | 8000 | |
-| `ec_level` | string | Error correction: higher survives more damage but draws smaller modules. | medium | low, medium, quartile, high |
+--8<-- "_generated/options/qrcode.md"
 
 ## CLI Examples
 

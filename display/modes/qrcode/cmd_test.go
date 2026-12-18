@@ -73,7 +73,7 @@ func TestPolicyPersistsThroughJSON(t *testing.T) {
 	reset(t)
 	HandleCommand([]string{"add", "host-url", "label=Web", "UI", "port=8080"})
 	HandleCommand([]string{"dwell_ms=4000"})
-	data, err := json.Marshal(qrSnapshotter{}.SnapshotPolicy())
+	data, err := json.Marshal(policy.Snapshotter().SnapshotPolicy())
 	if err != nil {
 		t.Fatal(err)
 	}

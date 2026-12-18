@@ -51,7 +51,7 @@
 // returns its view; that is the default, not a requirement. A panel can be
 // changed alone by tuning its Params, adding calls after the engine, or
 // ignoring the engines and laying itself out from scratch (see
-// styles/styles_pattern.go). registry.go registers every def, and styles.go
+// styles/pattern.go). registry.go registers every def, and styles.go
 // checks every registered name against the <capability>-<W>x<H> pattern at
 // startup.
 //

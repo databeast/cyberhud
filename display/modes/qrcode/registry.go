@@ -6,11 +6,11 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// qrRegistry is the per-mode StyleRegistry for the qrcode display mode.
+// qrRegistry is the per-mode style registry for the qrcode display mode.
 // Registration order: MonoSlow, MonoFast, GrayscaleSlow, GrayscaleFast,
-// ColorSlow, ColorFast, each by ascending panel area. The first entry is the
-// default style; every later one is chosen by fitness.
-var qrRegistry = style.NewRegistry[source.Snapshot, source.Policy](
+// ColorSlow, ColorFast, each by ascending panel area. Fitness ties go to the
+// first registered.
+var qrRegistry = style.NewRegistry[source.Snapshot](
 	// MonoSlow
 	styles.MonoSlow32x128Style,
 	styles.MonoSlow128x32Style,

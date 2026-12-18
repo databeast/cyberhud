@@ -35,11 +35,11 @@ func PolicySnapshot() Policy {
 	return state.policy
 }
 
-// SetPolicy updates the schedule policy. When the source changes, the cached
-// calendar is dropped so the next fetch repopulates from the new location.
+// SetPolicy applies a policy, which the mode has already normalized. When the
+// source changes, the cached calendar is dropped so the next fetch
+// repopulates from the new location.
 func SetPolicy(policy Policy) {
 	state.Lock()
-	policy = NormalizePolicy(policy)
 	prev := state.policy
 	state.policy = policy
 	if prev.Source != policy.Source {
@@ -109,9 +109,9 @@ func fetchLoop(stop <-chan struct{}) {
 	fetchOnce(PolicySnapshot())
 	for {
 		p := PolicySnapshot()
-		delay := time.Duration(p.RefreshSec) * time.Second
+		delay := p.Refresh
 		if delay <= 0 {
-			delay = DefaultRefreshSec * time.Second
+			delay = DefaultRefresh
 		}
 		select {
 		case <-stop:
@@ -174,8 +174,8 @@ func clock() time.Time {
 	return fn()
 }
 
-// SetSnapshotForTest installs a fixed snapshot and policy for tests.
-func SetSnapshotForTest(s Snapshot, p Policy) {
+// Seed installs a fixed snapshot and policy for tests.
+func Seed(s Snapshot, p Policy) {
 	state.Lock()
 	defer state.Unlock()
 	state.loaded = s.Loaded
@@ -185,11 +185,11 @@ func SetSnapshotForTest(s Snapshot, p Policy) {
 	state.events = append([]Event(nil), s.Events...)
 	state.calName = s.CalendarName
 	state.seq = s.Sequence
-	state.policy = NormalizePolicy(p)
+	state.policy = p
 }
 
-// ResetForTest returns state to defaults.
-func ResetForTest() {
+// Reset returns state to defaults.
+func Reset() {
 	state.Lock()
 	defer state.Unlock()
 	state.loaded = false

@@ -44,37 +44,39 @@ type Params struct {
 	NoBackdrop bool
 
 	// The style's own build function and entry point.
-	BuildFn func(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
+	BuildFn func(v source.View, ctx style.StyleContext, d def) style.ViewData
 }
 
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
-	p    Params
+	id style.ID
+	p  Params
 }
 
 // styles_240x240.go: one file per resolution, one declaration and one
-// function per panel at that size.
+// function per panel at that size. The name, color-fast-240x240, comes from
+// the id.
 var ColorStyle240x240 = def{
-	name: "color-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast240x240},
+	id: style.ID{Cap: style.ColorFast, W: 240, H: 240},
+	p:  Params{BuildFn: buildColorFast240x240},
 }
 
-func buildColorFast240x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := ladderBuild(snap, pol, ctx, d.p) // 1. the shared engine
+func buildColorFast240x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(v, ctx, d.p) // 1. the shared engine
 	// 2. per-style additions go here
 	return vd
 }
 ```
 
+`source.View` is the mode's view model: what `BuildView` resolved from its
+data and policy for this frame. A style never sees the raw policy.
+
 Adding to the engine's view:
 
 ```go
-func buildColorFast800x480(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := ladderBuild(snap, pol, ctx, d.p)
+func buildColorFast800x480(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(v, ctx, d.p)
 	band := image.Rect(0, 456, 800, 476)
-	if s := stagePips(snap.Frame, band, ladderDone, ladderDone, ladderFailed, 16); s != nil {
+	if s := stagePips(v.Frame, band, ladderDone, ladderDone, ladderFailed, 16); s != nil {
 		vd.Sprites = append(vd.Sprites, *s)
 	}
 	return vd
@@ -84,8 +86,8 @@ func buildColorFast800x480(snap source.Snapshot, pol source.Policy, ctx style.St
 Writing your own from scratch:
 
 ```go
-func buildMonoFast128x32(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return myOwnStripLayout(snap, pol, ctx) // no shared code at all
+func buildMonoFast128x32(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return myOwnStripLayout(v, ctx) // no shared code at all
 }
 ```
 
@@ -103,14 +105,22 @@ later; they are not dead code.
 
 ## File layout
 
+These rules are enforced by `buildtools/doccheck/mode_layout_test.go`.
+
 - `styles/core.go`: `Params`, the `def` type, and its `style.Style` methods
-- `styles/<engine>.go`: the shared engine (systemd: `ladder.go`)
+- `styles/<engine>.go`: the shared engine (systemd: `ladder.go`), and any
+  other shared style code (`pattern.go` for the pattern docs). Only
+  per-resolution files are named `styles_*`.
 - `styles/styles_<W>x<H>.go`: one file per resolution, holding every
   declaration and build function for that size, so a change to one panel
   touches one small file (e.g. `styles_240x240.go`)
 - `registry.go` (mode package): `style.NewRegistry[...]` listing every def
-- `styles.go` (mode package): the style-name regex and the `init` check that
-  panics at startup if a registered name does not match it
+  (a single-scene attract mode adds each def to its `styles.Set` instead, and
+  registers `styles.Set.Ordered()`). The registry checks every name at
+  startup, so a mode carries no name check of its own
+- `cmd.go` (mode package): the mode's command file, when it has one
+- No style code under `tests/`: tests live beside the code or in `tests/`,
+  styles only in `styles/`
 
 ## Who decides what
 
@@ -125,16 +135,13 @@ later; they are not dead code.
 Follow the `style-layout` skill (`.kiro/skills/style-layout/SKILL.md`). In short:
 
 ```go
-bridge := ctx.Layout(paddingPct)
-m := ctx.Metrics(tier) // measure with the tier you will emit
-result := bridge.LayoutRows(inputs)
-return style.ViewData{
-	Items: items, Tiers: tiers, LineOffsets: offsets,
-	OffsetY: result.OffsetY, RowHeights: result.RowHeights,
-	Spacing: result.Spacing, VisibleCount: result.VisibleCount,
-	PaddingPct: paddingPct,
-}
+m := ctx.Metrics(tier) // measure with the font the row is drawn in
+rows := []style.RowSpec{{Text: title, Font: m}, {Text: detail, Font: ctx.Metrics(tiercatalog.TierSmall)}}
+return style.ViewData{Text: ctx.LayoutRows(paddingPct, rows)}
 ```
+
+The `TextBlock` carries each row's font, offset and height and the block's
+geometry; the renderer draws exactly that.
 
 - Size text **down** until it fits (`ctx.FitTier`). Never truncate, never
   ellipsize: the bitmap fonts are ASCII-only and an ellipsis renders as a
@@ -147,12 +154,16 @@ return style.ViewData{
 Register styles in capability order. The first entry is the default.
 
 ```go
-var registry = style.NewRegistry[Snapshot, Policy](
+var registry = style.NewRegistry[source.View](
 	styles.MonoSlow104x212Style,
 	styles.MonoSlow122x250Style,
 	// ...
 )
 ```
+
+A single-scene attract mode's `kit.StyleSet` orders its styles itself: by
+capability, then the `Default` style, then by panel area, a portrait panel
+before its landscape twin.
 
 ## Hardware aliases
 
@@ -194,6 +205,39 @@ Use the shared, stateless effects rather than writing your own:
 
 Each is a pure function of its config and a frame time or progress. Make
 every effect a policy switch, as systemd does with `source.EffectKeys`.
+
+## Policy
+
+Declare the policy once, with `display/catalog/policykit`, and let the kit
+derive everything else: the command handler, the usage line, the catalog
+options, the saved-policy map, its restore and the fingerprint. Do not write
+a `cmd.go`, a snapshotter or `Options`/`ToMap`/`Fingerprint` methods by hand.
+
+```go
+// source/policy.go
+var Accents = policykit.Enum(sharedcolor.StandardAccents...)
+
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("color_accent", Accents, func(p *Policy) *sharedcolor.AccentName { return &p.ColorAccent }, "Boot progress accent color."),
+	policykit.Switches(func(p *Policy) *Effects { return &p.Effects }, EffectKeys...),
+}
+
+// policy.go
+var policy = policykit.New(policykit.Spec[source.Policy]{
+	Verb: "systemd", Default: source.DefaultPolicy, Keys: source.Keys,
+})
+
+func init() { policy.Register("Query or set systemd display options.") }
+```
+
+- Accent settings use the shared `sharedcolor.AccentName`, with
+  `StandardAccents` or the mode's own subset.
+- Give other enumerated values their own type through `policykit.Enum`, and
+  intervals `time.Duration` through `DurationMS`/`DurationS` (the key name and
+  integer wire value stay the same).
+- Register the catalog definition with `Options: policy.Options()`.
+- Side effects of a change go in `Spec.OnChange`; read-modify-write goes
+  through `State.Update`, never Get then Set.
 
 ## Exceptions
 

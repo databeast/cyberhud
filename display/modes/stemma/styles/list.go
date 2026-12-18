@@ -2,10 +2,10 @@ package styles
 
 import (
 	"image"
-	"image/color"
 	"math"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -43,7 +43,7 @@ func listBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.Vie
 	bridge := ctx.Layout(listPaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
 		vd := style.ViewData{}
-		style.GuardEmptyItems(&vd)
+		modekit.GuardEmptyItems(&vd)
 		return vd
 	}
 	if len(snap.Rows) == 0 {
@@ -51,9 +51,8 @@ func listBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.Vie
 	}
 
 	pl := solveList(ctx, bridge, snap, p.ceiling())
-	vd := placeList(bridge, snap, pl)
-	vd.PaddingPct = listPaddingPct
-	style.GuardEmptyItems(&vd)
+	vd := placeList(ctx, bridge, snap, pl)
+	modekit.GuardEmptyItems(&vd)
 	return vd
 }
 
@@ -136,40 +135,19 @@ func iconWidthInGlyphs(glyphAdvance int) int {
 
 // placeList turns a plan into a view: the rows, their colors, and a status
 // icon centered in the left cells of each row's band.
-func placeList(bridge layout.LayoutCalculator, snap source.Snapshot, pl listPlan) style.ViewData {
+func placeList(ctx style.StyleContext, bridge layout.LayoutCalculator, snap source.Snapshot, pl listPlan) style.ViewData {
 	n := len(pl.texts)
-	items := make([]string, n)
-	colors := make([]color.Color, n)
-	tiers := make([]tiercatalog.Tier, n)
-	offsets := make([]style.TTYX, n)
-	for i := range pl.texts {
-		items[i] = pl.texts[i]
-		colors[i] = snap.Rows[i].Color
-		tiers[i] = pl.tier
-		if i < len(pl.result.Offsets) {
-			offsets[i] = pl.result.Offsets[i]
-		}
+	specs := make([]style.RowSpec, n)
+	for i, text := range pl.texts {
+		specs[i] = style.RowSpec{Text: text, Font: pl.m, Color: snap.Rows[i].Color, MeasureLen: pl.widest}
 	}
+	block := ctx.LayoutRows(listPaddingPct, specs)
+	vd := style.ViewData{Text: block}
 
-	vd := style.ViewData{
-		Items:        items,
-		Colors:       colors,
-		Tiers:        tiers,
-		LineOffsets:  offsets,
-		OffsetY:      pl.result.OffsetY,
-		RowHeights:   pl.result.RowHeights,
-		Spacing:      pl.result.Spacing,
-		VisibleCount: pl.result.VisibleCount,
-	}
-
-	if snap.HasIcons {
+	if snap.HasIcons && n > 0 {
 		// Each row's band is where the renderer draws it, so an icon centered
 		// in its band lines up with the row's text.
-		var x style.TTYX
-		if len(offsets) > 0 {
-			x = offsets[0]
-		}
-		origin := bridge.TTYToPixel(x, pl.result.OffsetY)
+		origin := bridge.TTYToPixel(block.Rows[0].X, block.OffsetY)
 		comp := widgets.NewCompositor(widgets.SuppressionContext{
 			Slow:            false,
 			AvailableWidth:  bridge.AvailableContentWidth(),
@@ -177,10 +155,7 @@ func placeList(bridge layout.LayoutCalculator, snap source.Snapshot, pl listPlan
 		})
 		y := origin.Y
 		for i := 0; i < n; i++ {
-			rh := 0
-			if i < len(pl.result.RowHeights) {
-				rh = pl.result.RowHeights[i]
-			}
+			rh := block.Rows[i].Height
 			icon := &statusIcon{row: snap.Rows[i]}
 			iconH := 0
 			if icon.row.Icon != nil {
@@ -188,7 +163,7 @@ func placeList(bridge layout.LayoutCalculator, snap source.Snapshot, pl listPlan
 			}
 			icon.pos = image.Pt(origin.X, y+max(0, (rh-iconH)/2))
 			comp.Add(icon)
-			y += rh + pl.result.Spacing
+			y += rh + block.Spacing
 		}
 		vd.Sprites = comp.Sprites()
 	}
@@ -207,8 +182,8 @@ func (s *statusIcon) RenderFrame() *widgets.Sprite {
 		return nil
 	}
 	return &widgets.Sprite{
-		Image:    s.row.Icon,
-		Position: s.pos,
-		Label:    s.row.Label,
+		Image: s.row.Icon,
+		Place: widgets.At(s.pos),
+		Label: s.row.Label,
 	}
 }

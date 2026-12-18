@@ -3,6 +3,7 @@ package styles
 import (
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/menu/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -10,18 +11,15 @@ import (
 )
 
 var MonoSlow800x480Style = def{
-	name: "mono-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: monoSlow800x480Build, Decor: border.On("sharp")},
+	id: style.ID{Cap: style.MonoSlow, W: 800, H: 480},
+	p:  Params{BuildFn: monoSlow800x480Build, Decor: border.On("sharp")},
 }
 
-func monoSlow800x480Build(snap source.MenuSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	hints := ctx.Hints()
-
+func monoSlow800x480Build(snap source.MenuSnapshot, ctx style.StyleContext, d def) style.ViewData {
 	// Step 1: Guard
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 2})
+	bridge := ctx.Layout(posterPaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	// Step 2: Border — this style's Params.Decor default; the framework draws it.
@@ -106,9 +104,10 @@ func monoSlow800x480Build(snap source.MenuSnapshot, pol source.Policy, ctx style
 	}
 
 	// Step 8: Horizontal centering
-	offsets := make([]style.TTYX, len(visibleRows))
+	rows := make([]style.Row, len(visibleRows))
 	for i, r := range visibleRows {
-		offsets[i] = bridge.CenterX(len([]rune(r.text)), layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, r.entry.FontID))
+		m := ctx.Metrics(r.tier)
+		rows[i] = style.Row{Text: r.text, Font: m, X: bridge.CenterX(len([]rune(r.text)), m), Height: r.entry.RowHeight}
 	}
 
 	// Step 9: Vertical centering
@@ -125,20 +124,11 @@ func monoSlow800x480Build(snap source.MenuSnapshot, pol source.Policy, ctx style
 	}
 
 	// Step 10: Emit ViewData
-	items := make([]string, len(visibleRows))
-	tiers := make([]tiercatalog.Tier, len(visibleRows))
-	for i, r := range visibleRows {
-		items[i] = r.text
-		tiers[i] = r.tier
-	}
-
 	return style.ViewData{
-		PaddingPct:  2,
-		Items:       items,
-		Tiers:       tiers,
-		LineOffsets: offsets,
-		OffsetY:     offsetY,
-
+		Text:    style.TextBlock{Rows: rows, OffsetY: offsetY, Visible: len(rows), PaddingPct: posterPaddingPct},
 		Sprites: sprites,
 	}
 }
+
+// posterPaddingPct is the poster's inset.
+const posterPaddingPct = 2

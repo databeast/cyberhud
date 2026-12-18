@@ -8,9 +8,8 @@ import (
 // Systemd style declarations for 122x250 panels.
 
 var MonoSlow122x250Style = def{
-	name: "mono-slow-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMonoSlow122x250},
+	id: style.ID{Cap: style.MonoSlow, W: 122, H: 250},
+	p:  Params{BuildFn: buildMonoSlow122x250},
 }
 
 // buildMonoSlow122x250 builds the mono-slow-122x250 style, 122x250, for
@@ -19,16 +18,15 @@ var MonoSlow122x250Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the file comment for examples.
-func buildMonoSlow122x250(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := ladderBuild(snap, pol, ctx, d.p)
+func buildMonoSlow122x250(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var MonoFast122x250Style = def{
-	name: "mono-fast-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast122x250},
+	id: style.ID{Cap: style.MonoFast, W: 122, H: 250},
+	p:  Params{BuildFn: buildMonoFast122x250},
 }
 
 // buildMonoFast122x250 builds the mono-fast-122x250 style, 122x250, for
@@ -37,16 +35,15 @@ var MonoFast122x250Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the file comment for examples.
-func buildMonoFast122x250(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := ladderBuild(snap, pol, ctx, d.p)
+func buildMonoFast122x250(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleSlow122x250Style = def{
-	name: "grayscale-slow-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow122x250},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 122, H: 250},
+	p:  Params{BuildFn: buildGrayscaleSlow122x250},
 }
 
 // buildGrayscaleSlow122x250 builds the grayscale-slow-122x250 style, 122x250, for
@@ -55,16 +52,15 @@ var GrayscaleSlow122x250Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the file comment for examples.
-func buildGrayscaleSlow122x250(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := ladderBuild(snap, pol, ctx, d.p)
+func buildGrayscaleSlow122x250(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleFast122x250Style = def{
-	name: "grayscale-fast-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast122x250},
+	id: style.ID{Cap: style.GrayscaleFast, W: 122, H: 250},
+	p:  Params{BuildFn: buildGrayscaleFast122x250},
 }
 
 // buildGrayscaleFast122x250 builds the grayscale-fast-122x250 style, 122x250, for
@@ -73,16 +69,15 @@ var GrayscaleFast122x250Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the file comment for examples.
-func buildGrayscaleFast122x250(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := ladderBuild(snap, pol, ctx, d.p)
+func buildGrayscaleFast122x250(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorSlow122x250Style = def{
-	name: "color-slow-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow122x250},
+	id: style.ID{Cap: style.ColorSlow, W: 122, H: 250},
+	p:  Params{BuildFn: buildColorSlow122x250},
 }
 
 // buildColorSlow122x250 builds the color-slow-122x250 style, 122x250, for
@@ -91,16 +86,15 @@ var ColorSlow122x250Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the file comment for examples.
-func buildColorSlow122x250(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := ladderBuild(snap, pol, ctx, d.p)
+func buildColorSlow122x250(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorFast122x250Style = def{
-	name: "color-fast-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast122x250},
+	id: style.ID{Cap: style.ColorFast, W: 122, H: 250},
+	p:  Params{BuildFn: buildColorFast122x250},
 }
 
 // buildColorFast122x250 builds the color-fast-122x250 style, 122x250, for
@@ -109,8 +103,8 @@ var ColorFast122x250Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the file comment for examples.
-func buildColorFast122x250(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := ladderBuild(snap, pol, ctx, d.p)
+func buildColorFast122x250(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := ladderBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }

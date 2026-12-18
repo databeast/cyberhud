@@ -15,14 +15,14 @@ import (
 // Effective_Width with a height of 4 pixels.
 //
 // Returns nil when:
-//   - pol.ShowRefreshBar is false
+//   - v.ShowRefreshBar is false
 //   - effectiveHeight < 48 (panel too short for a useful bar)
 //
 // When active, the bar reduces the available content height by 4 pixels;
 // callers must account for this before computing row visibility.
-func buildRefreshBarSprite(pol source.Policy, elapsedMS int, effectiveWidth int, effectiveHeight int, contentOffsetX int, contentOffsetY int, isColor bool, nativeFG color.RGBA) *widgets.Sprite {
+func buildRefreshBarSprite(v source.View, elapsedMS int, effectiveWidth int, effectiveHeight int, contentOffsetX int, contentOffsetY int, isColor bool, nativeFG color.RGBA) *widgets.Sprite {
 	// Suppress when policy disables the bar.
-	if !pol.ShowRefreshBar {
+	if !v.ShowRefreshBar {
 		return nil
 	}
 
@@ -33,8 +33,8 @@ func buildRefreshBarSprite(pol source.Policy, elapsedMS int, effectiveWidth int,
 
 	// Compute progress value, clamped to [0.0, 1.0].
 	progress := 0.0
-	if pol.RefreshMS > 0 {
-		progress = float64(elapsedMS) / float64(pol.RefreshMS)
+	if ms := v.Refresh.Milliseconds(); ms > 0 {
+		progress = float64(elapsedMS) / float64(ms)
 	}
 	if progress < 0.0 {
 		progress = 0.0
@@ -52,16 +52,16 @@ func buildRefreshBarSprite(pol source.Policy, elapsedMS int, effectiveWidth int,
 	var fg, bg color.RGBA
 	if isColor {
 		// Color panel: foreground is accent color.
-		switch pol.FGColor {
-		case "thermal":
+		switch v.FGColor {
+		case source.FGThermal:
 			// Severity green for the "thermal" accent.
 			fg = color.RGBA{R: 0, G: 255, B: 0, A: 255}
-		case "none":
+		case source.FGNone:
 			// Opaque white for the "none" accent.
 			fg = color.RGBA{R: 255, G: 255, B: 255, A: 255}
 		default:
 			// Named accent color.
-			fg = accentColor(pol.FGColor)
+			fg = accentColor(v.FGColor)
 		}
 		// Background: dark gray.
 		bg = color.RGBA{R: 40, G: 40, B: 40, A: 255}

@@ -12,12 +12,9 @@ The geometric mode renders clusters of semi-transparent rotating rectangles with
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `speed` | float | Animation speed multiplier controlling how quickly geometric clusters rotate and shift position | 1.0 | any valid float (0.1–10.0 recommended) |
-| `density` | float | Cluster count scaling factor from sparse (0.1) to maximum cluster coverage (1.0) | 0.5 | any valid float (0.1–1.0) |
-| `glow_intensity` | float | Glow effect strength from subtle (0.0) to full luminous bloom on cluster elements (1.0) | 1.0 | any valid float (0.0–1.0) |
-| `fragment_rate` | float | Pseudocode fragment spawn rate controlling how frequently text fragments drift across the display | 1.0 | any valid float (0.0–2.0) |
+--8<-- "_generated/options/attract_geometric.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## Policy Fields
 

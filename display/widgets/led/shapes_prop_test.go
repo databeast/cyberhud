@@ -88,7 +88,7 @@ func TestProperty1_ShapePixelMembershipCorrectness(t *testing.T) {
 				insideGeometry := isInsideShape(shape, pcx, pcy, cx, cy, radius, w, h, cornerRadius)
 
 				// Get actual pixel color
-				actualColor := img.(*image.RGBA).RGBAAt(px, py)
+				actualColor := img.RGBAAt(px, py)
 
 				if insideGeometry {
 					// Pixel should be foreground-colored (at full brightness, so exactly fg)

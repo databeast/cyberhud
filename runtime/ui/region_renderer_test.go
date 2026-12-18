@@ -12,8 +12,8 @@ import (
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // --- Helpers ---
@@ -43,7 +43,7 @@ func TestRegionRenderer_SpriteAtPosition(t *testing.T) {
 	surfBounds := image.Rect(0, 0, 64, 64)
 	surf := surface.New(surfBounds)
 
-	rr := NewRegionRenderer(false, nil, nil)
+	rr := NewRegionRenderer(nil)
 
 	spriteColor := color.RGBA{R: 0xFF, G: 0x00, B: 0x00, A: 0xFF}
 	spriteImg := image.NewRGBA(image.Rect(0, 0, 4, 4))
@@ -55,8 +55,8 @@ func TestRegionRenderer_SpriteAtPosition(t *testing.T) {
 
 	sprites := []widgets.Sprite{
 		{
-			Image:    spriteImg,
-			Position: image.Pt(10, 20),
+			Image: spriteImg,
+			Place: widgets.At(image.Pt(10, 20)),
 		},
 	}
 
@@ -79,7 +79,7 @@ func TestRegionRenderer_SpriteWithBounds(t *testing.T) {
 	surfBounds := image.Rect(0, 0, 64, 64)
 	surf := surface.New(surfBounds)
 
-	rr := NewRegionRenderer(false, nil, nil)
+	rr := NewRegionRenderer(nil)
 
 	// Create a 2x2 sprite image.
 	spriteColor := color.RGBA{R: 0x00, G: 0xFF, B: 0x00, A: 0xFF}
@@ -94,8 +94,8 @@ func TestRegionRenderer_SpriteWithBounds(t *testing.T) {
 	dstRect := image.Rect(5, 5, 13, 13)
 	sprites := []widgets.Sprite{
 		{
-			Image:  spriteImg,
-			Bounds: dstRect,
+			Image: spriteImg,
+			Place: widgets.Scaled(dstRect),
 		},
 	}
 
@@ -119,10 +119,10 @@ func TestRegionRenderer_SpriteNilImageSkipped(t *testing.T) {
 	surf := surface.New(surfBounds)
 	surf.Clear(color.RGBA{0, 0, 0, 255})
 
-	rr := NewRegionRenderer(false, nil, nil)
+	rr := NewRegionRenderer(nil)
 
 	sprites := []widgets.Sprite{
-		{Image: nil, Position: image.Pt(5, 5)},
+		{Image: nil, Place: widgets.At(image.Pt(5, 5))},
 	}
 
 	// Should not panic.
@@ -138,9 +138,14 @@ func TestRegionRenderer_SpriteNilImageSkipped(t *testing.T) {
 
 // --- Tests: Monochrome Inversion (Requirement 1.4) ---
 
+// monoCap is a 1-bit panel's capability; colorCap is a colour panel's.
+const (
+	monoCap  = panelcap.MonoFast
+	colorCap = panelcap.ColorFast
+)
+
 func TestRegionRenderer_MonochromeInversion_BrightBackground(t *testing.T) {
 	// When monochrome is enabled and background luminance is high, text should be black.
-	rr := NewRegionRenderer(true, nil, nil)
 
 	// colHighlight is (0x00, 0x7A, 0xCC, 0xFF).
 	// Luminance = (299*0x007A00 + 587*0x7ACC00 + 114*0xCC0000) / 1000
@@ -152,7 +157,7 @@ func TestRegionRenderer_MonochromeInversion_BrightBackground(t *testing.T) {
 	//      = 24,381,590 / 1000 = 24381
 	// 0x3000 = 12288, so 24381 > 12288 → text should be black.
 	brightBg := color.RGBA{R: 0x00, G: 0x7A, B: 0xCC, A: 0xFF}
-	got := rr.textOnBg(brightBg)
+	got := textOnBg(brightBg, monoCap)
 
 	if got != colBlack {
 		t.Fatalf("textOnBg(bright bg) = %v, want colBlack %v", got, colBlack)
@@ -161,7 +166,6 @@ func TestRegionRenderer_MonochromeInversion_BrightBackground(t *testing.T) {
 
 func TestRegionRenderer_MonochromeInversion_DarkBackground(t *testing.T) {
 	// When monochrome is enabled and background luminance is low, text should be white.
-	rr := NewRegionRenderer(true, nil, nil)
 
 	// colBackground is (0x00, 0x00, 0x1A, 0xFF).
 	// RGBA: 0x0000, 0x0000, 0x1A1A
@@ -170,7 +174,7 @@ func TestRegionRenderer_MonochromeInversion_DarkBackground(t *testing.T) {
 	//      = 761,748 / 1000 = 761
 	// 761 < 0x3000 (12288) → text should be white.
 	darkBg := color.RGBA{R: 0x00, G: 0x00, B: 0x1A, A: 0xFF}
-	got := rr.textOnBg(darkBg)
+	got := textOnBg(darkBg, monoCap)
 
 	if got != colText {
 		t.Fatalf("textOnBg(dark bg) = %v, want colText %v", got, colText)
@@ -179,11 +183,10 @@ func TestRegionRenderer_MonochromeInversion_DarkBackground(t *testing.T) {
 
 func TestRegionRenderer_MonochromeDisabled_AlwaysWhite(t *testing.T) {
 	// When monochrome is disabled, textOnBg always returns colText (white).
-	rr := NewRegionRenderer(false, nil, nil)
 
 	// Even with a bright background, without monochrome it returns white.
 	brightBg := color.RGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}
-	got := rr.textOnBg(brightBg)
+	got := textOnBg(brightBg, colorCap)
 
 	if got != colText {
 		t.Fatalf("textOnBg(monochrome=false) = %v, want colText %v", got, colText)
@@ -192,16 +195,15 @@ func TestRegionRenderer_MonochromeDisabled_AlwaysWhite(t *testing.T) {
 
 func TestRegionRenderer_MonochromeInversion_ThresholdBoundary(t *testing.T) {
 	// Test at the exact threshold boundary.
-	rr := NewRegionRenderer(true, nil, nil)
 
 	// Pure black background should yield white text.
-	got := rr.textOnBg(color.RGBA{0, 0, 0, 0xFF})
+	got := textOnBg(color.RGBA{0, 0, 0, 0xFF}, monoCap)
 	if got != colText {
 		t.Fatalf("textOnBg(black) = %v, want white (colText)", got)
 	}
 
 	// Pure white background should yield black text.
-	got = rr.textOnBg(color.RGBA{0xFF, 0xFF, 0xFF, 0xFF})
+	got = textOnBg(color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}, monoCap)
 	if got != colBlack {
 		t.Fatalf("textOnBg(white) = %v, want colBlack", got)
 	}
@@ -215,9 +217,9 @@ func TestRegionRenderer_FallbackView_UnknownMode(t *testing.T) {
 	r := newTestRegion("fallback", 128, 128)
 	// Instance() is nil by default — no SetMode needed.
 
-	rr := NewRegionRenderer(false, nil, nil)
+	rr := NewRegionRenderer(nil)
 
-	err := rr.Render(r)
+	err := rr.Render(r, nil)
 	if err != nil {
 		t.Fatalf("Render() returned error for nil instance: %v", err)
 	}
@@ -228,10 +230,10 @@ func TestRegionRenderer_FallbackView_DoesNotPanic(t *testing.T) {
 	// A fresh region has nil Instance() — Render should skip gracefully.
 	r := newTestRegion("test", 64, 64)
 
-	rr := NewRegionRenderer(false, nil, nil)
+	rr := NewRegionRenderer(nil)
 
 	// Must not panic. Instance is nil → Render returns nil (skip).
-	err := rr.Render(r)
+	err := rr.Render(r, nil)
 	if err != nil {
 		t.Fatalf("Render() returned error: %v", err)
 	}
@@ -244,8 +246,8 @@ func TestRegionRenderer_NilSurface_NoError(t *testing.T) {
 	r := newTestRegion("valid", 100, 100)
 	// Instance() is nil by default — no SetMode needed.
 
-	rr := NewRegionRenderer(false, nil, nil)
-	err := rr.Render(r)
+	rr := NewRegionRenderer(nil)
+	err := rr.Render(r, nil)
 	if err != nil {
 		t.Fatalf("Render() returned unexpected error: %v", err)
 	}
@@ -259,7 +261,7 @@ func TestRegionRenderer_SpriteOutOfBounds_Clipped(t *testing.T) {
 	surf := surface.New(surfBounds)
 	surf.Clear(color.RGBA{0, 0, 0, 255})
 
-	rr := NewRegionRenderer(false, nil, nil)
+	rr := NewRegionRenderer(nil)
 
 	// 8x8 sprite placed at position (28, 28) — only 4x4 pixels are within bounds.
 	spriteColor := color.RGBA{R: 0xFF, G: 0x80, B: 0x00, A: 0xFF}
@@ -271,7 +273,7 @@ func TestRegionRenderer_SpriteOutOfBounds_Clipped(t *testing.T) {
 	}
 
 	sprites := []widgets.Sprite{
-		{Image: spriteImg, Position: image.Pt(28, 28)},
+		{Image: spriteImg, Place: widgets.At(image.Pt(28, 28))},
 	}
 
 	// Should not panic.
@@ -348,13 +350,13 @@ func TestIntegration_NoPaddingOnRegion_240x320(t *testing.T) {
 	surf := surface.NewWithLog(bounds)
 
 	// --- Render items ---
-	rr := NewRegionRenderer(false, nil, nil)
+	rr := NewRegionRenderer(nil)
 
 	// renderItems now takes the whole ViewData, so that it can honour the layout
 	// the style solved (per-row heights, spacing, offsets, row budget) instead of
 	// re-deriving geometry. Cursor is unset: no row highlighted.
 	items := []string{"Hello", "World"}
-	rr.renderItems(surf, style.ViewData{Items: items}, testBridge(bounds))
+	rr.renderItems(surf, rowView{Items: items}, testBridge(bounds), colorCap)
 
 	// --- Verify draw log ---
 	log := surf.DrawLog()
@@ -400,21 +402,9 @@ func TestIntegration_NoPaddingOnRegion_240x320(t *testing.T) {
 
 // --- Tests: resolveTextFitFonts ---
 
-func TestResolveTextFitFonts_NoOpWhenTiersSet(t *testing.T) {
-	cat := textlayout.DefaultTextHints(image.Rect(0, 0, 128, 64)).Catalog
-	v := style.ViewData{
-		Items: []string{"hello"},
-		Tiers: []tiercatalog.Tier{tiercatalog.TierNormal},
-	}
-	resolveTextFitFonts(&v, cat, 128)
-	if v.FontIDs != nil {
-		t.Fatal("resolveTextFitFonts should be no-op when Tiers already set")
-	}
-}
-
 func TestResolveTextFitFonts_NoOpWhenFontIDsSet(t *testing.T) {
 	cat := textlayout.DefaultTextHints(image.Rect(0, 0, 128, 64)).Catalog
-	v := style.ViewData{
+	v := rowView{
 		Items:   []string{"hello"},
 		FontIDs: []string{"spleen-5x8"},
 	}
@@ -433,7 +423,7 @@ func TestResolveTextFitFonts_SelectsFittingFont(t *testing.T) {
 	}
 
 	msg := "[pager] no source"
-	v := style.ViewData{Items: []string{msg}}
+	v := rowView{Items: []string{msg}}
 	resolveTextFitFonts(&v, cat, 128)
 
 	if len(v.FontIDs) != 1 || v.FontIDs[0] == "" {
@@ -471,8 +461,8 @@ func highlightRects(log []surface.DrawCall) []image.Rectangle {
 func TestRenderItems_UnsetCursorDrawsNoHighlight(t *testing.T) {
 	bounds := image.Rect(0, 0, 240, 320)
 	surf := surface.NewWithLog(bounds)
-	rr := NewRegionRenderer(false, nil, nil)
-	rr.renderItems(surf, style.ViewData{Items: []string{"a", "b", "c"}, TopRow: 1}, testBridge(bounds))
+	rr := NewRegionRenderer(nil)
+	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, TopRow: 1}, testBridge(bounds), colorCap)
 	if hl := highlightRects(surf.DrawLog()); len(hl) != 0 {
 		t.Fatalf("unset Cursor drew %d highlight rects", len(hl))
 	}
@@ -481,8 +471,8 @@ func TestRenderItems_UnsetCursorDrawsNoHighlight(t *testing.T) {
 func TestRenderItems_CursorAtHighlightsOneRow(t *testing.T) {
 	bounds := image.Rect(0, 0, 240, 320)
 	surf := surface.NewWithLog(bounds)
-	rr := NewRegionRenderer(false, nil, nil)
-	rr.renderItems(surf, style.ViewData{Items: []string{"a", "b", "c"}, Cursor: style.CursorAt(1)}, testBridge(bounds))
+	rr := NewRegionRenderer(nil)
+	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, Cursor: style.CursorAt(1)}, testBridge(bounds), colorCap)
 	if hl := highlightRects(surf.DrawLog()); len(hl) != 1 {
 		t.Fatalf("CursorAt(1) drew %d highlight rects, want 1", len(hl))
 	}

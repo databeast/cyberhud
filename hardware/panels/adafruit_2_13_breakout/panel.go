@@ -21,6 +21,7 @@ package adafruit_2_13_breakout
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/ssd1680"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -28,21 +29,17 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-2.13-breakout",
 		Description: "Adafruit 2.13\" Monochrome eInk Breakout with SRAM (250x122 SSD1680) without onboard inputs",
-		Controller:  "ssd1680",
-		Monochrome:  true,
-		PPI:         panels.CalcPPI(250, 122, 2.13),
-		Config: driver.DriverConfig{
-			Width:            250,
-			Height:           122,
-			BusyHigh:         true,
-			FullRefreshEvery: 20,
-		},
-		// No fixed GPIO mapping — the user supplies DC/RST/BUSY via config
-		// overrides for their own wiring. Backlight is not used on e-paper.
-		DCPin:   "",
-		RSTPin:  "",
-		BusyPin: "",
-		BLPin:   "",
+		Screens: []panels.Screen{{
+			Controller: "ssd1680",
+			Driver: driver.DriverConfig{
+				Width:            250,
+				Height:           122,
+				BusyHigh:         true,
+				FullRefreshEvery: 20,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", Busy: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(250, 122, 2.13),
 	})
 
 	style.RegisterAliases("adafruit-2.13-breakout", map[string]string{

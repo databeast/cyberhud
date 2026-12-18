@@ -100,8 +100,12 @@ func TestAttractModesCatalogMetadata(t *testing.T) {
 				if opt.Summary == "" {
 					t.Errorf("Options[%d].Summary is empty", i)
 				}
-				if opt.Default == "" {
-					t.Errorf("Options[%d].Default is empty", i)
+				// A free-form string may default to empty, meaning "not set"
+				// (attract_slogans' file: empty uses the built-in slogans).
+				// Every other kind of option needs a real default.
+				freeString := opt.Type == "string" && len(opt.Allowed) == 0
+				if opt.Default == "" && !freeString {
+					t.Errorf("Options[%d] (%s).Default is empty", i, opt.Key)
 				}
 			}
 		})

@@ -76,8 +76,8 @@ func TestProperty17_Brightness0RendersIdenticallyToOffState(t *testing.T) {
 			t.Fatalf("expected non-nil results for diameter=%d", diameter)
 		}
 
-		imgB0 := resultB0.Image.(*image.RGBA)
-		imgOff := resultOff.Image.(*image.RGBA)
+		imgB0 := resultB0.Image
+		imgOff := resultOff.Image
 
 		boundsB0 := imgB0.Bounds()
 		boundsOff := imgOff.Bounds()
@@ -166,8 +166,8 @@ func TestProperty18_Brightness1RendersIdenticallyToOnState(t *testing.T) {
 			t.Fatalf("expected non-nil results for diameter=%d", diameter)
 		}
 
-		imgB1 := resultB1.Image.(*image.RGBA)
-		imgOn := resultOn.Image.(*image.RGBA)
+		imgB1 := resultB1.Image
+		imgOn := resultOn.Image
 
 		boundsB1 := imgB1.Bounds()
 		boundsOn := imgOn.Bounds()
@@ -230,7 +230,7 @@ func TestProperty19_ContinuousBrightnessScalesRGBPreservingAlpha(t *testing.T) {
 			t.Fatalf("expected non-nil result for diameter=%d", diameter)
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		bounds := img.Bounds()
 
 		expectedR := uint8(math.Floor(float64(fg.R) * brightness))
@@ -328,7 +328,7 @@ func TestProperty28_OffStateContainsNoFullBrightnessForegroundPixels(t *testing.
 			t.Fatalf("expected non-nil result for diameter=%d", diameter)
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		bounds := img.Bounds()
 
 		// Resolve foreground in case it was zero-value (but we generate non-zero)
@@ -396,7 +396,7 @@ func TestProperty29_OffStateBorderAtFullColor(t *testing.T) {
 			t.Fatalf("expected non-nil result for diameter=%d", diameter)
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		bounds := img.Bounds()
 
 		// Verify that border pixels exist at full border color
@@ -472,7 +472,7 @@ func TestProperty30_DefaultColorResolutionAppliedBeforeRenderingLogic(t *testing
 			t.Fatalf("expected non-nil result for diameter=%d", diameter)
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		bounds := img.Bounds()
 
 		// Resolved foreground: (0, 200, 0, 255)

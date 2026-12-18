@@ -2,7 +2,6 @@ package cyberhudd
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"image"
 	"image/draw"
@@ -12,7 +11,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"testing/quick"
 	"time"
 
 	conn "periph.io/x/conn/v3"
@@ -23,9 +21,10 @@ import (
 	"periph.io/x/conn/v3/spi"
 	"periph.io/x/conn/v3/spi/spireg"
 
-	"github.com/databeast/cyberhud/display/coordinator"
+	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"github.com/databeast/cyberhud/hardware/panels"
 	"pgregory.net/rapid"
 )
@@ -119,29 +118,14 @@ func TestProperty_PrependMode_DefaultSetOnPanel(t *testing.T) {
 		// Build initial panel modes
 		initialModes := append([]string{}, extraModes...)
 
-		// Simulate the boot prepend logic from configureDisplayModes:
-		// if mode := boot.BootMode(panelIndex); mode != "" {
-		//     displays[i].Modes = prependMode(mode, displays[i].Modes)
-		//     displays[i].Default = mode
-		// }
 		resultModes := prependMode(bootMode, initialModes)
-
-		// Create a panel and reset state, verifying default is set
-		panel := coordinator.Region{
-			Index:   0,
-			Name:    "test",
-			Modes:   resultModes,
-			Default: bootMode,
+		if len(resultModes) == 0 || resultModes[0] != bootMode {
+			t.Fatalf("modes = %v, want boot mode %q first", resultModes, bootMode)
 		}
-
-		state := coordinator.NewState()
-		state.ResetWithFallback([]coordinator.Region{panel}, "dashboard")
-
-		// The current mode should be the boot mode
-		current := state.CurrentMode(0)
-		normalized := strings.ToLower(strings.TrimSpace(bootMode))
-		if current != normalized {
-			t.Fatalf("current mode = %q, want boot mode %q (modes: %v)", current, normalized, resultModes)
+		for _, m := range extraModes {
+			if m != bootMode && !strings.Contains(strings.Join(resultModes, ","), m) {
+				t.Fatalf("mode %q lost (modes: %v)", m, resultModes)
+			}
 		}
 	})
 }
@@ -211,58 +195,40 @@ func TestMergeConfigRespectsExplicitFlags(t *testing.T) {
 		},
 	}
 
-	socket := "/run/default.sock"
-	i2c := "/dev/i2c-1"
-	scan := 2 * time.Second
-	noDisplay := true
-	noInput := false
-	profile := "waveshare-1.3hat"
-	dWidth := -1
-	dHeight := -1
-	madctl := ""
-	rotate := ""
-	dx := -1
-	dy := -1
-	dc := ""
-	rst := ""
-	bl := ""
-	busy := ""
-	inKey1 := ""
-	inKey2 := ""
-	inKey3 := ""
-	inUp := ""
-	inDown := ""
-	inLeft := ""
-	inRight := ""
-	inPress := ""
+	flags := testFlags()
+	*flags.socket = "/run/default.sock"
+	*flags.noDisplay = true
+	*flags.panel = "waveshare-1.3hat"
 
 	seen := map[string]bool{
 		"socket":        true,
 		"display-width": true,
 	}
-	if err := mergeConfig(cfg, seen, &socket, &i2c, &scan, &noDisplay, &noInput, &profile, &dWidth, &dHeight, &madctl, &rotate, &dx, &dy, &dc, &rst, &bl, &busy, &inKey1, &inKey2, &inKey3, &inUp, &inDown, &inLeft, &inRight, &inPress); err != nil {
-		t.Fatalf("mergeConfig() error = %v", err)
+	rc, err := resolveConfig(flags, seen, cfg)
+	if err != nil {
+		t.Fatalf("resolveConfig() error = %v", err)
 	}
-	if socket != "/run/default.sock" {
-		t.Fatalf("socket should remain explicit flag value, got %q", socket)
+	d := rc.Display
+	if rc.Socket != "/run/default.sock" {
+		t.Fatalf("socket should remain explicit flag value, got %q", rc.Socket)
 	}
-	if i2c != "/dev/i2c-3" || scan != 7*time.Second {
-		t.Fatalf("unexpected base overrides: i2c=%q scan=%s", i2c, scan)
+	if rc.I2C != "/dev/i2c-3" || rc.Scan != 7*time.Second {
+		t.Fatalf("unexpected base overrides: i2c=%q scan=%s", rc.I2C, rc.Scan)
 	}
-	if profile != "waveshare-2.2" || !noInput {
-		t.Fatalf("unexpected display config merge: panel=%q noInput=%v", profile, noInput)
+	if d.Panel != "waveshare-2.2" || !d.NoInput || d.Disabled {
+		t.Fatalf("unexpected display config merge: panel=%q noInput=%v disabled=%v", d.Panel, d.NoInput, d.Disabled)
 	}
-	if dWidth != -1 {
-		t.Fatalf("display-width should remain explicit flag value, got %d", dWidth)
+	if d.Width != -1 {
+		t.Fatalf("display-width should remain explicit flag value, got %d", d.Width)
 	}
-	if dHeight != 240 || madctl != "0x20" || dx != 1 || dy != 2 {
-		t.Fatalf("unexpected display tuning merge: height=%d madctl=%q dx=%d dy=%d", dHeight, madctl, dx, dy)
+	if d.Height != 240 || d.MADCTL != "0x20" || d.XOffset != 1 || d.YOffset != 2 {
+		t.Fatalf("unexpected display tuning merge: height=%d madctl=%q dx=%d dy=%d", d.Height, d.MADCTL, d.XOffset, d.YOffset)
 	}
-	if dc != "GPIO9" || rst != "GPIO11" || bl != "none" {
-		t.Fatalf("unexpected GPIO merge: dc=%q rst=%q bl=%q", dc, rst, bl)
+	if d.DC != "GPIO9" || d.RST != "GPIO11" || d.BL != "none" {
+		t.Fatalf("unexpected GPIO merge: dc=%q rst=%q bl=%q", d.DC, d.RST, d.BL)
 	}
-	if busy != "GPIO4" {
-		t.Fatalf("unexpected busy pin merge: %q", busy)
+	if d.Busy != "GPIO4" {
+		t.Fatalf("unexpected busy pin merge: %q", d.Busy)
 	}
 }
 
@@ -275,8 +241,8 @@ func TestGetDisplayProfile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("panels.Get() error = %v", err)
 	}
-	if profile.Config.Width != 320 || profile.Config.Height != 240 {
-		t.Fatalf("unexpected panel size: %+v", profile.Config)
+	if profile.Primary().Driver.Width != 320 || profile.Primary().Driver.Height != 240 {
+		t.Fatalf("unexpected panel size: %+v", profile.Primary().Driver)
 	}
 	if profile.Inputs.Any() {
 		t.Fatal("waveshare-2.2 should default to no input pins")
@@ -297,20 +263,20 @@ func TestResolveDisplayProfileOverrides(t *testing.T) {
 	if err != nil {
 		t.Fatalf("panels.Resolve() error = %v", err)
 	}
-	if profile.Config.Width != 240 || profile.Config.Height != 320 {
-		t.Fatalf("unexpected resolved size: %+v", profile.Config)
+	if profile.Primary().Driver.Width != 240 || profile.Primary().Driver.Height != 320 {
+		t.Fatalf("unexpected resolved size: %+v", profile.Primary().Driver)
 	}
-	if profile.Config.MADCTL != 0x28 {
-		t.Fatalf("unexpected MADCTL: 0x%02X", profile.Config.MADCTL)
+	if profile.Primary().Driver.MADCTL != 0x28 {
+		t.Fatalf("unexpected MADCTL: 0x%02X", profile.Primary().Driver.MADCTL)
 	}
-	if profile.Config.XOffset != 2 || profile.Config.YOffset != 4 {
-		t.Fatalf("unexpected offsets: %+v", profile.Config)
+	if profile.Primary().Driver.XOffset != 2 || profile.Primary().Driver.YOffset != 4 {
+		t.Fatalf("unexpected offsets: %+v", profile.Primary().Driver)
 	}
-	if profile.DCPin != "GPIO9" || profile.RSTPin != "GPIO11" {
-		t.Fatalf("unexpected GPIO overrides: dc=%s rst=%s", profile.DCPin, profile.RSTPin)
+	if profile.Primary().Wiring.DC != "GPIO9" || profile.Primary().Wiring.RST != "GPIO11" {
+		t.Fatalf("unexpected GPIO overrides: dc=%s rst=%s", profile.Primary().Wiring.DC, profile.Primary().Wiring.RST)
 	}
-	if profile.BLPin != "" {
-		t.Fatalf("expected backlight override to disable control, got %q", profile.BLPin)
+	if profile.Primary().Wiring.BL != "" {
+		t.Fatalf("expected backlight override to disable control, got %q", profile.Primary().Wiring.BL)
 	}
 }
 
@@ -342,8 +308,8 @@ func TestResolveDisplayProfileEmptyOverrides(t *testing.T) {
 		t.Fatalf("panels.Resolve() error = %v", err)
 	}
 	// The base profile for waveshare-1.3hat is 240x240.
-	if primary.Config.Width != 240 || primary.Config.Height != 240 {
-		t.Fatalf("expected base dimensions 240x240, got %dx%d", primary.Config.Width, primary.Config.Height)
+	if primary.Primary().Driver.Width != 240 || primary.Primary().Driver.Height != 240 {
+		t.Fatalf("expected base dimensions 240x240, got %dx%d", primary.Primary().Driver.Width, primary.Primary().Driver.Height)
 	}
 	if primary.Name != "waveshare-1.3hat" {
 		t.Fatalf("unexpected primary name: %s", primary.Name)
@@ -362,15 +328,15 @@ func TestResolveDisplayProfileSomeOverrides(t *testing.T) {
 	if err != nil {
 		t.Fatalf("panels.Resolve() error = %v", err)
 	}
-	if primary.Config.Width != 320 {
-		t.Fatalf("expected width override 320, got %d", primary.Config.Width)
+	if primary.Primary().Driver.Width != 320 {
+		t.Fatalf("expected width override 320, got %d", primary.Primary().Driver.Width)
 	}
 	// Height should remain at base value (240).
-	if primary.Config.Height != 240 {
-		t.Fatalf("expected base height 240, got %d", primary.Config.Height)
+	if primary.Primary().Driver.Height != 240 {
+		t.Fatalf("expected base height 240, got %d", primary.Primary().Driver.Height)
 	}
-	if primary.DCPin != "GPIO22" {
-		t.Fatalf("expected DC pin override GPIO22, got %q", primary.DCPin)
+	if primary.Primary().Wiring.DC != "GPIO22" {
+		t.Fatalf("expected DC pin override GPIO22, got %q", primary.Primary().Wiring.DC)
 	}
 }
 
@@ -401,26 +367,26 @@ func TestResolveDisplayProfileAllOverrides(t *testing.T) {
 	if err != nil {
 		t.Fatalf("panels.Resolve() error = %v", err)
 	}
-	if primary.Config.Width != 320 || primary.Config.Height != 240 {
-		t.Fatalf("unexpected dimensions: %dx%d", primary.Config.Width, primary.Config.Height)
+	if primary.Primary().Driver.Width != 320 || primary.Primary().Driver.Height != 240 {
+		t.Fatalf("unexpected dimensions: %dx%d", primary.Primary().Driver.Width, primary.Primary().Driver.Height)
 	}
-	if primary.Config.MADCTL != 0x60 {
-		t.Fatalf("expected MADCTL 0x60, got 0x%02X", primary.Config.MADCTL)
+	if primary.Primary().Driver.MADCTL != 0x60 {
+		t.Fatalf("expected MADCTL 0x60, got 0x%02X", primary.Primary().Driver.MADCTL)
 	}
-	if primary.Config.XOffset != 10 || primary.Config.YOffset != 20 {
-		t.Fatalf("unexpected offsets: x=%d y=%d", primary.Config.XOffset, primary.Config.YOffset)
+	if primary.Primary().Driver.XOffset != 10 || primary.Primary().Driver.YOffset != 20 {
+		t.Fatalf("unexpected offsets: x=%d y=%d", primary.Primary().Driver.XOffset, primary.Primary().Driver.YOffset)
 	}
-	if primary.DCPin != "GPIO9" {
-		t.Fatalf("unexpected DC pin: %q", primary.DCPin)
+	if primary.Primary().Wiring.DC != "GPIO9" {
+		t.Fatalf("unexpected DC pin: %q", primary.Primary().Wiring.DC)
 	}
-	if primary.RSTPin != "GPIO11" {
-		t.Fatalf("unexpected RST pin: %q", primary.RSTPin)
+	if primary.Primary().Wiring.RST != "GPIO11" {
+		t.Fatalf("unexpected RST pin: %q", primary.Primary().Wiring.RST)
 	}
-	if primary.BLPin != "GPIO18" {
-		t.Fatalf("unexpected BL pin: %q", primary.BLPin)
+	if primary.Primary().Wiring.BL != "GPIO18" {
+		t.Fatalf("unexpected BL pin: %q", primary.Primary().Wiring.BL)
 	}
-	if primary.BusyPin != "GPIO24" {
-		t.Fatalf("unexpected Busy pin: %q", primary.BusyPin)
+	if primary.Primary().Wiring.Busy != "GPIO24" {
+		t.Fatalf("unexpected Busy pin: %q", primary.Primary().Wiring.Busy)
 	}
 	if primary.Inputs.Key1 != "GPIO5" || primary.Inputs.Key2 != "GPIO6" || primary.Inputs.Key3 != "GPIO13" {
 		t.Fatalf("unexpected key overrides: %+v", primary.Inputs)
@@ -452,8 +418,8 @@ func TestResolveDisplayProfileBLPinNoneDisablesBacklight(t *testing.T) {
 	if err != nil {
 		t.Fatalf("panels.Resolve() error = %v", err)
 	}
-	if primary.BLPin != "" {
-		t.Fatalf("expected BLPin cleared by 'none' override, got %q", primary.BLPin)
+	if primary.Primary().Wiring.BL != "" {
+		t.Fatalf("expected BLPin cleared by 'none' override, got %q", primary.Primary().Wiring.BL)
 	}
 }
 
@@ -462,8 +428,8 @@ func TestOLEDProfileMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("panels.Get() error = %v", err)
 	}
-	if profile.Controller != "sh1106" {
-		t.Fatalf("expected sh1106 controller, got %q", profile.Controller)
+	if profile.Primary().Controller != "sh1106" {
+		t.Fatalf("expected sh1106 controller, got %q", profile.Primary().Controller)
 	}
 	if !profile.Inputs.Any() {
 		t.Fatal("expected OLED HAT profile to include input pins")
@@ -475,13 +441,13 @@ func TestSSD1680LandscapeProfileMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("panels.Get() error = %v", err)
 	}
-	if profile.Controller != "ssd1680" {
-		t.Fatalf("expected ssd1680 controller, got %q", profile.Controller)
+	if profile.Primary().Controller != "ssd1680" {
+		t.Fatalf("expected ssd1680 controller, got %q", profile.Primary().Controller)
 	}
-	if profile.Config.Width != 122 || profile.Config.Height != 250 {
-		t.Fatalf("unexpected EPD size: %+v", profile.Config)
+	if profile.Primary().Driver.Width != 122 || profile.Primary().Driver.Height != 250 {
+		t.Fatalf("unexpected EPD size: %+v", profile.Primary().Driver)
 	}
-	if profile.BusyPin == "" {
+	if profile.Primary().Wiring.Busy == "" {
 		t.Fatal("expected SSD1680 profile to include busy pin")
 	}
 	if !profile.Inputs.Any() {
@@ -494,17 +460,17 @@ func TestWaveshareTripleScreenProfileMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("panels.Get() error = %v", err)
 	}
-	if profile.Controller != "virtual" {
-		t.Fatalf("expected virtual controller, got %q", profile.Controller)
+	if profile.ControllerName() != "virtual" {
+		t.Fatalf("expected virtual controller, got %q", profile.Primary().Controller)
 	}
-	if len(profile.Virtual) != 3 {
-		t.Fatalf("expected 3 virtual panels, got %d", len(profile.Virtual))
+	if len(profile.Screens) != 3 {
+		t.Fatalf("expected 3 virtual panels, got %d", len(profile.Screens))
 	}
-	if profile.Virtual[0].Controller != "st7789" || profile.Virtual[1].Controller != "st7735s" || profile.Virtual[2].Controller != "st7735s" {
-		t.Fatalf("unexpected virtual panel controllers: %+v", profile.Virtual)
+	if profile.Screens[0].Controller != "st7789" || profile.Screens[1].Controller != "st7735s" || profile.Screens[2].Controller != "st7735s" {
+		t.Fatalf("unexpected virtual panel controllers: %+v", profile.Screens)
 	}
-	if profile.Virtual[0].DefaultMode == "" || profile.Virtual[1].DefaultMode == "" || profile.Virtual[2].DefaultMode == "" {
-		t.Fatalf("expected per-screen defaults to be set, got left=%+v center=%+v right=%+v", profile.Virtual[1], profile.Virtual[0], profile.Virtual[2])
+	if profile.Screens[0].Policy.Default == "" || profile.Screens[1].Policy.Default == "" || profile.Screens[2].Policy.Default == "" {
+		t.Fatalf("expected per-screen defaults to be set, got left=%+v center=%+v right=%+v", profile.Screens[1], profile.Screens[0], profile.Screens[2])
 	}
 	if profile.Inputs.Key1 != "GPIO25" || profile.Inputs.Key2 != "GPIO26" {
 		t.Fatalf("unexpected key mapping: %+v", profile.Inputs)
@@ -574,7 +540,7 @@ func TestPinNoticesTripleScreenGPIO13AndGPIO18Unavailable(t *testing.T) {
 // --- From: display_modes_test.go ---
 
 func TestPrependMode(t *testing.T) {
-	got := prependMode("systemd", []string{"menu", "dashboard", "systemd", ""})
+	got := prependMode("systemd", []string{"menu", "dashboard", "systemd"})
 	want := []string{"systemd", "menu", "dashboard"}
 	if len(got) != len(want) {
 		t.Fatalf("prependMode len=%d, want %d (%v)", len(got), len(want), got)
@@ -586,34 +552,28 @@ func TestPrependMode(t *testing.T) {
 	}
 }
 
-func TestConfigureDisplayModesForcesStartupSystemdOnPrimaryPanel(t *testing.T) {
-	state := coordinator.NewState()
+func TestPlanRegionsForcesStartupSystemdOnPrimaryPanel(t *testing.T) {
 	profile := panels.Definition{
-		Name:        "test-profile",
-		Controller:  "st7789",
-		DefaultMode: "menu",
-		Virtual: []panels.Screen{
-			{Index: 0, Name: "main", Controller: "st7789", DefaultMode: "menu"},
-			{Index: 1, Name: "aux", Controller: "st7735s", DefaultMode: "clock"},
+		Name: "test-profile",
+		Screens: []panels.Screen{
+			{Name: "main", Controller: "st7789", Policy: panels.ModePolicy{Default: "menu"}},
+			{Name: "aux", Controller: "st7735s", Policy: panels.ModePolicy{Default: "clock"}},
 		},
 	}
 
-	configureDisplayModes(state, profile, true)
-
-	if got := state.CurrentMode(0); got != "systemd" {
-		t.Fatalf("panel0 current=%q, want systemd", got)
+	plan := PlanRegions(profile, true, catalog.SystemdBootPolicy{})
+	if len(plan) != 2 {
+		t.Fatalf("plan len=%d, want 2", len(plan))
 	}
-	// With StandardPolicy and inputEnabled=true, panel 1 resolves to "menu"
-	// (the policy prefers "menu" when input is enabled).
-	if got := state.CurrentMode(1); got != "menu" {
-		t.Fatalf("panel1 current=%q, want menu", got)
+	if plan[0].Default != "systemd" || len(plan[0].Modes) == 0 || plan[0].Modes[0] != "systemd" {
+		t.Fatalf("screen 0 = %+v, want systemd first and default", plan[0])
 	}
-	defs := state.Definitions()
-	if len(defs) != 2 {
-		t.Fatalf("Definitions len=%d, want 2", len(defs))
+	// With StandardPolicy and input enabled, screen 1 resolves to "menu".
+	if plan[1].Default != "menu" {
+		t.Fatalf("screen 1 default=%q, want menu", plan[1].Default)
 	}
-	if len(defs[0].Modes) == 0 || defs[0].Modes[0].ID != "systemd" {
-		t.Fatalf("primary mode list missing systemd at index 0: %+v", defs[0].Modes)
+	if plan[1].Controller != "st7735s" {
+		t.Fatalf("screen 1 controller=%q, want st7735s", plan[1].Controller)
 	}
 }
 
@@ -703,6 +663,9 @@ func (m *mockSPIConn) TxPackets([]spi.Packet) error { return nil }
 
 func registerTestDriver(t *testing.T, def driver.Definition) {
 	t.Helper()
+	if def.Capability == panelcap.Unset {
+		def.Capability = panelcap.MonoFast
+	}
 	driver.Register(def)
 	// Note: driver registry does not have Unregister, but test IDs are unique
 	// per test so there's no conflict between tests.
@@ -748,8 +711,7 @@ func TestInitDisplayTargets_I2CPathTaken(t *testing.T) {
 	// Register a test I2C-only driver.
 	factoryCalled := false
 	registerTestDriver(t, driver.Definition{
-		ID:         "test-i2c-driver",
-		Monochrome: false,
+		ID: "test-i2c-driver",
 		NewI2C: func(b i2c.Bus, cfg driver.DriverConfig) (driver.DrawTarget, error) {
 			factoryCalled = true
 			return &mockDrawTarget{}, nil
@@ -759,13 +721,12 @@ func TestInitDisplayTargets_I2CPathTaken(t *testing.T) {
 
 	// Create a panel definition that references the test driver.
 	profile := panels.Definition{
-		Name:       "test-i2c-panel",
-		Controller: "test-i2c-driver",
-		Config: driver.DriverConfig{
-			Width:  15,
-			Height: 7,
-		},
-		I2CBus: "test-i2c-path-bus",
+		Name: "test-i2c-panel",
+		Screens: []panels.Screen{{
+			Controller: "test-i2c-driver",
+			Driver:     driver.DriverConfig{Width: 15, Height: 7},
+			Wiring:     panels.Wiring{I2C: "test-i2c-path-bus"},
+		}},
 	}
 
 	positions, cleanup, controller, err := initDisplayTargets(profile, "")
@@ -879,15 +840,13 @@ func TestInitDisplayTargets_I2CPathVirtualScreens(t *testing.T) {
 
 	// Create a virtual panel definition with an I2C screen.
 	profile := panels.Definition{
-		Name:       "test-virtual-panel",
-		Controller: "virtual",
-		Virtual: []panels.Screen{
+		Name: "test-virtual-panel",
+		Screens: []panels.Screen{
 			{
-				Index:      0,
 				Name:       "main",
 				Controller: "test-virtual-i2c-driver",
-				I2CBus:     "test-virtual-i2c-bus",
-				Config: driver.DriverConfig{
+				Wiring:     panels.Wiring{I2C: "test-virtual-i2c-bus"},
+				Driver: driver.DriverConfig{
 					Width:  15,
 					Height: 7,
 				},
@@ -956,7 +915,7 @@ func TestBuildPositions_SingleScreen(t *testing.T) {
 		Name: "test-panel",
 	}
 
-	positions, err := buildPositions(targets, profile)
+	positions, err := buildPositions(targets, profile.Geometries(), profile.Multi())
 	if err != nil {
 		t.Fatalf("buildPositions() error = %v", err)
 	}
@@ -992,13 +951,13 @@ func TestBuildPositions_MultipleVirtualScreens(t *testing.T) {
 
 	profile := panels.Definition{
 		Name: "multi-panel",
-		Virtual: []panels.Screen{
-			{Index: 0, Name: "left"},
-			{Index: 1, Name: "right"},
+		Screens: []panels.Screen{
+			{Name: "left"},
+			{Name: "right"},
 		},
 	}
 
-	positions, err := buildPositions(targets, profile)
+	positions, err := buildPositions(targets, profile.Geometries(), profile.Multi())
 	if err != nil {
 		t.Fatalf("buildPositions() error = %v", err)
 	}
@@ -1036,7 +995,7 @@ func TestBuildPositions_NoScreens(t *testing.T) {
 	targets := []indexedTarget{}
 	profile := panels.Definition{Name: "empty"}
 
-	_, err := buildPositions(targets, profile)
+	_, err := buildPositions(targets, profile.Geometries(), profile.Multi())
 	if err == nil {
 		t.Fatal("expected error for empty targets")
 	}
@@ -1054,7 +1013,7 @@ func TestBuildPositions_ZeroBoundsScreen(t *testing.T) {
 
 	profile := panels.Definition{Name: "zero-bounds"}
 
-	_, err := buildPositions(targets, profile)
+	_, err := buildPositions(targets, profile.Geometries(), profile.Multi())
 	if err == nil {
 		t.Fatal("expected error when no screen has positive-dimension bounds")
 	}
@@ -1074,13 +1033,13 @@ func TestBuildPositions_FallbackNameForUnnamedVirtual(t *testing.T) {
 	// Profile has virtual screens but no names.
 	profile := panels.Definition{
 		Name: "unnamed-panel",
-		Virtual: []panels.Screen{
-			{Index: 0},
-			{Index: 1},
+		Screens: []panels.Screen{
+			{},
+			{},
 		},
 	}
 
-	positions, err := buildPositions(targets, profile)
+	positions, err := buildPositions(targets, profile.Geometries(), profile.Multi())
 	if err != nil {
 		t.Fatalf("buildPositions() error = %v", err)
 	}
@@ -1114,7 +1073,7 @@ func TestDaemonWiring_ActivatePanelWithMockTarget(t *testing.T) {
 	profile := panels.Definition{
 		Name: "test-panel",
 	}
-	positions, err := buildPositions(targets, profile)
+	positions, err := buildPositions(targets, profile.Geometries(), profile.Multi())
 	if err != nil {
 		t.Fatalf("buildPositions() error = %v", err)
 	}
@@ -1171,9 +1130,6 @@ func TestDaemonWiring_ActivatePanelWithMockTarget(t *testing.T) {
 	if activation.RenderLoop == nil {
 		t.Error("RenderLoop is nil")
 	}
-	if activation.ModeSwitch == nil {
-		t.Error("ModeSwitch is nil")
-	}
 }
 
 // TestDaemonWiring_SinglePanelNoLayout_Region0FullBounds verifies that a
@@ -1190,7 +1146,7 @@ func TestDaemonWiring_SinglePanelNoLayout_Region0FullBounds(t *testing.T) {
 	profile := panels.Definition{
 		Name: "wide-panel",
 	}
-	positions, err := buildPositions(targets, profile)
+	positions, err := buildPositions(targets, profile.Geometries(), profile.Multi())
 	if err != nil {
 		t.Fatalf("buildPositions() error = %v", err)
 	}
@@ -1252,7 +1208,7 @@ func TestDaemonWiring_NoInputFlag_NilEventsAndDisabled(t *testing.T) {
 	profile := panels.Definition{
 		Name: "noinput-panel",
 	}
-	positions, err := buildPositions(targets, profile)
+	positions, err := buildPositions(targets, profile.Geometries(), profile.Multi())
 	if err != nil {
 		t.Fatalf("buildPositions() error = %v", err)
 	}
@@ -1350,14 +1306,16 @@ func TestDiagnosticLog_I2CSuccessPath(t *testing.T) {
 	})
 
 	profile := panels.Definition{
-		Name:       "test-diag-panel",
-		Controller: "test-diag-i2c-driver",
-		Config: driver.DriverConfig{
-			Width:   128,
-			Height:  32,
-			I2CAddr: 0x3C,
-		},
-		I2CBus: "test-diag-success-bus",
+		Name: "test-diag-panel",
+		Screens: []panels.Screen{{
+			Controller: "test-diag-i2c-driver",
+			Driver: driver.DriverConfig{
+				Width:   128,
+				Height:  32,
+				I2CAddr: 0x3C,
+			},
+			Wiring: panels.Wiring{I2C: "test-diag-success-bus"},
+		}},
 	}
 
 	var positions []region.ScreenPosition
@@ -1427,13 +1385,15 @@ func TestDiagnosticLog_InvalidController(t *testing.T) {
 	})
 
 	profile := panels.Definition{
-		Name:       "test-invalid-ctrl-panel",
-		Controller: "nonexistent-controller-diag",
-		Config: driver.DriverConfig{
-			Width:  128,
-			Height: 32,
-		},
-		I2CBus: "test-diag-invalid-ctrl-bus",
+		Name: "test-invalid-ctrl-panel",
+		Screens: []panels.Screen{{
+			Controller: "nonexistent-controller-diag",
+			Driver: driver.DriverConfig{
+				Width:  128,
+				Height: 32,
+			},
+			Wiring: panels.Wiring{I2C: "test-diag-invalid-ctrl-bus"},
+		}},
 	}
 
 	var retErr error
@@ -1488,14 +1448,15 @@ func TestDiagnosticLog_MissingRequiredGPIOPin(t *testing.T) {
 	// Since gpioreg won't find "FAKE_DC_PIN_XYZ" or "FAKE_RST_PIN_XYZ" on this host,
 	// pin resolution will fail and the missing pin should be logged.
 	profile := panels.Definition{
-		Name:       "test-missing-pin-panel",
-		Controller: "test-diag-spi-driver",
-		Config: driver.DriverConfig{
-			Width:  128,
-			Height: 32,
-		},
-		DCPin:  "FAKE_DC_PIN_XYZ",
-		RSTPin: "FAKE_RST_PIN_XYZ",
+		Name: "test-missing-pin-panel",
+		Screens: []panels.Screen{{
+			Controller: "test-diag-spi-driver",
+			Driver: driver.DriverConfig{
+				Width:  128,
+				Height: 32,
+			},
+			Wiring: panels.Wiring{DC: "FAKE_DC_PIN_XYZ", RST: "FAKE_RST_PIN_XYZ"},
+		}},
 	}
 
 	var retErr error
@@ -1541,14 +1502,16 @@ func TestDiagnosticLog_I2CFactoryError(t *testing.T) {
 	})
 
 	profile := panels.Definition{
-		Name:       "test-factory-err-panel",
-		Controller: "test-diag-fail-driver",
-		Config: driver.DriverConfig{
-			Width:   128,
-			Height:  32,
-			I2CAddr: 0x3C,
-		},
-		I2CBus: "test-diag-factory-err-bus",
+		Name: "test-factory-err-panel",
+		Screens: []panels.Screen{{
+			Controller: "test-diag-fail-driver",
+			Driver: driver.DriverConfig{
+				Width:   128,
+				Height:  32,
+				I2CAddr: 0x3C,
+			},
+			Wiring: panels.Wiring{I2C: "test-diag-factory-err-bus"},
+		}},
 	}
 
 	var retErr error
@@ -1575,475 +1538,5 @@ func TestDiagnosticLog_I2CFactoryError(t *testing.T) {
 	// Verify the "driver factory error" log line is present.
 	if !strings.Contains(output, "driver factory error") {
 		t.Errorf("log should contain %q, got:\n%s", "driver factory error", output)
-	}
-}
-
-// --- From: runtime_config_test.go ---
-
-func TestBuildRuntimeConfig_AllDefaults(t *testing.T) {
-	fn := buildRuntimeConfig(
-		"/run/cyberhudd/console.sock", // socketPath
-		"/dev/i2c-1",                  // i2cBuses
-		2*time.Second,                 // scanInterval
-		false,                         // noDisplay
-		false,                         // noInput
-		"",                            // profileName
-		-1, -1,                        // width, height
-		"",     // madctl
-		-1, -1, // xOffset, yOffset
-		"", "", "", "", // dc, rst, bl, busy
-		"", "", "", // key1, key2, key3
-		"", "", "", "", "", // up, down, left, right, press
-	)
-
-	cfg := fn()
-	if cfg == nil {
-		t.Fatal("expected non-nil config")
-	}
-
-	// String fields still captured
-	if cfg.Socket != "/run/cyberhudd/console.sock" {
-		t.Errorf("Socket = %q, want %q", cfg.Socket, "/run/cyberhudd/console.sock")
-	}
-	if cfg.I2C != "/dev/i2c-1" {
-		t.Errorf("I2C = %q, want %q", cfg.I2C, "/dev/i2c-1")
-	}
-	if cfg.Scan != "2s" {
-		t.Errorf("Scan = %q, want %q", cfg.Scan, "2s")
-	}
-
-	// Pointer bools nil when at defaults (false)
-	if cfg.Display.Disabled != nil {
-		t.Errorf("Disabled = %v, want nil", cfg.Display.Disabled)
-	}
-	if cfg.Display.DisableInput != nil {
-		t.Errorf("DisableInput = %v, want nil", cfg.Display.DisableInput)
-	}
-
-	// Pointer ints nil when value is -1
-	if cfg.Display.Width != nil {
-		t.Errorf("Width = %v, want nil", cfg.Display.Width)
-	}
-	if cfg.Display.Height != nil {
-		t.Errorf("Height = %v, want nil", cfg.Display.Height)
-	}
-	if cfg.Display.XOffset != nil {
-		t.Errorf("XOffset = %v, want nil", cfg.Display.XOffset)
-	}
-	if cfg.Display.YOffset != nil {
-		t.Errorf("YOffset = %v, want nil", cfg.Display.YOffset)
-	}
-
-	// String fields in display should be empty
-	if cfg.Display.Profile != "" {
-		t.Errorf("Profile = %q, want empty", cfg.Display.Profile)
-	}
-	if cfg.Display.MADCTL != "" {
-		t.Errorf("MADCTL = %q, want empty", cfg.Display.MADCTL)
-	}
-}
-
-func TestBuildRuntimeConfig_AllValuesSet(t *testing.T) {
-	fn := buildRuntimeConfig(
-		"/tmp/test.sock",        // socketPath
-		"/dev/i2c-1,/dev/i2c-3", // i2cBuses
-		500*time.Millisecond,    // scanInterval
-		true,                    // noDisplay
-		true,                    // noInput
-		"waveshare-2.2",         // profileName
-		320, 240,                // width, height
-		"0x60", // madctl
-		2, 4,   // xOffset, yOffset
-		"GPIO25", "GPIO27", "GPIO24", "GPIO4", // dc, rst, bl, busy
-		"KEY1", "KEY2", "KEY3", // key1, key2, key3
-		"UP", "DOWN", "LEFT", "RIGHT", "PRESS", // up, down, left, right, press
-	)
-
-	cfg := fn()
-	if cfg == nil {
-		t.Fatal("expected non-nil config")
-	}
-
-	// Top-level string fields
-	if cfg.Socket != "/tmp/test.sock" {
-		t.Errorf("Socket = %q, want %q", cfg.Socket, "/tmp/test.sock")
-	}
-	if cfg.I2C != "/dev/i2c-1,/dev/i2c-3" {
-		t.Errorf("I2C = %q, want %q", cfg.I2C, "/dev/i2c-1,/dev/i2c-3")
-	}
-	if cfg.Scan != "500ms" {
-		t.Errorf("Scan = %q, want %q", cfg.Scan, "500ms")
-	}
-
-	// *bool fields set when true
-	if cfg.Display.Disabled == nil || *cfg.Display.Disabled != true {
-		t.Errorf("Disabled = %v, want ptr to true", cfg.Display.Disabled)
-	}
-	if cfg.Display.DisableInput == nil || *cfg.Display.DisableInput != true {
-		t.Errorf("DisableInput = %v, want ptr to true", cfg.Display.DisableInput)
-	}
-
-	// *int fields set for non -1 values
-	if cfg.Display.Width == nil || *cfg.Display.Width != 320 {
-		t.Errorf("Width = %v, want ptr to 320", cfg.Display.Width)
-	}
-	if cfg.Display.Height == nil || *cfg.Display.Height != 240 {
-		t.Errorf("Height = %v, want ptr to 240", cfg.Display.Height)
-	}
-	if cfg.Display.XOffset == nil || *cfg.Display.XOffset != 2 {
-		t.Errorf("XOffset = %v, want ptr to 2", cfg.Display.XOffset)
-	}
-	if cfg.Display.YOffset == nil || *cfg.Display.YOffset != 4 {
-		t.Errorf("YOffset = %v, want ptr to 4", cfg.Display.YOffset)
-	}
-
-	// Display string fields
-	if cfg.Display.Profile != "waveshare-2.2" {
-		t.Errorf("Profile = %q, want %q", cfg.Display.Profile, "waveshare-2.2")
-	}
-	if cfg.Display.MADCTL != "0x60" {
-		t.Errorf("MADCTL = %q, want %q", cfg.Display.MADCTL, "0x60")
-	}
-	if cfg.Display.DC != "GPIO25" {
-		t.Errorf("DC = %q, want %q", cfg.Display.DC, "GPIO25")
-	}
-	if cfg.Display.RST != "GPIO27" {
-		t.Errorf("RST = %q, want %q", cfg.Display.RST, "GPIO27")
-	}
-	if cfg.Display.BL != "GPIO24" {
-		t.Errorf("BL = %q, want %q", cfg.Display.BL, "GPIO24")
-	}
-	if cfg.Display.Busy != "GPIO4" {
-		t.Errorf("Busy = %q, want %q", cfg.Display.Busy, "GPIO4")
-	}
-
-	// Input pin fields
-	if cfg.Display.InputKey1 != "KEY1" {
-		t.Errorf("InputKey1 = %q, want %q", cfg.Display.InputKey1, "KEY1")
-	}
-	if cfg.Display.InputKey2 != "KEY2" {
-		t.Errorf("InputKey2 = %q, want %q", cfg.Display.InputKey2, "KEY2")
-	}
-	if cfg.Display.InputKey3 != "KEY3" {
-		t.Errorf("InputKey3 = %q, want %q", cfg.Display.InputKey3, "KEY3")
-	}
-	if cfg.Display.InputUp != "UP" {
-		t.Errorf("InputUp = %q, want %q", cfg.Display.InputUp, "UP")
-	}
-	if cfg.Display.InputDown != "DOWN" {
-		t.Errorf("InputDown = %q, want %q", cfg.Display.InputDown, "DOWN")
-	}
-	if cfg.Display.InputLeft != "LEFT" {
-		t.Errorf("InputLeft = %q, want %q", cfg.Display.InputLeft, "LEFT")
-	}
-	if cfg.Display.InputRight != "RIGHT" {
-		t.Errorf("InputRight = %q, want %q", cfg.Display.InputRight, "RIGHT")
-	}
-	if cfg.Display.InputPress != "PRESS" {
-		t.Errorf("InputPress = %q, want %q", cfg.Display.InputPress, "PRESS")
-	}
-}
-
-func TestBuildRuntimeConfig_ScanDurationFormat(t *testing.T) {
-	tests := []struct {
-		name     string
-		duration time.Duration
-		want     string
-	}{
-		{"seconds", 2 * time.Second, "2s"},
-		{"milliseconds", 500 * time.Millisecond, "500ms"},
-		{"fractional seconds", 1500 * time.Millisecond, "1.5s"},
-		{"minutes", 2 * time.Minute, "2m0s"},
-		{"sub-millisecond", 100 * time.Microsecond, "100µs"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			fn := buildRuntimeConfig(
-				"sock", "i2c", tt.duration,
-				false, false, "",
-				-1, -1, "", -1, -1,
-				"", "", "", "",
-				"", "", "",
-				"", "", "", "", "",
-			)
-			cfg := fn()
-			if cfg.Scan != tt.want {
-				t.Errorf("Scan = %q, want %q", cfg.Scan, tt.want)
-			}
-		})
-	}
-}
-
-func TestBuildRuntimeConfig_PointerIntEdgeCases(t *testing.T) {
-	// Width=0 should be set (0 is valid, only -1 means unset)
-	fn := buildRuntimeConfig(
-		"sock", "i2c", time.Second,
-		false, false, "",
-		0, 0, "", 0, 0,
-		"", "", "", "",
-		"", "", "",
-		"", "", "", "", "",
-	)
-	cfg := fn()
-
-	if cfg.Display.Width == nil {
-		t.Error("Width should be non-nil for value 0")
-	} else if *cfg.Display.Width != 0 {
-		t.Errorf("Width = %d, want 0", *cfg.Display.Width)
-	}
-
-	if cfg.Display.Height == nil {
-		t.Error("Height should be non-nil for value 0")
-	} else if *cfg.Display.Height != 0 {
-		t.Errorf("Height = %d, want 0", *cfg.Display.Height)
-	}
-
-	if cfg.Display.XOffset == nil {
-		t.Error("XOffset should be non-nil for value 0")
-	} else if *cfg.Display.XOffset != 0 {
-		t.Errorf("XOffset = %d, want 0", *cfg.Display.XOffset)
-	}
-
-	if cfg.Display.YOffset == nil {
-		t.Error("YOffset should be non-nil for value 0")
-	} else if *cfg.Display.YOffset != 0 {
-		t.Errorf("YOffset = %d, want 0", *cfg.Display.YOffset)
-	}
-}
-
-func TestBuildRuntimeConfig_ClosureReturnsConsistently(t *testing.T) {
-	fn := buildRuntimeConfig(
-		"/sock", "/dev/i2c-1", 3*time.Second,
-		true, false, "panel",
-		128, 64, "0x00", 1, 2,
-		"D", "R", "B", "U",
-		"K1", "K2", "K3",
-		"U", "D", "L", "R", "P",
-	)
-
-	// Call the closure multiple times — should always return same values
-	cfg1 := fn()
-	cfg2 := fn()
-
-	if cfg1.Socket != cfg2.Socket || cfg1.Scan != cfg2.Scan {
-		t.Error("closure returned inconsistent results across calls")
-	}
-	if *cfg1.Display.Width != *cfg2.Display.Width {
-		t.Error("closure returned inconsistent Width across calls")
-	}
-}
-
-func TestProperty_RoundTripFidelity(t *testing.T) {
-	f := func(
-		socket, i2c, profile, madctl string,
-		dc, rst, bl, busy string,
-		key1, key2, key3 string,
-		up, down, left, right, press string,
-		scanMs uint16,
-		noDisplay, noInput bool,
-		width, height int8,
-	) bool {
-		// Convert small ints: treat negative as "unset" (-1)
-		w := -1
-		if width >= 0 {
-			w = int(width)
-		}
-		h := -1
-		if height >= 0 {
-			h = int(height)
-		}
-		scanInterval := time.Duration(scanMs+1) * time.Millisecond // ensure positive
-
-		fn := buildRuntimeConfig(
-			socket, i2c, scanInterval,
-			noDisplay, noInput,
-			profile,
-			w, h, madctl, -1, -1,
-			dc, rst, bl, busy,
-			key1, key2, key3,
-			up, down, left, right, press,
-		)
-		cfg := fn()
-
-		// Serialize to JSON
-		data, err := json.Marshal(cfg)
-		if err != nil {
-			return false
-		}
-
-		// Deserialize back
-		var cfg2 fileConfig
-		if err := json.Unmarshal(data, &cfg2); err != nil {
-			return false
-		}
-
-		// Assert equivalence of key fields
-		if cfg.Socket != cfg2.Socket {
-			return false
-		}
-		if cfg.I2C != cfg2.I2C {
-			return false
-		}
-		if cfg.Scan != cfg2.Scan {
-			return false
-		}
-		if cfg.Display.Profile != cfg2.Display.Profile {
-			return false
-		}
-		if cfg.Display.MADCTL != cfg2.Display.MADCTL {
-			return false
-		}
-		if cfg.Display.DC != cfg2.Display.DC {
-			return false
-		}
-		if cfg.Display.RST != cfg2.Display.RST {
-			return false
-		}
-		if cfg.Display.BL != cfg2.Display.BL {
-			return false
-		}
-		if cfg.Display.Busy != cfg2.Display.Busy {
-			return false
-		}
-		if cfg.Display.InputKey1 != cfg2.Display.InputKey1 {
-			return false
-		}
-		if cfg.Display.InputKey2 != cfg2.Display.InputKey2 {
-			return false
-		}
-		if cfg.Display.InputKey3 != cfg2.Display.InputKey3 {
-			return false
-		}
-		if cfg.Display.InputUp != cfg2.Display.InputUp {
-			return false
-		}
-		if cfg.Display.InputDown != cfg2.Display.InputDown {
-			return false
-		}
-		if cfg.Display.InputLeft != cfg2.Display.InputLeft {
-			return false
-		}
-		if cfg.Display.InputRight != cfg2.Display.InputRight {
-			return false
-		}
-		if cfg.Display.InputPress != cfg2.Display.InputPress {
-			return false
-		}
-
-		// Check pointer fields
-		if !ptrBoolEqual(cfg.Display.Disabled, cfg2.Display.Disabled) {
-			return false
-		}
-		if !ptrBoolEqual(cfg.Display.DisableInput, cfg2.Display.DisableInput) {
-			return false
-		}
-		if !ptrIntEqual(cfg.Display.Width, cfg2.Display.Width) {
-			return false
-		}
-		if !ptrIntEqual(cfg.Display.Height, cfg2.Display.Height) {
-			return false
-		}
-
-		return true
-	}
-
-	if err := quick.Check(f, nil); err != nil {
-		t.Error(err)
-	}
-}
-
-func ptrBoolEqual(a, b *bool) bool {
-	if a == nil && b == nil {
-		return true
-	}
-	if a == nil || b == nil {
-		return false
-	}
-	return *a == *b
-}
-
-func ptrIntEqual(a, b *int) bool {
-	if a == nil && b == nil {
-		return true
-	}
-	if a == nil || b == nil {
-		return false
-	}
-	return *a == *b
-}
-
-// TestProperty_ZeroValueFieldOmission verifies that when pointer fields (*bool, *int) are nil
-// in the fileConfig struct, their keys are absent from the serialized JSON output.
-
-func TestProperty_ZeroValueFieldOmission(t *testing.T) {
-	f := func(socket, i2c, profile string) bool {
-		// Call buildRuntimeConfig with all pointer-field defaults:
-		// noDisplay=false, noInput=false → nil *bool
-		// width=-1, height=-1, xOffset=-1, yOffset=-1 → nil *int
-		fn := buildRuntimeConfig(
-			socket, i2c, 2*time.Second,
-			false, false, // noDisplay=false, noInput=false
-			profile,
-			-1, -1, // width=-1, height=-1
-			"", -1, -1, // madctl, xOffset=-1, yOffset=-1
-			"", "", "", "",
-			"", "", "",
-			"", "", "", "", "",
-		)
-		cfg := fn()
-
-		// Verify pointer fields are nil when at defaults
-		if cfg.Display.Disabled != nil {
-			return false
-		}
-		if cfg.Display.DisableInput != nil {
-			return false
-		}
-		if cfg.Display.Width != nil {
-			return false
-		}
-		if cfg.Display.Height != nil {
-			return false
-		}
-		if cfg.Display.XOffset != nil {
-			return false
-		}
-		if cfg.Display.YOffset != nil {
-			return false
-		}
-
-		// Serialize to JSON and verify nil pointer field keys are absent
-		data, err := json.Marshal(cfg)
-		if err != nil {
-			return false
-		}
-		jsonStr := string(data)
-
-		// Keys for nil pointer fields should NOT appear in serialized output
-		if strings.Contains(jsonStr, `"disabled"`) {
-			return false
-		}
-		if strings.Contains(jsonStr, `"disable_input"`) {
-			return false
-		}
-		if strings.Contains(jsonStr, `"width"`) {
-			return false
-		}
-		if strings.Contains(jsonStr, `"height"`) {
-			return false
-		}
-		if strings.Contains(jsonStr, `"x_offset"`) {
-			return false
-		}
-		if strings.Contains(jsonStr, `"y_offset"`) {
-			return false
-		}
-
-		return true
-	}
-
-	if err := quick.Check(f, nil); err != nil {
-		t.Error(err)
 	}
 }

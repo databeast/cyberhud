@@ -34,10 +34,7 @@ Every panel gets the same view, laid out to fit; there is no sub-style to choose
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `color` | bool | Color-code live and idle functions on color panels; off draws every label in the accent color | true | true, false |
-| `fgcolor` | string | Accent color for live functions on color-capable panels | cyan | cyan, green, amber, red, white, none |
+--8<-- "_generated/options/gpio.md"
 
 Configure options via the CLI:
 

@@ -9,69 +9,57 @@ import "github.com/databeast/cyberhud/display/style"
 // dashboard's look for this specific display.
 
 var MonoSlow264x176Style = styleDef{
-	name: "mono-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 264, H: 176},
 }
 
 var MonoSlow176x264Style = styleDef{
-	name: "mono-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 176, H: 264},
 }
 
 var MonoFast176x264Style = styleDef{
-	name: "mono-fast-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 176, H: 264},
 }
 
 var MonoFast264x176Style = styleDef{
-	name: "mono-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 264, H: 176},
 }
 
 var GrayscaleSlow264x176Style = styleDef{
-	name: "grayscale-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 264, H: 176},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleSlow176x264Style = styleDef{
-	name: "grayscale-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleFast264x176Style = styleDef{
-	name: "grayscale-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleFast},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleFast, W: 264, H: 176},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleFast176x264Style = styleDef{
-	name: "grayscale-fast-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleFast},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleFast, W: 176, H: 264},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var ColorSlow264x176Style = styleDef{
-	name: "color-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 264, H: 176},
+	p:  Params{Layout: LayoutColorSkeleton},
 }
 
 var ColorSlow176x264Style = styleDef{
-	name: "color-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264},
+	p:  Params{Layout: LayoutColorSkeleton},
 }
 
 var ColorFast264x176Style = styleDef{
-	name: "color-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorFast},
-	p:    Params{Layout: LayoutColorFastSkeleton},
+	id: style.ID{Cap: style.ColorFast, W: 264, H: 176},
+	p:  Params{Layout: LayoutColorFastSkeleton},
 }
 
 var ColorFast176x264Style = styleDef{
-	name: "color-fast-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorFast},
-	p:    Params{Layout: LayoutColorFastSkeleton},
+	id: style.ID{Cap: style.ColorFast, W: 176, H: 264},
+	p:  Params{Layout: LayoutColorFastSkeleton},
 }

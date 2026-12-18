@@ -1,16 +1,16 @@
 package storage
 
 import (
-	"github.com/databeast/cyberhud/runtime/action"
+	"github.com/databeast/cyberhud/display/modeapi"
 )
 
-// Handler implements action.Handler for the storage display mode.
+// Handler implements modeapi.Handler for the storage display mode.
 // Secondary navigates back to the menu.
 type Handler struct{}
 
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	if act == action.Secondary {
-		return action.Result{Navigate: "menu"}
+func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
+	if act == modeapi.Secondary {
+		return modeapi.Result{Navigate: "menu"}
 	}
-	return action.Result{}
+	return modeapi.Result{}
 }

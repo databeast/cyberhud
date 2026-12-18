@@ -63,10 +63,6 @@ func TestResolveTextHints_Branch2_WithHintProvider(t *testing.T) {
 				return textlayout.TextHints{
 					PixelWidth:               256,
 					PixelHeight:              128,
-					GlyphWidth:               5,
-					GlyphHeight:              7,
-					GlyphAdvance:             6,
-					RowHeight:                10,
 					SupportsVerticalScroll:   true,
 					SupportsHorizontalScroll: false, // hardware-specific flag
 				}

@@ -4,12 +4,12 @@ import (
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
-func compactLandscapeLayout(data source.DashboardContent, pol source.Policy, ctx style.StyleContext) (view style.ViewData) {
+func compactLandscapeLayout(data source.View, ctx style.StyleContext) (view style.ViewData) {
 	layout := ctx.Layout(0)
 
 	white := color.RGBA{255, 255, 255, 255}
@@ -27,7 +27,7 @@ func compactLandscapeLayout(data source.DashboardContent, pol source.Policy, ctx
 
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
 	if maxRows <= 0 {
-		return style.ViewData{Items: []string{}}
+		return style.ViewData{}
 	}
 	if len(allItems) > maxRows {
 		allItems = allItems[:maxRows]
@@ -45,7 +45,7 @@ func compactLandscapeLayout(data source.DashboardContent, pol source.Policy, ctx
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range allItems {
-			allItems[i] = textlayout.Truncate(item, maxChars)
+			allItems[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -55,15 +55,11 @@ func compactLandscapeLayout(data source.DashboardContent, pol source.Policy, ctx
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	view.Items = allItems
-	view.Colors = colors
-	view.Tiers = tiers
-	view.LineOffsets = offsets
-
+	view.Text = style.TextBlock{Rows: modekit.PlacedRows(ctx, allItems, colors, tiers, offsets)}
 	return view
 }
 
-func compactPorttraitLayout(data source.DashboardContent, pol source.Policy, ctx style.StyleContext) (view style.ViewData) {
+func compactPorttraitLayout(data source.View, ctx style.StyleContext) (view style.ViewData) {
 	layout := ctx.Layout(0)
 	white := color.RGBA{255, 255, 255, 255}
 
@@ -80,7 +76,7 @@ func compactPorttraitLayout(data source.DashboardContent, pol source.Policy, ctx
 
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
 	if maxRows <= 0 {
-		return style.ViewData{Items: []string{}}
+		return style.ViewData{}
 	}
 	if len(allItems) > maxRows {
 		allItems = allItems[:maxRows]
@@ -98,7 +94,7 @@ func compactPorttraitLayout(data source.DashboardContent, pol source.Policy, ctx
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range allItems {
-			allItems[i] = textlayout.Truncate(item, maxChars)
+			allItems[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -108,11 +104,7 @@ func compactPorttraitLayout(data source.DashboardContent, pol source.Policy, ctx
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	view.Items = allItems
-	view.Colors = colors
-	view.Tiers = tiers
-	view.LineOffsets = offsets
-
+	view.Text = style.TextBlock{Rows: modekit.PlacedRows(ctx, allItems, colors, tiers, offsets)}
 	return view
 }
 

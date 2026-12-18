@@ -15,7 +15,7 @@ func substyleValues() []string {
 
 // =============================================================================
 //
-// For any of the registry's sub-styles, applying it via HandleCommand and then
+// For any of the registry's sub-styles, applying it via the console command and then
 // reading the policy shall return the same value.
 
 // =============================================================================
@@ -24,7 +24,7 @@ func TestPropertyCmdHandlerGetApplyRoundTrip(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		name := rapid.SampledFrom(templateRegistry.Substyles()).Draw(t, "substyle")
 
-		result := HandleCommand([]string{"substyle=" + name})
+		result := policy.Handle([]string{"substyle=" + name})
 		if strings.HasPrefix(result, "ERR") {
 			t.Fatalf("valid substyle %q rejected: %s", name, result)
 		}
@@ -38,7 +38,7 @@ func TestPropertyCmdHandlerGetApplyRoundTrip(t *testing.T) {
 // =============================================================================
 //
 // For any string that is not a recognized key name or whose value fails
-// validation, HandleCommand shall return a response prefixed with "ERR " and
+// validation, the console command shall return a response prefixed with "ERR " and
 // the Policy state shall be unchanged from before the call.
 
 // =============================================================================
@@ -73,7 +73,7 @@ func TestPropertyInvalidCommandRejection(t *testing.T) {
 			args = []string{token}
 		}
 
-		result := HandleCommand(args)
+		result := policy.Handle(args)
 
 		if !strings.HasPrefix(result, "ERR") {
 			t.Fatalf("expected ERR prefix for args %v, got: %s", args, result)

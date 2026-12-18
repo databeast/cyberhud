@@ -361,7 +361,6 @@ func (o *output) TextHints() textlayout.TextHints {
 		SupportsVerticalScroll:   true,
 		SupportsHorizontalScroll: true,
 		SupportsAutoScroll:       true,
-		Capability:               textlayout.CapColorFast,
 		DefaultTickerDirection:   textlayout.TickerDirectionVertical,
 		DefaultLineMode:          textlayout.LineModeTruncate,
 	}

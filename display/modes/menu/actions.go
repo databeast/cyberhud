@@ -1,30 +1,30 @@
 package menu
 
-import "github.com/databeast/cyberhud/runtime/action"
+import "github.com/databeast/cyberhud/display/modeapi"
 
-// Handler implements action.Handler for the menu mode.
+// Handler implements modeapi.Handler for the menu mode.
 type Handler struct{}
 
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return HandleAction(act, cursor, itemCount)
+func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
+	return HandleAction(act, 0, 0)
 }
 
 // HandleAction processes an action for the menu mode.
 // cursor is the current selection index; itemCount is len(Items()).
-func HandleAction(a action.Action, cursor, itemCount int) action.Result {
+func HandleAction(a modeapi.Action, cursor, itemCount int) modeapi.Result {
 	switch a {
-	case action.Up:
+	case modeapi.Up:
 		if cursor > 0 {
-			return action.Result{CursorDelta: -1, Dirty: true}
+			return modeapi.Result{CursorDelta: -1, Dirty: true}
 		}
-	case action.Down:
+	case modeapi.Down:
 		if cursor < itemCount-1 {
-			return action.Result{CursorDelta: +1, Dirty: true}
+			return modeapi.Result{CursorDelta: +1, Dirty: true}
 		}
-	case action.Primary, action.Secondary:
+	case modeapi.Primary, modeapi.Secondary:
 		if cursor >= 0 && cursor < len(Destinations) {
-			return action.Result{Navigate: Destinations[cursor]}
+			return modeapi.Result{Navigate: Destinations[cursor]}
 		}
 	}
-	return action.Result{}
+	return modeapi.Result{}
 }

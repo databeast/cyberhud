@@ -38,10 +38,7 @@ func TestProperty_BorderTiles8x8Alpha(t *testing.T) {
 			t.Fatalf("Get(%q) returned nil image, expected non-nil", name)
 		}
 
-		alpha, ok := img.(*image.Alpha)
-		if !ok {
-			t.Fatalf("Get(%q) returned %T, expected *image.Alpha", name, img)
-		}
+		alpha := img
 
 		expectedBounds := image.Rect(0, 0, 8, 8)
 		if alpha.Bounds() != expectedBounds {
@@ -77,15 +74,12 @@ func TestProperty_BorderTilesCenterBands(t *testing.T) {
 			t.Fatalf("Get(%q) returned false, expected tile to be registered", name)
 		}
 
-		alpha, ok := img.(*image.Alpha)
-		if !ok {
-			t.Fatalf("Get(%q) returned non-Alpha image type %T", name, img)
-		}
+		alpha := img
 
 		bounds := alpha.Bounds()
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				a := alpha.AlphaAt(x, y).A
+				a := alpha.RGBAAt(x, y).A
 				if a > 0 {
 					inHorizontalBand := y == 3 || y == 4
 					inVerticalBand := x == 3 || x == 4
@@ -141,48 +135,45 @@ func TestProperty_BorderTilesEdgeConnectivity(t *testing.T) {
 			t.Fatalf("Get(%q) returned false, expected tile to be registered", name)
 		}
 
-		alpha, ok := img.(*image.Alpha)
-		if !ok {
-			t.Fatalf("Get(%q) returned non-Alpha image type %T", name, img)
-		}
+		alpha := img
 
 		// Left exit: pixels at (0,3) and (0,4) must be opaque
 		if exits.Left {
-			if alpha.AlphaAt(0, 3).A != 0xFF {
-				t.Fatalf("tile %q declares left exit but pixel (0,3) alpha = 0x%02X, expected 0xFF", name, alpha.AlphaAt(0, 3).A)
+			if alpha.RGBAAt(0, 3).A != 0xFF {
+				t.Fatalf("tile %q declares left exit but pixel (0,3) alpha = 0x%02X, expected 0xFF", name, alpha.RGBAAt(0, 3).A)
 			}
-			if alpha.AlphaAt(0, 4).A != 0xFF {
-				t.Fatalf("tile %q declares left exit but pixel (0,4) alpha = 0x%02X, expected 0xFF", name, alpha.AlphaAt(0, 4).A)
+			if alpha.RGBAAt(0, 4).A != 0xFF {
+				t.Fatalf("tile %q declares left exit but pixel (0,4) alpha = 0x%02X, expected 0xFF", name, alpha.RGBAAt(0, 4).A)
 			}
 		}
 
 		// Right exit: pixels at (7,3) and (7,4) must be opaque
 		if exits.Right {
-			if alpha.AlphaAt(7, 3).A != 0xFF {
-				t.Fatalf("tile %q declares right exit but pixel (7,3) alpha = 0x%02X, expected 0xFF", name, alpha.AlphaAt(7, 3).A)
+			if alpha.RGBAAt(7, 3).A != 0xFF {
+				t.Fatalf("tile %q declares right exit but pixel (7,3) alpha = 0x%02X, expected 0xFF", name, alpha.RGBAAt(7, 3).A)
 			}
-			if alpha.AlphaAt(7, 4).A != 0xFF {
-				t.Fatalf("tile %q declares right exit but pixel (7,4) alpha = 0x%02X, expected 0xFF", name, alpha.AlphaAt(7, 4).A)
+			if alpha.RGBAAt(7, 4).A != 0xFF {
+				t.Fatalf("tile %q declares right exit but pixel (7,4) alpha = 0x%02X, expected 0xFF", name, alpha.RGBAAt(7, 4).A)
 			}
 		}
 
 		// Top exit: pixels at (3,0) and (4,0) must be opaque
 		if exits.Top {
-			if alpha.AlphaAt(3, 0).A != 0xFF {
-				t.Fatalf("tile %q declares top exit but pixel (3,0) alpha = 0x%02X, expected 0xFF", name, alpha.AlphaAt(3, 0).A)
+			if alpha.RGBAAt(3, 0).A != 0xFF {
+				t.Fatalf("tile %q declares top exit but pixel (3,0) alpha = 0x%02X, expected 0xFF", name, alpha.RGBAAt(3, 0).A)
 			}
-			if alpha.AlphaAt(4, 0).A != 0xFF {
-				t.Fatalf("tile %q declares top exit but pixel (4,0) alpha = 0x%02X, expected 0xFF", name, alpha.AlphaAt(4, 0).A)
+			if alpha.RGBAAt(4, 0).A != 0xFF {
+				t.Fatalf("tile %q declares top exit but pixel (4,0) alpha = 0x%02X, expected 0xFF", name, alpha.RGBAAt(4, 0).A)
 			}
 		}
 
 		// Bottom exit: pixels at (3,7) and (4,7) must be opaque
 		if exits.Bottom {
-			if alpha.AlphaAt(3, 7).A != 0xFF {
-				t.Fatalf("tile %q declares bottom exit but pixel (3,7) alpha = 0x%02X, expected 0xFF", name, alpha.AlphaAt(3, 7).A)
+			if alpha.RGBAAt(3, 7).A != 0xFF {
+				t.Fatalf("tile %q declares bottom exit but pixel (3,7) alpha = 0x%02X, expected 0xFF", name, alpha.RGBAAt(3, 7).A)
 			}
-			if alpha.AlphaAt(4, 7).A != 0xFF {
-				t.Fatalf("tile %q declares bottom exit but pixel (4,7) alpha = 0x%02X, expected 0xFF", name, alpha.AlphaAt(4, 7).A)
+			if alpha.RGBAAt(4, 7).A != 0xFF {
+				t.Fatalf("tile %q declares bottom exit but pixel (4,7) alpha = 0x%02X, expected 0xFF", name, alpha.RGBAAt(4, 7).A)
 			}
 		}
 	})
@@ -224,21 +215,15 @@ func TestProperty_BorderTilesRoundedDifference(t *testing.T) {
 			t.Fatalf("Get(%q) returned false, expected tile to be registered", sharpName)
 		}
 
-		roundedAlpha, ok := roundedImg.(*image.Alpha)
-		if !ok {
-			t.Fatalf("Get(%q) returned %T, expected *image.Alpha", roundedName, roundedImg)
-		}
-		sharpAlpha, ok := sharpImg.(*image.Alpha)
-		if !ok {
-			t.Fatalf("Get(%q) returned %T, expected *image.Alpha", sharpName, sharpImg)
-		}
+		roundedAlpha := roundedImg
+		sharpAlpha := sharpImg
 
 		// Compare pixel-by-pixel; at least one pixel must differ
 		bounds := roundedAlpha.Bounds()
 		differs := false
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				if roundedAlpha.AlphaAt(x, y).A != sharpAlpha.AlphaAt(x, y).A {
+				if roundedAlpha.RGBAAt(x, y).A != sharpAlpha.RGBAAt(x, y).A {
 					differs = true
 					break
 				}

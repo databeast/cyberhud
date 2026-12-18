@@ -12,9 +12,7 @@
 //     normalized before rendering.
 //   - Data model: Gauge and GaugeSet provide a canonical internal representation
 //     for one or many values with min/max range metadata and a normalized percent.
-//   - Data-signature change detection: RenderCacheKey combines policy and gauge
-//     fingerprints so unchanged payloads do not trigger unnecessary redraws.
-//   - Interface-based style dispatch: a style.NewRegistry[GaugeSet, Policy]
+//   - Interface-based style dispatch: a style.NewRegistry[source.View]
 //     holds capability-ordered styles, with the first registered style serving as
 //     the default.
 //   - Panel hints and fitness evaluation: PanelHints keeps per-region geometry

@@ -10,12 +10,12 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/surface/tierselect"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
@@ -53,13 +53,13 @@ var (
 	}
 )
 
-// Handler implements action.Handler for the testfonts mode (no-op, non-interactive).
+// Handler implements modeapi.Handler for the testfonts mode (no-op, non-interactive).
 type Handler struct{}
 
 // HandleAction returns a zero-value Result for all actions since the testfonts
 // mode is non-interactive.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return action.Result{}
+func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
+	return modeapi.Result{}
 }
 
 // ViewData holds the rendered font showcase output.
@@ -248,7 +248,7 @@ func (f *frameRenderable) RenderFrame() *widgets.Sprite {
 	if f.img == nil {
 		return nil
 	}
-	return &widgets.Sprite{Image: f.img, Position: image.Point{}, Label: f.label}
+	return &widgets.Sprite{Image: f.img, Place: widgets.At(image.Point{}), Label: f.label}
 }
 
 // BuildView renders the current font showcase page for the given panel hints and time.
@@ -288,17 +288,6 @@ func BuildView(hints textlayout.TextHints, now time.Time) ViewData {
 	comp.Add(&frameRenderable{img: img, label: "testfonts"})
 
 	return ViewData{Title: "TEST FONTS", Hint: "", Image: img, Sprites: comp.Sprites(), FontIndex: index}
-}
-
-// RenderCacheKey returns a string that changes when the displayed font or color changes.
-func RenderCacheKey(hints textlayout.TextHints, now time.Time) string {
-	rows := tierRows(hints)
-	if len(rows) == 0 {
-		return "testfonts:empty"
-	}
-	index := int(now.UnixMilli()/displayDuration.Milliseconds()) % len(rows)
-	colorIndex := int(now.UnixMilli()/colorDuration.Milliseconds()) % numColors
-	return fmt.Sprintf("testfonts:%s:%d:%d", rows[index].face.ID(), index, colorIndex)
 }
 
 // computeLayout determines vertical positioning of header and body.

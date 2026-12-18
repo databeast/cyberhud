@@ -26,11 +26,7 @@
 //     hold_unplugged_ms, hide_root_hubs, style) with normalization that floors
 //     the poll interval, clamps negative holds, and resolves the style name
 //     against the registry (empty means auto-detect via fitness).
-//   - Data-signature change detection: Signature()/RenderCacheKey return a
-//     fingerprint incorporating the snapshot sequence, connected state, device
-//     key, and all policy fields so the display runtime skips re-renders on
-//     battery-powered hardware.
-//   - Interface-based style dispatch: a style.NewRegistry[Snapshot, Policy]
+//   - Interface-based style dispatch: a style.NewRegistry[Snapshot]
 //     holding one skeleton style plus one "-minimal" variant per
 //     resolution × capability (mono/grayscale/color × slow/fast). An init()
 //     guard enforces that every registered style name matches the expected

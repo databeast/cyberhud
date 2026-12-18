@@ -4,15 +4,14 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard"
-	"github.com/databeast/cyberhud/display/modes/dashboard/source"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"pgregory.net/rapid"
 )
 
-// For any input string to the WiFi SSID, Version, and Active Panel Name
-// population functions, the resulting DashboardSnapshot fields SHALL satisfy:
-// len(WifiSSID) ≤ 32, len(Version) ≤ 64, len(ActivePanelName) ≤ 64, and
-// Version != "".
+// For any input to the WiFi SSID and Active Panel Name population functions,
+// the resulting DashboardSnapshot fields SHALL satisfy len(WifiSSID) ≤ 32 and
+// len(ActivePanelName) ≤ 64. The version's limits are tested in
+// internal/version.
 
 func TestProperty_FieldLengthConstraints(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
@@ -22,20 +21,6 @@ func TestProperty_FieldLengthConstraints(t *testing.T) {
 		ssid := dashboard.GetWifiSSIDExported()
 		if len(ssid) > 32 {
 			t.Fatalf("WifiSSID length %d exceeds 32: %q", len(ssid), ssid)
-		}
-
-		// --- Version constraint: len ≤ 64 and non-empty ---
-		// Inject a random string (0–200 chars) into dashboard.Version,
-		// then call GetVersionExported and verify constraints.
-		// Include whitespace chars to test the trimming logic.
-		randomVersion := rapid.StringMatching(`[a-zA-Z0-9 \t\n]{0,200}`).Draw(t, "version")
-		source.Version = randomVersion
-		version := dashboard.GetVersionExported()
-		if len(version) > 64 {
-			t.Fatalf("Version length %d exceeds 64 for input %q: got %q", len(version), randomVersion, version)
-		}
-		if version == "" {
-			t.Fatalf("Version must not be empty for input %q: got empty string", randomVersion)
 		}
 
 		// --- ActivePanelName constraint: len ≤ 64 ---

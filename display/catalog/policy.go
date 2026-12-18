@@ -1,11 +1,5 @@
 package catalog
 
-type ConfigPolicy interface {
-	Fingerprint() string
-	ToMap() map[string]interface{}
-	Options() []OptionDefinition
-}
-
 // DefaultModePolicy resolves the default mode for a panel given
 // the available modes and whether input hardware is present.
 type DefaultModePolicy interface {

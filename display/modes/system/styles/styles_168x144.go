@@ -8,6 +8,5 @@ import (
 // Skeleton only (adaptiveBuild).
 
 var MonoFast168x144Style = def{
-	name: "mono-fast-168x144",
-	reqs: style.SurfaceRequirements{MinWidth: 168, MinHeight: 144, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 168, H: 144},
 }

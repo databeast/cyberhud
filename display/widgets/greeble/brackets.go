@@ -78,7 +78,7 @@ func Brackets(cfg BracketsConfig, at time.Time) *widgets.Sprite {
 
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	if n < 1 {
-		return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "greeble-brackets"}
+		return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "greeble-brackets"}
 	}
 	src := image.NewUniform(color.RGBA{cfg.Color.R, cfg.Color.G, cfg.Color.B, 0xFF})
 	fill := func(r image.Rectangle) { draw.Draw(img, r.Intersect(box), src, image.Point{}, draw.Src) }
@@ -97,7 +97,7 @@ func Brackets(cfg BracketsConfig, at time.Time) *widgets.Sprite {
 	fill(image.Rect(r-n, b-th, r, b))
 	fill(image.Rect(r-th, b-n, r, b))
 
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "greeble-brackets"}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "greeble-brackets"}
 }
 
 // cyclePhase is how far through a repeating cycle the instant is, in [0, 1),

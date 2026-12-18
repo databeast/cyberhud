@@ -12,6 +12,14 @@
 // the fraction of it (P), a seed, and the frame instant for the shared
 // backdrop widgets, so the same inputs always give the same pixels. The
 // Animator turns the region clock into those values.
+//
+// A mode may have knobs of its own (speed, density, base_color and so on):
+// SpecOf[X] declares them as policykit keys on X, listed before the kit's, and
+// the policy carries them as PolicyOf[X].Knobs; its styles bind them into the
+// scene's Draw. A mode whose effect is endless rather than a show of runs sets
+// Continuous: one run from the first frame, no dwell, no exits. The modes that
+// predate the kit's effects default every effect off (NoEffects), so they keep
+// their own look until one is switched on.
 package attractkit
 
 import (
@@ -25,6 +33,7 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/surface/raster"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/scale"
@@ -103,6 +112,9 @@ type Canvas struct {
 	Pal Palette
 	// Mono is set on a 1-bit panel: no translucency, no dim grays.
 	Mono bool
+	// Depth is the panel's colour depth, for a scene that draws grayscale
+	// panels in luminance rather than leaving the panel to convert colour.
+	Depth panelcap.Depth
 	// U is the panel's drawing unit: one for a small panel, growing with the
 	// shorter side, so strokes and gaps stay in proportion.
 	U int

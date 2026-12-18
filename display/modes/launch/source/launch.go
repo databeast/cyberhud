@@ -30,19 +30,12 @@ type launcher struct {
 
 var state = &launcher{policy: DefaultPolicy()}
 
-// PolicySnapshot returns the current policy.
-func PolicySnapshot() Policy {
-	state.Lock()
-	defer state.Unlock()
-	return state.policy
-}
-
-// SetPolicy applies a policy. Changing the command while the mode is active
-// restarts the process with the new command.
+// SetPolicy applies a policy, which the mode has already normalized.
+// Changing the command while the mode is active restarts the process with the
+// new command.
 func SetPolicy(p Policy) {
 	state.Lock()
 	defer state.Unlock()
-	p = NormalizePolicy(p)
 	prev := state.policy
 	state.policy = p
 	state.trimLocked()
@@ -162,7 +155,7 @@ func (l *launcher) run(ctx context.Context, gen uint64, argv []string) {
 	l.running = false
 	l.appendLocked(status, KindStatus)
 	restart := l.policy.OnExit == OnExitRestart && l.refs > 0
-	delay := time.Duration(l.policy.RestartMS) * time.Millisecond
+	delay := l.policy.Restart
 	l.Unlock()
 	if !restart {
 		return

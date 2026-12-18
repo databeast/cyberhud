@@ -7,11 +7,10 @@ import (
 
 // I'm In style declarations for 212x104 panels.
 
-var MonoSlow212x104Style = kit.Def{
-	StyleName: "mono-slow-212x104",
-	Reqs:      style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.MonoSlow},
-	Params:    kit.Params{BuildFn: buildMonoSlow212x104},
-}
+var MonoSlow212x104Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.MonoSlow, W: 212, H: 104},
+	Params: kit.Params{BuildFn: buildMonoSlow212x104},
+})
 
 // buildMonoSlow212x104 builds the mono-slow-212x104 style, 212x104, for
 // a 1-bit e-paper panel with slow refresh: the poster frame, white-only, no animation.
@@ -19,17 +18,16 @@ var MonoSlow212x104Style = kit.Def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the Def docs in attractkit for examples.
-func buildMonoSlow212x104(snap kit.Snapshot, pol kit.Policy, ctx style.StyleContext, d kit.Def) style.ViewData {
-	vd := stageBuild(snap, pol, ctx, d.Params)
+func buildMonoSlow212x104(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
 	// Per-style additions go here.
 	return vd
 }
 
-var MonoFast212x104Style = kit.Def{
-	StyleName: "mono-fast-212x104",
-	Reqs:      style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.MonoFast},
-	Params:    kit.Params{BuildFn: buildMonoFast212x104},
-}
+var MonoFast212x104Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.MonoFast, W: 212, H: 104},
+	Params: kit.Params{BuildFn: buildMonoFast212x104},
+})
 
 // buildMonoFast212x104 builds the mono-fast-212x104 style, 212x104, for
 // a 1-bit panel with fast refresh (OLED): full animation, white-only, dithered fades.
@@ -37,17 +35,16 @@ var MonoFast212x104Style = kit.Def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the Def docs in attractkit for examples.
-func buildMonoFast212x104(snap kit.Snapshot, pol kit.Policy, ctx style.StyleContext, d kit.Def) style.ViewData {
-	vd := stageBuild(snap, pol, ctx, d.Params)
+func buildMonoFast212x104(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
 	// Per-style additions go here.
 	return vd
 }
 
-var GrayscaleSlow212x104Style = kit.Def{
-	StyleName: "grayscale-slow-212x104",
-	Reqs:      style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleSlow},
-	Params:    kit.Params{BuildFn: buildGrayscaleSlow212x104},
-}
+var GrayscaleSlow212x104Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.GrayscaleSlow, W: 212, H: 104},
+	Params: kit.Params{BuildFn: buildGrayscaleSlow212x104},
+})
 
 // buildGrayscaleSlow212x104 builds the grayscale-slow-212x104 style, 212x104, for
 // a grayscale e-paper panel with slow refresh: the poster frame, no animation.
@@ -55,17 +52,16 @@ var GrayscaleSlow212x104Style = kit.Def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the Def docs in attractkit for examples.
-func buildGrayscaleSlow212x104(snap kit.Snapshot, pol kit.Policy, ctx style.StyleContext, d kit.Def) style.ViewData {
-	vd := stageBuild(snap, pol, ctx, d.Params)
+func buildGrayscaleSlow212x104(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
 	// Per-style additions go here.
 	return vd
 }
 
-var GrayscaleFast212x104Style = kit.Def{
-	StyleName: "grayscale-fast-212x104",
-	Reqs:      style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleFast},
-	Params:    kit.Params{BuildFn: buildGrayscaleFast212x104},
-}
+var GrayscaleFast212x104Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.GrayscaleFast, W: 212, H: 104},
+	Params: kit.Params{BuildFn: buildGrayscaleFast212x104},
+})
 
 // buildGrayscaleFast212x104 builds the grayscale-fast-212x104 style, 212x104, for
 // a grayscale panel with fast refresh: full animation, glow and scanlines in gray.
@@ -73,17 +69,16 @@ var GrayscaleFast212x104Style = kit.Def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the Def docs in attractkit for examples.
-func buildGrayscaleFast212x104(snap kit.Snapshot, pol kit.Policy, ctx style.StyleContext, d kit.Def) style.ViewData {
-	vd := stageBuild(snap, pol, ctx, d.Params)
+func buildGrayscaleFast212x104(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
 	// Per-style additions go here.
 	return vd
 }
 
-var ColorSlow212x104Style = kit.Def{
-	StyleName: "color-slow-212x104",
-	Reqs:      style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorSlow},
-	Params:    kit.Params{BuildFn: buildColorSlow212x104},
-}
+var ColorSlow212x104Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.ColorSlow, W: 212, H: 104},
+	Params: kit.Params{BuildFn: buildColorSlow212x104},
+})
 
 // buildColorSlow212x104 builds the color-slow-212x104 style, 212x104, for
 // a color e-paper panel with slow refresh: the poster frame, no animation.
@@ -91,17 +86,16 @@ var ColorSlow212x104Style = kit.Def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the Def docs in attractkit for examples.
-func buildColorSlow212x104(snap kit.Snapshot, pol kit.Policy, ctx style.StyleContext, d kit.Def) style.ViewData {
-	vd := stageBuild(snap, pol, ctx, d.Params)
+func buildColorSlow212x104(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
 	// Per-style additions go here.
 	return vd
 }
 
-var ColorFast212x104Style = kit.Def{
-	StyleName: "color-fast-212x104",
-	Reqs:      style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorFast},
-	Params:    kit.Params{BuildFn: buildColorFast212x104},
-}
+var ColorFast212x104Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.ColorFast, W: 212, H: 104},
+	Params: kit.Params{BuildFn: buildColorFast212x104},
+})
 
 // buildColorFast212x104 builds the color-fast-212x104 style, 212x104, for
 // a color panel with fast refresh (TFT or color OLED): every effect.
@@ -109,8 +103,8 @@ var ColorFast212x104Style = kit.Def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code; see the Def docs in attractkit for examples.
-func buildColorFast212x104(snap kit.Snapshot, pol kit.Policy, ctx style.StyleContext, d kit.Def) style.ViewData {
-	vd := stageBuild(snap, pol, ctx, d.Params)
+func buildColorFast212x104(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
 	// Per-style additions go here.
 	return vd
 }

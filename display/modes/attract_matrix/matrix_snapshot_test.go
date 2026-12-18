@@ -1,17 +1,13 @@
 package attract_matrix
 
 import (
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
-
-// snapshotOutputDir is the persistent directory where matrix snapshot PNGs are written.
-var snapshotOutputDir = filepath.Join("snapshots")
 
 // cyclePeak is the midpoint of the 45s rain intensity cycle, where the
 // "CYBERHUD" splash shows.
@@ -23,138 +19,87 @@ const cyclePeak = 22500 * time.Millisecond
 // stall limit, so the columns advance a normal few frames' worth.
 func cyclePeakInterval(frames int) time.Duration {
 	if frames < 2 {
-		return testsnapshot.DefaultFrameInterval
+		return snapshot.DefaultFrameInterval
 	}
 	return cyclePeak / time.Duration(frames-1)
 }
 
-// TestMatrixPNGSnapshots enumerates all registered matrix styles and renders each
-// through the full production pipeline via the snapshottest framework.
-func TestMatrixPNGSnapshots(t *testing.T) {
-	styles := SnapshotStyles()
-	if len(styles) == 0 {
-		t.Fatal("matrixRegistry contains zero styles")
+// peakOptions land a still on the cycle peak: seven frames on a fast panel,
+// one on a slow one.
+func peakOptions(c style.Capability) []snapshot.SnapshotOption {
+	frames := 7
+	if !c.Fast() {
+		frames = 1
 	}
-
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
-
-	for _, s := range styles {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) {
-			reqs := s.Requirements()
-			if reqs.MinWidth == 0 || reqs.MinHeight == 0 {
-				t.Skip("skipping: style has unconstrained dimensions")
-			}
-
-			category := testsnapshot.CategoryForName(s.Name())
-
-			frameCount := 7
-			if reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow {
-				frameCount = 1
-			}
-
-			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode("attract_matrix"),
-				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(category),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithFrameInterval(cyclePeakInterval(frameCount)),
-				testsnapshot.WithReset(ResetDerivedCaches),
-				testsnapshot.WithPreRender(func() {
-					SetPolicy(DefaultPolicy())
-				}),
-			)
-
-			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
-		})
+	return []snapshot.SnapshotOption{
+		snapshot.WithFrameCount(frames),
+		snapshot.WithFrameInterval(cyclePeakInterval(frames)),
 	}
 }
 
-// TestMatrixShowcaseSnapshots produces a comprehensive matrix of PNG images
-// combining policy variations with panel resolutions.
-func TestMatrixShowcaseSnapshots(t *testing.T) {
-	outputDir := filepath.Join("snapshots", "showcase")
-
-	if err := os.RemoveAll(outputDir); err != nil {
-		t.Fatalf("failed to clean showcase output directory: %v", err)
+// snapshotMode is matrix's snapshots: every style at the cycle peak, and the
+// standard GIF styles animated for five seconds, long enough for the slow
+// rain to show columns falling the full panel.
+func snapshotMode() snapshot.Mode {
+	styles := snapshot.FromStyles(SnapshotStyles())
+	return snapshot.Mode{
+		ID:      "attract_matrix",
+		Styles:  styles,
+		Reset:   ResetDerivedCaches,
+		Prepare: func(snapshot.StyleInfo) func() { return func() { SetPolicy(DefaultPolicy()) } },
+		Options: func(s snapshot.StyleInfo) []snapshot.SnapshotOption { return peakOptions(s.Capability) },
+		GIFs: snapshot.StandardGIFs(styles,
+			snapshot.WithFrameCount(int(5*time.Second/snapshot.DefaultGIFInterval)),
+			snapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
+		),
 	}
-	if err := os.MkdirAll(outputDir, 0o755); err != nil {
-		t.Fatalf("failed to create showcase output directory: %v", err)
-	}
+}
 
-	type policyConfig struct {
-		name   string
-		policy Policy
-	}
+// showcasePolicies are the policy variations the showcase renders, by name.
+var showcasePolicies = []struct {
+	name   string
+	policy Policy
+}{
+	{"default", Policy{MinSpeed: 3, MaxSpeed: 12, TrailLength: 16, Density: 1.0, ShowBackground: false}},
+	{"sparse", Policy{MinSpeed: 3, MaxSpeed: 12, TrailLength: 8, Density: 0.3, ShowBackground: false}},
+	{"background", Policy{MinSpeed: 3, MaxSpeed: 12, TrailLength: 16, Density: 1.0, ShowBackground: true}},
+	{"short-trails", Policy{MinSpeed: 3, MaxSpeed: 12, TrailLength: 4, Density: 1.0, ShowBackground: false}},
+}
 
-	policies := []policyConfig{
-		{"default", Policy{MinSpeed: 3, MaxSpeed: 12, TrailLength: 16, Density: 1.0, ShowBackground: false}},
-		{"sparse", Policy{MinSpeed: 3, MaxSpeed: 12, TrailLength: 8, Density: 0.3, ShowBackground: false}},
-		{"background", Policy{MinSpeed: 3, MaxSpeed: 12, TrailLength: 16, Density: 1.0, ShowBackground: true}},
-		{"short-trails", Policy{MinSpeed: 3, MaxSpeed: 12, TrailLength: 4, Density: 1.0, ShowBackground: false}},
+// showcaseMode is every showcase policy on every showcase panel, named
+// <panel>_<policy>, in snapshots/showcase.
+func showcaseMode() snapshot.Mode {
+	panels := []snapshot.StyleInfo{
+		{Name: "240x135_color", Width: 240, Height: 135, Capability: style.ColorFast},
+		{Name: "320x240_color", Width: 320, Height: 240, Capability: style.ColorFast},
+		{Name: "128x64_mono", Width: 128, Height: 64, Capability: style.MonoFast},
+		{Name: "296x128_mono_slow", Width: 296, Height: 128, Capability: style.MonoSlow},
 	}
-
-	type panelSpec struct {
-		name     string
-		width    int
-		height   int
-		category testsnapshot.DisplayCategory
-	}
-
-	panels := []panelSpec{
-		{"240x135_color", 240, 135, testsnapshot.CategoryColor},
-		{"320x240_color", 320, 240, testsnapshot.CategoryColor},
-		{"128x64_mono", 128, 64, testsnapshot.CategoryMono},
-		{"296x128_mono_slow", 296, 128, testsnapshot.CategoryMonoSlow},
-	}
-
-	for _, pc := range policies {
+	policies := map[string]Policy{}
+	var styles []snapshot.StyleInfo
+	for _, pc := range showcasePolicies {
 		for _, pan := range panels {
-			pc := pc
-			pan := pan
-			name := pan.name + "_" + pc.name
-			t.Run(name, func(t *testing.T) {
-				frameCount := 7
-				if pan.category == testsnapshot.CategoryMonoSlow {
-					frameCount = 1
-				}
-
-				pngPath := testsnapshot.RenderSnapshot(t,
-					testsnapshot.WithMode("attract_matrix"),
-					testsnapshot.WithDimensions(pan.width, pan.height),
-					testsnapshot.WithDisplayCategory(pan.category),
-					testsnapshot.WithOutputDir(outputDir),
-					testsnapshot.WithBasename(name),
-					testsnapshot.WithFrameCount(frameCount),
-					testsnapshot.WithFrameInterval(cyclePeakInterval(frameCount)),
-					testsnapshot.WithReset(ResetDerivedCaches),
-					testsnapshot.WithPreRender(func() {
-						SetPolicy(pc.policy)
-					}),
-				)
-
-				testsnapshot.VerifyAll(t, pngPath, pan.width, pan.height)
-			})
+			pan.Name += "_" + pc.name
+			policies[pan.Name] = pc.policy
+			styles = append(styles, pan)
 		}
 	}
+	return snapshot.Mode{
+		ID:     "attract_matrix",
+		Dir:    filepath.Join(snapshot.DefaultDir, "showcase"),
+		Styles: styles,
+		Reset:  ResetDerivedCaches,
+		Prepare: func(s snapshot.StyleInfo) func() {
+			p := policies[s.Name]
+			return func() { SetPolicy(p) }
+		},
+		Options: func(s snapshot.StyleInfo) []snapshot.SnapshotOption { return peakOptions(s.Capability) },
+	}
 }
 
-// TestMatrixGIFSnapshots records an animated GIF per standard animated style
-// into snapshots/, next to the PNGs. It is declared after the PNG test, which
-// clears snapshots/ first, so the GIFs survive a full run.
-func TestMatrixGIFSnapshots(t *testing.T) {
-	testsnapshot.RenderGIFSet(t, "attract_matrix", snapshotOutputDir,
-		testsnapshot.SelectGIFStyles(SnapshotStyles(), testsnapshot.StandardGIFStyles...),
-		testsnapshot.WithReset(ResetDerivedCaches),
-		// The rain is slow to build; five seconds shows columns falling the full panel.
-		testsnapshot.WithFrameCount(int(5*time.Second/testsnapshot.DefaultGIFInterval)),
-		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
-	)
+func TestSnapshotsPNG(t *testing.T) {
+	snapshot.Run(t, snapshotMode())
+	t.Run("showcase", func(t *testing.T) { snapshot.Run(t, showcaseMode()) })
 }
+
+func TestSnapshotsGIF(t *testing.T) { snapshot.RunGIFs(t, snapshotMode()) }

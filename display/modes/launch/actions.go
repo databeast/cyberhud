@@ -1,20 +1,20 @@
 package launch
 
 import (
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/modes/launch/source"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
-// Handler implements action.Handler for the launch mode.
+// Handler implements modeapi.Handler for the launch mode.
 type Handler struct{}
 
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
+func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
 	switch act {
-	case action.Primary:
-		return action.Result{Navigate: "dashboard"}
-	case action.Secondary:
+	case modeapi.Primary:
+		return modeapi.Result{Navigate: "dashboard"}
+	case modeapi.Secondary:
 		source.Clear()
-		return action.Result{Dirty: true}
+		return modeapi.Result{Dirty: true}
 	}
-	return action.Result{}
+	return modeapi.Result{}
 }

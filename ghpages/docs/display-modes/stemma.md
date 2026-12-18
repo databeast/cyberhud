@@ -34,9 +34,7 @@ The `substyle` option picks the visual presentation. Empty (the default) picks o
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| substyle | string | Presentation; empty picks one for each region | (empty) | empty, compact |
+--8<-- "_generated/options/stemma.md"
 
 Configure options via the CLI:
 

@@ -2,10 +2,11 @@ package styles
 
 // Core layout assembly for clock styles.
 //
-// Every per-resolution style in this package is declared as a `def` value in
-// its styles_WxH.go file: a name, the surface requirements it targets, and a
-// Params block of hand-tweakable knobs. The def's Build method assembles the
-// shared core layout, adjusted by those Params.
+// Every per-resolution style in this package is declared as a `styleDef`
+// value in its styles_WxH.go file: its identity (capability, size and any
+// sub-style, from which its name and requirements both come) and a Params
+// block of hand-tweakable knobs. The def's Build method assembles the shared
+// core layout, adjusted by those Params.
 //
 // To hand-tweak the clock for a specific display (surface/panel combo), edit
 // that resolution's Params — or set Params.BuildFn for a fully bespoke layout
@@ -17,22 +18,16 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/decorations"
-
 	"github.com/databeast/cyberhud/display/modes/clock/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
-	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
-// clockPaddingPct is the percentage inset the clock layouts use.
-//
-// It is a named constant used in exactly two places — the argument to ctx.Layout
-// and the ViewData.PaddingPct handed to the renderer — because those two values
-// must agree. The style centres its rows against the content width implied by this
-// padding, and the renderer draws into the content origin implied by it. When the
-// renderer hardcoded zero and a style padded, text drifted by the inset.
+// clockPaddingPct is the percentage inset the clock layouts use: the padding
+// the rows are solved with, which the TextBlock carries to the renderer.
 //
 // Zero means the clock uses the full panel; the framework's border frame is an
 // overlay at the panel edge rather than a layout inset.
@@ -80,7 +75,7 @@ type Params struct {
 	Color bool
 
 	// BuildFn, when set, replaces the core layout entirely for this style.
-	BuildFn func(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData
+	BuildFn func(v source.View, ctx style.StyleContext, d styleDef) style.ViewData
 
 	// Cadence is the render interval for styles that animate between whole
 	// seconds (the odometer's rolling wheels). Zero renders once per second.
@@ -91,129 +86,104 @@ type Params struct {
 	Decor decorations.Defaults
 }
 
-// styleDef is the declaration form of a clock style: name + surface requirements
-// + layout tweaks. It implements style.Style[source.ClockData, source.Policy].
+// styleDef is the declaration form of a clock style: its identity and its
+// layout tweaks. It implements style.Style[source.View].
 type styleDef struct {
-	name string
-	reqs style.SurfaceRequirements
-	p    Params
+	id style.ID
+	p  Params
 }
 
-var _ style.Style[source.ClockData, source.Policy] = styleDef{}
+var _ style.Style[source.View] = styleDef{}
 
-func (d styleDef) Name() string { return d.name }
+func (d styleDef) ID() style.ID { return d.id }
 
 // DecorationDefaults implements style.DecorationDefaulter.
 func (d styleDef) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
-func (d styleDef) Requirements() style.SurfaceRequirements { return d.reqs }
-
-func (d styleDef) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+func (d styleDef) Requirements() style.SurfaceRequirements {
+	return style.SurfaceRequirements{MinWidth: d.id.W, MinHeight: d.id.H, Capability: d.id.Cap}
 }
 
-func (d styleDef) Build(data source.ClockData, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d styleDef) Supports(hints textlayout.TextHints) style.Fitness {
+	return style.EvaluateFitness(d.Requirements(), hints)
+}
+
+func (d styleDef) Build(v source.View, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(v, ctx, d)
 	}
 	if d.p.Fast {
-		return fastBuild(data, pol, ctx, d)
+		return fastBuild(v, ctx, d)
 	}
-	return adaptiveBuild(data, pol, ctx, d)
+	return adaptiveBuild(v, ctx, d)
+}
+
+// clockRow is one row of a clock layout before it is laid out.
+type clockRow struct {
+	text string
+	tier tiercatalog.Tier
+}
+
+// clockRows is the time row in the primary tier, then the date and weekday
+// rows (when shown) in the secondary.
+func clockRows(timeText string, v source.View, primary tiercatalog.Tier, showDate, showWeekday bool) []clockRow {
+	sec := secondaryTier(primary)
+	rows := []clockRow{{text: timeText, tier: primary}}
+	if showDate {
+		rows = append(rows, clockRow{text: v.Date, tier: sec})
+	}
+	if showWeekday {
+		rows = append(rows, clockRow{text: v.Weekday, tier: sec})
+	}
+	return rows
+}
+
+// layoutClockRows lays the rows out centred, each in its own tier's face.
+// With an accent, the time row takes it and the rest a dimmed version.
+func layoutClockRows(ctx style.StyleContext, rows []clockRow, accent *color.RGBA) style.TextBlock {
+	specs := make([]style.RowSpec, len(rows))
+	for i, r := range rows {
+		specs[i] = style.RowSpec{Text: r.text, Font: ctx.Metrics(r.tier)}
+		if accent != nil {
+			if i == 0 {
+				specs[i].Color = *accent
+			} else {
+				specs[i].Color = sharedcolor.Dim(*accent)
+			}
+		}
+	}
+	return ctx.LayoutRows(clockPaddingPct, specs)
 }
 
 // adaptiveBuild is the core clock layout for policy-driven, mostly-static
 // panels (slow refresh, and generic fallbacks). Rows follow policy,
 // the font tier scales with panel height, and colors engage only when the
 // panel capability and policy allow.
-func adaptiveBuild(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func adaptiveBuild(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(clockPaddingPct)
-	p := pol
 
-	// Resolve primary tier for the time row.
+	showDate := d.p.Date.enabled(v.ShowDate) && v.Date != ""
+	showWeekday := d.p.Weekday.enabled(v.ShowWeekday) && v.Weekday != ""
+
 	primaryTier := d.p.Tier
 	if primaryTier == "" {
-		primaryTier = selectTier(hints.PixelHeight)
-	}
-	secTier := secondaryTier(primaryTier)
-
-	// Look up catalog entries for each tier.
-	//
-	// ctx.Entry cannot fail, so the hand-written "if !ok substitute hints.GlyphAdvance"
-	// fallback that used to sit here is gone. That fallback was actively harmful: it
-	// substituted textlayout's 6x10 defaults, which belong to no registered font, so
-	// the layout arithmetic below measured a font the renderer would never draw with.
-	// Entry always names a real face, and the renderer draws each row with exactly
-	// the face named here.
-	primaryEntry := ctx.Entry(primaryTier)
-	secEntry := ctx.Entry(secTier)
-
-	// Build row list with per-row tier assignments.
-	type rowSpec struct {
-		text  string
-		tier  tiercatalog.Tier
-		entry tiercatalog.Entry
+		primaryTier = selectTier(ctx, hints.PixelHeight, stackedRows(showDate, showWeekday))
 	}
 
-	rows := []rowSpec{
-		{text: data.Time, tier: primaryTier, entry: primaryEntry},
+	var accent *color.RGBA
+	if ctx.Cap() >= style.ColorSlow && v.Colored {
+		accent = &v.Accent
 	}
-	if d.p.Date.enabled(p.DateFormat != "none") && data.Date != "" {
-		rows = append(rows, rowSpec{text: data.Date, tier: secTier, entry: secEntry})
-	}
-	if d.p.Weekday.enabled(p.ShowWeekday) && data.Weekday != "" {
-		rows = append(rows, rowSpec{text: data.Weekday, tier: secTier, entry: secEntry})
-	}
-
-	// Compute per-row centering using each row's own glyph advance.
-	items := make([]string, len(rows))
-	tiers := make([]tiercatalog.Tier, len(rows))
-	rowInputs := make([]layout.RowInput, len(rows))
-	for i, r := range rows {
-		items[i] = r.text
-		tiers[i] = r.tier
-		rowInputs[i] = layout.RowInput{
-			TextLen: len(r.text),
-			Font:    layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, r.entry.FontID),
-		}
-	}
-
-	result := bridge.LayoutRows(rowInputs)
-
-	var colors []color.Color
-	if ctx.Cap() >= style.ColorSlow && p.FGColor != "none" {
-		accent := resolveFGColor(p.FGColor)
-		colors = make([]color.Color, len(items))
-		colors[0] = accent
-		for i := 1; i < len(items); i++ {
-			colors[i] = sharedcolor.Dim(accent)
-		}
-	}
-
-	// Hand the renderer the entire layout solution. Every field of RowsResult must
-	// travel: OffsetY was centred against these exact RowHeights and Spacing, and
-	// VisibleCount is the fit decision FitRows made. A renderer that re-derives any
-	// of them disagrees with OffsetY. See the layout contract on style.ViewData.
-	vd := style.ViewData{
-		Items:        items,
-		Tiers:        tiers,
-		LineOffsets:  result.Offsets,
-		OffsetY:      result.OffsetY,
-		RowHeights:   result.RowHeights,
-		Spacing:      result.Spacing,
-		VisibleCount: result.VisibleCount,
-		PaddingPct:   clockPaddingPct,
-		Colors:       colors,
-	}
-	style.GuardEmptyItems(&vd)
+	vd := style.ViewData{Text: layoutClockRows(ctx, clockRows(v.Time, v, primaryTier, showDate, showWeekday), accent)}
+	modekit.GuardEmptyItems(&vd)
 
 	reqs := style.SurfaceRequirements{
 		MinWidth:   hints.PixelWidth,
 		MinHeight:  hints.PixelHeight,
 		Capability: ctx.Cap(),
 	}
-	appendClockWidgets(&vd, bridge, hints, p, data.Now, p.FGColor != "none", reqs)
+	appendClockWidgets(&vd, bridge, hints, v, reqs)
 
 	return vd
 }
@@ -222,80 +192,24 @@ func adaptiveBuild(data source.ClockData, pol source.Policy, ctx style.StyleCont
 // Secondary rows engage by panel-height threshold (date at ≥64px, weekday at
 // ≥96px), the font tier is fixed, and output is non-static so seconds and
 // widget animations refresh continuously.
-func fastBuild(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func fastBuild(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(clockPaddingPct)
-	p := pol
 
-	// Resolve primary tier for the time row.
 	primaryTier := d.p.Tier
 	if primaryTier == "" {
 		primaryTier = tiercatalog.TierNormal
 	}
-	secTier := secondaryTier(primaryTier)
+	showDate := d.p.Date.enabled(d.id.H >= 64) && v.Date != ""
+	showWeekday := d.p.Weekday.enabled(d.id.H >= 96) && v.Weekday != ""
 
-	// Look up catalog entries for each tier. See the equivalent note in
-	// adaptiveBuild: ctx.Entry is infallible and names a real face, replacing the
-	// per-field zero-patching that used to substitute bridge defaults.
-	primaryEntry := ctx.Entry(primaryTier)
-	secEntry := ctx.Entry(secTier)
-
-	// Build row list with per-row tier assignments.
-	type rowSpec struct {
-		text  string
-		tier  tiercatalog.Tier
-		entry tiercatalog.Entry
-	}
-
-	rows := []rowSpec{
-		{text: data.Time, tier: primaryTier, entry: primaryEntry},
-	}
-	if d.p.Date.enabled(d.reqs.MinHeight >= 64) && data.Date != "" {
-		rows = append(rows, rowSpec{text: data.Date, tier: secTier, entry: secEntry})
-	}
-	if d.p.Weekday.enabled(d.reqs.MinHeight >= 96) && data.Weekday != "" {
-		rows = append(rows, rowSpec{text: data.Weekday, tier: secTier, entry: secEntry})
-	}
-
-	// Compute per-row centering and heights using each row's tier entry.
-	items := make([]string, len(rows))
-	tiers := make([]tiercatalog.Tier, len(rows))
-	rowInputs := make([]layout.RowInput, len(rows))
-	for i, r := range rows {
-		items[i] = r.text
-		tiers[i] = r.tier
-		rowInputs[i] = layout.RowInput{
-			TextLen: len(r.text),
-			Font:    layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, r.entry.FontID),
-		}
-	}
-
-	result := bridge.LayoutRows(rowInputs)
-
-	var colors []color.Color
+	var accent *color.RGBA
 	if d.p.Color {
-		accent := resolveFGColor(p.FGColor)
-		colors = make([]color.Color, len(items))
-		colors[0] = accent
-		for i := 1; i < len(items); i++ {
-			colors[i] = sharedcolor.Dim(accent)
-		}
+		accent = &v.Accent
 	}
+	vd := style.ViewData{Text: layoutClockRows(ctx, clockRows(v.Time, v, primaryTier, showDate, showWeekday), accent)}
 
-	// See the note in adaptiveBuild: the complete RowsResult travels to the renderer.
-	vd := style.ViewData{
-		Items:        items,
-		Tiers:        tiers,
-		LineOffsets:  result.Offsets,
-		OffsetY:      result.OffsetY,
-		RowHeights:   result.RowHeights,
-		Spacing:      result.Spacing,
-		VisibleCount: result.VisibleCount,
-		PaddingPct:   clockPaddingPct,
-		Colors:       colors,
-	}
-
-	appendClockWidgets(&vd, bridge, hints, p, data.Now, p.FGColor != "none", d.reqs)
+	appendClockWidgets(&vd, bridge, hints, v, d.Requirements())
 
 	return vd
 }

@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
@@ -32,9 +32,9 @@ func TestProperty_GrayscaleCapability_BugCondition(t *testing.T) {
 
 		// Assert expected behavior: grayscale panels should advertise CapGrayscaleFast (3).
 		// Bug condition: on unfixed code, this returns CapColorFast (5) instead.
-		if hints.Capability != textlayout.CapGrayscaleFast {
+		if hints.Capability != panelcap.GrayscaleFast {
 			t.Fatalf("TextHints().Capability = %d (CapColorFast), want %d (CapGrayscaleFast) for grayscale panel with dimensions (%d, %d)",
-				hints.Capability, textlayout.CapGrayscaleFast, width, height)
+				hints.Capability, panelcap.GrayscaleFast, width, height)
 		}
 	})
 }

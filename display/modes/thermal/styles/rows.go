@@ -2,6 +2,7 @@ package styles
 
 import (
 	"image"
+	"image/color"
 
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -43,7 +44,6 @@ const (
 func fitTextBlock(ctx style.StyleContext, bridge layout.LayoutCalculator, texts []string, reservePx int, ceiling tiercatalog.Tier, place blockPlacement) textBlock {
 	width := bridge.AvailableContentWidth()
 	height := bridge.AvailableContentHeight()
-	ceiling = tiercatalog.NormalizeTier(ceiling)
 
 	tiers := ctx.FontCatalog().Tiers() // ascending
 	chosen := tiercatalog.Tier("")
@@ -108,22 +108,33 @@ func rowsFit(m layout.Metrics, texts []string, width, reservePx int) bool {
 	return true
 }
 
-// apply writes the block into vd: rows beyond what fits are dropped (with
-// their colors), and every row is bound to the block's tier and row height.
-func (b textBlock) apply(vd *style.ViewData) {
-	if len(vd.Items) > b.rows {
-		vd.Items = vd.Items[:b.rows]
-	}
-	if len(vd.Colors) > len(vd.Items) {
-		vd.Colors = vd.Colors[:len(vd.Items)]
-	}
-	vd.Tiers = make([]tiercatalog.Tier, len(vd.Items))
-	for i := range vd.Tiers {
-		vd.Tiers[i] = b.tier
-	}
-	vd.RowHeights = uniformRowHeights(len(vd.Items), b.m.RowHeight())
-	vd.OffsetY = b.offsetY
+// lines is a block's text rows before layout: each row's text and color.
+type lines struct {
+	text   []string
+	colors []color.Color
 }
+
+// add appends a row.
+func (l *lines) add(text string, c color.Color) {
+	l.text = append(l.text, text)
+	l.colors = append(l.colors, c)
+}
+
+// emit writes l into vd as the view's text block: rows beyond what fits are
+// dropped, and every row is drawn in the block's font at its row height,
+// starting at the content's left edge. It returns how many rows are shown.
+func (b textBlock) emit(vd *style.ViewData, l lines) int {
+	n := min(len(l.text), b.rows)
+	rows := make([]style.Row, n)
+	for i := range rows {
+		rows[i] = style.Row{Text: l.text[i], Font: b.m, Height: b.m.RowHeight(), Color: l.colors[i]}
+	}
+	vd.Text = style.TextBlock{Rows: rows, OffsetY: b.offsetY, Visible: n, PaddingPct: thermalPaddingPct}
+	return n
+}
+
+// thermalPaddingPct is the inset every thermal layout is solved with.
+const thermalPaddingPct = 5
 
 // rowTop returns the world y of row i's top edge: the renderer places the
 // block at OffsetY below the content origin.
@@ -140,7 +151,8 @@ func (b textBlock) blockBottom() int { return b.rowTop(b.rows) }
 // inlineX returns the world x where an inline sprite starts on rows whose
 // longest text is longest: one space after the text.
 func (b textBlock) inlineX(longest string) int {
-	ox, _ := b.bridge.ContentOrigin()
+	wOx, _ := b.bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 	return ox + b.m.TextWidth(longest) + b.m.Advance()
 }
 

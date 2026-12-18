@@ -16,9 +16,9 @@ func TestCursor_ZeroValueIsNoSelection(t *testing.T) {
 	if got := v.Cursor.Row(); got != -1 {
 		t.Fatalf("zero Cursor Row() = %d, want -1", got)
 	}
-	v.Items = []string{"a", "b"}
+	v.Text = style.PlainText("a", "b").Text
 	if v.IsNavigable() {
-		t.Fatal("ViewData with Items and unset Cursor/TopRow is navigable")
+		t.Fatal("ViewData with rows and unset Cursor/TopRow is navigable")
 	}
 }
 

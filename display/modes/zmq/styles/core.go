@@ -6,29 +6,31 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
+// Params holds a style's own build function.
 type Params struct {
-	BuildFn func(content.ZMQData, content.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(content.ZMQData, style.StyleContext, def) style.ViewData
 }
 
+// def is the declaration form of a ZMQ style. The feed data is the view: zmq's
+// styles read no policy.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
-	p    Params
+	id style.ID
+	p  Params
 }
 
-var _ style.Style[content.ZMQData, content.Policy] = def{}
+var _ style.Style[content.ZMQData] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.Requirements() }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(data content.ZMQData, pol content.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(data content.ZMQData, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(data, ctx, d)
 	}
 	return style.ViewData{}
 }

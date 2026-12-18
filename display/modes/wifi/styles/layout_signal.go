@@ -7,8 +7,10 @@ import (
 
 	"github.com/databeast/cyberhud/display/mathx"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/wifi/source"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
@@ -29,10 +31,10 @@ func placeLabel(sprites []widgets.Sprite, ctx style.StyleContext, text string,
 		return sprites
 	}
 	b := sp.Image.Bounds()
-	sp.Position = image.Point{
+	sp.Place = widgets.At(image.Point{
 		X: bandX + (bandW-b.Dx())/2,
 		Y: bandY + (bandH-b.Dy())/2,
-	}
+	})
 	sp.Label = label
 	return append(sprites, *sp)
 }
@@ -53,19 +55,19 @@ func placeLabel(sprites []widgets.Sprite, ctx style.StyleContext, text string,
 // renderer text rows (ViewData.Items stays empty). That deliberately sidesteps
 // the two-plane (text-rows vs sprites) alignment problem that previously caused
 // overlapping lines, by keeping the whole frame on a single sprite plane.
-func buildSignalForwardWifi(data source.WifiData, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func buildSignalForwardWifi(data source.WifiData, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
 	const paddingPct = 4
 	bridge := ctx.Layout(paddingPct)
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
 	if cw <= 0 || chh <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}, PaddingPct: paddingPct}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	accent := color.RGBA{255, 255, 255, 255} // white default for non-color panels
 	if d.p.Color {
-		accent = resolveFGColor(pol.FGColor)
+		accent = opt.Accent
 	}
 
 	// Panels too small for a readable arc gauge degrade to a compact signal-first
@@ -73,7 +75,7 @@ func buildSignalForwardWifi(data source.WifiData, pol source.Policy, ctx style.S
 	// 270° arc and its centered readout cannot render legibly.
 	const minGaugeDim = 56
 	if cw < minGaugeDim || chh < minGaugeDim {
-		return signalForwardCompact(data, pol, bridge, ctx, d, accent, paddingPct)
+		return signalForwardCompact(data, opt, bridge, ctx, d, accent, paddingPct)
 	}
 
 	switch data.ConnectionState {
@@ -84,7 +86,7 @@ func buildSignalForwardWifi(data source.WifiData, pol source.Policy, ctx style.S
 		return signalForwardStatus(bridge, ctx, d, "WiFi N/A",
 			color.RGBA{120, 120, 120, 255}, source.Unavailable, accent, paddingPct)
 	default:
-		return signalForwardConnected(data, pol, bridge, ctx, d, accent, paddingPct)
+		return signalForwardConnected(data, opt, bridge, ctx, d, accent, paddingPct)
 	}
 }
 
@@ -95,7 +97,8 @@ func signalForwardStatus(bridge layout.LayoutCalculator, ctx style.StyleContext,
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	var sprites []widgets.Sprite
 
@@ -117,7 +120,7 @@ func signalForwardStatus(bridge layout.LayoutCalculator, ctx style.StyleContext,
 		if iconY < oy {
 			iconY = oy
 		}
-		sprites = append(sprites, widgets.Sprite{Image: icon, Position: image.Point{X: iconX, Y: iconY}, Label: "wifi-icon"})
+		sprites = append(sprites, widgets.Sprite{Image: icon, Place: widgets.At(image.Point{X: iconX, Y: iconY}), Label: "wifi-icon"})
 	}
 
 	// Message: a wide, bold scaled-text band centered under the icon.
@@ -132,19 +135,18 @@ func signalForwardStatus(bridge layout.LayoutCalculator, ctx style.StyleContext,
 
 	return style.ViewData{
 		Sprites: sprites,
-
-		PaddingPct: paddingPct,
 	}
 }
 
 // signalForwardConnected renders the connected hero layout: arc gauge + SSID +
 // IP footer + optional detail line.
-func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layout.LayoutCalculator,
+func signalForwardConnected(data source.WifiData, opt source.Settings, bridge layout.LayoutCalculator,
 	ctx style.StyleContext, d def, accent color.RGBA, paddingPct int) style.ViewData {
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	barLevel := source.SignalToBarLevel(data.SignalStrength)
 	qColor := source.QualityColor(barLevel, accent)
@@ -165,7 +167,7 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 	readoutH := mathx.Clamp(gaugeSize/5, 10, 200) // the big quality word / figure
 	ssidH := mathx.Clamp(gaugeSize/9, 9, 120)     // SSID label
 	footerH := mathx.Clamp(gaugeSize/11, 8, 100)  // IP / detail line
-	detailLine := signalForwardDetailLine(data, pol)
+	detailLine := signalForwardDetailLine(data, opt)
 
 	var sprites []widgets.Sprite
 
@@ -194,7 +196,7 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 	// --- Readout: the big quality word / figure, dead center of the gauge ---
 	// This is the primary thing the user reads, so it is large (a fifth of the
 	// gauge), not a tiny glyph lost in the ring.
-	readout := signalForwardReadout(data, pol, barLevel)
+	readout := signalForwardReadout(data, opt, barLevel)
 	readoutW := int(float64(gaugeSize) * 0.7)
 	sprites = placeLabel(sprites, ctx, readout, gaugeCX-readoutW/2, gaugeCY-readoutH/2,
 		readoutW, readoutH, qColor, "signal-readout")
@@ -230,13 +232,13 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 		if icon != nil {
 			iconY := stackY + (ssidH-ssidIconSize)/2
 			sprites = append(sprites, widgets.Sprite{
-				Image:    icon,
-				Position: image.Point{X: x, Y: iconY},
-				Label:    "wifi-icon",
+				Image: icon,
+				Place: widgets.At(image.Point{X: x, Y: iconY}),
+				Label: "wifi-icon",
 			})
 			x += ssidIconSize + gap
 		}
-		nameSp.Position = image.Point{X: x, Y: stackY + (ssidH-nameSp.Image.Bounds().Dy())/2}
+		nameSp.Place = widgets.At(image.Point{X: x, Y: stackY + (ssidH-nameSp.Image.Bounds().Dy())/2})
 		nameSp.Label = "ssid"
 		sprites = append(sprites, *nameSp)
 	}
@@ -257,20 +259,19 @@ func signalForwardConnected(data source.WifiData, pol source.Policy, bridge layo
 
 	return style.ViewData{
 		Sprites: sprites,
-
-		PaddingPct: paddingPct,
 	}
 }
 
 // signalForwardCompact is the small-panel degradation of the signal-forward
 // layout: a horizontal signal bar hero (the gauge can't render below ~56px),
 // with SSID and IP stacked compactly. Still signal-first, still all sprites.
-func signalForwardCompact(data source.WifiData, pol source.Policy, bridge layout.LayoutCalculator,
+func signalForwardCompact(data source.WifiData, opt source.Settings, bridge layout.LayoutCalculator,
 	ctx style.StyleContext, d def, accent color.RGBA, paddingPct int) style.ViewData {
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	var sprites []widgets.Sprite
 
@@ -286,7 +287,7 @@ func signalForwardCompact(data source.WifiData, pol source.Policy, bridge layout
 			msgColor = color.RGBA{255, 255, 255, 255}
 		}
 		sprites = placeLabel(sprites, ctx, msg, ox, oy, cw, chh, msgColor, "wifi-status")
-		return style.ViewData{Sprites: sprites, PaddingPct: paddingPct}
+		return style.ViewData{Sprites: sprites}
 	}
 
 	barLevel := source.SignalToBarLevel(data.SignalStrength)
@@ -344,7 +345,7 @@ func signalForwardCompact(data source.WifiData, pol source.Policy, bridge layout
 		sprites = placeLabel(sprites, ctx, data.IPAddress, ox, y, cw, rowH, dimmed, "wifi-ip")
 	}
 
-	return style.ViewData{Sprites: sprites, PaddingPct: paddingPct}
+	return style.ViewData{Sprites: sprites}
 }
 
 // signalForwardCompactVertical is the narrow-tall degradation of the signal-
@@ -358,7 +359,8 @@ func signalForwardCompactVertical(data source.WifiData, bridge layout.LayoutCalc
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	var sprites []widgets.Sprite
 
@@ -416,7 +418,7 @@ func signalForwardCompactVertical(data source.WifiData, bridge layout.LayoutCalc
 		sprites = placeLabel(sprites, ctx, data.IPAddress, ox, oy+chh-botBand, cw, botBand, dimmed, "wifi-ip")
 	}
 
-	return style.ViewData{Sprites: sprites, PaddingPct: paddingPct}
+	return style.ViewData{Sprites: sprites}
 }
 
 // signalForwardReadout returns the text shown inside the gauge.
@@ -428,11 +430,11 @@ func signalForwardCompactVertical(data source.WifiData, bridge layout.LayoutCalc
 // glance, without the jargon of dBm or the redundancy of "4/4". The dbm and
 // percentage modes instead surface the exact figure for the user who asked to
 // see it.
-func signalForwardReadout(data source.WifiData, pol source.Policy, barLevel int) string {
+func signalForwardReadout(data source.WifiData, opt source.Settings, barLevel int) string {
 	if data.SignalUnavailable {
 		return "N/A"
 	}
-	switch pol.SignalDisplay {
+	switch opt.SignalDisplay {
 	case "dbm":
 		return source.FormatDbm(data.SignalStrength)
 	case "percentage", "percent":
@@ -461,15 +463,15 @@ func signalQualityWord(barLevel int) string {
 
 // signalForwardDetailLine assembles the optional tinkerer detail line from the
 // policy toggles. Returns "" when nothing is enabled.
-func signalForwardDetailLine(data source.WifiData, pol source.Policy) string {
+func signalForwardDetailLine(data source.WifiData, opt source.Settings) string {
 	var parts []string
-	if radio := combinedRadioLine(data, pol); radio != "" {
+	if radio := combinedRadioLine(data, opt); radio != "" {
 		parts = append(parts, radio)
 	}
-	if pol.ShowInterface && data.InterfaceName != "" {
+	if opt.ShowInterface && data.InterfaceName != "" {
 		parts = append(parts, data.InterfaceName)
 	}
-	if data.LinkSpeed > 0 && (pol.ShowFrequency || pol.ShowChannel || pol.ShowInterface) {
+	if data.LinkSpeed > 0 && (opt.ShowFrequency || opt.ShowChannel || opt.ShowInterface) {
 		parts = append(parts, fmt.Sprintf("%dMbps", data.LinkSpeed))
 	}
 	return joinParts(parts, "  ")
@@ -503,7 +505,7 @@ func fittedLabel(ctx style.StyleContext, text string, targetW, targetH int, fg c
 	}
 	var face font.Face
 	for _, tier := range tiers {
-		f := ctx.Face("spleen", tier)
+		f := textsprite.Face(ctx.Catalog(), "spleen", tier)
 		if f == nil {
 			continue
 		}
@@ -522,7 +524,7 @@ func fittedLabel(ctx style.StyleContext, text string, targetW, targetH int, fg c
 	// hard-clips at the panel edge, which is the honest extreme for a mandatory
 	// field like the SSID.
 	if face == nil {
-		face = ctx.Face("spleen", tiercatalog.TierSmall)
+		face = textsprite.Face(ctx.Catalog(), "spleen", tiercatalog.TierSmall)
 	}
 	if face == nil {
 		return nil
@@ -604,9 +606,9 @@ func minInt(a, b int) int {
 // frequency and channel, honoring the show_frequency / show_channel policy
 // toggles. Collapsing both into one fragment ("Ch 36 (5.2GHz)") keeps the detail
 // line short. Returns "" when both are disabled or unavailable.
-func combinedRadioLine(data source.WifiData, pol source.Policy) string {
-	showFreq := pol.ShowFrequency && data.Frequency > 0
-	showChan := pol.ShowChannel && data.Channel > 0
+func combinedRadioLine(data source.WifiData, opt source.Settings) string {
+	showFreq := opt.ShowFrequency && data.Frequency > 0
+	showChan := opt.ShowChannel && data.Channel > 0
 
 	switch {
 	case showFreq && showChan:

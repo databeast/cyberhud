@@ -20,29 +20,26 @@ var (
 // can place into a full-frame image.
 type Strip struct {
 	cfg    Config
+	opts   widgets.OptionSet
 	offset float64 // Current scroll offset in cell units (advanced by Tick)
 }
 
-// New creates a marquee strip with the given configuration.
-// It stores the config, initializes the internal scroll offset to cfg.Phase,
-// and falls back to fonts.Default() if Font is nil.
-func New(cfg Config) *Strip {
-	face := cfg.Font
-	if face == nil {
-		face = font.Default()
+// New creates a marquee strip with the given configuration and options
+// (WithLabel overrides the sprite label). It initializes the internal scroll
+// offset to cfg.Phase, and falls back to fonts.Default() if Font is nil.
+func New(cfg Config, opts ...widgets.Option) *Strip {
+	s := &Strip{opts: widgets.ApplyOptions(opts...), offset: cfg.Phase}
+	s.SetConfig(cfg)
+	return s
+}
+
+// SetConfig replaces the strip's parameters between frames, keeping its
+// scroll position. A nil Font is fonts.Default().
+func (s *Strip) SetConfig(cfg Config) {
+	if cfg.Font == nil {
+		cfg.Font = font.Default()
 	}
-	return &Strip{
-		cfg: Config{
-			Bounds:    cfg.Bounds,
-			Direction: cfg.Direction,
-			Font:      face,
-			Source:    cfg.Source,
-			Colors:    cfg.Colors,
-			Speed:     cfg.Speed,
-			Phase:     cfg.Phase,
-		},
-		offset: cfg.Phase,
-	}
+	s.cfg = cfg
 }
 
 // Source returns the CharSource configured for this strip.
@@ -159,10 +156,14 @@ func (s *Strip) RenderFrame() *widgets.Sprite {
 		font.DrawGlyph(img, cfg.Font, ch, x, y, fg)
 	}
 
+	label := "marquee"
+	if s.opts.LabelOverride != "" {
+		label = s.opts.LabelOverride
+	}
 	return &widgets.Sprite{
-		Image:    img,
-		Position: cfg.Bounds.Min,
-		Label:    "marquee",
+		Image: img,
+		Place: widgets.At(cfg.Bounds.Min),
+		Label: label,
 	}
 }
 

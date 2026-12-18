@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/hardware/driver"
 )
@@ -294,9 +295,9 @@ func (rm *RegionManager) applyLayout(req layoutRequest) ([]*Region, error) {
 		}
 	}
 
-	// Retire the old instances before building new ones: a mode registry may
-	// hand the same instance to the old and the new first region, and
-	// Deactivate must not run on it after the new region has activated it.
+	// Retire the old instances before building new ones. Their Deactivate
+	// runs in the background; a new region starting the same mode waits for
+	// it (modeGate), so it never runs on, or under, a freshly activated one.
 	for _, r := range removed {
 		r.retire()
 	}
@@ -329,6 +330,8 @@ func (rm *RegionManager) applyLayout(req layoutRequest) ([]*Region, error) {
 			r.ownModes = true
 		}
 		r.modeFactory = factory
+		r.gate = rm.gate
+		rm.assignRef(r)
 		mode := strings.ToLower(strings.TrimSpace(s.Mode))
 		if mode == "" && i == 0 {
 			mode = inherit
@@ -336,7 +339,7 @@ func (rm *RegionManager) applyLayout(req layoutRequest) ([]*Region, error) {
 		if mode != "" && factory != nil {
 			if !modeAllowed(r.modes, mode) {
 				log.Printf("region %q: mode %q is not allowed here; leaving it blank", r.name, mode)
-			} else if err := r.SetMode(mode); err != nil {
+			} else if err := rm.apply(r, switchReq{mode: mode, cause: modeapi.CauseLayout}); err != nil {
 				log.Printf("region %q: could not start mode %q: %v", r.name, mode, err)
 			}
 		}

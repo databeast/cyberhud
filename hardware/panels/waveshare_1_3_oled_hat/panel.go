@@ -3,6 +3,7 @@ package waveshare_1_3_oled_hat
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/sh1106"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -10,17 +11,16 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "waveshare-1.3-oled-hat",
 		Description: "Waveshare 1.3-inch OLED HAT (128x64 SH1106) with three buttons and D-pad",
-		Controller:  "sh1106",
-		Monochrome:  true,
-		PPI:         panels.CalcPPI(128, 64, 1.3),
-		Config: driver.DriverConfig{
-			Width:     128,
-			Height:    64,
-			ColOffset: 2,
-		},
-		DCPin:  panels.GPIO24,
-		RSTPin: panels.GPIO25,
-		BLPin:  "",
+		Screens: []panels.Screen{{
+			Controller: "sh1106",
+			Driver: driver.DriverConfig{
+				Width:     128,
+				Height:    64,
+				ColOffset: 2,
+			},
+			Wiring: panels.Wiring{DC: panels.GPIO24, RST: panels.GPIO25, BL: ""},
+		}},
+		PPI: panels.CalcPPI(128, 64, 1.3),
 		Inputs: panels.InputPins{
 			Key1:       panels.GPIO21,
 			Key2:       panels.GPIO20,

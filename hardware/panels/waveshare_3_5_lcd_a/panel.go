@@ -3,6 +3,7 @@ package waveshare_3_5_lcd_a
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/ili9486"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -18,18 +19,19 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "waveshare-3.5-lcd-a",
 		Description: "Waveshare 3.5\" RPi LCD (A), ILI9486 480x320 SPI TFT (resistive touch not yet wired)",
-		Controller:  "ili9486",
-		Config: driver.DriverConfig{
-			Width:  480,
-			Height: 320,
-			// 0x28: MV set (row/column exchange → landscape) with BGR order,
-			// the common configuration for this board. Orientation/colour order
-			// may need on-device adjustment across board revisions.
-			MADCTL: 0x28,
-		},
-		DCPin:  panels.GPIO24,
-		RSTPin: panels.GPIO25,
-		// Backlight is hardwired on for the (A) revision — no BLPin.
+		Screens: []panels.Screen{{
+			Controller: "ili9486",
+			Driver: driver.DriverConfig{
+				Width:  480,
+				Height: 320,
+				// 0x28: MV set (row/column exchange → landscape) with BGR order,
+				// the common configuration for this board. Orientation/colour order
+				// may need on-device adjustment across board revisions.
+				MADCTL: 0x28,
+			},
+			// Backlight is hardwired on for the (A) revision — no BLPin.
+			Wiring: panels.Wiring{DC: panels.GPIO24, RST: panels.GPIO25},
+		}},
 	})
 
 	style.RegisterAliases("waveshare-3.5-lcd-a", map[string]string{

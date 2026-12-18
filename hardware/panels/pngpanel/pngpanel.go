@@ -10,6 +10,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // Compile-time interface assertions.
@@ -216,19 +217,19 @@ func (p *PNGPanel) TextHints() textlayout.TextHints {
 	}
 	if p.colorMode == ColorModeMonochrome {
 		h.PreferEventRefresh = true
-		h.Capability = textlayout.CapMonoSlow
+		h.Capability = panelcap.MonoSlow
 		h.DefaultTickerDirection = textlayout.TickerDirectionNone
 	} else if p.colorMode == ColorModeGrayscale {
 		h.SupportsVerticalScroll = true
 		h.SupportsHorizontalScroll = true
 		h.SupportsAutoScroll = true
-		h.Capability = textlayout.CapGrayscaleFast
+		h.Capability = panelcap.GrayscaleFast
 		h.DefaultTickerDirection = textlayout.TickerDirectionVertical
 	} else {
 		h.SupportsVerticalScroll = true
 		h.SupportsHorizontalScroll = true
 		h.SupportsAutoScroll = true
-		h.Capability = textlayout.CapColorFast
+		h.Capability = panelcap.ColorFast
 		h.DefaultTickerDirection = textlayout.TickerDirectionVertical
 	}
 	return h

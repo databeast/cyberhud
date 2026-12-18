@@ -8,9 +8,8 @@ import (
 // Slogans style declarations for 320x240 panels.
 
 var MonoSlow320x240Style = def{
-	name: "mono-slow-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMonoSlow320x240},
+	id: style.ID{Cap: style.MonoSlow, W: 320, H: 240},
+	p:  Params{BuildFn: buildMonoSlow320x240},
 }
 
 // buildMonoSlow320x240 builds the mono-slow-320x240 style, 320x240, for
@@ -18,17 +17,16 @@ var MonoSlow320x240Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildMonoSlow320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildMonoSlow320x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var MonoFast320x240Style = def{
-	name: "mono-fast-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast320x240},
+	id: style.ID{Cap: style.MonoFast, W: 320, H: 240},
+	p:  Params{BuildFn: buildMonoFast320x240},
 }
 
 // buildMonoFast320x240 builds the mono-fast-320x240 style, 320x240, for
@@ -36,17 +34,16 @@ var MonoFast320x240Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildMonoFast320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildMonoFast320x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleSlow320x240Style = def{
-	name: "grayscale-slow-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow320x240},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 320, H: 240},
+	p:  Params{BuildFn: buildGrayscaleSlow320x240},
 }
 
 // buildGrayscaleSlow320x240 builds the grayscale-slow-320x240 style, 320x240, for
@@ -54,17 +51,16 @@ var GrayscaleSlow320x240Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildGrayscaleSlow320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildGrayscaleSlow320x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleFast320x240Style = def{
-	name: "grayscale-fast-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast320x240},
+	id: style.ID{Cap: style.GrayscaleFast, W: 320, H: 240},
+	p:  Params{BuildFn: buildGrayscaleFast320x240},
 }
 
 // buildGrayscaleFast320x240 builds the grayscale-fast-320x240 style, 320x240, for
@@ -72,17 +68,16 @@ var GrayscaleFast320x240Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildGrayscaleFast320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildGrayscaleFast320x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorSlow320x240Style = def{
-	name: "color-slow-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow320x240},
+	id: style.ID{Cap: style.ColorSlow, W: 320, H: 240},
+	p:  Params{BuildFn: buildColorSlow320x240},
 }
 
 // buildColorSlow320x240 builds the color-slow-320x240 style, 320x240, for
@@ -90,17 +85,16 @@ var ColorSlow320x240Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildColorSlow320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildColorSlow320x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorFast320x240Style = def{
-	name: "color-fast-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast320x240},
+	id: style.ID{Cap: style.ColorFast, W: 320, H: 240},
+	p:  Params{BuildFn: buildColorFast320x240},
 }
 
 // buildColorFast320x240 builds the color-fast-320x240 style, 320x240, for
@@ -108,9 +102,9 @@ var ColorFast320x240Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildColorFast320x240(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildColorFast320x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }

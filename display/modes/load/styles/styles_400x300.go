@@ -8,21 +8,19 @@ import (
 // Load style declarations for 400x300 panels (landscape).
 
 var GrayscaleSlow400x300Style = def{
-	name: "grayscale-slow-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow400x300},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 400, H: 300},
+	p:  Params{BuildFn: buildGrayscaleSlow400x300},
 }
 
-func buildGrayscaleSlow400x300(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return strainListBuild(snap, pol, ctx, d.p)
+func buildGrayscaleSlow400x300(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return strainListBuild(snap, ctx, d.p)
 }
 
 var ColorSlow400x300Style = def{
-	name: "color-slow-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow400x300},
+	id: style.ID{Cap: style.ColorSlow, W: 400, H: 300},
+	p:  Params{BuildFn: buildColorSlow400x300},
 }
 
-func buildColorSlow400x300(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return strainListBuild(snap, pol, ctx, d.p)
+func buildColorSlow400x300(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return strainListBuild(snap, ctx, d.p)
 }

@@ -16,6 +16,7 @@ package adafruit_2_7_oled_ssd1325
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/ssd1325"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -23,17 +24,15 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-2.7-oled-ssd1325",
 		Description: "Adafruit 2.7\" 128x64 Grayscale OLED (SSD1325 SPI)",
-		Controller:  "ssd1325",
-		PPI:         panels.CalcPPI(128, 64, 2.7),
-		Config: driver.DriverConfig{
-			Width:  128,
-			Height: 64,
-		},
-		// No fixed GPIO mapping — the user supplies DC/RST via config overrides.
-		// OLED is self-lit, so there is no backlight pin.
-		DCPin:  "",
-		RSTPin: "",
-		BLPin:  "",
+		Screens: []panels.Screen{{
+			Controller: "ssd1325",
+			Driver: driver.DriverConfig{
+				Width:  128,
+				Height: 64,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(128, 64, 2.7),
 	})
 
 	// Alias only the modes that register a grayscale-fast-128x64 style; other

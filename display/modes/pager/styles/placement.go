@@ -19,6 +19,7 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/pager/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -40,10 +41,10 @@ const pagerPaddingPct = source.PagerPaddingPct
 // The lines are already the visible window, already truncated to the frame's
 // column budget by BuildView. Scrolling text is centered; typer text is
 // left-aligned. The resolved offset is passed through to the renderer.
-func placeScroll(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleContext, _ def) style.ViewData {
+func placeScroll(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style.ViewData {
 	bridge := ctx.Layout(pagerPaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return tooSmallView()
+		return tooSmallView(ctx)
 	}
 
 	m := ctx.Metrics(tiercatalog.TierNormal)
@@ -62,13 +63,11 @@ func placeScroll(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 		tiers[i] = tiercatalog.TierNormal
 	}
 
-	return style.ViewData{
-		Items:       lines,
-		Tiers:       tiers,
-		LineOffsets: offsets,
-		OffsetY:     style.TTYY(snap.OffsetY), // pager scroll offset is TTY-block space
-		PaddingPct:  pagerPaddingPct,
-	}
+	return style.ViewData{Text: style.TextBlock{
+		Rows:       modekit.PlacedRows(ctx, lines, nil, tiers, offsets),
+		OffsetY:    style.TTYY(snap.OffsetY), // pager scroll offset is TTY-block space
+		PaddingPct: pagerPaddingPct,
+	}}
 }
 
 // placeSmooth places a smooth-scroll frame on the sprite plane.
@@ -78,12 +77,12 @@ func placeScroll(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 // text dissolves in and out at the edges (dithered on 1-bit panels, blended
 // otherwise). The row plane cannot express a per-pixel fade, so this sub-style
 // commits the whole frame to the sprite plane.
-func placeSmooth(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleContext, _ def) style.ViewData {
+func placeSmooth(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(pagerPaddingPct)
 	contentW, contentH := bridge.AvailableContentWidth(), bridge.AvailableContentHeight()
 	if contentW <= 0 || contentH <= 0 {
-		return tooSmallView()
+		return tooSmallView(ctx)
 	}
 	if len(snap.Lines) == 0 {
 		return centeredEmptyView(ctx, bridge, false)
@@ -91,7 +90,7 @@ func placeSmooth(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 
 	face := resolvePageFace(snap.RowHeight)
 	if face == nil {
-		return tooSmallView()
+		return tooSmallView(ctx)
 	}
 	metrics := face.Metrics()
 	rowHeight := snap.RowHeight
@@ -99,7 +98,7 @@ func placeSmooth(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 		rowHeight = metrics.RowHeight
 	}
 	if rowHeight <= 0 {
-		return tooSmallView()
+		return tooSmallView(ctx)
 	}
 	yOffset := 0
 	if rowHeight > metrics.GlyphHeight {
@@ -120,19 +119,18 @@ func placeSmooth(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 		font.DrawText(img, face, line, x, y, fg, contentW)
 	}
 
-	origin := bridge.CellToPixel(0, 0, layout.NewMetrics(metrics.GlyphAdvance, metrics.GlyphWidth, rowHeight, ""))
+	origin := bridge.CellToPixel(layout.Cell{Row: 0}, layout.NewMetrics(metrics.GlyphAdvance, metrics.GlyphWidth, rowHeight, ""))
 	band := rowHeight
 	if band > contentH/4 {
 		band = contentH / 4
 	}
-	texteffect.ApplyEdges(img, origin, band, band, style.Capability(hints.Capability).FadeStyle())
+	texteffect.ApplyEdges(img, origin, band, band, texteffect.FadeStyleFor(hints.Capability))
 
 	return style.ViewData{
-		PaddingPct: pagerPaddingPct,
 		Sprites: []widgets.Sprite{{
-			Image:    img,
-			Position: origin,
-			Label:    "pager-smooth",
+			Image: img,
+			Place: widgets.At(origin),
+			Label: "pager-smooth",
 		}},
 	}
 }
@@ -143,11 +141,11 @@ func placeSmooth(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleCont
 // whole page fades as one piece. Output is static: a settled page holds until the
 // next transition, and mid-fade frames are driven by BuildView advancing Fade,
 // not by the renderer.
-func placePage(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleContext, _ def) style.ViewData {
+func placePage(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(pagerPaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return tooSmallView()
+		return tooSmallView(ctx)
 	}
 
 	page := renderPageImage(snap, bridge, hints)
@@ -156,12 +154,9 @@ func placePage(snap source.PagerSnapshot, _ source.Policy, ctx style.StyleContex
 	}
 
 	return style.ViewData{
-
-		PaddingPct: pagerPaddingPct,
 		Sprites: []widgets.Sprite{{
-			Image:    page,
-			Position: image.Point{},
-			Label:    "pager-page",
+			Image: page,
+			Label: "pager-page",
 		}},
 	}
 }
@@ -205,14 +200,14 @@ func renderPageImage(snap source.PagerSnapshot, bridge layout.LayoutCalculator, 
 
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	for row := 0; row < len(snap.Lines) && row < maxRows; row++ {
-		origin := bridge.CellToPixel(row, 0, rowMetrics)
+		origin := bridge.CellToPixel(layout.Cell{Row: row}, rowMetrics)
 		yOffset := 0
 		if rowHeight > metrics.GlyphHeight {
 			yOffset = (rowHeight - metrics.GlyphHeight) / 2
 		}
 		font.DrawText(img, face, snap.Lines[row], origin.X, origin.Y+yOffset, fg, origin.X+contentW)
 	}
-	texteffect.Apply(img, image.Point{}, snap.Fade, style.Capability(hints.Capability).FadeStyle())
+	texteffect.Apply(img, image.Point{}, snap.Fade, texteffect.FadeStyleFor(hints.Capability))
 	return img
 }
 
@@ -233,19 +228,17 @@ func centeredEmptyView(ctx style.StyleContext, bridge layout.LayoutCalculator, s
 		offsetY = 0
 	}
 
-	return style.ViewData{
-		Items:       []string{text},
-		Tiers:       []tiercatalog.Tier{tier},
-		LineOffsets: []style.TTYX{offsetX},
-		OffsetY:     offsetY,
-		PaddingPct:  pagerPaddingPct,
-	}
+	return style.ViewData{Text: style.TextBlock{
+		Rows:       modekit.PlacedRows(ctx, []string{text}, nil, []tiercatalog.Tier{tier}, []style.TTYX{offsetX}),
+		OffsetY:    offsetY,
+		PaddingPct: pagerPaddingPct,
+	}}
 }
 
 // tooSmallView is the degenerate placement for a panel with no usable content
 // area.
-func tooSmallView() style.ViewData {
-	return style.ViewData{Items: []string{"(too small)"}, PaddingPct: pagerPaddingPct}
+func tooSmallView(ctx style.StyleContext) style.ViewData {
+	return modekit.Message(ctx, "(too small)")
 }
 
 // resolvePageFace picks the font face for the page sprite, matching the row

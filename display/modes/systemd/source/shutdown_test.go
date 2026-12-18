@@ -28,10 +28,10 @@ func TestParseShutdownJobs(t *testing.T) {
 }
 
 func TestPendingShutdownLatches(t *testing.T) {
-	ResetStateForTest()
-	t.Cleanup(func() { SetShutdownProbeForTest(nil) })
+	ResetState()
+	t.Cleanup(func() { SetShutdownProbe(nil) })
 	reading := ShutdownNone
-	SetShutdownProbeForTest(func() ShutdownKind { return reading })
+	SetShutdownProbe(func() ShutdownKind { return reading })
 
 	t0 := time.Unix(1000, 0)
 	if got := PendingShutdown(t0); got != ShutdownNone {
@@ -53,8 +53,8 @@ func TestPendingShutdownLatches(t *testing.T) {
 
 func TestShutdownSnapshotReplacesLadder(t *testing.T) {
 	stubProbes(false, []StageState{StageDone, StageDone, StageActive, StagePending, StagePending}, 0)
-	SetShutdownProbeForTest(func() ShutdownKind { return ShutdownPoweroff })
-	t.Cleanup(func() { SetShutdownProbeForTest(nil) })
+	SetShutdownProbe(func() ShutdownKind { return ShutdownPoweroff })
+	t.Cleanup(func() { SetShutdownProbe(nil) })
 
 	snap := PollSnapshotAt(time.Unix(100, 0))
 	if snap.Shutdown != ShutdownPoweroff || snap.BootComplete || snap.BootFailed {

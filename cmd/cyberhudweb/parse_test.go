@@ -3,7 +3,44 @@ package main
 import (
 	"reflect"
 	"testing"
+
+	"github.com/databeast/cyberhud/internal/consoleproto"
 )
+
+// These read daemon response lines the way FetchState does: consoleproto's
+// parser, then the web UI's conversion to its view types.
+
+func mustResponse(lines []string) consoleproto.Response {
+	resp, err := responseOf(lines)
+	if err != nil {
+		panic(err)
+	}
+	return resp
+}
+
+func parseStatus(lines []string) []Region {
+	return regionsFrom(consoleproto.ParseStatus(mustResponse(lines)))
+}
+
+func parseModes(lines []string) map[string][]ModeRef {
+	return modesFrom(consoleproto.ParseModes(mustResponse(lines)))
+}
+
+func parsePolicy(lines []string) map[string]string {
+	return policyValues(consoleproto.ParsePolicy(mustResponse(lines)))
+}
+
+func parseGeometry(lines []string) Geometry {
+	return geometryFrom(consoleproto.ParseGeometry(mustResponse(lines)))
+}
+
+func parseScreens(lines []string) []Screen {
+	return screensFrom(consoleproto.ParseScreens(mustResponse(lines)))
+}
+
+func parsePresets(lines []string) []string {
+	return consoleproto.ParsePresets(mustResponse(lines))
+}
 
 func TestParseStatus(t *testing.T) {
 	lines := []string{
@@ -234,10 +271,10 @@ func TestMergeModes(t *testing.T) {
 	}
 }
 
-func TestSplitTokensQuoted(t *testing.T) {
-	toks := splitTokens(`region=main.0 name="a b" x=1`)
-	want := []string{"region=main.0", `name="a b"`, "x=1"}
-	if !reflect.DeepEqual(toks, want) {
-		t.Errorf("splitTokens mismatch:\n got  %q\n want %q", toks, want)
+func TestFieldsQuoted(t *testing.T) {
+	got := consoleproto.Fields(`region=main.0 name="a b" x=1`)
+	want := map[string]string{"region": "main.0", "name": "a b", "x": "1"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Fields mismatch:\n got  %q\n want %q", got, want)
 	}
 }

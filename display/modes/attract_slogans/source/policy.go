@@ -1,10 +1,10 @@
 package source
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
@@ -32,9 +32,7 @@ type Effects = kit.Effects
 
 // EffectKey is one effect's policy key: its catalog option (a literal
 // OptionDefinition, which clients read and buildtools/doccheck matches against
-// the documentation) and the opt-out flag behind it. Options metadata, the
-// command handler, the policy snapshot and the fingerprint all iterate
-// EffectKeys, so adding an effect is one entry.
+// the documentation) and the opt-out flag behind it.
 type EffectKey = kit.EffectKey
 
 var boolAllowed = []string{"true", "false"}
@@ -53,9 +51,6 @@ var EffectKeys = []EffectKey{
 		Off: func(e *Effects) *bool { return &e.NoCRT }},
 }
 
-// LookupEffect returns the effect switch named key.
-func LookupEffect(key string) (EffectKey, bool) { return kit.LookupEffect(EffectKeys, key) }
-
 // Policy holds every runtime-configurable parameter of the slogans mode.
 type Policy struct {
 	Palette string // one of AllowedPalettes
@@ -71,44 +66,54 @@ func DefaultPolicy() Policy {
 	return Policy{Palette: "sunset", Order: "shuffle", Dwell: DefaultDwell}
 }
 
-// Options is the policy's catalog option list.
-func (p Policy) Options() []catalog.OptionDefinition {
-	opts := []catalog.OptionDefinition{
-		{Key: "palette", Type: "string", Summary: "Color scheme for the slogans and horizon.", Default: "sunset", Allowed: AllowedPalettes},
-		{Key: "order", Type: "string", Summary: "Shuffle the slogans or show them in list order.", Default: "shuffle", Allowed: AllowedOrders},
-		{Key: "dwell", Type: "int", Summary: "Minimum seconds each slogan is held (2-60); long slogans hold longer.", Default: "6"},
-		{Key: "file", Type: "string", Summary: "Path to a slogan list that replaces the built-in one: one slogan per line, \\n breaks a line.", Default: ""},
-	}
-	for _, k := range EffectKeys {
-		opts = append(opts, k.Option)
-	}
-	return opts
-}
-
-// Fingerprint encodes every field, so any policy change forces a redraw.
-func (p Policy) Fingerprint() string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%s|%d|%s", p.Palette, p.Order, p.Dwell, p.File)
-	for _, k := range EffectKeys {
-		if k.Get(p.Effects) {
-			b.WriteString("|1")
-		} else {
-			b.WriteString("|0")
+// dwell is whole seconds from MinDwell to MaxDwell. A stored value of zero or
+// less is the default; others are clamped.
+func dwell() policykit.Codec[int] {
+	c := policykit.Int(MinDwell, MaxDwell)
+	c.Normalize = func(v, def int) int {
+		if v <= 0 {
+			return def
 		}
+		return min(max(v, MinDwell), MaxDwell)
 	}
-	return b.String()
+	return c
 }
 
-// ToMap is the policy as the persisted key/value map.
-func (p Policy) ToMap() map[string]interface{} {
-	m := map[string]interface{}{
-		"palette": p.Palette,
-		"order":   p.Order,
-		"dwell":   p.Dwell,
-		"file":    string(p.File),
+// sloganFile is the path of a slogan list: empty (the built-in list) or a
+// readable file holding at least one slogan.
+func sloganFile() policykit.Codec[SloganFile] {
+	return policykit.Codec[SloganFile]{
+		Type: "string",
+		Parse: func(s string) (SloganFile, error) {
+			f := SloganFile(strings.TrimSpace(s))
+			if f == "" {
+				return "", nil
+			}
+			if _, err := f.Load(); err != nil {
+				return "", err
+			}
+			return f, nil
+		},
+		Format: func(f SloganFile) string { return string(f) },
+		Encode: func(f SloganFile) any { return string(f) },
+		Decode: func(a any) (SloganFile, bool) {
+			s, ok := a.(string)
+			return SloganFile(s), ok
+		},
+		Usage:     "path",
+		Normalize: func(f, _ SloganFile) SloganFile { return SloganFile(strings.TrimSpace(string(f))) },
 	}
-	for _, k := range EffectKeys {
-		m[k.Key()] = k.Get(p.Effects)
-	}
-	return m
+}
+
+// Keys are the slogans policy's console keys, in display order.
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("palette", policykit.Enum(AllowedPalettes...), func(p *Policy) *string { return &p.Palette },
+		"Color scheme for the slogans and horizon."),
+	policykit.Field("order", policykit.Enum(AllowedOrders...), func(p *Policy) *string { return &p.Order },
+		"Shuffle the slogans or show them in list order."),
+	policykit.Field("dwell", dwell(), func(p *Policy) *int { return &p.Dwell },
+		"Minimum seconds each slogan is held (2-60); long slogans hold longer."),
+	policykit.Field("file", sloganFile(), func(p *Policy) *SloganFile { return &p.File },
+		"Path to a slogan list that replaces the built-in one: one slogan per line, \\n breaks a line."),
+	policykit.Switches(func(p *Policy) *Effects { return &p.Effects }, EffectKeys...),
 }

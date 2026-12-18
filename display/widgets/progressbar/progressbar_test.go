@@ -234,9 +234,9 @@ func TestPropertyOutputMetadataCorrectness(t *testing.T) {
 		}
 
 		// Assert Position == bounds.Min
-		if result.Position.X != minX || result.Position.Y != minY {
+		if result.Place.Rect.Min.X != minX || result.Place.Rect.Min.Y != minY {
 			t.Fatalf("Position mismatch: got (%d, %d), want (%d, %d)",
-				result.Position.X, result.Position.Y, minX, minY)
+				result.Place.Rect.Min.X, result.Place.Rect.Min.Y, minX, minY)
 		}
 
 		// Assert Label matches expected style identifier
@@ -3117,7 +3117,7 @@ func TestProperty7_PulseAnimationBrightnessBounds(t *testing.T) {
 		foundFillPixel := false
 		for y := 0; y < height; y++ {
 			for x := 0; x < width; x++ {
-				c := result.Image.(*image.RGBA).RGBAAt(x, y)
+				c := result.Image.RGBAAt(x, y)
 
 				// Skip background pixels.
 				if c.R == bgArr[0] && c.G == bgArr[1] && c.B == bgArr[2] && c.A == bgArr[3] {
@@ -3564,9 +3564,9 @@ func TestProperty15_OutputDimensionsAndPositionMatchBounds(t *testing.T) {
 		}
 
 		// Assert Position equals Bounds.Min
-		if result.Position.X != minX || result.Position.Y != minY {
+		if result.Place.Rect.Min.X != minX || result.Place.Rect.Min.Y != minY {
 			t.Fatalf("position mismatch: got (%d, %d), want (%d, %d) (style=%d, orient=%d, bounds=%v)",
-				result.Position.X, result.Position.Y, minX, minY, style, orientation, bounds)
+				result.Place.Rect.Min.X, result.Place.Rect.Min.Y, minX, minY, style, orientation, bounds)
 		}
 	})
 }
@@ -3791,11 +3791,10 @@ func TestWidgetNew(t *testing.T) {
 		t.Fatal("RenderFrame returned nil for valid config")
 	}
 
-	// Verify Described interface
-	pw := w.(*progressbarWidget)
-	desc := pw.Describe()
-	if desc.Name != "progressbar" {
-		t.Errorf("Describe().Name = %q, want %q", desc.Name, "progressbar")
+	// A progress bar animates, so it is not slow-safe.
+	var _ widgets.Informer = w
+	if w.SlowSafe() {
+		t.Error("SlowSafe() = true, want false")
 	}
 }
 
@@ -3826,8 +3825,8 @@ func TestWidgetConfigure(t *testing.T) {
 	}
 
 	// Configure with new config
-	pw := w.(*progressbarWidget)
-	pw.Configure(cfg2)
+	pw := w
+	pw.SetConfig(cfg2)
 
 	sprite2 := w.RenderFrame()
 	if sprite2 == nil {
@@ -3865,8 +3864,8 @@ func TestWidgetRenderFrame(t *testing.T) {
 	}
 
 	// Verify the sprite position matches bounds.Min
-	if sprite.Position.X != 5 || sprite.Position.Y != 10 {
-		t.Errorf("Position = %v, want (5, 10)", sprite.Position)
+	if sprite.Place.Rect.Min.X != 5 || sprite.Place.Rect.Min.Y != 10 {
+		t.Errorf("Position = %v, want (5, 10)", sprite.Place.Rect.Min)
 	}
 
 	// Verify sprite dimensions match bounds
@@ -3899,7 +3898,7 @@ func TestWidgetTick(t *testing.T) {
 		}
 
 		w := New(cfg)
-		pw := w.(*progressbarWidget)
+		pw := w
 
 		// Initially animElapsed should be zero
 		if pw.cfg.animElapsed != 0 {
@@ -3930,7 +3929,7 @@ func TestWidgetTick(t *testing.T) {
 		}
 
 		w := New(cfg)
-		pw := w.(*progressbarWidget)
+		pw := w
 
 		// Tick should be a no-op
 		pw.Tick(100 * time.Millisecond)
@@ -3989,8 +3988,8 @@ func TestWidgetCaching(t *testing.T) {
 		sprite1 := w.RenderFrame()
 
 		// Change config via Configure
-		pw := w.(*progressbarWidget)
-		pw.Configure(Config{
+		pw := w
+		pw.SetConfig(Config{
 			Style:      Linear,
 			Value:      0.8,
 			Bounds:     image.Rect(0, 0, 20, 10),
@@ -4023,10 +4022,10 @@ func TestWidgetCaching(t *testing.T) {
 		sprite1 := w.RenderFrame()
 
 		// Change only the orientation
-		pw := w.(*progressbarWidget)
+		pw := w
 		newCfg := cfg
 		newCfg.Orientation = OrientVertical
-		pw.Configure(newCfg)
+		pw.SetConfig(newCfg)
 		sprite2 := w.RenderFrame()
 
 		if sprite1 == nil || sprite2 == nil {
@@ -4052,10 +4051,10 @@ func TestWidgetCaching(t *testing.T) {
 		sprite1 := w.RenderFrame()
 
 		// Change only the style
-		pw := w.(*progressbarWidget)
+		pw := w
 		newCfg := cfg
 		newCfg.Style = Pie
-		pw.Configure(newCfg)
+		pw.SetConfig(newCfg)
 		sprite2 := w.RenderFrame()
 
 		if sprite1 == nil || sprite2 == nil {

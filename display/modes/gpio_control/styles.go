@@ -6,10 +6,10 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// gpioControlRegistry is the per-mode StyleRegistry for the gpio_control display mode.
+// gpioControlRegistry is the per-mode style registry for the gpio_control display mode.
 // Registration order: MonoSlow → MonoFast → GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast.
-// The first entry (ListStyle) is the default returned by gpioControlRegistry.Default().
-var gpioControlRegistry = style.NewRegistry[source.Data, source.Policy](
+// The first entry (ListStyle) wins fitness ties.
+var gpioControlRegistry = style.NewRegistry[source.Data](
 	// MonoSlow — existing generic styles + per-resolution
 	styles.ListStyle,            // "list" (unconstrained, MonoSlow)
 	styles.CompactStyle,         // "compact" (unconstrained, MonoSlow)

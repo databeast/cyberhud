@@ -8,8 +8,8 @@ import (
 // Stemma style declarations for 104x212 panels.
 
 var GrayscaleSlow104x212Style = def{
-	name: "grayscale-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleSlow, MinRows: 2, MinCharsPerLine: 10},
+	id:   style.ID{Cap: style.GrayscaleSlow, W: 104, H: 212},
+	need: style.TextNeed{Rows: 2, Chars: 10},
 	p:    Params{BuildFn: buildGrayscaleSlow104x212},
 }
 
@@ -18,16 +18,16 @@ var GrayscaleSlow104x212Style = def{
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildGrayscaleSlow104x212(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+// engine call with custom layout code; see pattern.go for examples.
+func buildGrayscaleSlow104x212(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
 	vd := listBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorSlow104x212Style = def{
-	name: "color-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorSlow, MinRows: 2, MinCharsPerLine: 10},
+	id:   style.ID{Cap: style.ColorSlow, W: 104, H: 212},
+	need: style.TextNeed{Rows: 2, Chars: 10},
 	p:    Params{BuildFn: buildColorSlow104x212},
 }
 
@@ -36,8 +36,8 @@ var ColorSlow104x212Style = def{
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildColorSlow104x212(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+// engine call with custom layout code; see pattern.go for examples.
+func buildColorSlow104x212(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
 	vd := listBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd

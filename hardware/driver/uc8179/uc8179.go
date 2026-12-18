@@ -13,6 +13,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -34,16 +35,14 @@ const (
 
 func init() {
 	driver.Register(driver.Definition{
-		ID:         "uc8179",
-		Title:      "UC8179",
-		Summary:    "SPI tri-color e-ink controller (black/white/red, 400x300).",
-		Monochrome: false,
+		ID:      "uc8179",
+		Title:   "UC8179",
+		Summary: "SPI tri-color e-ink controller (black/white/red, 400x300).",
 		// Tri-color (black/white/red) carries hue, so the native depth is color.
 		// Slow refresh → color-slow. DrawImage drives the red plane separately from
 		// the B/W plane, so a style's hue survives to the panel.
-		ColorDepth: driver.DepthColor,
-		Capability: textlayout.CapColorSlow,
-		IsEPaper:   true,
+		Capability:          panelcap.ColorSlow,
+		RetainsWithoutPower: true,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels.", Default: "400"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "300"},
@@ -116,7 +115,6 @@ func (d *UC8179) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: false, SupportsHorizontalScroll: false, SupportsAutoScroll: false,
 		PreferEventRefresh:     true,
-		Capability:             textlayout.CapColorSlow,
 		DefaultTickerDirection: textlayout.TickerDirectionNone, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
@@ -284,4 +282,3 @@ func (d *UC8179) data(buf []byte) error {
 func isRedPixel(r, g, b uint32) bool {
 	return r > 0x8000 && g < 0x4000 && b < 0x4000
 }
-

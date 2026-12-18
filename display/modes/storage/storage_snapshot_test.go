@@ -1,26 +1,20 @@
 package storage_test
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/storage"
 	"github.com/databeast/cyberhud/display/modes/storage/source"
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/internal/snapshot"
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // TestStorageSubstylePins guards the snapshot tests: pinning a style's
 // sub-style on its own panel must select that style.
 func TestStorageSubstylePins(t *testing.T) {
-	testsnapshot.AssertSubstylePins(t, "storage", storage.StorageRegistry)
+	snapshot.AssertSubstylePins(t, "storage", storage.StorageRegistry)
 }
-
-// snapshotOutputDir is the persistent directory where storage snapshot PNGs are written.
-var snapshotOutputDir = filepath.Join("snapshots")
 
 // testStorageSnapshot returns a deterministic StorageSnapshot for rendering,
 // spanning the full green→amber→red usage range so colored bars are exercised.
@@ -55,69 +49,51 @@ func testRateHistory(base float64, phase int) []host.BytesPerSecond {
 	return out
 }
 
-func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
-	width, height := reqs.MinWidth, reqs.MinHeight
-	if width == 0 {
-		width = reqs.PreferredWidth
-	}
-	if height == 0 {
-		height = reqs.PreferredHeight
-	}
-	if width == 0 {
-		width = 240
-	}
-	if height == 0 {
-		height = 240
-	}
-	return width, height
-}
+// framesPerReading paces the story GIF: two readings a second at 33 ms frames.
+const framesPerReading = 15
 
-// TestStoragePNGSnapshots enumerates all registered storage styles and renders
-// one deterministic PNG for each through the production snapshot pipeline.
-func TestStoragePNGSnapshots(t *testing.T) {
-	styles := storage.StorageRegistryEnumerate()
-	if len(styles) == 0 {
-		t.Fatal("storage registry contains zero styles")
-	}
-
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
-
-	snap := testStorageSnapshot()
-
-	for _, s := range styles {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) {
-			reqs := s.Requirements()
-			width, height := dimensionsFromRequirements(reqs)
-
+// snapshotMode is storage's snapshots: every style over three mounts
+// spanning the green, amber and red usage range, and the story on the square
+// median panel as a GIF: the root filesystem filling up and being cleared.
+// The GIF owns the data: it stops the live sampler and feeds one scripted
+// reading every framesPerReading frames.
+func snapshotMode() snapshot.Mode {
+	return snapshot.Mode{
+		ID:     "storage",
+		Styles: snapshot.FromStyles(storage.StorageRegistryEnumerate()),
+		Reset: func() {
+			storage.SetPolicy(storage.DefaultPolicy())
+			storage.ResetSnapshotState()
+		},
+		Prepare: func(s snapshot.StyleInfo) func() {
 			p := storage.DefaultPolicy()
-			p.Substyle = style.SubstyleOf(s.Name())
-
-			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode("storage"),
-				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithReset(func() {
-					storage.SetPolicy(storage.DefaultPolicy())
-					storage.ResetSnapshotState()
-				}),
-				testsnapshot.WithPreRender(func() {
-					storage.SetPolicy(p)
-					storage.UpdateSnapshot(snap)
-				}),
-			)
-
-			testsnapshot.VerifyAll(t, pngPath, width, height)
-		})
+			p.Substyle = s.Substyle
+			return func() {
+				storage.SetPolicy(p)
+				storage.UpdateSnapshot(testStorageSnapshot())
+			}
+		},
+		GIFs: []snapshot.GIFSpec{{Style: "color-fast-240x240", Options: []snapshot.SnapshotOption{
+			snapshot.WithFrameCount(framesPerReading * len(rootFill)),
+			snapshot.WithPreRender(func() {
+				source.Deactivate() // the scripted readings replace the host's
+				p := storage.DefaultPolicy()
+				p.Substyle = ""
+				storage.SetPolicy(p)
+				storage.UpdateSnapshot(storySnapshot(0))
+			}),
+			snapshot.WithBeforeFrame(func(frame int) {
+				if frame > 0 && frame%framesPerReading == 0 {
+					storage.UpdateSnapshot(storySnapshot(min(frame/framesPerReading, len(rootFill)-1)))
+				}
+			}),
+		}}},
 	}
 }
+
+func TestSnapshotsPNG(t *testing.T) { snapshot.Run(t, snapshotMode()) }
+
+func TestSnapshotsGIF(t *testing.T) { snapshot.RunGIFs(t, snapshotMode()) }
 
 // rootFill is the story the GIF tells, as the root filesystem's percent used
 // at each reading: a log storm fills it through amber into red, then the logs
@@ -133,36 +109,4 @@ func storySnapshot(i int) storage.StorageSnapshot {
 	root.FreeBytes = root.TotalBytes - root.UsedBytes
 	snap.Timestamp = snap.Timestamp.Add(time.Duration(i) * time.Second)
 	return snap
-}
-
-// TestStorageGIFSnapshots records the story on the square median panel: the
-// root filesystem filling up and being cleared. The test owns the data: it
-// stops the live sampler and feeds one scripted reading every
-// framesPerReading frames. Runs after the PNG test, which clears the snapshot
-// directory.
-func TestStorageGIFSnapshots(t *testing.T) {
-	const framesPerReading = 15 // two readings a second at 33 ms frames
-	const name = "color-fast-240x240"
-	p := storage.DefaultPolicy()
-	p.Substyle = style.SubstyleOf(name)
-	reset := func() {
-		storage.SetPolicy(storage.DefaultPolicy())
-		storage.ResetSnapshotState()
-	}
-	t.Cleanup(reset)
-	testsnapshot.RenderGIFSet(t, "storage", snapshotOutputDir,
-		testsnapshot.SelectGIFStyles(storage.StorageRegistryEnumerate(), name),
-		testsnapshot.WithFrameCount(framesPerReading*len(rootFill)),
-		testsnapshot.WithReset(reset),
-		testsnapshot.WithPreRender(func() {
-			source.Deactivate() // the scripted readings replace the host's
-			storage.SetPolicy(p)
-			storage.UpdateSnapshot(storySnapshot(0))
-		}),
-		testsnapshot.WithBeforeFrame(func(frame int) {
-			if frame > 0 && frame%framesPerReading == 0 {
-				storage.UpdateSnapshot(storySnapshot(min(frame/framesPerReading, len(rootFill)-1)))
-			}
-		}),
-	)
 }

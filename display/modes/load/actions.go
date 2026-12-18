@@ -1,19 +1,19 @@
 package load
 
-import "github.com/databeast/cyberhud/runtime/action"
+import "github.com/databeast/cyberhud/display/modeapi"
 
-// Handler implements action.Handler for the load mode.
+// Handler implements modeapi.Handler for the load mode.
 type Handler struct{}
 
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
+func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
 	return HandleAction(act)
 }
 
 // HandleAction returns to the main menu on any Primary or Secondary action.
-func HandleAction(a action.Action) action.Result {
+func HandleAction(a modeapi.Action) modeapi.Result {
 	switch a {
-	case action.Primary, action.Secondary:
-		return action.Result{Navigate: "menu"}
+	case modeapi.Primary, modeapi.Secondary:
+		return modeapi.Result{Navigate: "menu"}
 	}
-	return action.Result{}
+	return modeapi.Result{}
 }

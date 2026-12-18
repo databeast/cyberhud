@@ -7,29 +7,30 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/attract_cube"
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
 
 func appendMatrixSnapshots(t *testing.T, outputDir string, paths []string) []string {
 	t.Helper()
 	for _, s := range attract_cube.SnapshotStyles() {
 		req := s.Requirements()
-		category := testsnapshot.CategoryFor(req.Capability)
-		t.Run(s.Name(), func(t *testing.T) {
-			path := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode("attract_cube"),
-				testsnapshot.WithDimensions(req.MinWidth, req.MinHeight),
-				testsnapshot.WithDisplayCategory(category),
-				testsnapshot.WithOutputDir(outputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithFrameInterval(4*time.Second),
-				testsnapshot.WithPreRender(func() {
+		category := snapshot.CategoryFor(req.Capability)
+		t.Run(s.ID().Name(), func(t *testing.T) {
+			path := snapshot.RenderSnapshot(t,
+				snapshot.WithMode("attract_cube"),
+				snapshot.WithDimensions(req.MinWidth, req.MinHeight),
+				snapshot.WithDisplayCategory(category),
+				snapshot.WithOutputDir(outputDir),
+				snapshot.WithBasename(s.ID().Name()),
+				snapshot.WithFrameInterval(4*time.Second),
+				snapshot.WithFrameCount(momentFrames),
+				snapshot.WithPreRender(func() {
 					if err := attract_cube.SetPolicy(attract_cube.DefaultPolicy()); err != nil {
 						t.Fatal(err)
 					}
 				}),
 			)
-			testsnapshot.VerifyAll(t, path, req.MinWidth, req.MinHeight)
+			snapshot.VerifyAll(t, path, req.MinWidth, req.MinHeight)
 			f, err := os.Open(path)
 			if err != nil {
 				t.Fatal(err)

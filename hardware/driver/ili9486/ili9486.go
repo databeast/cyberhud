@@ -27,6 +27,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -60,9 +61,7 @@ func init() {
 		ID:         "ili9486",
 		Title:      "ILI9486",
 		Summary:    "SPI color LCD controller used by 480x320 3.5\" Raspberry Pi TFT panels (18-bit/pixel).",
-		Monochrome: false,
-		ColorDepth: driver.DepthColor,
-		Capability: textlayout.CapColorFast,
+		Capability: panelcap.ColorFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Logical panel width in pixels.", Default: "480"},
 			{Key: "height", Type: "int", Summary: "Logical panel height in pixels.", Default: "320"},
@@ -140,7 +139,6 @@ func (d *Dev) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: true, SupportsHorizontalScroll: true, SupportsAutoScroll: true,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapColorFast,
 		DefaultTickerDirection: textlayout.TickerDirectionVertical, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }

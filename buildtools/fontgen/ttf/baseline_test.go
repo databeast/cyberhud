@@ -5,8 +5,9 @@ import (
 	"testing"
 )
 
-// materialSymbolsTTF is the icon font gen-icons downloads into its cache.
-const materialSymbolsTTF = "../../gen-icons/.cache/MaterialSymbolsOutlined.ttf"
+// materialSymbolsTTF is the icon font gen-icons downloads into its cache
+// (buildtools/internal/fetch).
+const materialSymbolsTTF = "../../../.cache/icons/MaterialSymbolsOutlined.ttf"
 
 // inkExtent returns the first/last inked row and column of a glyph.
 func inkExtent(gd *GlyphData) (top, bottom, left, right int) {

@@ -26,51 +26,35 @@ import (
 // value carried back to the renderer in ViewData.PaddingPct.
 const schedulePaddingPct = 6
 
-// View is the resolved presentation model a style draws. The mode's render path
-// builds it from the snapshot and the current instant so the style never does
-// time arithmetic or event selection.
-type View struct {
-	// Title is the headline row: the active event's summary, a next-event label,
-	// or a status line such as a load error.
-	Title string
-	// Subtitle is the active event's time window, or empty.
-	Subtitle string
-	// Upcoming is the optional next-event preview row, or empty.
-	Upcoming string
-	// Accent engages the accent palette on color panels (there is an active
-	// event). Off while idle or erroring keeps the idle/error look restrained.
-	Accent bool
-}
-
 // Params holds the per-style knobs.
 type Params struct {
 	// Color engages the accent palette on capable panels.
 	Color bool
 	// BuildFn, when set, replaces adaptiveBuild for this style.
-	BuildFn func(source.Snapshot, source.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(source.View, style.StyleContext, def) style.ViewData
 }
 
-// def is the declaration form of a schedule style: name + surface requirements +
-// Params. It implements style.Style[source.Snapshot, source.Policy].
+// def is the declaration form of a schedule style: its identity, the text it
+// needs the panel to hold, and Params. It implements style.Style[source.View].
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.Snapshot, source.Policy] = def{}
+var _ style.Style[source.View] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(snap source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(v source.View, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(snap, pol, ctx, d)
+		return d.p.BuildFn(v, ctx, d)
 	}
-	return adaptiveBuild(snap, pol, ctx, d)
+	return adaptiveBuild(v, ctx, d)
 }

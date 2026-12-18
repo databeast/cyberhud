@@ -6,11 +6,11 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// stemmaRegistry is the per-mode StyleRegistry for the stemma display mode.
+// stemmaRegistry is the per-mode style registry for the stemma display mode.
 // Registration order: MonoSlow -> MonoFast -> GrayscaleSlow -> GrayscaleFast -> ColorSlow -> ColorFast,
 // a plain style before its variants. The first entry is the default style and
 // the tie-break when several styles fit a panel equally.
-var stemmaRegistry = style.NewRegistry[source.Snapshot, source.Policy](
+var stemmaRegistry = style.NewRegistry[source.Snapshot](
 	// MonoSlow
 	styles.MonoSlow32x128Style,
 	styles.MonoSlow64x128Style,

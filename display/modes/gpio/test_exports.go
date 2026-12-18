@@ -7,7 +7,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-var AllowedFGColors = source.AllowedFGColors
+var AllowedFGColors = source.FGColors.Allowed
 
 func ResolveFGColor(accent string) color.RGBA { return resolveFGColor(accent) }
 
@@ -24,4 +24,4 @@ func CenterOffsets(items []string, glyphAdvance, width int) []int {
 	return offsets
 }
 
-func Registry() *style.StyleRegistry[source.GpioSnapshot, source.Policy] { return gpioRegistry }
+func Registry() *style.Registry[source.GpioSnapshot] { return gpioRegistry }

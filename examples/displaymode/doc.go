@@ -13,8 +13,8 @@
 //     policy mutation, and formatted query responses via cmdutil.CmdHandler.
 //   - Policy definition and normalization: a thread-safe Policy struct with
 //     field-level normalization and fallback to safe defaults.
-//   - Change detection: RenderCacheKey() returns a deterministic fingerprint so
-//     the display runtime can skip re-renders when nothing changed.
+//   - Styles see a view model, never the policy: BuildView resolves the
+//     policy into the Snapshot, and each style places it.
 //   - Sub-styles: the substyle key picks a presentation variant (the suffix
 //     after <capability>-<WxH>, such as "graphics"); each region then draws
 //     the best-fitting style of that variant, or the best-fitting style of

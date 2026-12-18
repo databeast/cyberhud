@@ -61,9 +61,9 @@ func TestPropertySparklineOutputMetadataCorrectness(t *testing.T) {
 		}
 
 		// Verify Position == Bounds.Min
-		if result.Position.X != minX || result.Position.Y != minY {
+		if result.Place.Rect.Min.X != minX || result.Place.Rect.Min.Y != minY {
 			t.Fatalf("Position mismatch: got (%d, %d), want (%d, %d)",
-				result.Position.X, result.Position.Y, minX, minY)
+				result.Place.Rect.Min.X, result.Place.Rect.Min.Y, minX, minY)
 		}
 
 		// Verify Label matches style

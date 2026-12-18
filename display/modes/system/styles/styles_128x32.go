@@ -8,45 +8,37 @@ import (
 // Variant set: skeleton (adaptiveBuild) + compact only.
 
 var MonoSlow128x32Style = def{
-	name: "mono-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 32},
 }
 
 var MonoSlow128x32CompactStyle = def{
-	name: "mono-slow-128x32-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 32, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }
 
 var MonoFast128x32Style = def{
-	name: "mono-fast-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 32},
 }
 
 var MonoFast128x32CompactStyle = def{
-	name: "mono-fast-128x32-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 32, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }
 
 var GrayscaleSlow128x32Style = def{
-	name: "grayscale-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 32},
 }
 
 var GrayscaleSlow128x32CompactStyle = def{
-	name: "grayscale-slow-128x32-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 32, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }
 
 var ColorSlow128x32Style = def{
-	name: "color-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 32},
 }
 
 var ColorSlow128x32CompactStyle = def{
-	name: "color-slow-128x32-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 32, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }

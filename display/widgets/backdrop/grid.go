@@ -74,7 +74,7 @@ func Grid(cfg GridConfig, at time.Time) *widgets.Sprite {
 			plot(img, x, y0+1, cfg.Color, frac)
 		}
 	}
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "backdrop-grid", Z: -1}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "backdrop-grid", Z: -1}
 }
 
 // axisOffset is how far the grid has drifted along one axis at the instant,

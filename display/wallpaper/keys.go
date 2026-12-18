@@ -2,6 +2,7 @@ package wallpaper
 
 import (
 	"github.com/databeast/cyberhud/display/decorations"
+	"github.com/databeast/cyberhud/display/modeid"
 )
 
 // Wallpaper policy keys, in display order.
@@ -52,7 +53,6 @@ var Decoration = decorations.New(Name, globalDefault,
 	decorations.Spec[Settings]{
 		Key: KeyGradient, Kind: decorations.KindColorList,
 		Summary: "Comma-separated colors for the gradient type, or none to fade the wallpaper color out.",
-		Allowed: decorations.ColorNames,
 		Set:     func(s *Settings, v string) { s.Gradient = decorations.ColorList(v) },
 	},
 	decorations.Spec[Settings]{
@@ -75,9 +75,13 @@ var Decoration = decorations.New(Name, globalDefault,
 
 // Resolve returns a mode's effective wallpaper on a panel; see
 // decorations.Feature.Resolve.
-func Resolve(modeID string, styleDefault decorations.DefaultFunc, panel decorations.Panel) Settings {
+func Resolve(modeID modeid.ID, styleDefault decorations.DefaultFunc, panel decorations.Panel) Settings {
 	return Decoration.Resolve(modeID, styleDefault, panel)
 }
+
+// Register registers the wallpaper's keys with the command and policy
+// plumbing. The composition root (display/modes/all) calls it.
+func Register() { Decoration.Register() }
 
 // Use is the style default for a style whose design includes a wallpaper of
 // the given type. Use it as (or Merge it into) a style's Params.Decor.

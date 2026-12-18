@@ -12,6 +12,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -24,9 +25,7 @@ func init() {
 		ID:         "sh1106",
 		Title:      "SH1106",
 		Summary:    "SPI monochrome OLED controller commonly used by 128x64 HAT panels.",
-		Monochrome: true,
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoFast,
+		Capability: panelcap.MonoFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Logical panel width in pixels.", Default: "128"},
 			{Key: "height", Type: "int", Summary: "Logical panel height in pixels.", Default: "64"},
@@ -98,7 +97,6 @@ func (d *SH1106) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: true, SupportsHorizontalScroll: true, SupportsAutoScroll: true,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapMonoFast,
 		DefaultTickerDirection: textlayout.TickerDirectionVertical, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
@@ -199,5 +197,3 @@ func (d *SH1106) data(buf []byte) error {
 	}
 	return d.c.Tx(buf, nil)
 }
-
-

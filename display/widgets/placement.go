@@ -16,7 +16,8 @@ func PlaceTopRight(bridge layout.LayoutCalculator, elementWidth, elementHeight i
 		return image.Rectangle{}
 	}
 
-	originX, originY := bridge.ContentOrigin()
+	wOriginX, wOriginY := bridge.ContentOrigin()
+	originX, originY := int(wOriginX), int(wOriginY) // world pixels
 
 	return image.Rectangle{
 		Min: image.Point{X: originX + w - elementWidth, Y: originY},
@@ -34,7 +35,8 @@ func PlaceBottom(bridge layout.LayoutCalculator, elementHeight int) image.Rectan
 		return image.Rectangle{}
 	}
 
-	originX, originY := bridge.ContentOrigin()
+	wOriginX, wOriginY := bridge.ContentOrigin()
+	originX, originY := int(wOriginX), int(wOriginY) // world pixels
 
 	return image.Rectangle{
 		Min: image.Point{X: originX, Y: originY + h - elementHeight},
@@ -52,7 +54,8 @@ func PlaceBottomRight(bridge layout.LayoutCalculator, elementWidth, elementHeigh
 		return image.Rectangle{}
 	}
 
-	originX, originY := bridge.ContentOrigin()
+	wOriginX, wOriginY := bridge.ContentOrigin()
+	originX, originY := int(wOriginX), int(wOriginY) // world pixels
 
 	return image.Rectangle{
 		Min: image.Point{X: originX + w - elementWidth, Y: originY + h - elementHeight},

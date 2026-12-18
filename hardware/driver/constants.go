@@ -1,5 +1,9 @@
 package driver
 
+// DefaultController is the controller assumed for a screen whose panel
+// definition names none (Req 37.5).
+const DefaultController = "st7789"
+
 // ST7789 / ST7735S MADCTL flags exported for panel definitions and driver configs.
 const (
 	MadctlMY  byte = 0x80

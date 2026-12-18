@@ -22,13 +22,13 @@ func litCount(img *image.RGBA) (n int) {
 
 func TestGridDriftsAndWraps(t *testing.T) {
 	cfg := GridConfig{Bounds: image.Rect(0, 0, 64, 64), Spacing: 16, DriftX: 4, DriftY: 2, Color: color.RGBA{255, 160, 0, 60}}
-	a := Grid(cfg, t0).Image.(*image.RGBA)
-	b := Grid(cfg, t0.Add(500*time.Millisecond)).Image.(*image.RGBA)
+	a := Grid(cfg, t0).Image
+	b := Grid(cfg, t0.Add(500*time.Millisecond)).Image
 	if string(a.Pix) == string(b.Pix) {
 		t.Fatal("grid did not move")
 	}
 	// One full period on both axes (16/4=4s, 16/2=8s) returns to the same frame.
-	c := Grid(cfg, t0.Add(8*time.Second)).Image.(*image.RGBA)
+	c := Grid(cfg, t0.Add(8*time.Second)).Image
 	if string(a.Pix) != string(c.Pix) {
 		t.Fatal("grid is not periodic in its spacing")
 	}
@@ -39,14 +39,14 @@ func TestGridDriftsAndWraps(t *testing.T) {
 
 func TestGridIsFaintAndDissolveIsBinary(t *testing.T) {
 	cfg := GridConfig{Bounds: image.Rect(0, 0, 64, 64), DriftX: 3, Color: color.RGBA{255, 160, 0, 60}}
-	img := Grid(cfg, t0.Add(333*time.Millisecond)).Image.(*image.RGBA)
+	img := Grid(cfg, t0.Add(333*time.Millisecond)).Image
 	for i := 3; i < len(img.Pix); i += 4 {
 		if img.Pix[i] > 60 {
 			t.Fatalf("grid alpha %d exceeds its intensity", img.Pix[i])
 		}
 	}
 	cfg.Dissolve = true
-	img = Grid(cfg, t0.Add(333*time.Millisecond)).Image.(*image.RGBA)
+	img = Grid(cfg, t0.Add(333*time.Millisecond)).Image
 	for i := 3; i < len(img.Pix); i += 4 {
 		if a := img.Pix[i]; a != 0 && a != 255 {
 			t.Fatalf("dissolved grid has mid alpha %d", a)
@@ -59,11 +59,11 @@ func TestGridIsFaintAndDissolveIsBinary(t *testing.T) {
 
 func TestShimmerTwinklesDeterministically(t *testing.T) {
 	cfg := ShimmerConfig{Bounds: image.Rect(0, 0, 120, 120), Color: color.RGBA{255, 230, 200, 160}, Seed: 7}
-	a := Shimmer(cfg, t0).Image.(*image.RGBA)
-	if string(a.Pix) != string(Shimmer(cfg, t0).Image.(*image.RGBA).Pix) {
+	a := Shimmer(cfg, t0).Image
+	if string(a.Pix) != string(Shimmer(cfg, t0).Image.Pix) {
 		t.Fatal("shimmer not deterministic")
 	}
-	b := Shimmer(cfg, t0.Add(400*time.Millisecond)).Image.(*image.RGBA)
+	b := Shimmer(cfg, t0.Add(400*time.Millisecond)).Image
 	if string(a.Pix) == string(b.Pix) {
 		t.Fatal("shimmer did not change over time")
 	}
@@ -72,7 +72,7 @@ func TestShimmerTwinklesDeterministically(t *testing.T) {
 		t.Fatalf("shimmer lit %d pixels; want at most one per cell (%d)", n, cells)
 	}
 	cfg.Dissolve = true
-	d := Shimmer(cfg, t0).Image.(*image.RGBA)
+	d := Shimmer(cfg, t0).Image
 	for i := 3; i < len(d.Pix); i += 4 {
 		if v := d.Pix[i]; v != 0 && v != 255 {
 			t.Fatalf("dissolved shimmer has mid alpha %d", v)
@@ -91,10 +91,10 @@ func TestGradientFillsAtIntensityBeneathText(t *testing.T) {
 		},
 	}
 	s := Gradient(cfg, t0)
-	if s == nil || s.Z != -1 || s.Position != cfg.Bounds.Min {
+	if s == nil || s.Z != -1 || s.Place.Rect.Min != cfg.Bounds.Min {
 		t.Fatalf("gradient backdrop must sit beneath the text at its bounds: %+v", s)
 	}
-	img := s.Image.(*image.RGBA)
+	img := s.Image
 	if img.Bounds().Dx() != 64 || img.Bounds().Dy() != 64 {
 		t.Fatalf("image size %v", img.Bounds())
 	}
@@ -122,7 +122,7 @@ func TestGradientBreathes(t *testing.T) {
 		},
 		Breathe: 4 * time.Second,
 	}
-	alphaAt := func(at time.Time) uint8 { return Gradient(cfg, at).Image.(*image.RGBA).RGBAAt(5, 5).A }
+	alphaAt := func(at time.Time) uint8 { return Gradient(cfg, at).Image.RGBAAt(5, 5).A }
 
 	// t0 sits on a whole number of 4s cycles since the epoch, so it is the top of a breath.
 	if a := alphaAt(time.Time{}); a != 200 {
@@ -158,7 +158,7 @@ func TestDissolvedGradientDensityFollowsBrightness(t *testing.T) {
 		},
 		Dissolve: true,
 	}
-	img := Gradient(cfg, t0).Image.(*image.RGBA)
+	img := Gradient(cfg, t0).Image
 	lit := func(x0, x1 int) (n int) {
 		for y := 0; y < 64; y++ {
 			for x := x0; x < x1; x++ {
@@ -181,7 +181,7 @@ func TestDissolvedGradientDensityFollowsBrightness(t *testing.T) {
 
 func TestZeroTimeIsSettled(t *testing.T) {
 	g := GridConfig{Bounds: image.Rect(0, 0, 32, 32), DriftX: 5, Color: color.RGBA{255, 255, 255, 80}}
-	if string(Grid(g, time.Time{}).Image.(*image.RGBA).Pix) != string(Grid(g, time.Time{}).Image.(*image.RGBA).Pix) {
+	if string(Grid(g, time.Time{}).Image.Pix) != string(Grid(g, time.Time{}).Image.Pix) {
 		t.Fatal("zero time must give one fixed frame")
 	}
 	if Grid(GridConfig{}, t0) != nil || Shimmer(ShimmerConfig{}, t0) != nil {

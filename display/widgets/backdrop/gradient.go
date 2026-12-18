@@ -57,13 +57,10 @@ func Gradient(cfg GradientConfig, at time.Time) *widgets.Sprite {
 		Bounds: image.Rect(0, 0, w, h),
 		Stops:  cfg.Stops,
 	})
-	if fill == nil {
+	if fill == nil || fill.Image == nil {
 		return nil
 	}
-	src, ok := fill.Image.(*image.RGBA)
-	if !ok {
-		return nil
-	}
+	src := fill.Image
 
 	level := breatheLevel(cfg, at)
 
@@ -86,7 +83,7 @@ func Gradient(cfg GradientConfig, at time.Time) *widgets.Sprite {
 			plot(img, x, y, c, 1)
 		}
 	}
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "backdrop-gradient", Z: -1}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "backdrop-gradient", Z: -1}
 }
 
 // breatheLevel is the intensity multiplier at the instant: 1 when still or at

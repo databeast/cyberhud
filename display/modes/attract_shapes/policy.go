@@ -1,94 +1,51 @@
 package attract_shapes
 
 import (
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/frameclock"
+	"github.com/databeast/cyberhud/display/modes/attract_shapes/scene"
 	"github.com/databeast/cyberhud/display/modes/attract_shapes/source"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// shapesSnapshotter implements catalog.PolicySnapshotter for the attract_shapes mode.
-type shapesSnapshotter struct{}
+// Policy is the mode's policy: its own knobs and the kit's effect switches.
+type Policy = kit.PolicyOf[source.Policy]
 
-// SnapshotPolicy returns the current shapes policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (shapesSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"speed":       p.Speed,
-		"density":     p.Density,
-		"shape_count": p.ShapeCount,
-		"pulse_rate":  p.PulseRate,
-		"complexity":  p.Complexity,
+// Mode is the registered mode. Importing the package registers it with the
+// catalog, the command table and the mode factory. It plays continuously,
+// with every kit effect off by default, so it looks as it always has. A slow
+// panel shows the shapes at T=0.
+var Mode = kit.NewMode(kit.SpecOf[source.Policy]{
+	ID:         "attract_shapes",
+	Title:      "Shapes",
+	Summary:    "Pulsing and rotating geometric shapes with configurable complexity and speed.",
+	Scene:      scene.Scene,
+	Registry:   shapesRegistry,
+	Knobs:      source.Keys,
+	Default:    source.DefaultPolicy,
+	Speed:      speed,
+	Continuous: true,
+	Effects:    kit.NoEffects,
+})
+
+// speed is the rotation speed; a panel of a few pixels runs it a little
+// slower.
+func speed(p source.Policy, h textlayout.TextHints) frameclock.Speed {
+	if max(h.PixelWidth, h.PixelHeight) <= 16 && min(h.PixelWidth, h.PixelHeight) <= 8 {
+		return frameclock.Speed(min(p.Speed, 0.85))
 	}
+	return frameclock.Speed(p.Speed)
 }
 
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (shapesSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
+// GetPolicy returns the current shapes policy.
+func GetPolicy() Policy { return Mode.GetPolicy() }
 
-	if v, ok := data["speed"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.Speed = f
-		}
-	}
-	if v, ok := data["density"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.Density = f
-		}
-	}
-	if v, ok := data["shape_count"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.ShapeCount = n
-		}
-	}
-	if v, ok := data["pulse_rate"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.PulseRate = f
-		}
-	}
-	if v, ok := data["complexity"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.Complexity = n
-		}
-	}
+// SetPolicy updates the shapes policy, normalizing it first.
+func SetPolicy(p Policy) { Mode.SetPolicy(p) }
 
-	SetPolicy(p)
-	return nil
-}
+// DefaultPolicy returns the default shapes policy.
+func DefaultPolicy() Policy { return Mode.DefaultPolicy() }
 
-func init() {
-	catalog.RegisterSnapshotter("attract_shapes", shapesSnapshotter{})
-}
-
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
-}
-
-// GetPolicy returns the current shapes policy (thread-safe read under RWMutex).
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
-
-// SetPolicy updates the shapes policy after normalization (thread-safe write under Mutex).
-func SetPolicy(p source.Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
-
-func DefaultPolicy() source.Policy {
-	return source.DefaultPolicy()
-}
-
-func normalizePolicy(p source.Policy) source.Policy {
-	return source.NormalizePolicy(p)
-}
+// SnapshotStyles lists the styles, for snapshot tooling.
+func SnapshotStyles() []style.Style[kit.ViewOf[source.Policy]] { return shapesRegistry.Enumerate() }

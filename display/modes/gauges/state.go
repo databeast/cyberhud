@@ -6,27 +6,14 @@ import (
 	"github.com/databeast/cyberhud/display/modes/gauges/source"
 )
 
+// state is the externally supplied gauge payload and a version that changes
+// with it or with the policy, for the render cache key.
 var state = struct {
 	sync.RWMutex
-	policy  source.Policy
 	snap    source.GaugeSet
 	version uint64
 }{
-	policy: source.DefaultPolicy(),
-	snap:   source.GaugeSet{},
-}
-
-func SetPolicy(p source.Policy) {
-	state.Lock()
-	defer state.Unlock()
-	state.policy = source.NormalizePolicy(p)
-	state.version++
-}
-
-func sourcePolicySnapshot() source.Policy {
-	state.RLock()
-	defer state.RUnlock()
-	return state.policy
+	snap: source.GaugeSet{},
 }
 
 func sourceSnapshot() source.GaugeSet {
@@ -39,6 +26,12 @@ func sourceVersion() uint64 {
 	state.RLock()
 	defer state.RUnlock()
 	return state.version
+}
+
+func bumpVersion() {
+	state.Lock()
+	state.version++
+	state.Unlock()
 }
 
 func SetSnapshot(s source.GaugeSet) {

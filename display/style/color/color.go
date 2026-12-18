@@ -6,8 +6,11 @@
 package color
 
 import (
+	"fmt"
 	"image/color"
+	"math"
 	"sort"
+	"strings"
 )
 
 // palette is the immutable registry of accent colors.
@@ -31,14 +34,76 @@ func Names() []string {
 	return names
 }
 
-// Lookup returns the RGBA for a registered name, or opaque white for
-// unregistered or empty names.
-func Lookup(name string) color.RGBA {
-	if c, ok := palette[name]; ok {
+// Name is a palette color name. [Parse] returns only names in the palette.
+type Name string
+
+// Parse returns the palette name s refers to, ignoring case and surrounding
+// space, or an error naming the palette when s is not in it.
+func Parse(s string) (Name, error) {
+	n := Name(strings.ToLower(strings.TrimSpace(s)))
+	if _, ok := palette[string(n)]; !ok {
+		return "", fmt.Errorf("unknown color %q; colors are [%s]", s, strings.Join(Names(), ", "))
+	}
+	return n, nil
+}
+
+// RGBA returns the palette color, or opaque white for a name not in the
+// palette.
+func (n Name) RGBA() color.RGBA {
+	if c, ok := palette[string(n)]; ok {
 		return c
 	}
 	return color.RGBA{255, 255, 255, 255}
 }
+
+// Lookup returns the RGBA for a registered name, or opaque white for
+// unregistered or empty names.
+func Lookup(name string) color.RGBA {
+	return Name(name).RGBA()
+}
+
+// Accent is a style's accent color, or no accent. The zero value is no
+// accent, so an unset accent is not confused with a transparent color.
+type Accent struct {
+	c   color.RGBA
+	set bool
+}
+
+// AccentOf returns the accent c.
+func AccentOf(c color.RGBA) Accent { return Accent{c: c, set: true} }
+
+// Get returns the accent color and whether there is one.
+func (a Accent) Get() (color.RGBA, bool) { return a.c, a.set }
+
+// Or returns the accent color, or fallback when there is no accent.
+func (a Accent) Or(fallback color.RGBA) color.RGBA {
+	if a.set {
+		return a.c
+	}
+	return fallback
+}
+
+// Lerp mixes a toward b by t, every channel including alpha, rounding to the
+// nearest value. t is clamped to [0, 1].
+func Lerp(a, b color.RGBA, t float64) color.RGBA {
+	t = math.Max(0, math.Min(1, t))
+	mix := func(x, y uint8) uint8 { return uint8(math.Round(float64(x) + (float64(y)-float64(x))*t)) }
+	return color.RGBA{R: mix(a.R, b.R), G: mix(a.G, b.G), B: mix(a.B, b.B), A: mix(a.A, b.A)}
+}
+
+// AccentName is the value of a mode's accent setting: a palette name, or
+// AccentNone for no accent color.
+type AccentName string
+
+// AccentNone is the accent setting for no accent color.
+const AccentNone AccentName = "none"
+
+// StandardAccents is the accent set most modes offer, in display order. A
+// mode offering fewer declares its own subset.
+var StandardAccents = []AccentName{"cyan", "green", "amber", "red", "white", AccentNone}
+
+// RGBA is the accent's color; AccentNone and unknown names are opaque white.
+func (a AccentName) RGBA() color.RGBA { return ResolveAccent(string(a)) }
 
 // ResolveAccent maps a named accent (or "none") to its RGBA value.
 // Unrecognized and "none" values resolve to opaque white {255, 255, 255, 255}.

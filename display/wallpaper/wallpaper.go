@@ -136,9 +136,7 @@ func Sprites(s Settings, p decorations.Panel, accent color.RGBA, now time.Time) 
 	var out []widgets.Sprite
 	for _, r := range rendersFor(s.Type) {
 		if sp := r(f); sp != nil && sp.Image != nil {
-			layer := *sp
-			layer.Z = widgets.ZWallpaper
-			out = append(out, layer)
+			out = append(out, widgets.Framework(*sp, widgets.LayerWallpaper))
 		}
 	}
 	return out

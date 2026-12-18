@@ -1,25 +1,9 @@
 package system
 
 import (
-	"fmt"
-	"regexp"
-
 	"github.com/databeast/cyberhud/display/modes/system/source"
 	"github.com/databeast/cyberhud/display/style"
 )
-
-// styleNamePattern is the regex that all registered system style names must
-// match. Format: <category_prefix><WxH>[-<variant>], where variant is one of
-// default|compact. Mirrors the thermal/clock naming convention.
-var styleNamePattern = regexp.MustCompile(`^(mono-fast-|mono-slow-|grayscale-fast-|grayscale-slow-|color-fast-|color-slow-)\d+x\d+(-(default|compact))?$`)
-
-func init() {
-	for _, s := range systemRegistry.Enumerate() {
-		if !styleNamePattern.MatchString(s.Name()) {
-			panic(fmt.Sprintf("system: invalid style name %q does not match expected pattern %s", s.Name(), styleNamePattern.String()))
-		}
-	}
-}
 
 // Allowed style variant tokens for the system mode. The full style name is
 // <capability-prefix>-<WxH>[-<variant>]; these are the variant suffixes.
@@ -29,6 +13,6 @@ const (
 )
 
 // SystemRegistryEnumerate exposes registered system styles for snapshot tests.
-func SystemRegistryEnumerate() []style.Style[source.SystemSnapshot, source.Policy] {
+func SystemRegistryEnumerate() []style.Style[source.SystemSnapshot] {
 	return systemRegistry.Enumerate()
 }

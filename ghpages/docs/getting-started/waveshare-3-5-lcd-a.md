@@ -36,14 +36,7 @@ CyberHUD drives the display path only — the resistive touch (XPT2046) input is
 
 ## Pin Assignments
 
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| SPI MOSI | GPIO10 | SPI0 data out |
-| SPI SCLK | GPIO11 | SPI0 clock |
-| SPI CS | GPIO8 | SPI0 chip-select (CE0) |
-| DC (Data/Command) | GPIO24 | High = data, Low = command |
-| RST (Reset) | GPIO25 | Active-low reset |
-| Backlight | — | Hardwired on; no GPIO control on the (A) revision |
+--8<-- "_generated/pins/waveshare-3-5-lcd-a.md"
 
 SPI communication uses `/dev/spidev0.0` (CE0). The pin mapping follows the standard `waveshare35a` device-tree overlay used by this board.
 

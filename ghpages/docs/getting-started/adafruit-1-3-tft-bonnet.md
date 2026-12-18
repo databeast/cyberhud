@@ -38,12 +38,7 @@ CyberHUD provides a single panel definition for this board.
 
 This is a Pi bonnet with a fixed pinout — the GPIOs below are wired on the board and need no configuration.
 
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| SPI SCLK / MOSI / CS | SPI0 (CE0) | Display data; MISO is unused (write-only) |
-| DC (Data/Command) | GPIO25 | High = data, Low = command |
-| Backlight | GPIO26 | High = on |
-| RST (Reset) | GPIO24 | Not wired on the bonnet; reset is handled by the controller's SPI software reset |
+--8<-- "_generated/pins/adafruit-1-3-tft-bonnet.md"
 
 The bonnet does not break out a hardware reset line, so CyberHUD relies on the ST7789's software reset during initialization. A STEMMA QT / Qwiic I2C connector is present for sensors but is not used by the display.
 

@@ -12,9 +12,9 @@ A translucent cube tumbles in 3D with illuminated edges and a subtle glow.
 
 ## Options
 
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `base_color` | string | `cyan` | Named accent (`cyan`, `green`, `emerald`, `amber`, `red`, `white`) or RGB hex (`#RRGGBB`). |
+--8<-- "_generated/options/attract_cube.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ```sh
 cyberhudctl display set 0 attract_cube base_color=amber

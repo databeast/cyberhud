@@ -71,7 +71,7 @@ func TestParseSVGElements(t *testing.T) {
 			}
 
 			// Check that at least some pixels are non-transparent.
-			img := sprite.Image.(*image.RGBA)
+			img := sprite.Image
 			hasNonTransparent := false
 			for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
 				for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
@@ -137,7 +137,7 @@ func TestParseFillColor(t *testing.T) {
 				t.Fatal("Render returned nil")
 			}
 
-			img := sprite.Image.(*image.RGBA)
+			img := sprite.Image
 
 			// Accumulate color channel presence across all non-transparent pixels.
 			var hasR, hasG, hasB bool
@@ -211,7 +211,7 @@ func TestParseStrokeColor(t *testing.T) {
 				t.Fatal("Render returned nil for SVG with stroke")
 			}
 
-			img := sprite.Image.(*image.RGBA)
+			img := sprite.Image
 			hasNonTransparent := false
 			for i := 3; i < len(img.Pix); i += 4 {
 				if img.Pix[i] > 0 {
@@ -244,7 +244,7 @@ func TestParseAspectRatio(t *testing.T) {
 		t.Fatal("Render returned nil for aspect ratio test SVG")
 	}
 
-	img := sprite.Image.(*image.RGBA)
+	img := sprite.Image
 
 	// The image dimensions should be the full canvas (64x64).
 	if img.Bounds().Dx() != 64 || img.Bounds().Dy() != 64 {
@@ -288,7 +288,7 @@ func TestParseAspectRatioTall(t *testing.T) {
 		t.Fatal("Render returned nil for tall aspect ratio SVG")
 	}
 
-	img := sprite.Image.(*image.RGBA)
+	img := sprite.Image
 
 	// Verify image dimensions match the canvas.
 	if img.Bounds().Dx() != 64 || img.Bounds().Dy() != 64 {
@@ -359,8 +359,8 @@ func TestRenderBasicRect(t *testing.T) {
 		t.Errorf("sprite image bounds = %dx%d, want 64x64", bounds.Dx(), bounds.Dy())
 	}
 
-	if sprite.Position != image.Pt(0, 0) {
-		t.Errorf("sprite position = %v, want (0,0)", sprite.Position)
+	if sprite.Place.Rect.Min != image.Pt(0, 0) {
+		t.Errorf("sprite position = %v, want (0,0)", sprite.Place.Rect.Min)
 	}
 }
 
@@ -395,8 +395,8 @@ func TestCanvasToResult(t *testing.T) {
 	if sprite == nil {
 		t.Fatal("ToResult returned nil")
 	}
-	if sprite.Position != pos {
-		t.Errorf("sprite.Position = %v, want %v", sprite.Position, pos)
+	if sprite.Place.Rect.Min != pos {
+		t.Errorf("sprite.Place.Rect.Min = %v, want %v", sprite.Place.Rect.Min, pos)
 	}
 	if sprite.Label != label {
 		t.Errorf("sprite.Label = %q, want %q", sprite.Label, label)
@@ -446,8 +446,8 @@ func TestTintOnOff(t *testing.T) {
 	}
 
 	// Compare pixel data: at least some pixels should differ.
-	imgNoTint := spriteNoTint.Image.(*image.RGBA)
-	imgTint := spriteTint.Image.(*image.RGBA)
+	imgNoTint := spriteNoTint.Image
+	imgTint := spriteTint.Image
 
 	diffCount := 0
 	for i := 0; i < len(imgNoTint.Pix) && i < len(imgTint.Pix); i++ {

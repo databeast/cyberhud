@@ -1,31 +1,31 @@
 package gpio
 
-import "github.com/databeast/cyberhud/runtime/action"
+import "github.com/databeast/cyberhud/display/modeapi"
 
-// instanceHandler wraps the instance to implement action.Handler with internal
+// instanceHandler wraps the instance to implement modeapi.Handler with internal
 // scroll state management.
 type instanceHandler struct {
 	inst *instance
 }
 
-func (h instanceHandler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
+func (h instanceHandler) HandleAction(act modeapi.Action) modeapi.Result {
 	// Use the instance's internal cursor for accurate state.
-	result := HandleAction(act, h.inst.cursor, itemCount)
+	result := HandleAction(act, h.inst.cursor, 0)
 	h.inst.cursor += result.CursorDelta
 	return result
 }
 
-// Handler implements action.Handler for the GPIO list mode.
+// Handler implements modeapi.Handler for the GPIO list mode.
 // It processes logical UI input (Up, Down, Primary) for cursor navigation
 // and mode switching.
 //
 // Framework pattern demonstrated: Action handler — a Handler struct implementing
-// action.Handler for logical UI input processing.
+// modeapi.Handler for logical UI input processing.
 type Handler struct{}
 
 // HandleAction delegates to the package-level HandleAction function.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return HandleAction(act, cursor, itemCount)
+func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
+	return HandleAction(act, 0, 0)
 }
 
 // HandleAction processes an action for the GPIO list mode.
@@ -33,18 +33,18 @@ func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Res
 //
 // Framework pattern demonstrated: Action handler — logical UI input processing
 // with cursor delta and navigation results.
-func HandleAction(a action.Action, cursor, itemCount int) action.Result {
+func HandleAction(a modeapi.Action, cursor, itemCount int) modeapi.Result {
 	switch a {
-	case action.Primary:
-		return action.Result{Navigate: "dashboard"}
-	case action.Up:
+	case modeapi.Primary:
+		return modeapi.Result{Navigate: "dashboard"}
+	case modeapi.Up:
 		if cursor > 0 {
-			return action.Result{CursorDelta: -1, Dirty: true}
+			return modeapi.Result{CursorDelta: -1, Dirty: true}
 		}
-	case action.Down:
+	case modeapi.Down:
 		if cursor < itemCount-1 {
-			return action.Result{CursorDelta: +1, Dirty: true}
+			return modeapi.Result{CursorDelta: +1, Dirty: true}
 		}
 	}
-	return action.Result{}
+	return modeapi.Result{}
 }

@@ -38,9 +38,7 @@ CyberHUD provides a single panel definition for this board.
 
 This is a Pi bonnet with a fixed pinout — the GPIOs below are wired on the board and need no configuration. The display is reached over the Pi's I2C bus at address `0x3C`; there are no DC/RST/SPI control pins.
 
-| Function | Pin | Notes |
-|----------|-----|-------|
-| SDA / SCL | I2C0 | Display data (address 0x3C) |
+--8<-- "_generated/pins/adafruit-128x64-oled-bonnet.md"
 
 ## Buttons & Joystick
 

@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
 // KeyValidator validates a string value for a command option key.
@@ -64,15 +66,40 @@ type CmdHandler struct {
 	// key=value pairs have passed validation.
 	Apply func(key, value string)
 	// PostApply is an optional hook called after all key=value pairs have been
-	// applied successfully. It receives the list of applied key names and returns
-	// additional response lines to append (e.g., fitness notes). May be nil.
-	PostApply func(appliedKeys []string) []string
+	// applied successfully. It receives the applied key names and the
+	// command's context, and returns additional response lines to append
+	// (e.g., fitness notes). May be nil.
+	PostApply func(appliedKeys []string, ctx CommandContext) []string
+	// Check, when set, runs after every pair has passed its own validator and
+	// before any is applied, with the handler's own pairs (universal keys
+	// excluded). A non-empty result rejects the whole command as its ERR
+	// reason, for rules that span keys.
+	Check func(pairs []KeyValue) string
 }
 
-// Handle processes a set of arguments and returns the command response string.
-// If args is empty, it returns the current state query. Otherwise it parses
-// key=value pairs, validates them, and applies atomically.
+// KeyValue is one key=value argument of a command.
+type KeyValue struct {
+	Key, Value string
+}
+
+// CommandContext is what the console knows about where a command applies
+// (Req 8.2): the hints of every live region running the command's mode, or of
+// the one region a "display set/config <region>" names. Empty when the mode
+// runs nowhere, in which case a mode reports no fitness notes.
+type CommandContext struct {
+	Hints []textlayout.TextHints
+}
+
+// Handle processes a set of arguments with no context. See HandleWith.
 func (h *CmdHandler) Handle(args []string) string {
+	return h.HandleWith(args, CommandContext{})
+}
+
+// HandleWith processes a set of arguments and returns the command response
+// string. If args is empty, it returns the current state query. Otherwise it
+// parses key=value pairs, validates them, applies them atomically, and passes
+// ctx to PostApply.
+func (h *CmdHandler) HandleWith(args []string, ctx CommandContext) string {
 	if len(args) == 0 {
 		return h.queryResponse()
 	}
@@ -106,6 +133,17 @@ func (h *CmdHandler) Handle(args []string) string {
 		}
 		owners[i] = owner
 	}
+	if h.Check != nil {
+		var own []KeyValue
+		for i, p := range pairs {
+			if owners[i] == nil {
+				own = append(own, KeyValue{Key: p.key, Value: p.val})
+			}
+		}
+		if reason := h.Check(own); reason != "" {
+			return "ERR " + reason
+		}
+	}
 
 	// All valid — apply atomically.
 	for i, p := range pairs {
@@ -126,7 +164,7 @@ func (h *CmdHandler) Handle(args []string) string {
 		for i, p := range pairs {
 			keys[i] = p.key
 		}
-		if extra := h.PostApply(keys); len(extra) > 0 {
+		if extra := h.PostApply(keys, ctx); len(extra) > 0 {
 			resp += "\n" + strings.Join(extra, "\n")
 		}
 	}

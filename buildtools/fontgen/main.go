@@ -9,17 +9,10 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/buildtools/fontgen/bdf"
-	"github.com/databeast/cyberhud/buildtools/fontgen/clone"
 	"github.com/databeast/cyberhud/buildtools/fontgen/codegen"
 	"github.com/databeast/cyberhud/buildtools/fontgen/ttf"
+	"github.com/databeast/cyberhud/buildtools/internal/fetch"
 )
-
-// Known upstream repository URLs.
-var repoURLs = map[string]string{
-	"spleen":   "https://github.com/fcambus/spleen.git",
-	"cozette":  "https://github.com/slavfox/Cozette.git",
-	"terminus": "https://github.com/mikebeaton/terminus-font-4.49.1.git",
-}
 
 func main() {
 	var (
@@ -233,37 +226,32 @@ func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 		return fmt.Errorf("-clone and -download are mutually exclusive")
 	}
 
-	// Resolve the module root so cache paths work regardless of cwd.
-	modRoot, err := findModuleRoot()
+	// Step 1: Ensure the pinned BDF source is in the cache.
+	cacheDir, err := fetch.Cache("fontgen")
 	if err != nil {
 		return fmt.Errorf("cannot locate module root: %w", err)
 	}
-
-	// Step 1: Ensure the BDF source is available.
 	var fullBDFPath string
 
 	if downloadURL != "" {
-		// Download mode: fetch BDF file directly from URL.
-		cacheDir := filepath.Join(modRoot, "tools/fontgen/.cache/downloads")
-		if err := clone.DownloadFile(downloadURL, cacheDir, bdfPath); err != nil {
-			return fmt.Errorf("download: %w", err)
+		sum, ok := downloads[downloadURL]
+		if !ok {
+			return fmt.Errorf("download URL %q is not pinned in sources.go", downloadURL)
 		}
-		fullBDFPath = filepath.Join(cacheDir, bdfPath)
+		fullBDFPath = filepath.Join(cacheDir, "downloads", bdfPath)
+		if err := fetch.Get(fetch.File{URL: downloadURL, SHA256: sum}, fullBDFPath); err != nil {
+			return err
+		}
 	} else {
-		// Clone mode: clone/pull upstream repo.
-		repoURL, ok := repoURLs[cloneName]
+		repo, ok := repos[cloneName]
 		if !ok {
 			return fmt.Errorf("unknown clone target %q (valid: spleen, terminus)", cloneName)
 		}
-		cacheDir := filepath.Join(modRoot, "tools/fontgen/.cache", cloneName)
-		cfg := clone.RepoConfig{
-			URL:      repoURL,
-			CacheDir: cacheDir,
-		}
-		if err := clone.EnsureRepo(cfg); err != nil {
+		dir := filepath.Join(cacheDir, cloneName)
+		if err := fetch.Checkout(repo, dir); err != nil {
 			return fmt.Errorf("clone %s: %w", cloneName, err)
 		}
-		fullBDFPath = filepath.Join(cacheDir, bdfPath)
+		fullBDFPath = filepath.Join(dir, bdfPath)
 	}
 	f, err := os.Open(fullBDFPath)
 	if err != nil {
@@ -350,22 +338,4 @@ func idToExportedIdentifier(id string) string {
 		}
 	}
 	return string(result)
-}
-
-// findModuleRoot walks up from the current working directory looking for go.mod.
-func findModuleRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", fmt.Errorf("go.mod not found in any parent directory")
-		}
-		dir = parent
-	}
 }

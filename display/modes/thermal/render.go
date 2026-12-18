@@ -5,11 +5,12 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
-	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
 // buildView constructs a full style.ViewData for the thermal mode, using the current
@@ -28,9 +29,7 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 			snap = fresh
 			// Fall through to normal rendering below.
 		} else {
-			return style.ViewData{
-				Items: []string{"Sampling..."},
-			}
+			return modekit.Message(style.NewStyleContext(hints, style.NoDecor()), "Sampling...")
 		}
 	}
 
@@ -40,101 +39,19 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 	//
 	// Adaptive layout: on space-constrained panels, auto-select minimal style
 	// and suppress chrome (title/hint) to maximize useful content rows.
-	totalRows := textlayout.MaxVisibleRows(hints, 0)
-
-	if totalRows <= 4 {
-		// constrained panels omit non-data chrome in style output
-	}
-	if totalRows <= 2 {
-		// constrained panels omit non-data chrome in style output
-	}
+	rowsCtx := style.NewStyleContext(hints, style.NoDecor())
+	totalRows := rowsCtx.Layout(0).MaxVisibleRows(rowsCtx.Metrics(tiercatalog.TierNormal))
 	if totalRows <= 3 {
 		pol.Substyle = "minimal"
 	}
 
 	// Registry-based dispatch: sub-style → alias → fitness.
-	s, reason := style.ResolveStyle(thermalRegistry, hints, "thermal", pol.Substyle)
-
-	// Construct StyleContext for the style boundary.
-	// Each style constructs its own bridge internally with its own PaddingPct.
-	ctx := style.NewStyleContext(hints)
-	vd := s.Build(snap, pol, ctx)
-
-	// Report style resolution metadata to the registry layer.
-	vd.StyleReport = style.StyleReport{
-		Name:   s.Name(),
-		Reason: reason,
+	res := style.ResolveStyle(thermalRegistry, hints, "thermal", pol.Substyle)
+	vd := res.Finish(res.Style.Build(source.ViewOf(snap, pol), res.Context(hints)))
+	if vd.Text.OffsetY < 0 {
+		vd.Text.OffsetY = 0
 	}
-
-	// Populate constant fields — suppress title/hint on constrained panels.
-
-	if vd.OffsetY < 0 {
-		vd.OffsetY = 0
-	}
-
 	return vd
-}
-
-// RenderCacheKey returns a string composed of formatted temperature values from
-// the latest snapshot concatenated with a policy fingerprint encoding all 10
-// policy fields, so the display registry can skip redundant redraws when neither
-// data nor config changed. When any zone is critical, a blink-state token is
-// appended that alternates each blinkTick. When show_led is true, an LED tick
-// parity token is appended that alternates each ledTick.
-//
-// pixelWidth and pixelHeight encode the instance-level panel dimensions so that
-// two instances on panels with different pixel dimensions produce distinct cache
-// keys. Pass 0, 0 when instance hints are unavailable.
-func RenderCacheKey(snap source.ThermalSnapshot, blinkTick int, ledTick int, elapsedMS int, pixelWidth, pixelHeight int) uint32 {
-	pol := GetPolicy()
-
-	var b strings.Builder
-
-	// Zone data section: "label:temp;label:temp;..."
-	for i, z := range snap.Zones {
-		if i > 0 {
-			b.WriteByte(';')
-		}
-		b.WriteString(fmt.Sprintf("%s:%.1f", z.Label, z.TempC))
-	}
-
-	// Policy fingerprint section: all 10 fields
-	b.WriteByte('|')
-	b.WriteString(fmt.Sprintf("substyle=%s,font=%s,refresh_ms=%d,warn=%d,crit=%d,unit=%s,accent=%s,led=%v,refresh_bar=%v",
-		pol.Substyle, pol.Font, pol.RefreshMS, pol.WarnThreshold, pol.CritThreshold, pol.Unit,
-		pol.FGColor, pol.ShowLED, pol.ShowRefreshBar))
-
-	// Blink token: appended when any zone is critical
-	anyCritical := false
-	for _, z := range snap.Zones {
-		ec := effectiveCritical(z, float64(pol.CritThreshold))
-		if z.TempC >= ec {
-			anyCritical = true
-			break
-		}
-	}
-	if anyCritical {
-		if blinkTick%2 == 0 {
-			b.WriteString("|B0")
-		} else {
-			b.WriteString("|B1")
-		}
-	}
-
-	// LED tick parity token: appended when show_led is true
-	if pol.ShowLED {
-		if ledTick%2 == 0 {
-			b.WriteString("|L0")
-		} else {
-			b.WriteString("|L1")
-		}
-	}
-
-	// Pixel dimensions section: encodes instance-level panel size so distinct
-	// panels produce distinct cache keys.
-	b.WriteString(fmt.Sprintf("|%dx%d", pixelWidth, pixelHeight))
-
-	return region.CalcRegionCacheKey(b.String())
 }
 
 // toFahrenheit converts a Celsius temperature to Fahrenheit.

@@ -16,6 +16,7 @@ package adafruit_128x64_oled_bonnet
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/ssd1306"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -23,19 +24,15 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-128x64-oled-bonnet",
 		Description: "Adafruit 128x64 OLED Bonnet (SSD1306 I2C) with joystick and two buttons",
-		Controller:  "ssd1306",
-		Monochrome:  true,
-		PPI:         panels.CalcPPI(128, 64, 1.3),
-		Config: driver.DriverConfig{
-			Width:  128,
-			Height: 64,
-		},
-		// I2C OLED — no DC/RST/SPI control pins. Bus defaults to the system I2C
-		// bus; address defaults to the controller's 0x3C.
-		DCPin:   "",
-		RSTPin:  "",
-		BusyPin: "",
-		BLPin:   "",
+		Screens: []panels.Screen{{
+			Controller: "ssd1306",
+			Driver: driver.DriverConfig{
+				Width:  128,
+				Height: 64,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", Busy: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(128, 64, 1.3),
 		Inputs: panels.InputPins{
 			Key1:       panels.GPIO5,
 			Key2:       panels.GPIO6,

@@ -2,16 +2,14 @@ package region_test
 
 import (
 	"fmt"
-	"hash/fnv"
 	"image"
 	"sync"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 	"pgregory.net/rapid"
 )
 
@@ -70,7 +68,7 @@ func (m *lifecycleInstance) Deactivate() {
 	})
 }
 
-func (m *lifecycleInstance) ActionHandler() action.Handler { return nil }
+func (m *lifecycleInstance) ActionHandler() modeapi.Handler { return nil }
 
 func (m *lifecycleInstance) BuildView() style.ViewData {
 	m.mu.Lock()
@@ -81,13 +79,7 @@ func (m *lifecycleInstance) BuildView() style.ViewData {
 		event:      "buildview",
 		seq:        *m.seqCounter,
 	})
-	return style.ViewData{FontIDs: []string{"test-font"}}
-}
-
-func (m *lifecycleInstance) RenderCacheKey() uint32 {
-	h := fnv.New32a()
-	h.Write([]byte(m.instanceID))
-	return h.Sum32()
+	return style.PlainText("test")
 }
 
 // TestProperty6_LifecycleOrdering_ActivateBeforeBuildView asserts that for any
@@ -117,7 +109,8 @@ func TestProperty6_LifecycleOrdering_ActivateBeforeBuildView(t *testing.T) {
 		r := region.NewRegion("test", bounds, surf)
 
 		// Set up a ModeFactory that creates lifecycleInstance mocks.
-		r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+		r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+			id := string(mid)
 			for _, mID := range modeIDs {
 				if mID == id {
 					constructionCounter++
@@ -140,7 +133,7 @@ func TestProperty6_LifecycleOrdering_ActivateBeforeBuildView(t *testing.T) {
 			modeIdx := rapid.IntRange(0, numModes-1).Draw(t, fmt.Sprintf("switch%d", i))
 			modeID := modeIDs[modeIdx]
 
-			err := r.SetMode(modeID)
+			err := region.SetModeForTesting(r, modeID)
 			if err != nil {
 				t.Fatalf("SetMode(%q) failed unexpectedly: %v", modeID, err)
 			}
@@ -286,7 +279,8 @@ func TestProperty6_LifecycleOrdering_DeactivateBeforeNextActivate(t *testing.T) 
 		surf := surface.New(bounds)
 		r := region.NewRegion("test2", bounds, surf)
 
-		r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+		r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+			id := string(mid)
 			for _, mID := range modeIDs {
 				if mID == id {
 					constructionCounter++
@@ -306,7 +300,7 @@ func TestProperty6_LifecycleOrdering_DeactivateBeforeNextActivate(t *testing.T) 
 		numSwitches := rapid.IntRange(2, 15).Draw(t, "numSwitches")
 		for i := 0; i < numSwitches; i++ {
 			modeIdx := rapid.IntRange(0, numModes-1).Draw(t, fmt.Sprintf("sw%d", i))
-			err := r.SetMode(modeIDs[modeIdx])
+			err := region.SetModeForTesting(r, modeIDs[modeIdx])
 			if err != nil {
 				t.Fatalf("SetMode(%q) error: %v", modeIDs[modeIdx], err)
 			}

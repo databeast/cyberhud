@@ -1,11 +1,9 @@
 package source
 
 import (
-	"image/color"
 	"strings"
 	"time"
 
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
@@ -72,15 +70,6 @@ func FormatTime(now time.Time, p Policy) string {
 // so replacing all ':' characters is safe.
 func replaceColons(s string, replacement rune) string {
 	return strings.ReplaceAll(s, ":", string(replacement))
-}
-
-// allowedFGColors lists all valid fgcolor policy values.
-var AllowedFGColors = []string{"cyan", "green", "amber", "red", "white", "none"}
-
-// resolveFGColor returns the primary RGBA for a named accent.
-// Unknown or "none" values resolve to opaque white.
-func resolveFGColor(name string) color.RGBA {
-	return sharedcolor.ResolveAccent(name)
 }
 
 // TimezoneValidator validates a timezone string. Accepts "local" as a special

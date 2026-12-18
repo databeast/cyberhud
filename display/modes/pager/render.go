@@ -3,9 +3,9 @@ package pager
 import (
 	"time"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/pager/source"
 	"github.com/databeast/cyberhud/display/modes/pager/styles"
-	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
@@ -24,13 +24,13 @@ import (
 // time since the previous pass, capped for scrolling. Both are threaded in from
 // the instance, so this function stays a pure translation of (policy, hints,
 // style, elapsed) into a frame.
-func buildView(hints textlayout.TextHints, pol source.Policy, s style.Style[source.PagerSnapshot, source.Policy], reason string, elapsed time.Duration, anim instanceAnim) style.ViewData {
+func buildView(hints textlayout.TextHints, pol source.Policy, res style.Resolved[source.PagerSnapshot], elapsed time.Duration, anim instanceAnim) style.ViewData {
+	ctx := res.Context(hints)
+
 	// No source configured → neutral status, no style dispatch.
 	if pol.Source == "" {
-		return buildNoSourceView()
+		return modekit.Message(ctx, "[pager] no source")
 	}
-
-	ctx := style.NewStyleContext(hints)
 	layout := source.ComputeLayout(ctx)
 	sc := source.ClassifySurface(hints)
 	// The typer and smooth sub-styles lay text out inside the padded content
@@ -44,18 +44,16 @@ func buildView(hints textlayout.TextHints, pol source.Policy, s style.Style[sour
 	// Resolve this pass's frame: advance the active animation and select the
 	// visible lines. The snapshot that comes back is fully settled.
 	snap := resolveFrame(sc, layout, pol, elapsed, anim)
-	snap.Presentation = styles.PresentationOf(s)
+	snap.Presentation = styles.PresentationOf(res.Style)
 
 	// The style places the frame; which plane it commits to follows from
 	// snap.IsSlow.
-	vd := s.Build(snap, pol, ctx)
-	vd.StyleReport = style.ReportFor(s, reason, hints)
-	return vd
+	return res.Finish(res.Style.Build(snap, ctx))
 }
 
 // resolveStyle picks the pager style for a panel through the registry:
 // configured → alias → fitness.
-func resolveStyle(hints textlayout.TextHints, pol source.Policy) (style.Style[source.PagerSnapshot, source.Policy], string) {
+func resolveStyle(hints textlayout.TextHints, pol source.Policy) style.Resolved[source.PagerSnapshot] {
 	return style.ResolveStyle(pagerRegistry, hints, "pager", pol.Substyle)
 }
 
@@ -66,7 +64,6 @@ func resolveStyle(hints textlayout.TextHints, pol source.Policy) (style.Style[so
 // style receives a ready-to-place window.
 func resolveFrame(sc source.SurfaceClass, layout source.Layout, pol source.Policy, elapsed time.Duration, anim instanceAnim) source.PagerSnapshot {
 	base := source.PagerSnapshot{
-		Policy:         pol,
 		IsSlow:         sc.IsSlow(),
 		RowHeight:      layout.RowHeight,
 		VisibleColumns: layout.VisibleColumns,
@@ -86,7 +83,7 @@ func resolveFrame(sc source.SurfaceClass, layout source.Layout, pol source.Polic
 			return base
 		}
 		if elapsed > 0 {
-			page.Tick(elapsed, lines, firstLine, layout.VisibleRows, pol.FadeOutMS, pol.FadeInMS, pol.MaxWaitS)
+			page.Tick(elapsed, lines, firstLine, layout.VisibleRows, pol.FadeOut, pol.FadeIn, pol.MaxWait)
 		}
 		base.Lines = source.PageFrame(page, layout)
 		base.Phase = page.Phase()
@@ -129,65 +126,4 @@ func resolveFrame(sc source.SurfaceClass, layout source.Layout, pol source.Polic
 type instanceAnim struct {
 	typer  *source.TyperState
 	smooth *source.SmoothScrollState
-}
-
-// buildNoSourceView is the neutral status shown when no data source is set.
-func buildNoSourceView() style.ViewData {
-	return style.ViewData{
-		Items: []string{"[pager] no source"},
-	}
-}
-
-// RenderCacheKey returns a change-detection key incorporating the buffer
-// sequence, the resolved scroll offset or page phase+fade, and a policy
-// fingerprint.
-func renderCacheKey(anim instanceAnim) uint32 {
-	_, buf, scroll, page := source.ActiveStateSnapshot()
-
-	pol := GetPolicy()
-	fp := pol.Fingerprint()
-
-	var seq uint64
-	if buf != nil {
-		seq = buf.Seq()
-	}
-
-	var token string
-	switch {
-	case anim.typer != nil:
-		return region.CalcRegionCacheKey("pager", seq, anim.typer.Revision(), fp)
-	case anim.smooth != nil:
-		token = "s" + itoa(anim.smooth.OffsetPx())
-	case scroll != nil:
-		token = itoa(scroll.OffsetPx())
-	case page != nil:
-		token = itoa(int(page.Phase())) + ":" + itoa(int(page.Fade().Opacity()*100))
-	default:
-		token = "0"
-	}
-
-	return region.CalcRegionCacheKey("pager", seq, token, fp)
-}
-
-// itoa is a tiny strconv.Itoa avoiding an import churn in the cache-key path.
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	neg := n < 0
-	if neg {
-		n = -n
-	}
-	var b [20]byte
-	i := len(b)
-	for n > 0 {
-		i--
-		b[i] = byte('0' + n%10)
-		n /= 10
-	}
-	if neg {
-		i--
-		b[i] = '-'
-	}
-	return string(b[i:])
 }

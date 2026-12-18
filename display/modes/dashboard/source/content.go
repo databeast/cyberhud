@@ -1,6 +1,9 @@
 package source
 
 import (
+	"image/color"
+
+	"github.com/databeast/cyberhud/internal/version"
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
@@ -21,9 +24,17 @@ type DashboardContent struct {
 	Health host.Health
 }
 
+// View is what a dashboard style places: the content and the accent the
+// policy resolves to.
+type View struct {
+	DashboardContent
+	Accent color.RGBA
+}
+
 // BuildDashboardContent resolves current system state into a DashboardContent.
 // Host facts (hostname, uptime, IP) and the health roll-up come from the shared
-// runtime/host package; wifi SSID and build version are dashboard-specific. If a
+// runtime/host package, the build version from internal/version, and the wifi
+// SSID is dashboard-specific. If a
 // test override is set (via SetTestDashboardContent), returns that instead.
 func BuildDashboardContent() DashboardContent {
 	if data, ok := getTestOverride(); ok {
@@ -37,10 +48,10 @@ func BuildDashboardContent() DashboardContent {
 
 	return DashboardContent{
 		Hostname:  host.Hostname(),
-		Uptime:    FormatUptime(host.Uptime()),
+		Uptime:    GetUptime(),
 		IPAddress: ip,
 		WifiSSID:  GetWifiSSID(),
-		Version:   GetVersion(),
+		Version:   version.String(),
 		Health:    host.Report(),
 	}
 }

@@ -12,22 +12,18 @@ import (
 // this specific resolution and PPI.
 
 var GrayscaleSlow480x800Style = styleDef{
-	name: "grayscale-slow-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 480, H: 800},
 }
 
 var GrayscaleFast480x800Style = styleDef{
-	name: "grayscale-fast-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 800},
+	p:  Params{Fast: true},
 }
 
 var ColorSlow480x800Style = styleDef{
-	name: "color-slow-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 480, H: 800},
 }
 
 var ColorLarge480x800Style = styleDef{
-	name: "color-fast-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 800},
 }

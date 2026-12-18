@@ -33,19 +33,7 @@ When the source is empty or unset, the mode displays a neutral status message in
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `source` | string | Absolute path to file, pipe, or Unix domain socket to tail for incoming text data | | any valid string (absolute filesystem path) |
-| `scroll_speed` | int | Pixels per second for smooth scroll on fast displays controlling upward text flow velocity | 60 | any valid int (1–1000) |
-| `type_speed` | int | Characters per second revealed by typer on fast displays | 30 | any valid int (1–1000) |
-| `max_lines` | int | Maximum buffered lines in the ring buffer limiting how much scrollback the mode retains | 24 | any valid int (1–1000) |
-| `scan_ms` | int | Reconnect interval in milliseconds controlling how often the mode retries a missing data source | 500 | any valid int (100–30000) |
-| `font` | string | Font family identifier for text rendering, or empty string for automatic panel-fitted selection | | any valid string (font ID or empty for auto) |
-| `fade_out_ms` | int | Fade-out duration in milliseconds for page transitions on slow-refresh displays | 300 | any valid int (0+) |
-| `fade_in_ms` | int | Fade-in duration in milliseconds for page transitions on slow-refresh displays | 300 | any valid int (0+) |
-| `line_time_ms` | int | Per-line reading time in milliseconds controlling page cadence pacing on slow displays | 1000 | any valid int (1+) |
-| `max_wait_s` | int | Maximum wait seconds for a full page before showing a partial page on slow displays | 30 | any valid int (1+) |
-| `substyle` | string | Presentation; empty picks one for each region | (empty) | empty, typer, smooth |
+--8<-- "_generated/options/pager.md"
 
 ## Policy Fields
 

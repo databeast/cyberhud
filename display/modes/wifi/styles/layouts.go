@@ -6,6 +6,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/mathx"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/wifi/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -32,14 +33,14 @@ import (
 // bitmap font cannot even draw), and frees the layout from counting blank rows
 // as occupied height (which previously pushed the ink into the top third and
 // abandoned the bottom half of short panels).
-func buildSlowWifi(data source.WifiData, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func buildSlowWifi(data source.WifiData, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
 	const paddingPct = 4
 	bridge := ctx.Layout(paddingPct)
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
 	if cw <= 0 || chh <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}, PaddingPct: paddingPct}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	// Border: the slow engine's sharp frame is its border default (see
@@ -51,7 +52,7 @@ func buildSlowWifi(data source.WifiData, pol source.Policy, ctx style.StyleConte
 	// and the segmented bar carries the signal level by FILL, not hue.
 	accent := color.RGBA{255, 255, 255, 255}
 	if d.p.Color {
-		accent = resolveFGColor(pol.FGColor)
+		accent = opt.Accent
 	}
 
 	switch data.ConnectionState {
@@ -62,13 +63,11 @@ func buildSlowWifi(data source.WifiData, pol source.Policy, ctx style.StyleConte
 		sprites = slowStatus(sprites, bridge, ctx, d, "WiFi N/A",
 			color.RGBA{120, 120, 120, 255}, source.Unavailable, accent)
 	default:
-		sprites = slowConnected(sprites, data, pol, bridge, ctx, d, accent)
+		sprites = slowConnected(sprites, data, opt, bridge, ctx, d, accent)
 	}
 
 	return style.ViewData{
 		Sprites: sprites,
-
-		PaddingPct: paddingPct,
 	}
 }
 
@@ -80,7 +79,8 @@ func slowStatus(sprites []widgets.Sprite, bridge layout.LayoutCalculator, ctx st
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	tint := accent
 	textColor := msgColor
@@ -106,7 +106,7 @@ func slowStatus(sprites []widgets.Sprite, bridge layout.LayoutCalculator, ctx st
 		if iconY < oy {
 			iconY = oy
 		}
-		sprites = append(sprites, widgets.Sprite{Image: icon, Position: image.Point{X: iconX, Y: iconY}, Label: "wifi-icon"})
+		sprites = append(sprites, widgets.Sprite{Image: icon, Place: widgets.At(image.Point{X: iconX, Y: iconY}), Label: "wifi-icon"})
 	}
 
 	msgH := mathx.Clamp(chh/5, 12, 48)
@@ -119,12 +119,13 @@ func slowStatus(sprites []widgets.Sprite, bridge layout.LayoutCalculator, ctx st
 // segmented signal bar, a quiet SSID with its icon, and an IP footer — stacked
 // and vertically centered as one block so short panels breathe instead of
 // abandoning their lower half.
-func slowConnected(sprites []widgets.Sprite, data source.WifiData, pol source.Policy,
+func slowConnected(sprites []widgets.Sprite, data source.WifiData, opt source.Settings,
 	bridge layout.LayoutCalculator, ctx style.StyleContext, d def, accent color.RGBA) []widgets.Sprite {
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	barLevel := source.SignalToBarLevel(data.SignalStrength)
 	qColor := source.QualityColor(barLevel, accent)
@@ -150,14 +151,14 @@ func slowConnected(sprites []widgets.Sprite, data source.WifiData, pol source.Po
 	ssidH := mathx.Clamp(base/7, 8, 40)     // SSID label
 	footerH := mathx.Clamp(base/9, 7, 32)   // IP / detail line
 
-	detailLine := signalForwardDetailLine(data, pol)
+	detailLine := signalForwardDetailLine(data, opt)
 
 	// --- Decide which bands fit, dropping from the bottom (detail, then IP). ---
 	gap := mathx.Clamp(base/20, 2, 12)
 	bands := []slowBand{
 		// Readout: the plain-language quality word (bars mode) or exact figure.
 		{readoutH, func(y int) {
-			readout := signalForwardReadout(data, pol, barLevel)
+			readout := signalForwardReadout(data, opt, barLevel)
 			sprites = placeLabel(sprites, ctx, readout, ox, y, cw, readoutH, qColor, "signal-readout")
 		}},
 		// Segmented signal bar — the e-paper-safe hero. Hard chunks carry the
@@ -223,7 +224,8 @@ func slowConnectedVertical(sprites []widgets.Sprite, data source.WifiData, bridg
 
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	labelH := mathx.Clamp(cw/2, 7, 14)
 	ipPresent := data.IPAddress != ""
@@ -319,10 +321,10 @@ func placeSSID(sprites []widgets.Sprite, ctx style.StyleContext, ssid string, ac
 	x := bandX + (bandW-blockW)/2
 	if icon != nil {
 		iconY := bandY + (bandH-iconSize)/2
-		sprites = append(sprites, widgets.Sprite{Image: icon, Position: image.Point{X: x, Y: iconY}, Label: "wifi-icon"})
+		sprites = append(sprites, widgets.Sprite{Image: icon, Place: widgets.At(image.Point{X: x, Y: iconY}), Label: "wifi-icon"})
 		x += iconSize + iconGap
 	}
-	nameSp.Position = image.Point{X: x, Y: bandY + (bandH-nameSp.Image.Bounds().Dy())/2}
+	nameSp.Place = widgets.At(image.Point{X: x, Y: bandY + (bandH-nameSp.Image.Bounds().Dy())/2})
 	nameSp.Label = "ssid"
 	return append(sprites, *nameSp)
 }

@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -12,10 +13,9 @@ import (
 // rows are dropped from the bottom; when a row is too wide, it takes a smaller
 // font tier. The poster's frame, when it has one, is the style's Params.Decor.
 func posterBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
-	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 2})
+	bridge := ctx.Layout(posterPaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	largeEntry := ctx.Entry(tiercatalog.TierLarge)
@@ -85,9 +85,10 @@ func posterBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.V
 		visibleRows[i].entry = ctx.Entry(tier)
 	}
 
-	offsets := make([]style.TTYX, len(visibleRows))
+	rows := make([]style.Row, len(visibleRows))
 	for i, r := range visibleRows {
-		offsets[i] = bridge.CenterX(len([]rune(r.text)), layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, r.entry.FontID))
+		m := ctx.Metrics(r.tier)
+		rows[i] = style.Row{Text: r.text, Font: m, X: bridge.CenterX(len([]rune(r.text)), m), Height: r.entry.RowHeight}
 	}
 
 	var blockHeight int
@@ -102,11 +103,8 @@ func posterBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.V
 		offsetY = 0
 	}
 
-	items := make([]string, len(visibleRows))
-	tiers := make([]tiercatalog.Tier, len(visibleRows))
-	for i, r := range visibleRows {
-		items[i] = r.text
-		tiers[i] = r.tier
-	}
-	return style.ViewData{Items: items, Tiers: tiers, LineOffsets: offsets, OffsetY: offsetY, PaddingPct: 2}
+	return style.ViewData{Text: style.TextBlock{Rows: rows, OffsetY: offsetY, Visible: len(rows), PaddingPct: posterPaddingPct}}
 }
+
+// posterPaddingPct is the poster's inset.
+const posterPaddingPct = 2

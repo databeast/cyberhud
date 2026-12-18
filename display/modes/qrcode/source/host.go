@@ -3,7 +3,6 @@ package source
 import (
 	"os/user"
 
-	wifisource "github.com/databeast/cyberhud/display/modes/wifi/source"
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
@@ -23,7 +22,10 @@ func DeviceHost() Host {
 	return Host{
 		Hostname: host.Hostname,
 		IP:       host.PrimaryIP,
-		SSID:     func() string { return wifisource.GatherWifiState().SSID },
+		SSID: func() string {
+			ssid, _ := host.WifiSSID()
+			return string(ssid)
+		},
 		User: func() string {
 			if u, err := user.Current(); err == nil {
 				return u.Username
@@ -33,9 +35,9 @@ func DeviceHost() Host {
 	}
 }
 
-// SetHostForTest replaces the device facts and returns a function that
+// SetHost replaces the device facts and returns a function that
 // restores the real ones.
-func SetHostForTest(h Host) (restore func()) {
+func SetHost(h Host) (restore func()) {
 	prev := hostFacts
 	hostFacts = h
 	return func() { hostFacts = prev }

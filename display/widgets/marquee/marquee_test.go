@@ -130,12 +130,12 @@ func TestIntegration_MarqueeComposition(t *testing.T) {
 			imgBounds.Dx(), imgBounds.Dy(), expectedWidth, expectedHeight)
 	}
 
-	if sprite.Position != bounds.Min {
-		t.Errorf("Sprite.Position = %v, want %v", sprite.Position, bounds.Min)
+	if sprite.Place.Rect.Min != bounds.Min {
+		t.Errorf("Sprite.Position = %v, want %v", sprite.Place.Rect.Min, bounds.Min)
 	}
 
 	// Verify at least some pixels are non-zero (characters were rendered)
-	rgba, ok := sprite.Image.(*image.RGBA)
+	rgba, ok := sprite.Image, sprite.Image != nil
 	if !ok {
 		t.Fatal("Sprite.Image is not *image.RGBA")
 	}
@@ -320,9 +320,9 @@ func TestProp_MarqueeSpriteDimensions(t *testing.T) {
 		}
 
 		// Position must equal Bounds.Min
-		if sprite.Position != cfg.Bounds.Min {
+		if sprite.Place.Rect.Min != cfg.Bounds.Min {
 			t.Fatalf("Sprite.Position = %v, want Bounds.Min = %v",
-				sprite.Position, cfg.Bounds.Min)
+				sprite.Place.Rect.Min, cfg.Bounds.Min)
 		}
 	})
 }

@@ -8,12 +8,10 @@ import (
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
-// selectTier picks the primary font tier for a region of the given pixel height.
-//
-// Delegates to style.TierForHeight so that the USB mode inherits centralized tier
-// thresholds without maintaining its own copy.
-func selectTier(pixelHeight int) tiercatalog.Tier {
-	return style.TierForHeight(pixelHeight)
+// selectTier picks the primary font tier for a region of the given pixel
+// height that stacks the given number of rows (style.TierForHeight).
+func selectTier(ctx style.StyleContext, pixelHeight, rows int) tiercatalog.Tier {
+	return style.TierForHeight(ctx.FontCatalog(), pixelHeight, rows)
 }
 
 // secondaryTier returns the tier one step below the given primary tier.

@@ -25,8 +25,7 @@ const (
 //   - otherwise → SurfaceFast
 //   - zero-value / unavailable hints → SurfaceFast
 func ClassifySurface(hints textlayout.TextHints) SurfaceClass {
-	switch hints.Capability {
-	case textlayout.CapMonoSlow, textlayout.CapGrayscaleSlow, textlayout.CapColorSlow:
+	if hints.Capability.Valid() && !hints.Capability.Fast() {
 		return SurfaceSlow
 	}
 	if hints.PreferEventRefresh {

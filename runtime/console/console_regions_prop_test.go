@@ -11,8 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/coordinator"
-	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/runtime/console"
 	"pgregory.net/rapid"
@@ -50,7 +48,7 @@ func TestProperty_RegionListingFormatCompleteness(t *testing.T) {
 		}
 
 		regions := make([]regionInput, 0, numRegions)
-		coordRegions := make([]coordinator.Region, 0, numRegions)
+		coordRegions := make([]testRegion, 0, numRegions)
 
 		for i := 0; i < numRegions; i++ {
 			// Generate a unique surface name matching [a-z][a-z0-9-]*
@@ -83,7 +81,7 @@ func TestProperty_RegionListingFormatCompleteness(t *testing.T) {
 				current: modes[0], // default is first mode
 			}
 			regions = append(regions, ri)
-			coordRegions = append(coordRegions, coordinator.Region{
+			coordRegions = append(coordRegions, testRegion{
 				Index:   i,
 				Name:    name,
 				Modes:   modes,
@@ -92,16 +90,15 @@ func TestProperty_RegionListingFormatCompleteness(t *testing.T) {
 		}
 
 		// Create coordinator state with the generated regions.
-		state := coordinator.NewState(coordRegions...)
+		state := newTestDisplay(t, coordRegions...)
 
 		// Create a console server with this state.
 		sockPath := filepath.Join(t.TempDir(), "test.sock")
 		if runtime.GOOS == "windows" {
 			sockPath = filepath.Join(t.TempDir(), "t.sock")
 		}
-		scanner := source.New(nil, 0)
 		gm := gpiomgr.New()
-		srv := console.New(sockPath, func() *source.Scanner { return scanner }, gm, nil, state, nil, nil, "")
+		srv := console.New(sockPath, nil, gm, nil, state, nil, nil, nil, nil)
 		if err := srv.Start(); err != nil {
 			t.Fatalf("server start: %v", err)
 		}

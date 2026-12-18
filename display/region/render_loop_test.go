@@ -17,7 +17,7 @@ type recordingRenderer struct {
 	err   map[string]error
 }
 
-func (r *recordingRenderer) Render(reg *Region) error {
+func (r *recordingRenderer) Render(reg *Region, _ LoopControl) error {
 	r.mu.Lock()
 	r.seen = append(r.seen, reg.Name())
 	p := r.panic[reg.Name()]
@@ -61,7 +61,7 @@ type recordingDispatcher struct {
 	}
 }
 
-func (d *recordingDispatcher) Dispatch(r *Region, ev input.Event) {
+func (d *recordingDispatcher) Dispatch(r *Region, ev input.Event, _ LoopControl) {
 	d.got = append(d.got, struct {
 		region string
 		ev     input.Event

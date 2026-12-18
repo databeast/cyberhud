@@ -30,13 +30,7 @@ The mode supports multiple resolution-specific styles organized by panel capabil
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `fgcolor` | string | Foreground color for WiFi display elements including signal bars, icon, and text on color-capable panels | green | cyan, green, amber, red, white, none |
-| `signal_display` | string | Signal strength display format controlling how wireless signal quality is shown visually on the panel | bars | bars, percentage, dbm |
-| `show_frequency` | bool | Show the WiFi frequency band (2.4GHz or 5GHz) in the connection details area of the display | true | true, false |
-| `show_interface` | bool | Show the wireless interface name (e.g. wlan0) in the connection details area on the display | true | true, false |
-| `show_channel` | bool | Show the WiFi channel number derived from the current frequency in the details area | true | true, false |
+--8<-- "_generated/options/wifi.md"
 
 ## CLI Examples
 

@@ -17,32 +17,34 @@ import (
 // value (no override), which routes every style through adaptiveBuild — the one
 // live-functions view this mode delivers.
 type Params struct {
-	BuildFn func(data GpioSnapshot, pol Policy, ctx style.StyleContext, d def) style.ViewData
+	BuildFn func(data GpioSnapshot, ctx style.StyleContext, d def) style.ViewData
 }
 
+// def is the declaration form of a GPIO style: its identity, the text it
+// needs the panel to hold, and an optional override.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[GpioSnapshot, Policy] = def{}
+var _ style.Style[GpioSnapshot] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(data GpioSnapshot, pol Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(data GpioSnapshot, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(data, ctx, d)
 	}
 	// Every style renders the single live-functions view: "what is the header
 	// doing, right now?"
-	return adaptiveBuild(data, pol, ctx, d)
+	return adaptiveBuild(data, ctx, d)
 }
 
 // adaptiveBuild renders the live-functions view at every panel size, so there
@@ -52,7 +54,7 @@ func (d def) Build(data GpioSnapshot, pol Policy, ctx style.StyleContext) style.
 // and truncates text to the width, so a tiny strip shows fewer, tighter rows of
 // the SAME per-function unit rather than a different representation. Color vs
 // mono is handled inside the builder.
-func adaptiveBuild(data GpioSnapshot, pol Policy, ctx style.StyleContext, d def) style.ViewData {
+func adaptiveBuild(data GpioSnapshot, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 	if hints.PixelWidth == 0 || hints.PixelHeight == 0 {
 		return style.ViewData{}

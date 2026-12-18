@@ -2,22 +2,16 @@ package styles
 
 import (
 	"github.com/databeast/cyberhud/display/modes/gpio_control/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 )
 
 var CompactStyle = def{
-	name: "compact",
-	reqs: style.SurfaceRequirements{
-		MinWidth:        0,
-		MinHeight:       0,
-		PreferredWidth:  0,
-		PreferredHeight: 0,
-		Capability:      style.MonoSlow,
-	},
-	p: Params{BuildFn: compactBuild},
+	id: style.ID{Named: "compact", Cap: style.MonoSlow},
+	p:  Params{BuildFn: compactBuild},
 }
 
-func compactBuild(snapshot source.Data, _ source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func compactBuild(snapshot source.Data, ctx style.StyleContext, d def) style.ViewData {
 	bridge := ctx.Layout(0)
 
 	pins := snapshot.Pins
@@ -26,10 +20,7 @@ func compactBuild(snapshot source.Data, _ source.Policy, ctx style.StyleContext,
 	colors := BuildColors(pins)
 
 	if len(pins) == 0 {
-		return style.ViewData{
-			Items:  items,
-			Colors: colors,
-		}
+		return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
 	}
 
 	// Build LED sprites using bridge metrics.
@@ -54,9 +45,5 @@ func compactBuild(snapshot source.Data, _ source.Policy, ctx style.StyleContext,
 		}
 	}
 
-	return style.ViewData{
-		Items:   items,
-		Colors:  colors,
-		Sprites: sprites,
-	}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}, Sprites: sprites}
 }

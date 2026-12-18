@@ -24,11 +24,7 @@ The mode renders a static placeholder view ("Cycling modes...") since its primar
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| interval | duration | Time between automatic mode switches | 30s | 5s to 10m (any valid Go duration) |
-| modes | string-list | Ordered list of mode IDs to cycle through (empty = all available on region) | (empty) | comma-separated mode IDs |
-| regions | int-list | Region indices to cycle on (empty = activating region only) | (empty) | comma-separated non-negative integers (max 16) |
+--8<-- "_generated/options/cycle.md"
 
 Configure options via the CLI:
 

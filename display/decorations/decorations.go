@@ -24,7 +24,9 @@
 package decorations
 
 import (
+	"fmt"
 	"image/color"
+	"strings"
 
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -54,8 +56,8 @@ func PanelFor(hints textlayout.TextHints) Panel {
 	return Panel{
 		Width:  hints.PixelWidth,
 		Height: hints.PixelHeight,
-		Mono:   c == textlayout.CapMonoSlow || c == textlayout.CapMonoFast,
-		Fast:   c == textlayout.CapMonoFast || c == textlayout.CapGrayscaleFast || c == textlayout.CapColorFast,
+		Mono:   c.Mono(),
+		Fast:   c.Fast(),
 	}
 }
 
@@ -107,6 +109,19 @@ func ColorNames() []string {
 	return append(sharedcolor.Names(), string(Accent))
 }
 
+// ParseColorName returns the color name s refers to, ignoring case and
+// surrounding space: Accent or a palette name. Any other name is an error.
+func ParseColorName(s string) (ColorName, error) {
+	if ColorName(strings.ToLower(strings.TrimSpace(s))) == Accent {
+		return Accent, nil
+	}
+	n, err := sharedcolor.Parse(s)
+	if err != nil {
+		return "", fmt.Errorf("unknown color %q; colors are [%s]", s, strings.Join(ColorNames(), ", "))
+	}
+	return ColorName(n), nil
+}
+
 // White is the color decorations draw in on mono panels, and for Accent when
 // the style reports no accent.
 var White = color.RGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}
@@ -120,5 +135,5 @@ func ResolveColor(name ColorName, accent color.RGBA) color.RGBA {
 		}
 		return accent
 	}
-	return sharedcolor.Lookup(string(name))
+	return sharedcolor.Name(name).RGBA()
 }

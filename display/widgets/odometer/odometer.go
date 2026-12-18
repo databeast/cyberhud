@@ -111,7 +111,7 @@ func Render(cfg Config, value float64) *widgets.Sprite {
 		}
 		x += m.GlyphAdvance
 	}
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "odometer"}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "odometer"}
 }
 
 // Text is the settled string Render would show for value with no wheel mid-roll,

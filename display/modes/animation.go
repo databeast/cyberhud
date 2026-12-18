@@ -1,6 +1,10 @@
 package displaymodes
 
-import "time"
+import (
+	"time"
+
+	"github.com/databeast/cyberhud/display/modeapi"
+)
 
 // Animation is embeddable per-instance frame state for an animated mode: the
 // hosting Region's clock, the previous frame's instant, and a frame count.
@@ -28,9 +32,16 @@ import "time"
 //
 // Call Step exactly once per BuildView, after ApplySpeed.
 type Animation struct {
+	PanelHints
 	RegionClock
 	last   time.Time
 	frames uint64
+}
+
+// NewAnimation returns the frame state for an instance constructed with env:
+// the region's hints and clock, and no frames yet.
+func NewAnimation(env modeapi.Env) Animation {
+	return Animation{PanelHints: NewPanelHints(env), RegionClock: NewRegionClock(env)}
 }
 
 // Step begins a frame. It returns the animation time elapsed since the previous

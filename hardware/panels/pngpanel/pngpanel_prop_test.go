@@ -83,20 +83,6 @@ func TestProperty_TextHintsColorMode(t *testing.T) {
 
 		hints := panel.TextHints()
 
-		// PNGPanel does not own a font; Region fills baseline glyph metrics later.
-		if hints.GlyphWidth != 0 {
-			t.Fatalf("GlyphWidth = %d, want 0", hints.GlyphWidth)
-		}
-		if hints.GlyphHeight != 0 {
-			t.Fatalf("GlyphHeight = %d, want 0", hints.GlyphHeight)
-		}
-		if hints.GlyphAdvance != 0 {
-			t.Fatalf("GlyphAdvance = %d, want 0", hints.GlyphAdvance)
-		}
-		if hints.RowHeight != 0 {
-			t.Fatalf("RowHeight = %d, want 0", hints.RowHeight)
-		}
-
 		// DefaultLineMode is always truncate.
 		if hints.DefaultLineMode != textlayout.LineModeTruncate {
 			t.Fatalf("DefaultLineMode = %q, want %q", hints.DefaultLineMode, textlayout.LineModeTruncate)

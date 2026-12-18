@@ -15,430 +15,169 @@ import (
 	_ "github.com/databeast/cyberhud/hardware/panels/waveshare_triple_screen"
 )
 
-func TestPanelRegistration(t *testing.T) {
-	t.Run("Get returns panel without error", func(t *testing.T) {
-		_, err := panels.Get("waveshare-triple-screen")
-		if err != nil {
-			t.Fatalf("panels.Get(\"waveshare-triple-screen\") returned error: %v", err)
-		}
-	})
+func triple(t *testing.T) panels.Definition {
+	t.Helper()
+	def, err := panels.Get("waveshare-triple-screen")
+	if err != nil {
+		t.Fatalf("panels.Get(\"waveshare-triple-screen\") returned error: %v", err)
+	}
+	return def
+}
 
+func TestPanelRegistration(t *testing.T) {
 	t.Run("name appears in Names()", func(t *testing.T) {
-		names := panels.Names()
 		found := false
-		for _, n := range names {
+		for _, n := range panels.Names() {
 			if strings.EqualFold(n, "waveshare-triple-screen") {
 				found = true
 				break
 			}
 		}
 		if !found {
-			t.Errorf("panels.Names() = %v, want it to contain %q", names, "waveshare-triple-screen")
+			t.Errorf("panels.Names() = %v, want it to contain %q", panels.Names(), "waveshare-triple-screen")
 		}
 	})
 
-	t.Run("Controller is virtual", func(t *testing.T) {
-		def, err := panels.Get("waveshare-triple-screen")
-		if err != nil {
-			t.Fatalf("Get returned error: %v", err)
-		}
-		if def.Controller != "virtual" {
-			t.Errorf("Controller = %q, want %q", def.Controller, "virtual")
+	t.Run("controller is virtual", func(t *testing.T) {
+		if got := triple(t).ControllerName(); got != "virtual" {
+			t.Errorf("ControllerName() = %q, want %q", got, "virtual")
 		}
 	})
 
-	t.Run("Virtual slice has length 3", func(t *testing.T) {
-		def, err := panels.Get("waveshare-triple-screen")
-		if err != nil {
-			t.Fatalf("Get returned error: %v", err)
-		}
-		if len(def.Virtual) != 3 {
-			t.Errorf("len(Virtual) = %d, want 3", len(def.Virtual))
+	t.Run("three screens", func(t *testing.T) {
+		def := triple(t)
+		if len(def.Screens) != 3 || !def.Multi() {
+			t.Errorf("len(Screens) = %d, Multi = %v; want 3, true", len(def.Screens), def.Multi())
 		}
 	})
 }
 
+// screenWant is what one of the panel's screens is declared as.
+type screenWant struct {
+	name         string
+	controller   panels.Controller
+	spi          string
+	width        int
+	height       int
+	madctl       uint8
+	xOff, yOff   int
+	dc, rst, bl  panels.Pin
+	defaultMode  string
+	screenNumber int
+}
+
+func checkScreen(t *testing.T, want screenWant) {
+	t.Helper()
+	def := triple(t)
+	if len(def.Screens) <= want.screenNumber {
+		t.Fatalf("panel has %d screens, need at least %d", len(def.Screens), want.screenNumber+1)
+	}
+	s := def.Screens[want.screenNumber]
+	if s.Name != want.name {
+		t.Errorf("Name = %q, want %q", s.Name, want.name)
+	}
+	if s.Controller != want.controller {
+		t.Errorf("Controller = %q, want %q", s.Controller, want.controller)
+	}
+	if got := s.Wiring.SPI.String(); got != want.spi {
+		t.Errorf("SPI = %q, want %q", got, want.spi)
+	}
+	if s.Driver.Width != want.width || s.Driver.Height != want.height {
+		t.Errorf("size = %dx%d, want %dx%d", s.Driver.Width, s.Driver.Height, want.width, want.height)
+	}
+	if s.Driver.MADCTL != want.madctl {
+		t.Errorf("MADCTL = 0x%02X, want 0x%02X", s.Driver.MADCTL, want.madctl)
+	}
+	if s.Driver.XOffset != want.xOff || s.Driver.YOffset != want.yOff {
+		t.Errorf("offset = (%d,%d), want (%d,%d)", s.Driver.XOffset, s.Driver.YOffset, want.xOff, want.yOff)
+	}
+	if s.Wiring.DC != want.dc || s.Wiring.RST != want.rst || s.Wiring.BL != want.bl {
+		t.Errorf("pins DC/RST/BL = %q/%q/%q, want %q/%q/%q",
+			s.Wiring.DC, s.Wiring.RST, s.Wiring.BL, want.dc, want.rst, want.bl)
+	}
+	if s.Policy.Default != want.defaultMode {
+		t.Errorf("default mode = %q, want %q", s.Policy.Default, want.defaultMode)
+	}
+}
+
 func TestCenterMainScreen(t *testing.T) {
-	def, err := panels.Get("waveshare-triple-screen")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if len(def.Virtual) < 1 {
-		t.Fatalf("Virtual slice has length %d, need at least 1", len(def.Virtual))
-	}
-	s := def.Virtual[0]
-
-	t.Run("Name", func(t *testing.T) {
-		if s.Name != "main" {
-			t.Errorf("Name = %q, want %q", s.Name, "main")
-		}
-	})
-
-	t.Run("Controller", func(t *testing.T) {
-		if s.Controller != "st7789" {
-			t.Errorf("Controller = %q, want %q", s.Controller, "st7789")
-		}
-	})
-
-	t.Run("SPI", func(t *testing.T) {
-		if s.SPI != "SPI1.0" {
-			t.Errorf("SPI = %q, want %q", s.SPI, "SPI1.0")
-		}
-	})
-
-	t.Run("Width", func(t *testing.T) {
-		if s.Config.Width != 240 {
-			t.Errorf("Width = %d, want %d", s.Config.Width, 240)
-		}
-	})
-
-	t.Run("Height", func(t *testing.T) {
-		if s.Config.Height != 240 {
-			t.Errorf("Height = %d, want %d", s.Config.Height, 240)
-		}
-	})
-
-	t.Run("MADCTL", func(t *testing.T) {
-		want := driver.MadctlMX
-		if s.Config.MADCTL != want {
-			t.Errorf("MADCTL = 0x%02X, want 0x%02X", s.Config.MADCTL, want)
-		}
-	})
-
-	t.Run("DCPin", func(t *testing.T) {
-		if s.DCPin != "GPIO22" {
-			t.Errorf("DCPin = %q, want %q", s.DCPin, "GPIO22")
-		}
-	})
-
-	t.Run("RSTPin", func(t *testing.T) {
-		if s.RSTPin != "GPIO27" {
-			t.Errorf("RSTPin = %q, want %q", s.RSTPin, "GPIO27")
-		}
-	})
-
-	t.Run("BLPin", func(t *testing.T) {
-		if s.BLPin != "GPIO19" {
-			t.Errorf("BLPin = %q, want %q", s.BLPin, "GPIO19")
-		}
-	})
-
-	t.Run("DefaultMode", func(t *testing.T) {
-		if s.DefaultMode != "menu" {
-			t.Errorf("DefaultMode = %q, want %q", s.DefaultMode, "menu")
-		}
+	checkScreen(t, screenWant{
+		name: "main", controller: "st7789", spi: "SPI1.0",
+		width: 240, height: 240, madctl: driver.MadctlMX,
+		dc: panels.GPIO22, rst: panels.GPIO27, bl: panels.GPIO19,
+		defaultMode: "menu", screenNumber: 0,
 	})
 }
 
 func TestLeftAuxScreen(t *testing.T) {
-	def, err := panels.Get("waveshare-triple-screen")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if len(def.Virtual) < 2 {
-		t.Fatalf("Virtual slice has length %d, need at least 2", len(def.Virtual))
-	}
-	s := def.Virtual[1]
-
-	t.Run("Name", func(t *testing.T) {
-		if s.Name != "left-aux" {
-			t.Errorf("Name = %q, want %q", s.Name, "left-aux")
-		}
-	})
-
-	t.Run("Controller", func(t *testing.T) {
-		if s.Controller != "st7735s" {
-			t.Errorf("Controller = %q, want %q", s.Controller, "st7735s")
-		}
-	})
-
-	t.Run("SPI", func(t *testing.T) {
-		if s.SPI != "SPI0.0" {
-			t.Errorf("SPI = %q, want %q", s.SPI, "SPI0.0")
-		}
-	})
-
-	t.Run("Width", func(t *testing.T) {
-		if s.Config.Width != 160 {
-			t.Errorf("Width = %d, want %d", s.Config.Width, 160)
-		}
-	})
-
-	t.Run("Height", func(t *testing.T) {
-		if s.Config.Height != 80 {
-			t.Errorf("Height = %d, want %d", s.Config.Height, 80)
-		}
-	})
-
-	t.Run("MADCTL", func(t *testing.T) {
-		want := driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR
-		if s.Config.MADCTL != want {
-			t.Errorf("MADCTL = 0x%02X, want 0x%02X", s.Config.MADCTL, want)
-		}
-	})
-
-	t.Run("XOffset", func(t *testing.T) {
-		if s.Config.XOffset != 1 {
-			t.Errorf("XOffset = %d, want %d", s.Config.XOffset, 1)
-		}
-	})
-
-	t.Run("YOffset", func(t *testing.T) {
-		if s.Config.YOffset != 26 {
-			t.Errorf("YOffset = %d, want %d", s.Config.YOffset, 26)
-		}
-	})
-
-	t.Run("DCPin", func(t *testing.T) {
-		if s.DCPin != panels.GPIO4 {
-			t.Errorf("DCPin = %q, want %q", s.DCPin, panels.GPIO4)
-		}
-	})
-
-	t.Run("RSTPin", func(t *testing.T) {
-		if s.RSTPin != panels.GPIO24 {
-			t.Errorf("RSTPin = %q, want %q", s.RSTPin, panels.GPIO24)
-		}
-	})
-
-	t.Run("BLPin", func(t *testing.T) {
-		if s.BLPin != panels.GPIO13 {
-			t.Errorf("BLPin = %q, want %q", s.BLPin, panels.GPIO13)
-		}
-	})
-
-	t.Run("DefaultMode", func(t *testing.T) {
-		if s.DefaultMode != "stemma" {
-			t.Errorf("DefaultMode = %q, want %q", s.DefaultMode, "stemma")
-		}
-	})
-
-	t.Run("Index", func(t *testing.T) {
-		if s.Index != 1 {
-			t.Errorf("Index = %d, want %d", s.Index, 1)
-		}
+	checkScreen(t, screenWant{
+		name: "left-aux", controller: "st7735s", spi: "SPI0.0",
+		width: 160, height: 80, madctl: driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR, xOff: 1, yOff: 26,
+		dc: panels.GPIO4, rst: panels.GPIO24, bl: panels.GPIO13,
+		defaultMode: "stemma", screenNumber: 1,
 	})
 }
 
 func TestRightAuxScreen(t *testing.T) {
-	def, err := panels.Get("waveshare-triple-screen")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
-	}
-	if len(def.Virtual) < 3 {
-		t.Fatalf("Virtual slice has length %d, need at least 3", len(def.Virtual))
-	}
-	s := def.Virtual[2]
-
-	t.Run("Name", func(t *testing.T) {
-		if s.Name != "right-aux" {
-			t.Errorf("Name = %q, want %q", s.Name, "right-aux")
-		}
-	})
-
-	t.Run("Controller", func(t *testing.T) {
-		if s.Controller != "st7735s" {
-			t.Errorf("Controller = %q, want %q", s.Controller, "st7735s")
-		}
-	})
-
-	t.Run("SPI", func(t *testing.T) {
-		if s.SPI != "SPI0.1" {
-			t.Errorf("SPI = %q, want %q", s.SPI, "SPI0.1")
-		}
-	})
-
-	t.Run("Width", func(t *testing.T) {
-		if s.Config.Width != 160 {
-			t.Errorf("Width = %d, want %d", s.Config.Width, 160)
-		}
-	})
-
-	t.Run("Height", func(t *testing.T) {
-		if s.Config.Height != 80 {
-			t.Errorf("Height = %d, want %d", s.Config.Height, 80)
-		}
-	})
-
-	t.Run("MADCTL", func(t *testing.T) {
-		want := driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR
-		if s.Config.MADCTL != want {
-			t.Errorf("MADCTL = 0x%02X, want 0x%02X", s.Config.MADCTL, want)
-		}
-	})
-
-	t.Run("XOffset", func(t *testing.T) {
-		if s.Config.XOffset != 1 {
-			t.Errorf("XOffset = %d, want %d", s.Config.XOffset, 1)
-		}
-	})
-
-	t.Run("YOffset", func(t *testing.T) {
-		if s.Config.YOffset != 26 {
-			t.Errorf("YOffset = %d, want %d", s.Config.YOffset, 26)
-		}
-	})
-
-	t.Run("DCPin", func(t *testing.T) {
-		if s.DCPin != panels.GPIO5 {
-			t.Errorf("DCPin = %q, want %q", s.DCPin, panels.GPIO5)
-		}
-	})
-
-	t.Run("RSTPin", func(t *testing.T) {
-		if s.RSTPin != panels.GPIO23 {
-			t.Errorf("RSTPin = %q, want %q", s.RSTPin, panels.GPIO23)
-		}
-	})
-
-	t.Run("BLPin", func(t *testing.T) {
-		if s.BLPin != panels.GPIO12 {
-			t.Errorf("BLPin = %q, want %q", s.BLPin, panels.GPIO12)
-		}
-	})
-
-	t.Run("DefaultMode", func(t *testing.T) {
-		if s.DefaultMode != "gpio" {
-			t.Errorf("DefaultMode = %q, want %q", s.DefaultMode, "gpio")
-		}
-	})
-
-	t.Run("Index", func(t *testing.T) {
-		if s.Index != 2 {
-			t.Errorf("Index = %d, want %d", s.Index, 2)
-		}
+	checkScreen(t, screenWant{
+		name: "right-aux", controller: "st7735s", spi: "SPI0.1",
+		width: 160, height: 80, madctl: driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR, xOff: 1, yOff: 26,
+		dc: panels.GPIO5, rst: panels.GPIO23, bl: panels.GPIO12,
+		defaultMode: "gpio", screenNumber: 2,
 	})
 }
 
 func TestInputPins(t *testing.T) {
-	def, err := panels.Get("waveshare-triple-screen")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
+	in := triple(t).Inputs
+	if in.Key1 != panels.GPIO25 || in.Key2 != panels.GPIO26 {
+		t.Errorf("Key1/Key2 = %q/%q, want %q/%q", in.Key1, in.Key2, panels.GPIO25, panels.GPIO26)
 	}
-
-	t.Run("Key1 is GPIO25", func(t *testing.T) {
-		if def.Inputs.Key1 != panels.GPIO25 {
-			t.Errorf("Key1 = %q, want %q", def.Inputs.Key1, panels.GPIO25)
+	for name, pin := range map[string]string{
+		"Key3": in.Key3, "JoyUp": in.JoyUp, "JoyDown": in.JoyDown, "JoyLeft": in.JoyLeft,
+		"JoyRight": in.JoyRight, "JoyPressed": in.JoyPressed,
+	} {
+		if pin != "" {
+			t.Errorf("%s = %q, want empty", name, pin)
 		}
-	})
-
-	t.Run("Key2 is GPIO26", func(t *testing.T) {
-		if def.Inputs.Key2 != panels.GPIO26 {
-			t.Errorf("Key2 = %q, want %q", def.Inputs.Key2, panels.GPIO26)
-		}
-	})
-
-	t.Run("Key3 is empty", func(t *testing.T) {
-		if def.Inputs.Key3 != "" {
-			t.Errorf("Key3 = %q, want empty", def.Inputs.Key3)
-		}
-	})
-
-	t.Run("JoyUp is empty", func(t *testing.T) {
-		if def.Inputs.JoyUp != "" {
-			t.Errorf("JoyUp = %q, want empty", def.Inputs.JoyUp)
-		}
-	})
-
-	t.Run("JoyDown is empty", func(t *testing.T) {
-		if def.Inputs.JoyDown != "" {
-			t.Errorf("JoyDown = %q, want empty", def.Inputs.JoyDown)
-		}
-	})
-
-	t.Run("JoyLeft is empty", func(t *testing.T) {
-		if def.Inputs.JoyLeft != "" {
-			t.Errorf("JoyLeft = %q, want empty", def.Inputs.JoyLeft)
-		}
-	})
-
-	t.Run("JoyRight is empty", func(t *testing.T) {
-		if def.Inputs.JoyRight != "" {
-			t.Errorf("JoyRight = %q, want empty", def.Inputs.JoyRight)
-		}
-	})
-
-	t.Run("JoyPressed is empty", func(t *testing.T) {
-		if def.Inputs.JoyPressed != "" {
-			t.Errorf("JoyPressed = %q, want empty", def.Inputs.JoyPressed)
-		}
-	})
-
-	t.Run("Any returns true", func(t *testing.T) {
-		if !def.Inputs.Any() {
-			t.Errorf("Inputs.Any() = false, want true")
-		}
-	})
+	}
+	if !in.Any() {
+		t.Errorf("Inputs.Any() = false, want true")
+	}
 }
 
 func TestPinConflicts(t *testing.T) {
-	def, err := panels.Get("waveshare-triple-screen")
-	if err != nil {
-		t.Fatalf("Get returned error: %v", err)
+	def := triple(t)
+
+	notices := panels.PinNotices(def)
+	if len(notices) != 2 {
+		t.Fatalf("len(PinNotices) = %d, want 2; notices: %v", len(notices), notices)
+	}
+	for _, want := range [][2]string{{"GPIO13", "display1_bl"}, {"GPIO18", "display0_cs"}} {
+		found := false
+		for _, n := range notices {
+			if strings.Contains(n, want[0]) && strings.Contains(n, want[1]) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("no notice contains both %q and %q; notices: %v", want[0], want[1], notices)
+		}
 	}
 
-	t.Run("PinNotices returns exactly 2 entries", func(t *testing.T) {
-		notices := panels.PinNotices(def)
-		if len(notices) != 2 {
-			t.Fatalf("len(PinNotices) = %d, want 2; notices: %v", len(notices), notices)
-		}
-	})
-
-	t.Run("one notice contains GPIO13 and display1_bl", func(t *testing.T) {
-		notices := panels.PinNotices(def)
-		found := false
-		for _, n := range notices {
-			if strings.Contains(n, "GPIO13") && strings.Contains(n, "display1_bl") {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Errorf("no notice contains both \"GPIO13\" and \"display1_bl\"; notices: %v", notices)
-		}
-	})
-
-	t.Run("one notice contains GPIO18 and display0_cs", func(t *testing.T) {
-		notices := panels.PinNotices(def)
-		found := false
-		for _, n := range notices {
-			if strings.Contains(n, "GPIO18") && strings.Contains(n, "display0_cs") {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Errorf("no notice contains both \"GPIO18\" and \"display0_cs\"; notices: %v", notices)
-		}
-	})
-
-	t.Run("BuildPinReport has conflict on 3-pin connector GPIO13", func(t *testing.T) {
-		report := panels.BuildPinReport(def)
+	report := panels.BuildPinReport(def)
+	for _, gpio := range []string{"GPIO13", "GPIO18"} {
 		found := false
 		for _, line := range strings.Split(report, "\n") {
-			if strings.Contains(line, "3-pin connector GPIO13") && strings.Contains(line, "status=conflict") {
+			if strings.Contains(line, "3-pin connector "+gpio) && strings.Contains(line, "status=conflict") {
 				found = true
 				break
 			}
 		}
 		if !found {
-			t.Errorf("BuildPinReport missing line with \"3-pin connector GPIO13\" and \"status=conflict\";\nreport:\n%s", report)
+			t.Errorf("BuildPinReport missing a conflict line for 3-pin connector %s;\nreport:\n%s", gpio, report)
 		}
-	})
-
-	t.Run("BuildPinReport has conflict on 3-pin connector GPIO18", func(t *testing.T) {
-		report := panels.BuildPinReport(def)
-		found := false
-		for _, line := range strings.Split(report, "\n") {
-			if strings.Contains(line, "3-pin connector GPIO18") && strings.Contains(line, "status=conflict") {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Errorf("BuildPinReport missing line with \"3-pin connector GPIO18\" and \"status=conflict\";\nreport:\n%s", report)
-		}
-	})
+	}
 }
 
 func TestProperty_InputPinsAny(t *testing.T) {
@@ -448,256 +187,92 @@ func TestProperty_InputPinsAny(t *testing.T) {
 			pins.JoyRight != "" || pins.JoyPressed != ""
 		return pins.Any() == expected
 	}
-
-	cfg := &quick.Config{MaxCount: 100}
-	if err := quick.Check(property, cfg); err != nil {
+	if err := quick.Check(property, &quick.Config{MaxCount: 100}); err != nil {
 		t.Errorf("property failed: %v", err)
 	}
 }
 
 func TestProperty_UnknownPanelReturnsError(t *testing.T) {
-	registeredNames := panels.Names()
-	known := make(map[string]bool, len(registeredNames))
-	for _, n := range registeredNames {
+	known := map[string]bool{}
+	for _, n := range panels.Names() {
 		known[n] = true
 	}
-
 	prop := func(name string) bool {
-		// If the random string happens to match a registered panel, skip it
 		if known[strings.ToLower(strings.TrimSpace(name))] {
 			return true
 		}
 		_, err := panels.Get(name)
 		return err != nil
 	}
-
-	cfg := &quick.Config{MaxCount: 100}
-	if err := quick.Check(prop, cfg); err != nil {
+	if err := quick.Check(prop, &quick.Config{MaxCount: 100}); err != nil {
 		t.Errorf("property failed: %v", err)
 	}
 }
 
-func TestProperty_VirtualPanelInvariants(t *testing.T) {
-	controllers := []string{"st7789", "st7735s", "ssd1306", "sh1106", "ssd1351"}
-
-	// generateVirtualPanel builds a well-formed virtual panel definition
-	// with the given screen count using randomized but valid field values.
-	generateVirtualPanel := func(rng *rand.Rand, screenCount int) panels.Definition {
-		screens := make([]panels.Screen, screenCount)
-		for i := 0; i < screenCount; i++ {
-			screens[i] = panels.Screen{
-				Index:      i,
-				Name:       fmt.Sprintf("screen-%d-%d", i, rng.Intn(10000)),
-				Controller: controllers[rng.Intn(len(controllers))],
-				Config: driver.DriverConfig{
-					Width:  rng.Intn(1920) + 1, // 1..1920
-					Height: rng.Intn(1080) + 1, // 1..1080
-				},
-			}
-		}
-		return panels.Definition{
-			Name:       fmt.Sprintf("test-panel-%d", rng.Intn(100000)),
-			Controller: "virtual",
-			Virtual:    screens,
-		}
-	}
-
-	prop := func(seed int64) bool {
-		rng := rand.New(rand.NewSource(seed))
-		screenCount := rng.Intn(10) + 1 // 1..10
-		def := generateVirtualPanel(rng, screenCount)
-
-		// Invariant 1: All screen names are unique
-		names := make(map[string]bool, len(def.Virtual))
-		for _, s := range def.Virtual {
-			if names[s.Name] {
-				t.Logf("duplicate screen name: %q", s.Name)
-				return false
-			}
-			names[s.Name] = true
-		}
-
-		// Invariant 2: Indices form a contiguous sequence starting from 0
-		for i, s := range def.Virtual {
-			if s.Index != i {
-				t.Logf("non-contiguous index: screen %d has Index=%d", i, s.Index)
-				return false
-			}
-		}
-
-		// Invariant 3: Each screen has non-empty Controller
-		for i, s := range def.Virtual {
-			if s.Controller == "" {
-				t.Logf("screen %d has empty Controller", i)
-				return false
-			}
-		}
-
-		// Invariant 4: Each screen Config has Width > 0 and Height > 0
-		for i, s := range def.Virtual {
-			if s.Config.Width <= 0 {
-				t.Logf("screen %d has Width=%d (want > 0)", i, s.Config.Width)
-				return false
-			}
-			if s.Config.Height <= 0 {
-				t.Logf("screen %d has Height=%d (want > 0)", i, s.Config.Height)
-				return false
-			}
-		}
-
-		return true
-	}
-
-	cfg := &quick.Config{MaxCount: 100}
-	if err := quick.Check(prop, cfg); err != nil {
-		t.Errorf("property failed: %v", err)
-	}
-}
-
+// PinNotices reports each cyberhud output connector (GPIO13, GPIO18) that any
+// screen's control pins, or a multi-screen panel's SPI buses, claim.
 func TestProperty_PinConflictCount(t *testing.T) {
-	// Pool of GPIO pin names to randomly assign to panel fields.
-	pinPool := []string{
-		"", // empty means unassigned
+	pinPool := []panels.Pin{
+		"",
 		panels.GPIO4, panels.GPIO5, panels.GPIO6,
 		panels.GPIO12, panels.GPIO13, panels.GPIO17,
 		panels.GPIO18, panels.GPIO19, panels.GPIO22,
 		panels.GPIO23, panels.GPIO24, panels.GPIO25,
 		panels.GPIO27,
 	}
-
-	// SPI options - SPI1.0 automatically assigns GPIO18 as CS.
-	spiOptions := []string{"", "SPI0.0", "SPI0.1", "SPI1.0", "SPI1.1"}
-
-	// pinsContain checks if a given GPIO name appears in any of the provided pin strings.
-	pinsContain := func(pins []string, gpio string) bool {
-		for _, p := range pins {
-			if p == gpio {
-				return true
-			}
-		}
-		return false
-	}
-
-	// spiPins returns the CS pin for a given SPI device (the one that could conflict).
-	spiCSPin := func(spi string) string {
-		switch strings.ToUpper(strings.TrimSpace(spi)) {
-		case "SPI0.0":
-			return panels.GPIO8
-		case "SPI0.1":
-			return panels.GPIO7
-		case "SPI1.0":
-			return panels.GPIO18
-		case "SPI1.1":
-			return panels.GPIO17
-		default:
-			return ""
-		}
-	}
-
-	// spiAllPins returns all GPIO pins assigned by a SPI device.
-	spiAllPins := func(spi string) []string {
-		switch strings.ToUpper(strings.TrimSpace(spi)) {
-		case "SPI0.0":
-			return []string{panels.GPIO10, panels.GPIO11, panels.GPIO8}
-		case "SPI0.1":
-			return []string{panels.GPIO10, panels.GPIO11, panels.GPIO7}
-		case "SPI1.0":
-			return []string{panels.GPIO20, panels.GPIO21, panels.GPIO18}
-		case "SPI1.1":
-			return []string{panels.GPIO20, panels.GPIO21, panels.GPIO17}
-		default:
-			return nil
-		}
+	spiOptions := []panels.SPIDevice{panels.SPI(0, 0), panels.SPI(0, 1), panels.SPI(1, 0), panels.SPI(1, 1)}
+	spiPins := map[panels.SPIDevice][]string{
+		panels.SPI(0, 0): {panels.GPIO10, panels.GPIO11, panels.GPIO8},
+		panels.SPI(0, 1): {panels.GPIO10, panels.GPIO11, panels.GPIO7},
+		panels.SPI(1, 0): {panels.GPIO20, panels.GPIO21, panels.GPIO18},
+		panels.SPI(1, 1): {panels.GPIO20, panels.GPIO21, panels.GPIO17},
 	}
 
 	prop := func(seed int64) bool {
 		rng := rand.New(rand.NewSource(seed))
-
-		// Randomly decide how many virtual screens (0-3)
-		numScreens := rng.Intn(4)
-
-		// Pick random pins for the top-level panel definition
-		topDC := pinPool[rng.Intn(len(pinPool))]
-		topRST := pinPool[rng.Intn(len(pinPool))]
-		topBL := pinPool[rng.Intn(len(pinPool))]
-
-		def := panels.Definition{
-			Name:       fmt.Sprintf("test-panel-%d", seed),
-			Controller: "virtual",
-			DCPin:      topDC,
-			RSTPin:     topRST,
-			BLPin:      topBL,
-		}
-
-		// Build virtual screens with random pin assignments
+		numScreens := rng.Intn(3) + 1
+		def := panels.Definition{Name: fmt.Sprintf("test-panel-%d", seed)}
 		for i := 0; i < numScreens; i++ {
-			screen := panels.Screen{
-				Index:      i,
+			def.Screens = append(def.Screens, panels.Screen{
 				Name:       fmt.Sprintf("screen-%d", i),
 				Controller: "st7789",
-				SPI:        spiOptions[rng.Intn(len(spiOptions))],
-				DCPin:      pinPool[rng.Intn(len(pinPool))],
-				RSTPin:     pinPool[rng.Intn(len(pinPool))],
-				BLPin:      pinPool[rng.Intn(len(pinPool))],
-			}
-			def.Virtual = append(def.Virtual, screen)
+				Wiring: panels.Wiring{
+					SPI: spiOptions[rng.Intn(len(spiOptions))],
+					DC:  pinPool[rng.Intn(len(pinPool))],
+					RST: pinPool[rng.Intn(len(pinPool))],
+					BL:  pinPool[rng.Intn(len(pinPool))],
+				},
+			})
 		}
 
-		// Compute the expected count: how many of {GPIO13, GPIO18} appear
-		// in the panel's effective pin set.
-		var allPins []string
-		if topDC != "" {
-			allPins = append(allPins, topDC)
-		}
-		if topRST != "" {
-			allPins = append(allPins, topRST)
-		}
-		if topBL != "" {
-			allPins = append(allPins, topBL)
-		}
-		for _, s := range def.Virtual {
-			allPins = append(allPins, spiAllPins(s.SPI)...)
-			if s.DCPin != "" {
-				allPins = append(allPins, s.DCPin)
+		claimed := map[string]bool{}
+		for _, s := range def.Screens {
+			if def.Multi() {
+				for _, p := range spiPins[s.Wiring.SPI] {
+					claimed[p] = true
+				}
 			}
-			if s.RSTPin != "" {
-				allPins = append(allPins, s.RSTPin)
-			}
-			if s.BLPin != "" {
-				allPins = append(allPins, s.BLPin)
+			for _, p := range []panels.Pin{s.Wiring.DC, s.Wiring.RST, s.Wiring.BL} {
+				if p != "" {
+					claimed[string(p)] = true
+				}
 			}
 		}
-
-		// Also include input pins (they are empty for our generated panel)
-		// but the real function checks them, so we leave Inputs at zero value.
-
-		_ = spiCSPin // used indirectly via spiAllPins
-
-		expectedCount := 0
-		if pinsContain(allPins, panels.GPIO13) {
-			expectedCount++
-		}
-		if pinsContain(allPins, panels.GPIO18) {
-			expectedCount++
+		want := 0
+		for _, p := range []string{panels.GPIO13, panels.GPIO18} {
+			if claimed[p] {
+				want++
+			}
 		}
 
 		notices := panels.PinNotices(def)
-		if len(notices) != expectedCount {
-			t.Logf("seed=%d numScreens=%d topDC=%q topRST=%q topBL=%q",
-				seed, numScreens, topDC, topRST, topBL)
-			for i, s := range def.Virtual {
-				t.Logf("  screen[%d]: SPI=%q DC=%q RST=%q BL=%q",
-					i, s.SPI, s.DCPin, s.RSTPin, s.BLPin)
-			}
-			t.Logf("  allPins=%v expectedCount=%d got=%d notices=%v",
-				allPins, expectedCount, len(notices), notices)
+		if len(notices) != want {
+			t.Logf("seed=%d screens=%+v want=%d notices=%v", seed, def.Screens, want, notices)
 			return false
 		}
 		return true
 	}
-
-	cfg := &quick.Config{MaxCount: 100}
-	if err := quick.Check(prop, cfg); err != nil {
+	if err := quick.Check(prop, &quick.Config{MaxCount: 100}); err != nil {
 		t.Errorf("property failed: %v", err)
 	}
 }

@@ -10,16 +10,14 @@ type Policy = source.Policy
 
 func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
-func NormalizePolicy(p Policy) Policy { return normalizePolicy(p) }
+func NormalizePolicy(p Policy) Policy { return policy.Normalize(p) }
 
-func Registry() *style.StyleRegistry[source.DashboardContent, source.Policy] {
+func Registry() *style.Registry[source.View] {
 	return dashboardRegistry
 }
 
-var AllowedAccentsExported = source.AllowedAccents
+var AllowedAccentsExported = source.Accents.Allowed
 
 func GetWifiSSIDExported() string { return source.GetWifiSSID() }
-
-func GetVersionExported() string { return source.GetVersion() }
 
 func GetPanelNameExported(hints textlayout.TextHints) string { return source.GetPanelName(hints) }

@@ -5,34 +5,28 @@ import "github.com/databeast/cyberhud/display/style"
 // WiFi style declarations for 264x176 panels.
 
 var MonoSlow264x176Style = def{
-	name: "mono-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 264, H: 176},
 }
 
 var MonoFast264x176Style = def{
-	name: "mono-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.MonoFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.MonoFast, W: 264, H: 176},
+	p:  Params{Fast: true},
 }
 
 var GrayscaleSlow264x176Style = def{
-	name: "grayscale-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 264, H: 176},
 }
 
 var GrayscaleFast264x176Style = def{
-	name: "grayscale-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 264, H: 176},
+	p:  Params{Fast: true},
 }
 
 var ColorSlow264x176Style = def{
-	name: "color-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 264, H: 176},
 }
 
 var ColorFast264x176Style = def{
-	name: "color-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorFast},
-	p:    Params{Fast: true, Color: true},
+	id: style.ID{Cap: style.ColorFast, W: 264, H: 176},
+	p:  Params{Fast: true, Color: true},
 }

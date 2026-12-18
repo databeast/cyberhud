@@ -11,18 +11,12 @@ type Renderable interface {
 	RenderFrame() *Sprite
 }
 
-// Described provides introspectable metadata for registry and suppression.
-// Widgets implementing Described can participate in the widget registry and
-// be evaluated by suppression rules.
-type Described interface {
-	Describe() Descriptor
-}
-
-// Configurable allows runtime parameter updates between frames.
-// The controlling display code calls Configure to change a widget's
-// parameters without recreating the instance.
-type Configurable interface {
-	Configure(cfg interface{})
+// Informer is what a widget declares about itself for suppression rules.
+// A widget that does not implement it is never suppressed.
+type Informer interface {
+	// SlowSafe reports whether the widget draws a settled frame that is
+	// meaningful on a slow (e-paper) panel, with no animation.
+	SlowSafe() bool
 }
 
 // Animated marks a widget as having time-dependent internal state.
@@ -30,13 +24,4 @@ type Configurable interface {
 // duration since the previous frame, advancing the widget's animation state.
 type Animated interface {
 	Tick(elapsed time.Duration)
-}
-
-// Descriptor holds metadata about a widget type for introspection,
-// registry, and suppression rule evaluation.
-type Descriptor struct {
-	Name         string   // Unique widget type name (e.g., "led", "progressbar").
-	MinWidth     int      // Minimum pixel width for valid rendering.
-	MinHeight    int      // Minimum pixel height for valid rendering.
-	Capabilities []string // Feature tags (e.g., "static-safe", "animated").
 }

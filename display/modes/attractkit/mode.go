@@ -1,164 +1,199 @@
 package attractkit
 
 import (
-	"fmt"
-	"regexp"
-	"strconv"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
+	"github.com/databeast/cyberhud/display/frameclock"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
-	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
-// styleNamePattern is the regex every registered style name must match:
-// <capability>-<WxH>. Style names are user-visible (policy values, panel
-// aliases), so a typo is caught at startup rather than shipped.
-var styleNamePattern = regexp.MustCompile(`^(mono-fast-|mono-slow-|grayscale-fast-|grayscale-slow-|color-fast-|color-slow-)\d+x\d+$`)
+// RegistryOf is the style registry of a single-scene attract mode whose own
+// knobs are X.
+type RegistryOf[X any] = style.Registry[ViewOf[X]]
 
-// Registry is the style registry of a single-scene attract mode.
-type Registry = style.StyleRegistry[Snapshot, Policy]
+// Registry is RegistryOf for a mode with no knobs of its own.
+type Registry = RegistryOf[None]
 
-// Spec declares a single-scene attract mode: what it is called, the scene it
-// plays, and the per-panel styles that place it.
-type Spec struct {
+// SpecOf declares a single-scene attract mode: what it is called, the scene it
+// plays, the per-panel styles that place it, and the mode's own knobs.
+type SpecOf[X any] struct {
 	// ID is the mode's registry, catalog and command name.
 	ID string
 	// Title and Summary are the catalog's name and one-line description.
 	Title, Summary string
-	// Scene is what the mode plays.
+	// Scene is what the mode plays. A mode with knobs binds them into the
+	// scene's Draw in its styles (see Stage); the Mode reads only the
+	// scene's Poster.
 	Scene Scene
 	// Registry holds the mode's styles, in registration order (the default
 	// first, plain styles before their variants).
-	Registry *Registry
+	Registry *RegistryOf[X]
+
+	// Knobs are the mode's own console keys, listed before the kit's.
+	Knobs []policykit.Key[X]
+	// Default returns the knobs' defaults; nil is X's zero value.
+	Default func() X
+	// Normalize, when set, applies the knobs' rules that span keys.
+	Normalize func(X) X
+	// OnChange, when set, is called after every policy change with the
+	// knobs before and after.
+	OnChange func(prev, next X)
+	// Speed, when set, is the region clock's speed for the knobs on the
+	// panel in hints. The clock rebases on a change, so the scene's T is
+	// speed-integrated and a new speed never jumps the picture.
+	Speed func(x X, hints textlayout.TextHints) frameclock.Speed
+
+	// Continuous plays the scene as one endless run instead of runs of
+	// dwell seconds: no dwell key, no exits, T counts from the first frame.
+	Continuous bool
+	// Still is a continuous mode's slow-panel still: the T it shows, in
+	// seconds.
+	Still float64
+	// Effects is the default effect switches; the zero value is every
+	// effect on.
+	Effects Effects
 }
 
-// Mode is a registered single-scene attract mode. It owns the mode's policy,
+// Spec is SpecOf for a mode with no knobs of its own.
+type Spec = SpecOf[None]
+
+// ModeOf is a registered single-scene attract mode. It owns the mode's policy,
 // its command verb and its catalog entry; NewMode registers them all.
-type Mode struct {
-	spec Spec
-
-	mu     sync.RWMutex
-	policy Policy
+type ModeOf[X any] struct {
+	spec   SpecOf[X]
+	policy *policykit.State[PolicyOf[X]]
 }
+
+// Mode is ModeOf for a mode with no knobs of its own.
+type Mode = ModeOf[None]
 
 // NewMode registers the mode with the catalog, the command table, the mode
-// factory and the tick-rate table, and returns it. It panics on a style name
-// that does not match <capability>-<WxH>. Call it from a package-level
-// variable initializer, so registration happens as the package is imported.
-func NewMode(spec Spec) *Mode {
-	for _, s := range spec.Registry.Enumerate() {
-		if !styleNamePattern.MatchString(s.Name()) {
-			panic(fmt.Sprintf("%s: invalid style name %q does not match expected pattern %s", spec.ID, s.Name(), styleNamePattern.String()))
+// factory and the tick-rate table, and returns it. Style names are checked by
+// the registry. Call it from a package-level variable initializer, so
+// registration happens as the package is imported.
+func NewMode[X any](spec SpecOf[X]) *ModeOf[X] {
+	m := &ModeOf[X]{spec: spec}
+	ps := policykit.Spec[PolicyOf[X]]{
+		Verb: spec.ID,
+		Default: func() PolicyOf[X] {
+			p := PolicyOf[X]{Dwell: DefaultDwell, Effects: spec.Effects}
+			if spec.Default != nil {
+				p.Knobs = spec.Default()
+			}
+			return p
+		},
+		Keys: keysOf(spec.Knobs, !spec.Continuous, spec.Effects),
+	}
+	if spec.Normalize != nil {
+		ps.Normalize = func(p PolicyOf[X]) PolicyOf[X] {
+			p.Knobs = spec.Normalize(p.Knobs)
+			return p
 		}
 	}
-	m := &Mode{spec: spec, policy: DefaultPolicy()}
+	if spec.OnChange != nil {
+		ps.OnChange = func(prev, next PolicyOf[X]) { spec.OnChange(prev.Knobs, next.Knobs) }
+	}
+	m.policy = policykit.New(ps)
 
-	displaymodes.RegisterFactory(spec.ID, func() displaymodes.ModeInstance { return &instance{mode: m} })
-	region.RegisterTickRate(spec.ID, tickRate{})
+	displaymodes.RegisterFactory(spec.ID, func(env modeapi.Env) modeapi.ModeInstance {
+		return &instance[X]{PanelHints: displaymodes.NewPanelHints(env), RegionClock: displaymodes.NewRegionClock(env), mode: m}
+	})
+	modeapi.RegisterTickRate(spec.ID, tickRate{})
 	catalog.Register(catalog.Definition{
 		ID:       spec.ID,
 		Title:    spec.Title,
 		Category: "Attract",
 		Summary:  spec.Summary,
 		Order:    200,
-		Options:  m.catalogOptions(),
+		// An attract mode has one look per panel, so there is no sub-style
+		// to choose.
+		Options: m.policy.Options(),
 	})
-	catalog.RegisterCommand(catalog.CommandDefinition{
-		Verb:    spec.ID,
-		Summary: "Query or set " + spec.Title + " display options.",
-		Usage:   m.commandUsage(),
-		Handle:  m.handler().Handle,
-	})
-	catalog.RegisterSnapshotter(spec.ID, snapshotter{m})
+	m.policy.Register("Query or set " + spec.Title + " display options.")
 	return m
 }
 
 // ID is the mode's registry, catalog and command name.
-func (m *Mode) ID() string { return m.spec.ID }
+func (m *ModeOf[X]) ID() string { return m.spec.ID }
 
 // Registry is the mode's style registry.
-func (m *Mode) Registry() *Registry { return m.spec.Registry }
+func (m *ModeOf[X]) Registry() *RegistryOf[X] { return m.spec.Registry }
 
 // GetPolicy returns the current policy.
-func (m *Mode) GetPolicy() Policy {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.policy
-}
+func (m *ModeOf[X]) GetPolicy() PolicyOf[X] { return m.policy.Get() }
 
 // SetPolicy replaces the policy, normalizing it first.
-func (m *Mode) SetPolicy(p Policy) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.policy = m.normalize(p)
-}
+func (m *ModeOf[X]) SetPolicy(p PolicyOf[X]) { m.policy.Set(p) }
 
-// normalize holds the dwell in range.
-func (m *Mode) normalize(p Policy) Policy {
-	p.Dwell = ClampDwell(p.Dwell)
-	return p
-}
+// Update edits the policy in place under its lock, then normalizes it, so a
+// change to some fields cannot lose a concurrent change to others.
+func (m *ModeOf[X]) Update(f func(*PolicyOf[X])) { m.policy.Update(f) }
+
+// DefaultPolicy returns the mode's default policy.
+func (m *ModeOf[X]) DefaultPolicy() PolicyOf[X] { return m.policy.Default() }
+
+// Fingerprint encodes every key of p, for change detection.
+func (m *ModeOf[X]) Fingerprint(p PolicyOf[X]) string { return m.policy.Fingerprint(p) }
 
 // BuildView returns the view for the panel in hints at the frame instant now,
 // advancing the animator a.
-func (m *Mode) BuildView(hints textlayout.TextHints, now time.Time, a *Animator) style.ViewData {
-	p := m.GetPolicy()
-	snap := m.snapshot(hints, now, a, p)
-	s, reason := style.ResolveStyle(m.spec.Registry, hints, m.spec.ID, "")
-	ctx := style.NewStyleContext(hints).WithFrameTime(now)
-	vd := s.Build(snap, p, ctx)
-	vd.StyleReport = style.ReportFor(s, reason, hints)
-	return vd
+func (m *ModeOf[X]) BuildView(hints textlayout.TextHints, now time.Time, a *Animator) style.ViewData {
+	v := m.view(hints, now, a, m.GetPolicy())
+	res := style.ResolveStyle(m.spec.Registry, hints, modeapi.ModeID(m.spec.ID), "")
+	return res.Finish(res.Style.Build(v, res.Context(hints).WithFrameTime(now)))
 }
 
-// snapshot is the mode logic shared by BuildView and the cache key.
-func (m *Mode) snapshot(hints textlayout.TextHints, now time.Time, a *Animator, p Policy) Snapshot {
-	return Snapshot{Frame: a.Frame(now, Opts{
-		Animate: style.IsFastPanel(hints),
-		Dwell:   p.Dwell,
-		Poster:  m.spec.Scene.Poster,
+// view is the mode logic: the show's frame at now, with the policy's knobs
+// and effect switches.
+func (m *ModeOf[X]) view(hints textlayout.TextHints, now time.Time, a *Animator, p PolicyOf[X]) ViewOf[X] {
+	return ViewOf[X]{
+		Scene: m.spec.Scene,
+		Frame: a.Frame(now, Opts{
+			Animate:    style.IsFastPanel(hints),
+			Dwell:      p.Dwell,
+			Poster:     m.spec.Scene.Poster,
+			Effects:    p.Effects,
+			Continuous: m.spec.Continuous,
+			Still:      m.spec.Still,
+		}),
+		Knobs:   p.Knobs,
 		Effects: p.Effects,
-	})}
+	}
 }
 
-// instance implements displaymodes.ModeInstance for a single-scene mode. It
-// owns the region clock and the show's animator, so each region runs its own
-// show.
-type instance struct {
+// instance implements modeapi.ModeInstance for a single-scene mode. It
+// owns the region's hints and clock and the show's animator, so each region
+// runs its own show.
+type instance[X any] struct {
+	displaymodes.PanelHints
 	displaymodes.RegionClock
-	mode *Mode
+	mode *ModeOf[X]
 	anim Animator
 }
 
-func (i *instance) ID() string                    { return i.mode.spec.ID }
-func (i *instance) Activate()                     {} // frame-driven, no background work
-func (i *instance) Deactivate()                   {} // frame-driven, no background work
-func (i *instance) ActionHandler() action.Handler { return nil }
+func (i *instance[X]) ID() string                     { return i.mode.spec.ID }
+func (i *instance[X]) Activate()                      {} // frame-driven, no background work
+func (i *instance[X]) Deactivate()                    {} // frame-driven, no background work
+func (i *instance[X]) ActionHandler() modeapi.Handler { return nil }
 
-func (i *instance) BuildView() style.ViewData {
-	if hints, ok := modehints.Current(); ok {
-		return i.mode.BuildView(hints, i.Clock().Now(), &i.anim)
+// now is the frame instant on the region clock, at the knobs' speed.
+func (i *instance[X]) now(hints textlayout.TextHints, p PolicyOf[X]) time.Time {
+	if i.mode.spec.Speed != nil {
+		i.ApplySpeed(i.mode.spec.Speed(p.Knobs, hints))
 	}
-	return style.ViewData{Items: []string{"error"}}
+	return i.Clock().Now()
 }
 
-func (i *instance) RenderCacheKey() uint32 {
-	p := i.mode.GetPolicy()
-	hints, ok := modehints.Current()
-	if !ok {
-		return region.CalcRegionCacheKey(p.Fingerprint())
+func (i *instance[X]) BuildView() style.ViewData {
+	if hints, ok := i.Hints(); ok {
+		return i.mode.BuildView(hints, i.now(hints, i.mode.GetPolicy()), &i.anim)
 	}
-	now := i.Clock().Now()
-	snap := i.mode.snapshot(hints, now, &i.anim, p)
-	return CacheKey(snap.Frame, now, style.IsFastPanel(hints), p.Fingerprint())
+	return style.PlainText("error")
 }
 
 // tickRate is the modes' render cadence: they animate throughout, so they ask
@@ -166,92 +201,3 @@ func (i *instance) RenderCacheKey() uint32 {
 type tickRate struct{}
 
 func (tickRate) PreferredTickInterval() time.Duration { return FrameTick }
-
-// catalogOptions is the policy's option list. An attract mode has one look per
-// panel, so there is no sub-style to choose.
-func (m *Mode) catalogOptions() []catalog.OptionDefinition {
-	return DefaultPolicy().Options()
-}
-
-// snapshotter implements catalog.PolicySnapshotter for a mode.
-type snapshotter struct{ m *Mode }
-
-func (s snapshotter) SnapshotPolicy() map[string]interface{} { return s.m.GetPolicy().ToMap() }
-
-func (s snapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := DefaultPolicy()
-	if n, ok := cmdutil.ToInt(data["dwell"]); ok {
-		p.Dwell = n
-	}
-	for _, k := range EffectKeys {
-		if b, ok := data[k.Key()].(bool); ok {
-			k.Set(&p.Effects, b)
-		}
-	}
-	s.m.SetPolicy(p)
-	return nil
-}
-
-// handler is the mode's command handler: dwell, and one bool per effect
-// switch.
-func (m *Mode) handler() *cmdutil.CmdHandler {
-	keys := []cmdutil.KeyDef{
-		{Name: "dwell", Validate: dwellValidator},
-	}
-	for _, k := range EffectKeys {
-		keys = append(keys, cmdutil.KeyDef{Name: k.Key(), Validate: cmdutil.BoolValidator()})
-	}
-	return &cmdutil.CmdHandler{
-		Verb: m.spec.ID,
-		Keys: keys,
-		Get: func(key string) string {
-			p := m.GetPolicy()
-			switch key {
-			case "dwell":
-				return strconv.Itoa(p.Dwell)
-			}
-			if k, ok := LookupEffect(EffectKeys, key); ok {
-				return strconv.FormatBool(k.Get(p.Effects))
-			}
-			return ""
-		},
-		Apply: func(key, value string) {
-			m.mu.Lock()
-			defer m.mu.Unlock()
-			v := strings.ToLower(strings.TrimSpace(value))
-			switch key {
-			case "dwell":
-				if n, err := strconv.Atoi(v); err == nil {
-					m.policy.Dwell = ClampDwell(n)
-				}
-				return
-			}
-			if k, ok := LookupEffect(EffectKeys, key); ok {
-				if on, ok := cmdutil.ParseBool(v); ok {
-					k.Set(&m.policy.Effects, on)
-				}
-			}
-		},
-	}
-}
-
-// dwellValidator accepts whole seconds from MinDwell to MaxDwell.
-func dwellValidator(value string) string {
-	if reason := cmdutil.IntValidator(MinDwell)(value); reason != "" {
-		return reason
-	}
-	if n, _ := strconv.Atoi(strings.TrimSpace(value)); n > MaxDwell {
-		return fmt.Sprintf("must be <= %d", MaxDwell)
-	}
-	return ""
-}
-
-// commandUsage is the usage line, generated from the same key set.
-func (m *Mode) commandUsage() string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s [dwell=<%d-%d>]", m.spec.ID, MinDwell, MaxDwell)
-	for _, k := range EffectKeys {
-		b.WriteString(" [" + k.Key() + "=<true|false>]")
-	}
-	return b.String()
-}

@@ -4,8 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
@@ -33,7 +35,7 @@ func TestFitnessNotesAreSilentForFullAndBetterFits(t *testing.T) {
 }
 
 func TestFitnessNotesDescribeEachUnmetRequirement(t *testing.T) {
-	hints := textlayout.TextHints{PixelWidth: 100, PixelHeight: 50, Capability: int(style.MonoSlow), PPI: 300}
+	hints := textlayout.TextHints{PixelWidth: 100, PixelHeight: 50, Capability: style.MonoSlow, PPI: 300}
 	cases := []struct {
 		name string
 		reqs style.SurfaceRequirements
@@ -70,7 +72,7 @@ func TestFitnessNotesBothDimensionsPreferredIsOneNote(t *testing.T) {
 }
 
 func TestFitnessNotesSkipSatisfiedAndUnconstrainedRequirements(t *testing.T) {
-	hints := textlayout.TextHints{PixelWidth: 100, PixelHeight: 50, Capability: int(style.ColorFast), PPI: 300}
+	hints := textlayout.TextHints{PixelWidth: 100, PixelHeight: 50, Capability: style.ColorFast, PPI: 300}
 	reqs := style.SurfaceRequirements{
 		MinWidth: 100, MinHeight: 50, // exactly met
 		PreferredWidth: 100, PreferredHeight: 50,
@@ -102,13 +104,19 @@ func TestFitnessNotesCountsEveryUnmetRequirement(t *testing.T) {
 }
 
 func TestFitnessPostApplyOnlyReactsToAStyleChange(t *testing.T) {
-	picky := fakeStyle{name: "picky", eval: true, reqs: style.SurfaceRequirements{MinWidth: 500}}
+	picky := fakeStyle{id: style.ID{Named: "picky"}, eval: true, reqs: style.SurfaceRequirements{MinWidth: 500}}
 	r := newReg(picky)
 	narrow := textlayout.TextHints{PixelWidth: 100, PixelHeight: 100}
 	wide := textlayout.TextHints{PixelWidth: 800, PixelHeight: 100}
 
+	// ok=false is a command that reaches no region: no hints to check against.
 	hook := func(h textlayout.TextHints, ok bool, name string) func([]string) []string {
-		return r.FitnessPostApply(func() (textlayout.TextHints, bool) { return h, ok }, func() string { return name })
+		post := r.FitnessPostApply(func() string { return name })
+		var ctx catalog.CommandContext
+		if ok {
+			ctx.Hints = []textlayout.TextHints{h}
+		}
+		return func(keys []string) []string { return post(keys, ctx) }
 	}
 
 	if got := hook(narrow, true, "picky")([]string{"speed", "direction"}); got != nil {
@@ -133,7 +141,7 @@ func TestFitnessPostApplyOnlyReactsToAStyleChange(t *testing.T) {
 }
 
 func TestEvaluateFitnessDocumentedBonuses(t *testing.T) {
-	panel := textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: int(style.ColorFast)}
+	panel := textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: style.ColorFast}
 
 	// Exact capability (500) + full-panel resolution (299) on the Optimal tier.
 	exact := style.SurfaceRequirements{Capability: style.ColorFast, MinWidth: 100, MinHeight: 100}
@@ -163,7 +171,7 @@ func TestEvaluateFitnessDocumentedBonuses(t *testing.T) {
 func TestEvaluateFitnessPPIRange(t *testing.T) {
 	base := style.SurfaceRequirements{Capability: style.ColorFast, MinWidth: 100, MinHeight: 100}
 	panel := func(ppi float64) textlayout.TextHints {
-		return textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: int(style.ColorFast), PPI: ppi}
+		return textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: style.ColorFast, PPI: ppi}
 	}
 	withPPI := func(min, max float64) style.SurfaceRequirements {
 		r := base
@@ -226,14 +234,14 @@ func TestEvaluateFitnessBonusNeverCrossesATierBoundary(t *testing.T) {
 			MinHeight:       rapid.IntRange(0, 300).Draw(rt, "minH"),
 			PreferredWidth:  rapid.IntRange(0, 400).Draw(rt, "prefW"),
 			PreferredHeight: rapid.IntRange(0, 400).Draw(rt, "prefH"),
-			Capability:      style.Capability(rapid.IntRange(0, 5).Draw(rt, "cap")),
+			Capability:      style.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(rt, "cap")),
 			MinPPI:          float64(rapid.IntRange(0, 600).Draw(rt, "minPPI")),
 			MaxPPI:          float64(rapid.IntRange(0, 600).Draw(rt, "maxPPI")),
 		}
 		hints := textlayout.TextHints{
 			PixelWidth:  rapid.IntRange(0, 500).Draw(rt, "w"),
 			PixelHeight: rapid.IntRange(0, 500).Draw(rt, "h"),
-			Capability:  rapid.IntRange(0, 5).Draw(rt, "pcap"),
+			Capability:  panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(rt, "pcap")),
 			PPI:         float64(rapid.IntRange(0, 800).Draw(rt, "ppi")),
 		}
 

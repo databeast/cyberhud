@@ -8,7 +8,9 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/scale"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
@@ -27,22 +29,22 @@ const (
 )
 
 // billboardBuild is the adaptive engine every slogans style drives. It sets the
-// frame's slogan (snap.Frame) as large as the panel allows, rasterizes it into
+// frame's slogan (v.Frame) as large as the panel allows, rasterizes it into
 // one panel-sized layer, and runs the frame's effects over it: halo, keyline,
 // colour fringes, tearing, a scanning beam, fade and CRT collapse, then lays
 // scanlines over the whole panel. Every animated value arrives resolved in the
 // frame; this only places and draws.
-func billboardBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, p Params) style.ViewData {
+func billboardBuild(v source.View, ctx style.StyleContext, p Params) style.ViewData {
 	h := ctx.Hints()
 	w, ht := h.PixelWidth, h.PixelHeight
-	pal := paletteFor(pol.Palette, ctx)
-	vd := style.ViewData{Accent: pal.accent}
-	f := snap.Frame
+	pal := paletteFor(v.Palette, ctx)
+	vd := style.ViewData{Accent: sharedcolor.AccentOf(pal.accent)}
+	f := v.Frame
 	if w < 1 || ht < 1 || f.Final == "" || f.Text == "" {
-		style.GuardEmptyItems(&vd)
+		modekit.GuardEmptyItems(&vd)
 		return vd
 	}
-	lk := kit.LookFor(ctx, pol.Effects, TinyPanel)
+	lk := kit.LookFor(ctx, v.Effects, TinyPanel)
 
 	mx, my := w*marginPct/100, ht*marginPct/100
 	if min(w, ht) < TinyPanel {
@@ -92,7 +94,7 @@ func billboardBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleCont
 			vd.Sprites = append(vd.Sprites, *sl)
 		}
 	}
-	style.GuardEmptyItems(&vd)
+	modekit.GuardEmptyItems(&vd)
 	return vd
 }
 
@@ -229,7 +231,7 @@ func scanBeam(screen *image.RGBA, f source.Frame, block image.Rectangle, cellH i
 		Thickness: max(2, cellH/10),
 		Trail:     max(4, area.Dy()/3),
 		Color:     pal.beam,
-		Dissolve:  ctx.Cap().FadeStyle() == texteffect.Dissolve,
+		Dissolve:  texteffect.FadeStyleFor(ctx.Cap()) == texteffect.Dissolve,
 	}
 	head := area.Min.Y + sweep.Travelled(cfg, f.Scan)
 	clear := image.Rect(0, head, screen.Rect.Dx(), screen.Rect.Dy()) // not yet revealed

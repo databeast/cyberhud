@@ -1,277 +1,110 @@
 package doccheck
 
 import (
-	"bufio"
-	"fmt"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
 
-// TestPanelCoverageCompleteness validates that every registered hardware panel
-// has a corresponding documentation page and navigation entry in mkdocs.yml.
+// TestPanelCoverageCompleteness checks every registered panel has its page
+// (getting-started/<DocPage>.md) on disk and in the mkdocs.yml navigation.
 func TestPanelCoverageCompleteness(t *testing.T) {
 	projectRoot := filepath.Join("..", "..")
+	docsDir := filepath.Join(projectRoot, "ghpages", "docs")
+	nav := extractNavPages(t, filepath.Join(projectRoot, "ghpages", "mkdocs.yml"), `getting-started/[^\s]+\.md`)
 
-	// Step 1: Discover all panels.Register() calls in hardware/panels/.
-	registeredPanels := discoverRegisteredPanels(t, projectRoot)
-	t.Logf("discovered %d registered panels from source: %v", len(registeredPanels), sortedKeys(registeredPanels))
-
-	// Step 2: Verify each panel has a documentation page.
-	docsDir := filepath.Join(projectRoot, "ghpages", "docs", "getting-started")
-
-	var missingDoc []string
-	for panelName := range registeredPanels {
-		expectedFile := panelDocFilename(panelName)
-		fullPath := filepath.Join(docsDir, expectedFile)
-		if _, err := os.Stat(fullPath); os.IsNotExist(err) {
-			missingDoc = append(missingDoc, panelName)
+	all := allPanels()
+	if len(all) == 0 {
+		t.Fatal("no panels registered")
+	}
+	for _, p := range all {
+		page := "getting-started/" + p.DocPage() + ".md"
+		if _, err := os.Stat(filepath.Join(docsDir, page)); os.IsNotExist(err) {
+			t.Errorf("panel %q has no documentation page (expected %s)", p.Name, page)
 		}
-	}
-
-	// Step 3: Parse mkdocs.yml nav and verify each panel has a nav entry.
-	mkdocsPath := filepath.Join(projectRoot, "ghpages", "mkdocs.yml")
-	navPanelPages := extractNavPanelPages(t, mkdocsPath)
-	t.Logf("nav panel pages found: %d — %v", len(navPanelPages), sortedKeys(navPanelPages))
-
-	var missingNav []string
-	for panelName := range registeredPanels {
-		expectedFile := panelDocFilename(panelName)
-		navEntry := "getting-started/" + expectedFile
-		if !navPanelPages[navEntry] {
-			missingNav = append(missingNav, panelName)
+		if !nav[page] {
+			t.Errorf("panel %q has no navigation entry in mkdocs.yml (expected %s)", p.Name, page)
 		}
-	}
-
-	// Step 4: Report results.
-	sort.Strings(missingDoc)
-	sort.Strings(missingNav)
-
-	for _, name := range missingDoc {
-		t.Errorf("registered panel %q has no documentation page (expected getting-started/%s)", name, panelDocFilename(name))
-	}
-
-	for _, name := range missingNav {
-		t.Errorf("registered panel %q has no navigation entry in mkdocs.yml (expected getting-started/%s)", name, panelDocFilename(name))
-	}
-
-	if len(missingDoc) == 0 && len(missingNav) == 0 {
-		t.Logf("all %d registered panels have both a documentation page and a nav entry", len(registeredPanels))
 	}
 }
 
-// discoverRegisteredPanels walks hardware/panels/ subdirectories and parses Go
-// source files for panels.Register(panels.Definition{Name: "..."}) calls.
-// It returns a map of panel name -> source file where it was found.
-func discoverRegisteredPanels(t *testing.T, projectRoot string) map[string]string {
-	t.Helper()
-
-	panelsDir := filepath.Join(projectRoot, "hardware", "panels")
-	registered := make(map[string]string)
-
-	// Pattern to match panels.Register(panels.Definition{ followed by Name: "..."
-	registerPattern := regexp.MustCompile(`panels\.Register\(panels\.Definition\{`)
-	namePattern := regexp.MustCompile(`Name:\s*"([^"]+)"`)
-
-	err := filepath.Walk(panelsDir, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-
-		// Only process Go source files (not test files).
-		if info.IsDir() {
-			return nil
-		}
-		if !strings.HasSuffix(path, ".go") {
-			return nil
-		}
-		if strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-
-		content, err := os.ReadFile(path)
-		if err != nil {
-			return fmt.Errorf("reading %s: %w", path, err)
-		}
-
-		text := string(content)
-
-		// Find all panels.Register calls and extract Names.
-		indices := registerPattern.FindAllStringIndex(text, -1)
-		for _, idx := range indices {
-			// Search for the Name field in the next 200 characters after the match.
-			end := idx[1] + 200
-			if end > len(text) {
-				end = len(text)
-			}
-			snippet := text[idx[1]:end]
-
-			if m := namePattern.FindStringSubmatch(snippet); m != nil {
-				panelName := m[1]
-				relPath, _ := filepath.Rel(projectRoot, path)
-				registered[panelName] = relPath
-			}
-		}
-
-		return nil
-	})
-
-	if err != nil {
-		t.Fatalf("walking hardware/panels: %v", err)
-	}
-
-	return registered
+// notModes are the display/modes subdirectories that are not modes: shared
+// code the modes build on, and the package that registers them all.
+var notModes = map[string]bool{
+	"all":        true, // registers every mode
+	"attractkit": true, // the attract-mode kit
+	"modekit":    true, // mode-logic helpers
+	"tests":      true, // cross-mode gates
 }
 
-// extractNavPanelPages parses mkdocs.yml and extracts panel page entries from
-// the Getting Started navigation section. Returns a set of relative paths
-// (e.g., "getting-started/waveshare-2-23-oled-hat.md").
-func extractNavPanelPages(t *testing.T, mkdocsPath string) map[string]bool {
-	t.Helper()
-
-	f, err := os.Open(mkdocsPath)
-	if err != nil {
-		t.Fatalf("cannot open mkdocs.yml: %v", err)
-	}
-	defer f.Close()
-
-	// Match lines referencing getting-started/*.md pages.
-	pagePattern := regexp.MustCompile(`(getting-started/[^\s]+\.md)`)
-
-	result := make(map[string]bool)
-	scanner := bufio.NewScanner(f)
-
-	for scanner.Scan() {
-		line := scanner.Text()
-
-		m := pagePattern.FindStringSubmatch(line)
-		if m == nil {
-			continue
-		}
-
-		result[m[1]] = true
-	}
-
-	if err := scanner.Err(); err != nil {
-		t.Fatalf("error reading mkdocs.yml: %v", err)
-	}
-
-	return result
-}
-
-// TestUnclassifiedDirectoryDetection validates that every subdirectory under
-// display/modes/ is either a registered mode (contains a catalog.Register call)
-// or is listed in stubDirectoryExclusions. Directories that are neither are
-// reported as unclassified — they need to either register a mode or be added
-// to the exclusion list.
+// TestUnclassifiedDirectoryDetection checks every display/modes subdirectory
+// holding Go source is a mode that display/modes/all registers, or one of
+// notModes. A new mode left out of all.go never reaches the daemon.
 func TestUnclassifiedDirectoryDetection(t *testing.T) {
-	projectRoot := filepath.Join("..", "..")
-	modesDir := filepath.Join(projectRoot, "display", "modes")
+	modesDir := filepath.Join("..", "..", "display", "modes")
+	registered := allImports(t, filepath.Join(modesDir, "all", "all.go"))
 
-	// Step 1: Discover all registered modes (directories with catalog.Register calls).
-	registeredModes := discoverRegisteredModes(t, projectRoot)
-	registeredDirs := make(map[string]bool)
-	for _, srcPath := range registeredModes {
-		// srcPath is like "display/modes/clock/mode.go" — extract the directory name.
-		rel, err := filepath.Rel(filepath.Join("display", "modes"), filepath.Dir(srcPath))
-		if err != nil {
-			continue
-		}
-		// rel could be nested (e.g. "attract_bokeh"), take the top-level directory.
-		parts := strings.SplitN(filepath.ToSlash(rel), "/", 2)
-		registeredDirs[parts[0]] = true
-	}
-	t.Logf("directories with registered modes: %v", sortedKeys(registeredDirs))
-
-	// Step 2: Read immediate subdirectories of display/modes/.
 	entries, err := os.ReadDir(modesDir)
 	if err != nil {
-		t.Fatalf("cannot read display/modes/ directory: %v", err)
+		t.Fatalf("cannot read display/modes: %v", err)
 	}
-
-	registerPattern := regexp.MustCompile(`catalog\.Register\(|\bkit\.NewMode\(`)
-
 	var unclassified []string
-
-	for _, entry := range entries {
-		if !entry.IsDir() {
+	for _, e := range entries {
+		name := e.Name()
+		if !e.IsDir() || notModes[name] || registered[name] || !hasGoSource(t, filepath.Join(modesDir, name)) {
 			continue
 		}
-
-		dirName := entry.Name()
-
-		// Skip if this directory has a registered mode.
-		if registeredDirs[dirName] {
-			continue
-		}
-
-		// Skip if it's in the exclusion list.
-		if stubDirectoryExclusions[dirName] {
-			continue
-		}
-
-		// Check if any non-test .go file in this directory contains catalog.Register(.
-		dirPath := filepath.Join(modesDir, dirName)
-		files, err := os.ReadDir(dirPath)
-		if err != nil {
-			t.Errorf("cannot read directory %s: %v", dirName, err)
-			continue
-		}
-
-		hasGoFiles := false
-		hasRegisterCall := false
-
-		for _, f := range files {
-			if f.IsDir() {
-				continue
-			}
-			name := f.Name()
-			if !strings.HasSuffix(name, ".go") {
-				continue
-			}
-			if strings.HasSuffix(name, "_test.go") {
-				continue
-			}
-
-			hasGoFiles = true
-
-			content, err := os.ReadFile(filepath.Join(dirPath, name))
-			if err != nil {
-				t.Errorf("cannot read file %s/%s: %v", dirName, name, err)
-				continue
-			}
-
-			if registerPattern.Match(content) {
-				hasRegisterCall = true
-				break
-			}
-		}
-
-		// Skip directories with no Go source files (e.g., img/ or empty dirs).
-		if !hasGoFiles {
-			continue
-		}
-
-		// If it has a register call, it was missed by discoverRegisteredModes
-		// (perhaps a different pattern) — treat as registered.
-		if hasRegisterCall {
-			continue
-		}
-
-		unclassified = append(unclassified, dirName)
+		unclassified = append(unclassified, name)
 	}
-
 	sort.Strings(unclassified)
-
 	for _, dir := range unclassified {
-		t.Errorf("display/modes/%s/ is unclassified: contains Go source files but no catalog.Register() call and is not in stubDirectoryExclusions. "+
-			"Either add a catalog.Register() call or add %q to stubDirectoryExclusions in panel_mapping.go.", dir, dir)
+		t.Errorf("display/modes/%s holds Go source but display/modes/all does not import it and it is not in notModes", dir)
 	}
+	for dir := range registered {
+		if notModes[dir] {
+			t.Errorf("display/modes/all imports %s, which notModes lists as not a mode", dir)
+		}
+	}
+}
 
-	if len(unclassified) == 0 {
-		t.Logf("all display/modes/ subdirectories are classified (registered or excluded)")
+// allImports is the display/modes subdirectories the file at path imports.
+func allImports(t *testing.T, path string) map[string]bool {
+	t.Helper()
+	f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+	if err != nil {
+		t.Fatalf("parse %s: %v", path, err)
 	}
+	const prefix = modulePath + "display/modes/"
+	out := map[string]bool{}
+	for _, imp := range f.Imports {
+		p, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			t.Fatalf("%s: bad import path %s", path, imp.Path.Value)
+		}
+		if rest, ok := strings.CutPrefix(p, prefix); ok && !strings.Contains(rest, "/") {
+			out[rest] = true
+		}
+	}
+	return out
+}
+
+// hasGoSource reports whether dir directly holds a non-test Go file.
+func hasGoSource(t *testing.T, dir string) bool {
+	t.Helper()
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("cannot read %s: %v", dir, err)
+	}
+	for _, f := range files {
+		n := f.Name()
+		if !f.IsDir() && strings.HasSuffix(n, ".go") && !strings.HasSuffix(n, "_test.go") {
+			return true
+		}
+	}
+	return false
 }

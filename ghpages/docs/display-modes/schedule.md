@@ -52,13 +52,7 @@ The card sizes the active event's title in the largest font tier the panel can c
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| source | string | Calendar location: an `http(s)` URL or a local path to an `.ics` file (empty disables fetching) | (empty) | a URL or filesystem path, or empty |
-| refresh_sec | int | Seconds between calendar re-fetches | 300 | any integer >= 30 |
-| time_format | string | Event time display format | 24h | 24h, 12h |
-| show_upcoming | bool | Show the next upcoming event beneath the active one | true | true, false |
-| font | string | Font for rendering text | auto | auto, or any registered font ID |
+--8<-- "_generated/options/schedule.md"
 
 Configure options via the CLI:
 

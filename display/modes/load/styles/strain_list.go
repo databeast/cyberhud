@@ -8,7 +8,9 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/load/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	scolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -42,18 +44,18 @@ const lingerDim = 0.5
 // first), and clips only its name as a last resort; rows that run out of
 // room are dropped, and those are always the least severe. The view is
 // rendered entirely in the pixel sprite plane; Items stays empty.
-func strainListBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, p Params) style.ViewData {
-	_, _ = pol, p
+func strainListBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
 	if !snap.OK {
-		return style.ViewData{Items: []string{"(no data)"}}
+		return modekit.Message(ctx, "(no data)")
 	}
 
 	bridge := ctx.Layout(loadPaddingPct)
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	w := bridge.AvailableContentWidth()
 	h := bridge.AvailableContentHeight()
 	if w < 1 || h < 1 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 	isColor := isColorPanel(ctx)
 	machineCol := loadColor(snap.Machine.Severity, isColor)
@@ -64,7 +66,6 @@ func strainListBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleCon
 		return barOnly(snap.Machine, machineCol, ctx, image.Rect(ox, oy, ox+w, oy+h))
 	}
 	c := composer{ctx: ctx, tiers: tiers, ox: ox, w: w, isColor: isColor}
-	c.vd.PaddingPct = loadPaddingPct
 
 	// Peripheral context: the machine load history along the top edge.
 	if spark := sparkline(snap.Machine, image.Rect(ox, oy, ox+w, oy+stripH), ctx, isColor); spark != nil {
@@ -106,7 +107,7 @@ func barOnly(mach source.Machine, col color.RGBA, ctx style.StyleContext, bounds
 	if bounds.Dy() > bounds.Dx() {
 		orient = progressbar.OrientVertical
 	}
-	vd := style.ViewData{PaddingPct: loadPaddingPct}
+	var vd style.ViewData
 	if bar := progressbar.Render(progressbar.Config{
 		Style:       progressbar.Linear,
 		Orientation: orient,
@@ -173,7 +174,7 @@ func (c *composer) line(text string, i, y int, col color.RGBA, label string) {
 	if sp := textlabel.Render(textlabel.Config{
 		Text:       text,
 		Bounds:     image.Rect(c.ox, y, c.ox+c.w, y+c.rowH(i)),
-		Font:       c.ctx.Face("", c.tiers[i]),
+		Font:       textsprite.Face(c.ctx.Catalog(), "", c.tiers[i]),
 		Alignment:  textlabel.Center,
 		Foreground: col,
 	}); sp != nil {

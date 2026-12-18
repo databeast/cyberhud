@@ -33,15 +33,7 @@ Visual effects are controlled by policy fields:
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| font | string | Default font for rendering ticker text | auto | registered font ID or auto |
-| font_tier | string | Font size tier for panel-appropriate rendering | auto | auto, small, normal, large, fullsize |
-| line_mode | string | Text overflow behavior | truncate | truncate, clip |
-| direction | string | Scroll direction | vertical | vertical, horizontal, none |
-| auto_scroll_ms | int | Milliseconds between auto-scroll advances | 0 | any positive integer |
-| accent | string | Named accent color for border/glow effects | cyan | cyan, green, amber, red, white, none |
-| show_glow | bool | Show accent-colored glow background (ColorFast only) | false | true, false |
+--8<-- "_generated/options/ticker.md"
 
 The ticker also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 

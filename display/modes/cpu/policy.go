@@ -1,66 +1,34 @@
 package cpu
 
 import (
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/cpu/source"
 )
 
 type Policy = source.Policy
 
-// cpuSnapshotter implements catalog.PolicySnapshotter for the cpu mode.
-type cpuSnapshotter struct{}
-
-// SnapshotPolicy returns the current policy using wire-format keys.
-func (cpuSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-}
-
-// RestorePolicy applies policy values from a wire-format map, normalizing
-// them exactly as SetPolicy does.
-func (cpuSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := DefaultPolicy()
-	if s, ok := data["substyle"].(string); ok {
-		p.Substyle = s
-	}
-	if s, ok := data["font"].(string); ok {
-		p.Font = s
-	}
-	SetPolicy(p)
-	return nil
-}
+// policy is the mode's live policy. The substyle key's values come from the
+// registry, which the source package cannot see, so the keys live here.
+var policy = policykit.New(policykit.Spec[Policy]{
+	Verb:    "cpu",
+	Default: source.DefaultPolicy,
+	Keys: []policykit.Key[Policy]{
+		policykit.Field("substyle", policykit.Substyle(cpuRegistry.Substyles(), cpuRegistry.NormalizeSubstyle),
+			func(p *Policy) *string { return &p.Substyle }, "Presentation; empty picks one for each region."),
+		policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
+			"Font selection (auto or a registered font ID)."),
+	},
+})
 
 func init() {
-	catalog.RegisterSnapshotter("cpu", cpuSnapshotter{})
+	policy.Register("Query or set cpu display options.")
 }
 
 // GetPolicy returns the current cpu policy (thread-safe).
-func GetPolicy() Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
+func GetPolicy() Policy { return policy.Get() }
 
 // SetPolicy updates the cpu policy after normalization (thread-safe).
-func SetPolicy(p Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
+func SetPolicy(p Policy) { policy.Set(p) }
 
 // DefaultPolicy returns the default cpu policy.
 func DefaultPolicy() Policy { return source.DefaultPolicy() }
-
-// normalizePolicy normalizes fields and drops a sub-style the registry does not know.
-func normalizePolicy(p Policy) Policy {
-	p = source.NormalizePolicy(p)
-	p.Substyle = cpuRegistry.NormalizeSubstyle(p.Substyle)
-	return p
-}
-
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy Policy
-}{policy: DefaultPolicy()}

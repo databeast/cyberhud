@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -26,7 +27,7 @@ func TestInitDisplayTargets_HostPathTaken(t *testing.T) {
 	var gotCfg driver.DriverConfig
 	registerTestDriver(t, driver.Definition{
 		ID:         "test-host-path",
-		ColorDepth: driver.DepthColor,
+		Capability: panelcap.ColorFast,
 		NewHost: func(cfg driver.DriverConfig) (driver.DrawTarget, error) {
 			gotCfg = cfg
 			return target, nil
@@ -34,9 +35,8 @@ func TestInitDisplayTargets_HostPathTaken(t *testing.T) {
 	})
 
 	profile := panels.Definition{
-		Name:       "test-host-panel",
-		Controller: "test-host-path",
-		Config:     driver.DriverConfig{Width: 480, Height: 800},
+		Name:    "test-host-panel",
+		Screens: []panels.Screen{{Controller: "test-host-path", Driver: driver.DriverConfig{Width: 480, Height: 800}}},
 	}
 	positions, cleanup, controller, err := initDisplayTargets(profile, "")
 	if err != nil {
@@ -60,12 +60,12 @@ func TestInitDisplayTargets_HostPathTaken(t *testing.T) {
 func TestInitDisplayTargets_HostFactoryError(t *testing.T) {
 	registerTestDriver(t, driver.Definition{
 		ID:         "test-host-error",
-		ColorDepth: driver.DepthColor,
+		Capability: panelcap.ColorFast,
 		NewHost: func(driver.DriverConfig) (driver.DrawTarget, error) {
 			return nil, errors.New("no compositor")
 		},
 	})
-	_, _, _, err := initDisplayTargets(panels.Definition{Name: "p", Controller: "test-host-error"}, "")
+	_, _, _, err := initDisplayTargets(panels.Definition{Name: "p", Screens: []panels.Screen{{Controller: "test-host-error"}}}, "")
 	if err == nil || !strings.Contains(err.Error(), "no compositor") {
 		t.Errorf("err = %v, want the factory error", err)
 	}
@@ -74,14 +74,17 @@ func TestInitDisplayTargets_HostFactoryError(t *testing.T) {
 func TestInitDisplayTargets_HostDriverRejectedOnMultiScreen(t *testing.T) {
 	registerTestDriver(t, driver.Definition{
 		ID:         "test-host-multi",
-		ColorDepth: driver.DepthColor,
+		Capability: panelcap.ColorFast,
 		NewHost: func(driver.DriverConfig) (driver.DrawTarget, error) {
 			return &sizedDrawTarget{bounds: image.Rect(0, 0, 10, 10)}, nil
 		},
 	})
 	profile := panels.Definition{
 		Name:    "p",
-		Virtual: []panels.Screen{{Index: 0, Name: "main", Controller: "test-host-multi"}},
+		Screens: []panels.Screen{
+			{Name: "main", Controller: "test-host-multi"},
+			{Name: "aux", Controller: "test-host-multi"},
+		},
 	}
 	_, _, _, err := initDisplayTargets(profile, "")
 	if err == nil || !strings.Contains(err.Error(), "multi-screen") {
@@ -94,7 +97,7 @@ func TestHyperPixelPanelRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if def.Controller != "wayland" || def.Config.Width != 480 || def.Config.Height != 800 || def.Monochrome {
+	if def.Primary().Controller != "wayland" || def.Primary().Driver.Width != 480 || def.Primary().Driver.Height != 800 || def.Capability().Mono() {
 		t.Errorf("definition = %+v", def)
 	}
 	if def.PPI < 230 || def.PPI > 236 {

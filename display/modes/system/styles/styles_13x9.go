@@ -8,6 +8,5 @@ import (
 // Skeleton only (adaptiveBuild).
 
 var ColorFast13x9Style = def{
-	name: "color-fast-13x9",
-	reqs: style.SurfaceRequirements{MinWidth: 13, MinHeight: 9, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 13, H: 9},
 }

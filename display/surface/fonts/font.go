@@ -40,6 +40,11 @@ func Register(face Face) {
 	faces[id] = face
 }
 
+// ID names a registered face. The generated font files declare their IDs as
+// constants (MatrixCodeID, Terminus8x16ID, ...), which an ID parameter takes
+// directly; a string variable needs an explicit conversion.
+type ID string
+
 // Get returns a registered font by id.
 func Get(id string) (Face, bool) {
 	id = strings.ToLower(strings.TrimSpace(id))

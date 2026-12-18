@@ -43,10 +43,7 @@ This is a bare module, so you wire it to the Pi yourself through your own carrie
 
 Wire the module's SPI lines (SCK, MOSI) and chip-select (CS) to a Raspberry Pi SPI bus — `SPI0` CE0 is `/dev/spidev0.0`. Chip-select is selected by the SPI bus you choose, not by a config key. Then wire the control lines to any free GPIOs and declare them:
 
-| Module pin | Config key | CLI flag | Purpose |
-|-----------|-----------|----------|---------|
-| D/C | `display.dc` | `-display-dc` | Data/command select (high = data) |
-| RST | `display.rst` | `-display-rst` | Active-low reset |
+--8<-- "_generated/pins/adafruit-1-3-oled-sh1106.md"
 
 This is an OLED, so there is no backlight pin — omit `display.bl` (or set it to `"none"`). Example config for a module wired with D/C→GPIO24, RST→GPIO25:
 

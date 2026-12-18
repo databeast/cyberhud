@@ -11,6 +11,7 @@ package adafruit_13x9_is31fl3741
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/is31fl3741"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -18,19 +19,16 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-13x9-is31fl3741",
 		Description: "Adafruit 13x9 PWM RGB LED Matrix (IS31FL3741, I2C/STEMMA QT)",
-		Controller:  "is31fl3741",
-		Config: driver.DriverConfig{
-			Width:  13,
-			Height: 9,
-			Layout: "qt-13x9",
-		},
-		PPI: panels.CalcPPI(13, 9, 1.70), // 13x9 LEDs on 3mm pitch ≈ 36x24mm → ~1.70" diagonal grid
-		// I2C device — no GPIO control pins. Bus defaults to the system I2C bus;
-		// address defaults to the controller's 0x30.
-		DCPin:   "",
-		RSTPin:  "",
-		BusyPin: "",
-		BLPin:   "",
+		Screens: []panels.Screen{{
+			Controller: "is31fl3741",
+			Driver: driver.DriverConfig{
+				Width:  13,
+				Height: 9,
+				Layout: "qt-13x9",
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", Busy: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(13, 9, 1.70),
 	})
 
 	style.RegisterAliases("adafruit-13x9-is31fl3741", map[string]string{

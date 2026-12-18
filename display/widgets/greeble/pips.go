@@ -80,7 +80,7 @@ func Pips(cfg PipsConfig) *widgets.Sprite {
 		}
 		drawPip(img, r, st, cfg)
 	}
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "greeble-pips"}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "greeble-pips"}
 }
 
 // pipGap is the spacing between pips of a given size.

@@ -18,6 +18,7 @@ package adafruit_1_3_tft_bonnet
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -25,16 +26,16 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-1.3-tft-bonnet",
 		Description: "Adafruit 1.3\" Color TFT Bonnet (240x240 ST7789) with joystick and two buttons",
-		Controller:  "st7789",
-		PPI:         panels.CalcPPI(240, 240, 1.3),
-		Config: driver.DriverConfig{
-			Width:  240,
-			Height: 240,
-			MADCTL: driver.MadctlRGB | driver.MadctlMX,
-		},
-		DCPin:  panels.GPIO25,
-		RSTPin: panels.GPIO24, // not wired on the bonnet; unused GPIO stand-in (SWRESET handles reset)
-		BLPin:  panels.GPIO26,
+		Screens: []panels.Screen{{
+			Controller: "st7789",
+			Driver: driver.DriverConfig{
+				Width:  240,
+				Height: 240,
+				MADCTL: driver.MadctlRGB | driver.MadctlMX,
+			},
+			Wiring: panels.Wiring{DC: panels.GPIO25, RST: panels.GPIO24, BL: panels.GPIO26},
+		}},
+		PPI: panels.CalcPPI(240, 240, 1.3),
 		Inputs: panels.InputPins{
 			Key1:       panels.GPIO5,
 			Key2:       panels.GPIO6,

@@ -39,10 +39,7 @@ When the pin count exceeds the visible area (in any style), the view scrolls to 
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| substyle | string | Visual layout for the control interface; empty picks one for each region | (empty) | empty, list, compact, grid |
-| font | string | Font selection for text rendering | auto | auto, or any registered font ID (e.g., ascii-4x6, ascii-5x7) |
+--8<-- "_generated/options/gpio_control.md"
 
 Configure options via the CLI:
 

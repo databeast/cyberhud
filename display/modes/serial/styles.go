@@ -6,15 +6,14 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// serialRegistry is the per-mode StyleRegistry for the serial display mode.
+// serialRegistry is the per-mode style registry for the serial display mode.
 //
 // Serial has one visual intent — the console instrument panel — declared per
 // panel in the styles subpackage's styles_WxH.go files and listed here
 // explicitly. Registration order follows capability ordering (MonoSlow →
 // MonoFast → GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast), which also
-// defines fitness tie-breaking (first registered wins). The first entry is the
-// default returned by Default().
-var serialRegistry = style.NewRegistry[source.Snapshot, source.Policy](
+// defines fitness tie-breaking (first registered wins).
+var serialRegistry = style.NewRegistry[source.View](
 	// ─── MonoSlow (e-paper mono) ──────────────────────────────────────────
 	styles.MonoSlow104x212Style,
 	styles.MonoSlow122x250Style,

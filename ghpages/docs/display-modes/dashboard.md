@@ -29,9 +29,7 @@ On panels with a pixel width below 128, the dashboard automatically selects a co
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `color_accent` | string | Accent color for the uptime heartbeat indicator and highlight elements on color panels | cyan | cyan, green, amber, red, white, none |
+--8<-- "_generated/options/dashboard.md"
 
 Configure options via the CLI:
 

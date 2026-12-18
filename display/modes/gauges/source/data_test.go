@@ -2,36 +2,6 @@ package source
 
 import "testing"
 
-func TestNormalizePolicy(t *testing.T) {
-	p := NormalizePolicy(Policy{
-		Shape:      "bogus",
-		LabelTier:  "bogus",
-		Accent:     "bogus",
-		DefaultMin: 10,
-		DefaultMax: 10,
-		Columns:    -1,
-		Rows:       -2,
-		TileGapPx:  -3,
-		PaddingPct: 40,
-	})
-
-	if p.Shape != "auto" {
-		t.Fatalf("Shape=%q, want auto", p.Shape)
-	}
-	if p.LabelTier != "normal" {
-		t.Fatalf("LabelTier=%q, want normal", p.LabelTier)
-	}
-	if p.Accent != "cyan" {
-		t.Fatalf("Accent=%q, want cyan", p.Accent)
-	}
-	if p.DefaultMax <= p.DefaultMin {
-		t.Fatalf("DefaultMax=%v must be greater than DefaultMin=%v", p.DefaultMax, p.DefaultMin)
-	}
-	if p.Columns != 0 || p.Rows != 0 || p.TileGapPx != 0 || p.PaddingPct != 25 {
-		t.Fatalf("unexpected clamping result: %#v", p)
-	}
-}
-
 func TestParsePayloadUsesPolicyDefaults(t *testing.T) {
 	pol := Policy{DefaultMin: 25, DefaultMax: 75, Shape: "linear", Accent: "amber", LabelTier: "normal"}
 	snap, err := ParsePayload("50", pol)

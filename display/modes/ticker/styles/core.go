@@ -8,10 +8,9 @@ package styles
 // the escape hatch for bespoke layouts.
 
 import (
-	"image/color"
-
 	"github.com/databeast/cyberhud/display/decorations"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/ticker/source"
 	"github.com/databeast/cyberhud/display/style"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
@@ -28,115 +27,72 @@ type Params struct {
 	Slow bool
 
 	// BuildFn, when set, replaces the shared layout entirely for this style.
-	BuildFn func(source.TickerSnapshot, source.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(source.View, style.StyleContext, def) style.ViewData
 
 	// Decor is this style's decoration defaults (border frame, wallpaper),
 	// layered over the mode's. Nil leaves the mode's defaults in charge.
 	Decor decorations.Defaults
 }
 
-// def is the declaration form of a ticker style: name + surface requirements +
-// layout tweaks. It implements style.Style[source.TickerSnapshot, source.Policy].
+// def is the declaration form of a ticker style: its identity and layout
+// tweaks. It implements style.Style[source.View].
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
-	p    Params
+	id style.ID
+	p  Params
 }
 
-var _ style.Style[source.TickerSnapshot, source.Policy] = def{}
+var _ style.Style[source.View] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
 // DecorationDefaults implements style.DecorationDefaulter.
 func (d def) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.Requirements() }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(snapshot source.TickerSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(v source.View, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(snapshot, pol, ctx, d)
+		return d.p.BuildFn(v, ctx, d)
 	}
 	if d.p.Slow {
-		return slowBuild(snapshot, pol, ctx, d)
+		return slowBuild(v, ctx, d)
 	}
-	return fastBuild(snapshot, pol, ctx, d)
+	return fastBuild(v, ctx, d)
 }
 
-func fastBuild(snapshot source.TickerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	hints := snapshot.Hints
-	borderInset := 0
-	effective := source.EffectivePolicy(pol, hints)
+// fastBuild places the live frame, over the glow backdrop when the view asks
+// for it, with the horizontally scrolling lines' sprites on top.
+func fastBuild(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	hints := ctx.Hints()
 
-	var formatted []source.FormattedLine
-	if effective.Direction == "horizontal" && effective.AutoScrollMS > 0 {
-		formatted = formatNonScrollingLines(snapshot.Directives, hints, pol, borderInset)
-	} else {
-		formatted = PartitionScroll(snapshot.Directives, hints, pol, borderInset, snapshot.ScrollOffset)
+	var sprites []widgets.Sprite
+	if v.Glow {
+		sprites = append(sprites, buildGlowBackground(hints.PixelWidth, hints.PixelHeight, v.Accent))
+		sprites = append(sprites, buildGlowSprites(v.Live.Lines, hints, v.Live.OffsetY, v.Accent)...)
 	}
+	sprites = append(sprites, v.StripSprites...)
 
-	items, tiers := itemsAndTiers(formatted)
-	offsetY := source.ComputeOffsetY(formatted, hints, effective)
-
-	// --- Conditional glow (ColorFast panels only) ---
-	var glowSprites []widgets.Sprite
-	if pol.ShowGlow && isColorFast(hints) {
-		accent := sharedcolor.ResolveAccent(effective.Accent)
-		glowSprites = append(glowSprites, buildGlowBackground(hints.PixelWidth, hints.PixelHeight, accent))
-		glowSprites = append(glowSprites, buildGlowSprites(formatted, hints, offsetY, accent)...)
-	}
-
-	allSprites := make([]widgets.Sprite, 0, len(glowSprites)+len(snapshot.StripSprites))
-	allSprites = append(allSprites, glowSprites...)
-	allSprites = append(allSprites, snapshot.StripSprites...)
-
-	return style.ViewData{
-		Items:   items,
-		Tiers:   tiers,
-		Sprites: allSprites,
-		OffsetY: offsetY,
-		Accent:  borderAccent(hints, effective),
-	}
+	return style.ViewData{Text: frameBlock(ctx, v.Live), Sprites: sprites, Accent: sharedcolor.AccentOf(v.Accent)}
 }
 
-// borderAccent is the color the ticker's border draws in: the accent on color
-// fast panels, white (the zero value) elsewhere.
-func borderAccent(hints textlayout.TextHints, effective source.Policy) color.RGBA {
-	if !isColorFast(hints) {
-		return color.RGBA{}
-	}
-	return sharedcolor.ResolveAccent(effective.Accent)
+// slowBuild places the settled frame.
+func slowBuild(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return style.ViewData{Text: frameBlock(ctx, v.Settled), Accent: sharedcolor.AccentOf(v.Accent)}
 }
 
-func slowBuild(snapshot source.TickerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	hints := snapshot.Hints
-	borderInset := 0
-	effective := source.EffectivePolicy(pol, hints)
-	effective.AutoScrollMS = 0
-
-	formatted := PartitionScroll(snapshot.Directives, hints, effective, borderInset, 0)
-	items, tiers := itemsAndTiers(formatted)
-	offsetY := source.ComputeOffsetY(formatted, hints, effective)
-
-	return style.ViewData{
-		Items:   items,
-		Tiers:   tiers,
-		OffsetY: offsetY,
-		Accent:  borderAccent(hints, effective),
+// frameBlock is a formatted frame as a text block: each row in its own tier's
+// font, the block at the frame's offset.
+func frameBlock(ctx style.StyleContext, f source.Frame) style.TextBlock {
+	texts := make([]string, len(f.Lines))
+	tiers := make([]tiercatalog.Tier, len(f.Lines))
+	for i, fl := range f.Lines {
+		texts[i], tiers[i] = fl.Text, fl.Tier
 	}
-}
-
-func itemsAndTiers(formatted []source.FormattedLine) ([]string, []tiercatalog.Tier) {
-	items := make([]string, len(formatted))
-	tiers := make([]tiercatalog.Tier, len(formatted))
-	for i, fl := range formatted {
-		items[i] = fl.Text
-		tiers[i] = fl.Tier
-	}
-	return items, tiers
+	return style.TextBlock{Rows: modekit.PlacedRows(ctx, texts, nil, tiers, nil), OffsetY: f.OffsetY}
 }
 
 // BorderInset returns the pixel inset for the current style.

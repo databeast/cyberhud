@@ -10,8 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/coordinator"
-	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	gpiopkg "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/runtime/console"
 	"pgregory.net/rapid"
@@ -82,9 +80,9 @@ func TestProperty_InvalidRegionError_ListsAvailableRegions(t *testing.T) {
 		}
 
 		// Build coordinator regions. Each region gets at least one mode.
-		regions := make([]coordinator.Region, numRegions)
+		regions := make([]testRegion, numRegions)
 		for i, name := range surfaceNames {
-			regions[i] = coordinator.Region{
+			regions[i] = testRegion{
 				Index:   i,
 				Name:    name,
 				Modes:   []string{"dashboard"},
@@ -101,10 +99,9 @@ func TestProperty_InvalidRegionError_ListsAvailableRegions(t *testing.T) {
 		}
 		defer os.RemoveAll(tmpDir)
 		sockPath := filepath.Join(tmpDir, "t.sock")
-		scanner := source.New(nil, 0)
 		gm := gpiopkg.New()
-		modes := coordinator.NewState(regions...)
-		srv := console.New(sockPath, func() *source.Scanner { return scanner }, gm, func() string { return "OK" }, modes, nil, nil, "")
+		modes := newTestDisplay(t, regions...)
+		srv := console.New(sockPath, nil, gm, func() string { return "OK" }, modes, nil, nil, nil, nil)
 		if err := srv.Start(); err != nil {
 			t.Fatalf("server start: %v", err)
 		}

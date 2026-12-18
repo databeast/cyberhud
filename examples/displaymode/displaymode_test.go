@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/display/modeapi"
+	"github.com/databeast/cyberhud/internal/snapshot"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func TestRegisteredStyleNamesCount(t *testing.T) {
@@ -42,18 +42,18 @@ func TestCatalogDescribe(t *testing.T) {
 
 func TestHandleCommandQuery(t *testing.T) {
 	SetPolicy(DefaultPolicy())
-	result := HandleCommand(nil)
+	result := policy.Handle(nil)
 	// The mode's own keys come first; cmdutil appends the framework's universal
 	// keys (wallpaper/border) after them, which this mode does not own.
 	want := "OK displaymode substyle="
 	if result != want && !strings.HasPrefix(result, want+" ") {
-		t.Fatalf("HandleCommand(nil)=%q, want %q", result, want)
+		t.Fatalf("policy.Handle(nil)=%q, want %q", result, want)
 	}
 }
 
 func TestHandleCommandSetSubstyle(t *testing.T) {
 	SetPolicy(DefaultPolicy())
-	result := HandleCommand([]string{"substyle=graphics"})
+	result := policy.Handle([]string{"substyle=graphics"})
 	if strings.HasPrefix(result, "ERR") {
 		t.Fatalf("HandleCommand rejected valid substyle: %s", result)
 	}
@@ -64,26 +64,18 @@ func TestHandleCommandSetSubstyle(t *testing.T) {
 
 func TestHandleCommandRejectsStyleName(t *testing.T) {
 	SetPolicy(DefaultPolicy())
-	if result := HandleCommand([]string{"substyle=color-fast-240x240"}); !strings.HasPrefix(result, "ERR") {
+	if result := policy.Handle([]string{"substyle=color-fast-240x240"}); !strings.HasPrefix(result, "ERR") {
 		t.Fatalf("HandleCommand accepted a concrete style name as a substyle: %s", result)
 	}
 }
 
 func TestSubstylePins(t *testing.T) {
-	testsnapshot.AssertSubstylePins(t, "displaymode", templateRegistry)
-}
-
-func TestRenderCacheKeyNonEmpty(t *testing.T) {
-	SetPolicy(DefaultPolicy())
-	sig := RenderCacheKey()
-	if sig == "" {
-		t.Fatal("RenderCacheKey() returned empty string")
-	}
+	snapshot.AssertSubstylePins(t, "displaymode", templateRegistry)
 }
 
 func TestHandlerLeftAction(t *testing.T) {
-	result := Handler{}.HandleAction(action.Left, 0, 0)
-	if result != (action.Result{Dirty: true}) {
+	result := Handler{}.HandleAction(modeapi.Left)
+	if result != (modeapi.Result{Dirty: true}) {
 		t.Fatalf("HandleAction(Left)=%+v, want {Dirty:true}", result)
 	}
 }
@@ -94,7 +86,7 @@ func TestTwo800x480StylesDistinct(t *testing.T) {
 	if color800 == nil || monoSlow800 == nil {
 		t.Fatal("one of the 800x480 styles is nil")
 	}
-	if color800.Name() == monoSlow800.Name() {
+	if color800.ID().Name() == monoSlow800.ID().Name() {
 		t.Fatal("800x480 styles have same name")
 	}
 	colorReqs := color800.Requirements()
@@ -120,7 +112,7 @@ func TestGrayscaleFastStyleCount(t *testing.T) {
 func TestGrayscaleFastStyleDimensionsMatchColor(t *testing.T) {
 	styles := templateRegistry.Enumerate()
 	for _, s := range styles {
-		name := s.Name()
+		name := s.ID().Name()
 		if !strings.HasPrefix(name, "grayscale-fast-") {
 			continue
 		}
@@ -144,12 +136,12 @@ func TestGrayscaleFastStyleDimensionsMatchColor(t *testing.T) {
 func TestGrayscaleFastStylesNoColorNoRapid(t *testing.T) {
 	styles := templateRegistry.Enumerate()
 	for _, s := range styles {
-		if !strings.HasPrefix(s.Name(), "grayscale-fast-") {
+		if !strings.HasPrefix(s.ID().Name(), "grayscale-fast-") {
 			continue
 		}
 		reqs := s.Requirements()
 		if reqs.Capability >= style.ColorSlow {
-			t.Fatalf("grayscale-fast style %q has Capability >= ColorSlow (%v)", s.Name(), reqs.Capability)
+			t.Fatalf("grayscale-fast style %q has Capability >= ColorSlow (%v)", s.ID().Name(), reqs.Capability)
 		}
 	}
 }

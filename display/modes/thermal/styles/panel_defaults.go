@@ -22,25 +22,25 @@ import (
 func applyPanelDefaults(p *source.Policy, isColor bool, width, height int, explicit map[string]bool) {
 	// Determine target defaults based on panel classification.
 	var targetStyle string
-	var targetAccent string
+	var targetAccent source.FGColor
 
 	if width == 0 || height == 0 {
 		// Zero dimensions: use DefaultPolicy values.
 		targetStyle = "overview"
-		targetAccent = "none"
+		targetAccent = source.FGNone
 	} else if isColor {
 		if width >= 240 && height >= 240 {
 			// Color ≥240×240: detail + thermal
 			targetStyle = "detail"
-			targetAccent = "thermal"
+			targetAccent = source.FGThermal
 		} else {
 			// Color <240 (either dimension): overview + thermal
 			targetStyle = "overview"
-			targetAccent = "thermal"
+			targetAccent = source.FGThermal
 		}
 	} else {
 		// Monochrome panel: accent is always "none".
-		targetAccent = "none"
+		targetAccent = source.FGNone
 		if height <= 32 {
 			targetStyle = "minimal"
 		} else if height <= 64 {

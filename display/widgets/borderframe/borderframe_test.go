@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"testing"
+	"time"
 
 	"github.com/databeast/cyberhud/display/widgets"
 	"pgregory.net/rapid"
@@ -38,8 +39,8 @@ func TestProperty_BorderFrameRenderCorrectness(t *testing.T) {
 		}
 
 		// Verify position matches bounds.Min
-		if sprite.Position.X != ox || sprite.Position.Y != oy {
-			t.Fatalf("expected position (%d,%d), got (%d,%d)", ox, oy, sprite.Position.X, sprite.Position.Y)
+		if sprite.Place.Rect.Min.X != ox || sprite.Place.Rect.Min.Y != oy {
+			t.Fatalf("expected position (%d,%d), got (%d,%d)", ox, oy, sprite.Place.Rect.Min.X, sprite.Place.Rect.Min.Y)
 		}
 
 		// Verify label
@@ -48,7 +49,7 @@ func TestProperty_BorderFrameRenderCorrectness(t *testing.T) {
 		}
 
 		// Verify image is *image.RGBA
-		if _, ok := sprite.Image.(*image.RGBA); !ok {
+		if _, ok := sprite.Image, sprite.Image != nil; !ok {
 			t.Fatalf("expected *image.RGBA, got %T", sprite.Image)
 		}
 	})
@@ -129,8 +130,8 @@ func TestRender_ImageDimensions(t *testing.T) {
 	if bounds.Dx() != 64 || bounds.Dy() != 64 {
 		t.Errorf("expected 64x64 image, got %dx%d", bounds.Dx(), bounds.Dy())
 	}
-	if result.Position != image.Pt(10, 20) {
-		t.Errorf("expected position (10,20), got %v", result.Position)
+	if result.Place.Rect.Min != image.Pt(10, 20) {
+		t.Errorf("expected position (10,20), got %v", result.Place.Rect.Min)
 	}
 }
 
@@ -140,7 +141,7 @@ func TestRender_ProducesRGBA(t *testing.T) {
 	if result == nil {
 		t.Fatal("expected non-nil result")
 	}
-	if _, ok := result.Image.(*image.RGBA); !ok {
+	if _, ok := result.Image, result.Image != nil; !ok {
 		t.Errorf("expected *image.RGBA, got %T", result.Image)
 	}
 }
@@ -192,43 +193,30 @@ func TestNew_RenderFrameNilForSmallBounds(t *testing.T) {
 	}
 }
 
-func TestNew_ImplementsDescribed(t *testing.T) {
-	cfg := Config{Bounds: image.Rect(0, 0, 32, 32)}
-	w := New(cfg)
-	d, ok := w.(widgets.Described)
-	if !ok {
-		t.Fatal("New() result does not implement Described")
+// A plain frame is slow-safe; glow or any animation is not.
+func TestSlowSafe(t *testing.T) {
+	var _ widgets.Informer = New(Config{})
+	plain := Config{Bounds: image.Rect(0, 0, 32, 32)}
+	if !New(plain).SlowSafe() {
+		t.Error("a frame with no glow or animation should be slow-safe")
 	}
-	desc := d.Describe()
-	if desc.Name != "borderframe" {
-		t.Errorf("expected Name 'borderframe', got %q", desc.Name)
-	}
-	if desc.MinWidth != 16 {
-		t.Errorf("expected MinWidth 16, got %d", desc.MinWidth)
-	}
-	if desc.MinHeight != 16 {
-		t.Errorf("expected MinHeight 16, got %d", desc.MinHeight)
-	}
-	found := false
-	for _, cap := range desc.Capabilities {
-		if cap == "static-safe" {
-			found = true
+	for name, cfg := range map[string]Config{
+		"glow":           {Bounds: plain.Bounds, GlowRadius: 2},
+		"pulse":          {Bounds: plain.Bounds, PulseCycle: time.Second},
+		"corner flash":   {Bounds: plain.Bounds, CornerFlash: true},
+		"segment reveal": {Bounds: plain.Bounds, SegmentReveal: true},
+	} {
+		if New(cfg).SlowSafe() {
+			t.Errorf("a frame with %s should not be slow-safe", name)
 		}
-	}
-	if !found {
-		t.Error("expected 'static-safe' in Capabilities")
 	}
 }
 
-func TestNew_ImplementsConfigurable(t *testing.T) {
+func TestSetConfig(t *testing.T) {
 	cfg := Config{Bounds: image.Rect(0, 0, 32, 32)}
 	w := New(cfg)
-	c, ok := w.(widgets.Configurable)
-	if !ok {
-		t.Fatal("New() result does not implement Configurable")
-	}
 	// Reconfigure with small bounds → next RenderFrame should return nil
-	c.Configure(Config{Bounds: image.Rect(0, 0, 8, 8)})
+	w.SetConfig(Config{Bounds: image.Rect(0, 0, 8, 8)})
 	sprite := w.RenderFrame()
 	if sprite != nil {
 		t.Error("expected nil after Configure with small bounds")
@@ -255,7 +243,7 @@ func TestRender_ImageIsNotAllZero(t *testing.T) {
 	if result == nil {
 		t.Fatal("expected non-nil result")
 	}
-	rgba, ok := result.Image.(*image.RGBA)
+	rgba, ok := result.Image, result.Image != nil
 	if !ok {
 		t.Fatalf("expected *image.RGBA, got %T", result.Image)
 	}
@@ -299,8 +287,8 @@ func TestProperty12_BorderframeRenderDeterminism(t *testing.T) {
 		}
 
 		// Verify positions match
-		if result1.Position != result2.Position {
-			t.Fatalf("position mismatch: %v vs %v", result1.Position, result2.Position)
+		if result1.Place.Rect.Min != result2.Place.Rect.Min {
+			t.Fatalf("position mismatch: %v vs %v", result1.Place.Rect.Min, result2.Place.Rect.Min)
 		}
 
 		// Verify labels match
@@ -309,11 +297,11 @@ func TestProperty12_BorderframeRenderDeterminism(t *testing.T) {
 		}
 
 		// Verify pixel-identical images
-		img1, ok := result1.Image.(*image.RGBA)
+		img1, ok := result1.Image, result1.Image != nil
 		if !ok {
 			t.Fatalf("result1 image is %T, expected *image.RGBA", result1.Image)
 		}
-		img2, ok := result2.Image.(*image.RGBA)
+		img2, ok := result2.Image, result2.Image != nil
 		if !ok {
 			t.Fatalf("result2 image is %T, expected *image.RGBA", result2.Image)
 		}

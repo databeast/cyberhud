@@ -27,13 +27,9 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// snapshot and policy are the pager's concrete type arguments to the generic
-// style machinery. Aliased here so the per-resolution style files read without
-// repeating the fully-qualified types.
-type (
-	snapshot = source.PagerSnapshot
-	policy   = source.Policy
-)
+// snapshot is the pager's view model, aliased so the per-resolution style
+// files read without repeating the fully-qualified type.
+type snapshot = source.PagerSnapshot
 
 // Params holds the hand-tweakable knobs for a single pager style.
 // The zero value produces the shared core placement.
@@ -47,25 +43,26 @@ type Params struct {
 	// BuildFn, when set, replaces the core placement entirely for this style.
 	// Attach it to tune a specific resolution/PPI without disturbing the shared
 	// path the rest of the grid uses.
-	BuildFn func(source.PagerSnapshot, source.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(source.PagerSnapshot, style.StyleContext, def) style.ViewData
 }
 
-// def is the declaration form of a pager style: name + surface requirements +
-// placement tweaks. It implements style.Style[source.PagerSnapshot, source.Policy].
+// def is the declaration form of a pager style: its identity, the text it
+// needs the panel to hold, and its placement tweaks. It implements
+// style.Style[source.PagerSnapshot].
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.PagerSnapshot, source.Policy] = def{}
+var _ style.Style[source.PagerSnapshot] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
 // Presentation reports the sub-style's fast-surface animation.
@@ -73,29 +70,29 @@ func (d def) Presentation() source.Presentation { return d.p.Presentation }
 
 // PresentationOf returns the fast-surface animation a resolved pager style
 // declares. A style that does not declare one scrolls.
-func PresentationOf(s style.Style[snapshot, policy]) source.Presentation {
-	if p, ok := style.Unwrap(s).(interface{ Presentation() source.Presentation }); ok {
+func PresentationOf(s style.Style[snapshot]) source.Presentation {
+	if p, ok := s.(interface{ Presentation() source.Presentation }); ok {
 		return p.Presentation()
 	}
 	return source.PresentScroll
 }
 
-func (d def) Build(snapshot source.PagerSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(snapshot source.PagerSnapshot, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(snapshot, pol, ctx, d)
+		return d.p.BuildFn(snapshot, ctx, d)
 	}
-	return coreBuild(snapshot, pol, ctx, d)
+	return coreBuild(snapshot, ctx, d)
 }
 
 // coreBuild is the shared placement for every pager style. It commits the frame
 // to a single plane based on snap.IsSlow: slow frames are placed on the sprite
 // plane (page-fade), fast frames on the row plane (smooth scroll).
-func coreBuild(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func coreBuild(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
 	if snap.IsSlow {
-		return placePage(snap, pol, ctx, d)
+		return placePage(snap, ctx, d)
 	}
 	if snap.Presentation == source.PresentSmooth {
-		return placeSmooth(snap, pol, ctx, d)
+		return placeSmooth(snap, ctx, d)
 	}
-	return placeScroll(snap, pol, ctx, d)
+	return placeScroll(snap, ctx, d)
 }

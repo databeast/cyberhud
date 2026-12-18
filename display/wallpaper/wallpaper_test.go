@@ -1,7 +1,6 @@
 package wallpaper
 
 import (
-	"image"
 	"image/color"
 	"testing"
 	"time"
@@ -35,8 +34,8 @@ func TestEveryTypeDrawsAtTheWallpaperDepth(t *testing.T) {
 			continue
 		}
 		for _, s := range sp {
-			if s.Z != widgets.ZWallpaper {
-				t.Errorf("%s layer at Z %d, want ZWallpaper", name, s.Z)
+			if s.Layer() != widgets.LayerWallpaper {
+				t.Errorf("%s layer at Z %d, want the wallpaper layer", name, s.Z)
 			}
 		}
 	}
@@ -64,7 +63,7 @@ func TestShimmerNeverOnSlowPanels(t *testing.T) {
 	}
 }
 
-func frame(s widgets.Sprite) string { return string(s.Image.(*image.RGBA).Pix) }
+func frame(s widgets.Sprite) string { return string(s.Image.Pix) }
 
 func TestAnimationFollowsPanelAndSetting(t *testing.T) {
 	later := t0.Add(1500 * time.Millisecond)
@@ -91,7 +90,7 @@ func TestIntensityScalesTheLayer(t *testing.T) {
 	alpha := func(pct int) uint8 {
 		s := with("gradient")
 		s.Intensity = pct
-		img := Sprites(s, slow, amber, time.Time{})[0].Image.(*image.RGBA)
+		img := Sprites(s, slow, amber, time.Time{})[0].Image
 		return img.RGBAAt(120, 0).A
 	}
 	if full, half := alpha(100), alpha(50); full == 0 || half >= full {
@@ -105,12 +104,12 @@ func TestIntensityScalesTheLayer(t *testing.T) {
 func TestGradientUsesItsColorsOrFadesTheWallpaperColor(t *testing.T) {
 	s := with("gradient")
 	s.Angle = 90 // left to right
-	img := Sprites(s, slow, amber, time.Time{})[0].Image.(*image.RGBA)
+	img := Sprites(s, slow, amber, time.Time{})[0].Image
 	if l, r := img.RGBAAt(0, 100).A, img.RGBAAt(239, 100).A; l == 0 || r != 0 {
 		t.Errorf("no colors set: the wallpaper color fades out (left %d, right %d)", l, r)
 	}
 	s.Gradient = []decorations.ColorName{"red", "green"}
-	img = Sprites(s, slow, amber, time.Time{})[0].Image.(*image.RGBA)
+	img = Sprites(s, slow, amber, time.Time{})[0].Image
 	if l, r := img.RGBAAt(0, 100), img.RGBAAt(239, 100); l.R <= l.G || r.G <= r.R {
 		t.Errorf("colors set: red to green, got %v .. %v", l, r)
 	}
@@ -118,7 +117,7 @@ func TestGradientUsesItsColorsOrFadesTheWallpaperColor(t *testing.T) {
 
 func TestMonoPanelsDrawBinaryWhite(t *testing.T) {
 	for _, name := range []Type{"grid", "gradient"} {
-		img := Sprites(with(name), mono, amber, t0)[0].Image.(*image.RGBA)
+		img := Sprites(with(name), mono, amber, t0)[0].Image
 		for i := 0; i < len(img.Pix); i += 4 {
 			if a := img.Pix[i+3]; a != 0 && (a != 255 || img.Pix[i] != 255) {
 				t.Fatalf("%s on mono: pixel %v is not binary white", name, img.Pix[i:i+4])
@@ -160,13 +159,14 @@ func TestKeysAndDefaults(t *testing.T) {
 func TestPlacePutsTheWallpaperFirst(t *testing.T) {
 	style := []widgets.Sprite{{Label: "a", Z: -1}}
 	got := Place(style, Sprites(with("grid"), fast, amber, t0))
-	if len(got) != 2 || got[0].Z != widgets.ZWallpaper {
+	if len(got) != 2 || got[0].Layer() != widgets.LayerWallpaper {
 		t.Errorf("wallpaper should come first: %+v", got)
 	}
 	if len(Place(style, nil)) != 1 {
 		t.Error("no wallpaper leaves the sprites unchanged")
 	}
-	if widgets.ZWallpaper >= widgets.ZBackground {
+	var s widgets.Sprite
+	if widgets.Framework(s, widgets.LayerWallpaper).Z >= widgets.Framework(s, widgets.LayerBorderBack).Z {
 		t.Error("the wallpaper must sit beneath a background border")
 	}
 }

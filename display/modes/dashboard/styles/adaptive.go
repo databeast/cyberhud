@@ -4,6 +4,7 @@ import (
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -83,29 +84,29 @@ func buildAdaptive(data source.DashboardContent, ctx style.StyleContext, coloriz
 	maxRows := lc.MaxVisibleRows(m)
 	if maxRows <= 0 {
 		// No room for even one row: show the mode's name so the panel is not blank.
-		return style.ViewData{Items: []string{"DASHBOARD"}}
+		return modekit.Message(ctx, "DASHBOARD")
 	}
 
-	rows := prioritizedRows(data)
+	prio := prioritizedRows(data)
 
 	// Keep only as many rows as fit, taken from the top of the priority list.
-	if len(rows) > maxRows {
-		rows = rows[:maxRows]
+	if len(prio) > maxRows {
+		prio = prio[:maxRows]
 	}
 
 	cw := lc.AvailableContentWidth()
 
-	items := make([]string, len(rows))
-	tiers := make([]tiercatalog.Tier, len(rows))
-	rowMetrics := make([]layout.Metrics, len(rows))
+	items := make([]string, len(prio))
+	tiers := make([]tiercatalog.Tier, len(prio))
+	rowMetrics := make([]layout.Metrics, len(prio))
 	var colors []color.Color
 	if colorize {
-		colors = make([]color.Color, len(rows))
+		colors = make([]color.Color, len(prio))
 	}
 
 	defaultFG := color.RGBA{255, 255, 255, 255}
 
-	for i, r := range rows {
+	for i, r := range prio {
 		// Keep every row — just make it fit. Size the row down from TierNormal
 		// until its whole text fits the width, rather than truncating it to a
 		// clipped "cyberdeck-0…" that tells a glance nothing. FitTier's floor is
@@ -153,18 +154,6 @@ func buildAdaptive(data source.DashboardContent, ctx style.StyleContext, coloriz
 		offsets[i] = lc.CenterX(len([]rune(item)), rowMetrics[i])
 	}
 
-	rowHeightsOut := make([]int, len(items))
-	for i := range items {
-		rowHeightsOut[i] = rowMetrics[i].RowHeight()
-	}
-
-	return style.ViewData{
-		Items:        items,
-		Colors:       colors,
-		Tiers:        tiers,
-		LineOffsets:  offsets,
-		OffsetY:      offsetY,
-		RowHeights:   rowHeightsOut,
-		VisibleCount: len(items),
-	}
+	rows := modekit.PlacedRows(ctx, items, colors, tiers, offsets)
+	return style.ViewData{Text: style.TextBlock{Rows: rows, OffsetY: offsetY, Visible: len(rows)}}
 }

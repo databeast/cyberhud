@@ -93,9 +93,9 @@ func (f SloganFile) Load() ([]string, error) {
 	return list, nil
 }
 
-// SetSlogansForTest replaces the slogan list (normalized) until called again
+// UseSlogans replaces the slogan list (normalized) until called again
 // with nil, so snapshots can show chosen slogans.
-func SetSlogansForTest(list []string) {
+func UseSlogans(list []string) {
 	overrideMu.Lock()
 	defer overrideMu.Unlock()
 	if list == nil {

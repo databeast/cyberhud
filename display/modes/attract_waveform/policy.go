@@ -1,77 +1,51 @@
 package attract_waveform
 
 import (
-	"strings"
-	"sync"
-
+	"github.com/databeast/cyberhud/display/frameclock"
+	"github.com/databeast/cyberhud/display/modes/attract_waveform/scene"
 	"github.com/databeast/cyberhud/display/modes/attract_waveform/source"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
+// Policy is the mode's policy: its own knobs and the kit's effect switches.
+type Policy = kit.PolicyOf[source.Policy]
+
+// Mode is the registered mode. Importing the package registers it with the
+// catalog, the command table and the mode factory. It plays continuously,
+// with every kit effect off by default, so it looks as it always has.
+var Mode = kit.NewMode(kit.SpecOf[source.Policy]{
+	ID:         "attract_waveform",
+	Title:      "Waveform",
+	Summary:    "Oscilloscope-style animated waveform traces with phosphor persistence.",
+	Scene:      scene.Scene,
+	Registry:   waveformRegistry,
+	Knobs:      source.Keys,
+	Default:    source.DefaultPolicy,
+	Speed:      speed,
+	Continuous: true,
+	Still:      scene.Still,
+	Effects:    kit.NoEffects,
+})
+
+// speed is the animation rate; a panel of a few pixels runs it a little
+// slower.
+func speed(p source.Policy, h textlayout.TextHints) frameclock.Speed {
+	if max(h.PixelWidth, h.PixelHeight) <= 16 && min(h.PixelWidth, h.PixelHeight) <= 8 {
+		return frameclock.Speed(min(p.Speed, 0.85))
+	}
+	return frameclock.Speed(p.Speed)
 }
 
-// GetPolicy returns the current waveform policy (thread-safe read under RWMutex).
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
+// GetPolicy returns the current waveform policy.
+func GetPolicy() Policy { return Mode.GetPolicy() }
 
-// SetPolicy updates the waveform policy after normalization (thread-safe write under Mutex).
-func SetPolicy(p source.Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
+// SetPolicy updates the waveform policy, normalizing it first.
+func SetPolicy(p Policy) { Mode.SetPolicy(p) }
 
-// normalizePolicy ensures policy fields contain valid values.
-func normalizePolicy(p source.Policy) source.Policy {
-	if p.Speed < 0.1 {
-		p.Speed = 0.1
-	}
-	if p.Speed > 10.0 {
-		p.Speed = 10.0
-	}
-	if p.Density < 0.1 {
-		p.Density = 0.1
-	}
-	if p.Density > 1.0 {
-		p.Density = 1.0
-	}
-	if p.Amplitude < 0.1 {
-		p.Amplitude = 0.1
-	}
-	if p.Amplitude > 1.0 {
-		p.Amplitude = 1.0
-	}
-	if p.Traces < 1 {
-		p.Traces = 1
-	}
-	if p.Traces > 8 {
-		p.Traces = 8
-	}
-	if p.Persistence < 0.1 {
-		p.Persistence = 0.1
-	}
-	if p.Persistence > 1.0 {
-		p.Persistence = 1.0
-	}
+// DefaultPolicy returns the default waveform policy.
+func DefaultPolicy() Policy { return Mode.DefaultPolicy() }
 
-	switch strings.ToLower(strings.TrimSpace(p.Direction)) {
-	case "horizontal", "h":
-		p.Direction = "horizontal"
-	case "vertical", "v":
-		p.Direction = "vertical"
-	case "auto", "":
-		p.Direction = "auto"
-	default:
-		p.Direction = "auto"
-	}
-
-	return p
-}
+// SnapshotStyles lists the styles, for snapshot tooling.
+func SnapshotStyles() []style.Style[kit.ViewOf[source.Policy]] { return waveformRegistry.Enumerate() }

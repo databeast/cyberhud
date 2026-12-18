@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 )
 
@@ -16,7 +17,7 @@ func TestModeDiscovery_Testicons(t *testing.T) {
 		t.Fatalf("catalog ID = %q, want %q", def.ID, "testicons")
 	}
 
-	inst, ok := displaymodes.GetInstance("testicons")
+	inst, ok := displaymodes.GetInstance("testicons", modeapi.Env{})
 	if !ok {
 		t.Fatal("testicons mode factory not found")
 	}
@@ -34,7 +35,7 @@ func TestModeDiscovery_Testwidgets(t *testing.T) {
 		t.Fatalf("catalog ID = %q, want %q", def.ID, "testwidgets")
 	}
 
-	inst, ok := displaymodes.GetInstance("testwidgets")
+	inst, ok := displaymodes.GetInstance("testwidgets", modeapi.Env{})
 	if !ok {
 		t.Fatal("testwidgets mode factory not found")
 	}

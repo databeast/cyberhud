@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
@@ -140,7 +141,7 @@ func SignatureOf(snap Snapshot, p Policy) string {
 		snap.BootComplete, snap.Shutdown, snap.Desired, snap.Loading, snap.Loaded,
 		snap.ActiveTargets, snap.TotalTargets,
 		stageSignature(snap.Stages), snap.BootFailed, snap.BootTime,
-		p.Fingerprint())
+		policykit.Fingerprint(Keys, p))
 }
 
 func stageSignature(stages []Stage) string {

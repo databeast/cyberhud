@@ -15,16 +15,8 @@ import (
 
 // buildGraphStyle renders stacked sparklines for all zones with abbreviated labels and current temps.
 // It is the shared BuildFn used by per-resolution styles that want the graph layout.
-func buildGraphStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
-	}
-	result := buildGraph(snapshot, pol, ctx)
-	// Guard: ensure Items is never empty (renderer requires at least one row).
-	if len(result.Items) == 0 || allEmptyItems(result.Items) {
-		result.Items = []string{"thermal"}
-	}
-	return result
+func buildGraphStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return guarded(ctx, v, buildGraph)
 }
 
 // buildGraph renders the "graph" style: one row per zone with the label's
@@ -35,22 +27,24 @@ func buildGraphStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx sty
 // Color accent logic:
 //   - Sparkline foreground = zone severity color via resolveAccentForBar
 //   - Text color = zone severity color
-func buildGraph(snap source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
-	isColor := pol.FGColor != "none"
+func buildGraph(v source.View, ctx style.StyleContext) style.ViewData {
+	isColor := v.FGColor != "none"
 	nativeFG := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
-	ox, _ := bridge.ContentOrigin()
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 	width := bridge.AvailableContentWidth()
 	showSparks := width >= 64
 
-	vd := style.ViewData{PaddingPct: 5}
+	var vd style.ViewData
+	var ln lines
 	var sparkData [][]float64
 	var sparkFG []color.RGBA
-	for _, z := range snap.Zones {
-		ec := effectiveCritical(z, float64(pol.CritThreshold))
-		sev := severity(z.TempC, float64(pol.WarnThreshold), ec)
+	for _, z := range v.Zones {
+		ec := effectiveCritical(z, float64(v.CritThreshold))
+		sev := severity(z.TempC, float64(v.WarnThreshold), ec)
 
 		abbr := "?"
 		if z.Label != "" {
@@ -58,24 +52,23 @@ func buildGraph(snap source.ThermalSnapshot, pol source.Policy, ctx style.StyleC
 				abbr = string(unicode.ToLower(r))
 			}
 		}
-		vd.Items = append(vd.Items, fmt.Sprintf("%s %s", abbr, formatTemp(z.TempC, pol.Unit)))
-		vd.Colors = append(vd.Colors, severityColor(sev))
+		ln.add(fmt.Sprintf("%s %s", abbr, formatTemp(z.TempC, v.Unit)), severityColor(sev))
 		sparkData = append(sparkData, normalizeSparkline(source.GetHistory(z.ZoneID), ec))
-		sparkFG = append(sparkFG, resolveAccentForBar(pol.FGColor, isColor, sev, nativeFG))
+		sparkFG = append(sparkFG, resolveAccentForBar(v.FGColor, isColor, sev, nativeFG))
 	}
 
 	reserve := 0
 	if showSparks {
 		reserve = width / 3
 	}
-	block := fitTextBlock(ctx, bridge, vd.Items, reserve, tiercatalog.TierHuge, blockCentered)
-	block.apply(&vd)
+	block := fitTextBlock(ctx, bridge, ln.text, reserve, tiercatalog.TierHuge, blockCentered)
+	shown := block.emit(&vd, ln)
 	if !showSparks {
 		return vd
 	}
 
-	sparkX := block.inlineX(block.longestText(vd.Items))
-	for i := range vd.Items {
+	sparkX := block.inlineX(block.longestText(ln.text[:shown]))
+	for i := range shown {
 		bounds := block.rowRect(i, 1, sparkX, ox+width)
 		if bounds.Dx() < 1 {
 			continue

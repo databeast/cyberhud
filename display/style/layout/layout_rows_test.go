@@ -68,7 +68,7 @@ func TestNewLayoutBridgeClampsAndDerivesTheContentBox(t *testing.T) {
 	for _, tc := range cases {
 		lb := region(tc.w, tc.h, tc.pad)
 		ox, oy := lb.ContentOrigin()
-		if ox != tc.ox || oy != tc.oy || lb.AvailableContentWidth() != tc.cw || lb.AvailableContentHeight() != tc.ch {
+		if int(ox) != tc.ox || int(oy) != tc.oy || lb.AvailableContentWidth() != tc.cw || lb.AvailableContentHeight() != tc.ch {
 			t.Errorf("%s: origin (%d,%d) content %dx%d; want (%d,%d) %dx%d", tc.name,
 				ox, oy, lb.AvailableContentWidth(), lb.AvailableContentHeight(), tc.ox, tc.oy, tc.cw, tc.ch)
 		}
@@ -159,7 +159,7 @@ func TestLayoutRowsVerticalSolutionMatchesFitRows(t *testing.T) {
 	res := lb.LayoutRows(rows)
 	spacing, offsetY, visible := lb.FitRows(res.RowHeights)
 
-	if res.Spacing != spacing || int(res.OffsetY) != offsetY || res.VisibleCount != visible {
+	if res.Spacing != spacing || res.OffsetY != offsetY || res.VisibleCount != visible {
 		t.Errorf("LayoutRows = (%d,%d,%d), FitRows = (%d,%d,%d); the whole solution must come from FitRows",
 			res.Spacing, res.OffsetY, res.VisibleCount, spacing, offsetY, visible)
 	}
@@ -231,7 +231,7 @@ func TestFitRowsBlockAlwaysFitsWhenMoreThanOneRowIsKept(t *testing.T) {
 		if visible > 1 && block > h {
 			rt.Fatalf("kept %d rows into a block of %dpx on a %dpx panel", visible, block, h)
 		}
-		if block <= h && offset+block > h {
+		if block <= h && int(offset)+block > h {
 			rt.Fatalf("block of %dpx at offset %d runs past a %dpx panel", block, offset, h)
 		}
 		// Rows are only dropped from the end, and only when they genuinely do not fit.

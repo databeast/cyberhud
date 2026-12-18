@@ -36,16 +36,7 @@ CyberHUD provides a single panel definition for this board.
 
 ## Pin Assignments
 
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| SPI MOSI | GPIO10 | SPI0 data out |
-| SPI SCLK | GPIO11 | SPI0 clock |
-| SPI CS | GPIO8 | SPI0 chip-select (CE0) |
-| DC (Data/Command) | GPIO22 | High = data, Low = command |
-| RST (Reset) | GPIO27 | Active-low reset |
-| Busy | GPIO17 | High = busy (display is refreshing) |
-| KEY1 | GPIO5 | Physical button 1 |
-| KEY2 | GPIO6 | Physical button 2 |
+--8<-- "_generated/pins/adafruit-2-13-ssd1680.md"
 
 SPI communication uses `/dev/spidev0.0` (CE0).
 

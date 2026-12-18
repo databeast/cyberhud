@@ -26,7 +26,7 @@
 //   - source/ owns data. systemd.go samples the host (one `systemctl show`
 //     call for the ladder, FinishTimestampMonotonic for boot time, uptime
 //     from runtime/host) through a sampler that a test can replace with a
-//     scripted boot (SetScriptForTest). data.go defines the Snapshot and the
+//     scripted boot (source.SetScript). data.go defines the Snapshot and the
 //     resolved animation Frame. policy.go defines the Policy, its options
 //     metadata, and the effect switches.
 //   - animate.go owns time. A per-instance animator records only when each
@@ -95,9 +95,10 @@
 // There is no sub-style to choose: each region gets the style that best fits
 // it. color_accent themes the active stage. decrypt, fade, sweep, odometer, blink
 // and brackets switch each effect; all default to on. The moving floor is the
-// shared wallpaper_* keys (wallpaper=none turns it off). The
-// switches are described once, in source.EffectKeys, and the command keys,
-// options metadata, snapshot, fingerprint and restore all iterate it.
+// shared wallpaper_* keys (wallpaper=none turns it off). The policy is
+// declared once, as source.Keys (the accent and the source.EffectKeys
+// switches), and policykit derives the command, usage line, options metadata,
+// snapshot, fingerprint and restore from it (policy.go).
 //
 // # Tests and snapshots
 //

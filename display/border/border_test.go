@@ -91,7 +91,7 @@ func TestDecoratorPlacesTheBorderAtTheReservedDepths(t *testing.T) {
 	s.Enabled = true
 
 	bg := d.Sprite(s, panel, color.RGBA{}, 0)
-	if bg == nil || bg.Z != widgets.ZBackground {
+	if bg == nil || bg.Layer() != widgets.LayerBorderBack {
 		t.Fatalf("background border: %+v", bg)
 	}
 	style := []widgets.Sprite{{Label: "a", Z: -5}, {Label: "b", Z: 3}}
@@ -101,7 +101,7 @@ func TestDecoratorPlacesTheBorderAtTheReservedDepths(t *testing.T) {
 
 	s.Layer = Foreground
 	fg := d.Sprite(s, panel, color.RGBA{}, 0)
-	if fg == nil || fg.Z != widgets.ZForeground {
+	if fg == nil || fg.Layer() != widgets.LayerBorderFront {
 		t.Fatalf("foreground border: %+v", fg)
 	}
 	if got := Place(style, fg); got[len(got)-1].Label != "border" {

@@ -4,10 +4,15 @@ import (
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 )
 
 // CommandHandler processes mode-specific console sub-commands.
 type CommandHandler func(args []string) string
+
+// CommandContext is where a console command applies; see cmdutil.CommandContext.
+type CommandContext = cmdutil.CommandContext
 
 // CommandDefinition describes a registered mode-specific console command verb.
 type CommandDefinition struct {
@@ -15,6 +20,19 @@ type CommandDefinition struct {
 	Summary string
 	Usage   string
 	Handle  CommandHandler
+	// HandleWith, when set, is used instead of Handle so the command sees the
+	// console's context (for fitness notes). A cmdutil.CmdHandler provides
+	// both: Handle: h.Handle, HandleWith: h.HandleWith.
+	HandleWith func(args []string, ctx CommandContext) string
+}
+
+// Run handles args with ctx: through HandleWith when the command takes a
+// context, otherwise through Handle.
+func (d CommandDefinition) Run(args []string, ctx CommandContext) string {
+	if d.HandleWith != nil {
+		return d.HandleWith(args, ctx)
+	}
+	return d.Handle(args)
 }
 
 var (

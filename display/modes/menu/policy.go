@@ -1,7 +1,7 @@
 package menu
 
 import (
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/menu/source"
 )
 
@@ -9,39 +9,23 @@ type Policy = source.Policy
 
 func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
-// normalizePolicy ensures the policy fields contain valid values, falling back to defaults.
-func normalizePolicy(p source.Policy) source.Policy {
-	p.Substyle = menuRegistry.NormalizeSubstyle(p.Substyle)
-	return p
-}
-
-// menuSnapshotter implements catalog.PolicySnapshotter for the menu mode.
-type menuSnapshotter struct{}
-
-// SnapshotPolicy returns the current menu policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (menuSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"substyle": p.Substyle,
-	}
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (menuSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
-
-	if v, ok := data["substyle"]; ok {
-		if s, ok := v.(string); ok {
-			p.Substyle = s
-		}
-	}
-
-	SetPolicy(p)
-	return nil
-}
+// policy is the mode's live policy. The substyle key's values come from the
+// registry, which the source package cannot see, so the keys live here.
+var policy = policykit.New(policykit.Spec[Policy]{
+	Verb:    "menu",
+	Default: source.DefaultPolicy,
+	Keys: []policykit.Key[Policy]{
+		policykit.Field("substyle", policykit.Substyle(menuRegistry.Substyles(), menuRegistry.NormalizeSubstyle),
+			func(p *Policy) *string { return &p.Substyle }, "Presentation; empty picks one for each region."),
+	},
+})
 
 func init() {
-	catalog.RegisterSnapshotter("menu", menuSnapshotter{})
+	policy.Register("Query or set menu display options.")
 }
+
+// GetPolicy returns the current menu policy (thread-safe).
+func GetPolicy() source.Policy { return policy.Get() }
+
+// SetPolicy updates the menu policy after normalization (thread-safe).
+func SetPolicy(p source.Policy) { policy.Set(p) }

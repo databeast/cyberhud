@@ -238,9 +238,9 @@ type stubRenderable struct {
 func (s *stubRenderable) RenderFrame() *widgets.Sprite {
 	s.rendered = true
 	return &widgets.Sprite{
-		Image:    image.NewRGBA(image.Rect(0, 0, 1, 1)),
-		Position: image.Point{},
-		Label:    s.label,
+		Image: image.NewRGBA(image.Rect(0, 0, 1, 1)),
+		Place: widgets.At(image.Point{}),
+		Label: s.label,
 	}
 }
 
@@ -254,25 +254,23 @@ func (n *nilRenderable) RenderFrame() *widgets.Sprite {
 	return nil
 }
 
-// describedRenderable implements both Renderable and Described.
-type describedRenderable struct {
-	label      string
-	descriptor widgets.Descriptor
-	rendered   bool
+// informerRenderable implements both Renderable and Informer.
+type informerRenderable struct {
+	label    string
+	slowSafe bool
+	rendered bool
 }
 
-func (d *describedRenderable) RenderFrame() *widgets.Sprite {
+func (d *informerRenderable) RenderFrame() *widgets.Sprite {
 	d.rendered = true
 	return &widgets.Sprite{
-		Image:    image.NewRGBA(image.Rect(0, 0, 1, 1)),
-		Position: image.Point{},
-		Label:    d.label,
+		Image: image.NewRGBA(image.Rect(0, 0, 1, 1)),
+		Place: widgets.At(image.Point{}),
+		Label: d.label,
 	}
 }
 
-func (d *describedRenderable) Describe() widgets.Descriptor {
-	return d.descriptor
-}
+func (d *informerRenderable) SlowSafe() bool { return d.slowSafe }
 
 // ---------------------------------------------------------------------------
 // Property 5: Compositor Insertion Order
@@ -397,7 +395,7 @@ func TestProperty7_AddIfFalseSkipsInvocation(t *testing.T) {
 func TestProperty8_SuppressionRulePreventsRender(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		// Create a rule that always suppresses
-		alwaysSuppress := func(_ widgets.Descriptor, _ widgets.SuppressionContext) bool {
+		alwaysSuppress := func(_ widgets.Informer, _ widgets.SuppressionContext) bool {
 			return true
 		}
 
@@ -405,15 +403,11 @@ func TestProperty8_SuppressionRulePreventsRender(t *testing.T) {
 
 		n := rapid.IntRange(1, 20).Draw(t, "n")
 
-		var renderables []*describedRenderable
+		var renderables []*informerRenderable
 		for i := 0; i < n; i++ {
-			r := &describedRenderable{
+			r := &informerRenderable{
 				label: rapid.StringMatching(`[a-z]{1,10}`).Draw(t, "label"),
-				descriptor: widgets.Descriptor{
-					Name:      rapid.StringMatching(`[a-z]{3,8}`).Draw(t, "name"),
-					MinWidth:  rapid.IntRange(1, 100).Draw(t, "minW"),
-					MinHeight: rapid.IntRange(1, 100).Draw(t, "minH"),
-				},
+
 			}
 			renderables = append(renderables, r)
 			comp.Add(r)
@@ -467,7 +461,7 @@ func TestProperty11_SuppressionRuleORComposition(t *testing.T) {
 		rules := make([]widgets.SuppressionRule, numRules)
 		for i := range rules {
 			idx := i // capture loop variable
-			rules[i] = func(_ widgets.Descriptor, _ widgets.SuppressionContext) bool {
+			rules[i] = func(_ widgets.Informer, _ widgets.SuppressionContext) bool {
 				evaluated[idx] = true
 				return ruleResults[idx]
 			}
@@ -475,13 +469,9 @@ func TestProperty11_SuppressionRuleORComposition(t *testing.T) {
 
 		comp := widgets.NewCompositor(widgets.SuppressionContext{}, rules...)
 
-		r := &describedRenderable{
+		r := &informerRenderable{
 			label: "test-widget",
-			descriptor: widgets.Descriptor{
-				Name:      "test",
-				MinWidth:  10,
-				MinHeight: 10,
-			},
+
 		}
 
 		comp.Add(r)
@@ -680,12 +670,8 @@ func TestProperty16_ConfigureUpdatesNextRender(t *testing.T) {
 			rt.Fatalf("RenderFrame() with config A returned nil (bounds=%v, value=%.2f)", boundsA, valueA)
 		}
 
-		// Configure with B
-		configurable, ok := renderable.(widgets.Configurable)
-		if !ok {
-			rt.Fatal("progressbar widget does not implement Configurable")
-		}
-		configurable.Configure(cfgB)
+		// Reconfigure with B
+		renderable.SetConfig(cfgB)
 
 		// Render with config B
 		spriteB := renderable.RenderFrame()
@@ -695,10 +681,9 @@ func TestProperty16_ConfigureUpdatesNextRender(t *testing.T) {
 
 		// Property: output must differ between A and B.
 		// Compare pixel data — at least one pixel must differ.
-		imgA, okA := spriteA.Image.(*image.RGBA)
-		imgB, okB := spriteB.Image.(*image.RGBA)
-		if !okA || !okB {
-			rt.Fatal("expected *image.RGBA from both renders")
+		imgA, imgB := spriteA.Image, spriteB.Image
+		if imgA == nil || imgB == nil {
+			rt.Fatal("expected an image from both renders")
 		}
 
 		if len(imgA.Pix) != len(imgB.Pix) {

@@ -2,38 +2,37 @@ package wifi
 
 import (
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/wifi/source"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
 	displaymodes.RegisterFactory("wifi", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the wifi mode.
+// instance implements modeapi.ModeInstance for the wifi mode.
 type instance struct {
+	displaymodes.PanelHints
 	gatherer source.Gatherer
 }
 
-func newInstance() displaymodes.ModeInstance {
-	return &instance{}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                    { return "wifi" }
-func (i *instance) Activate()                     { i.gatherer.Reset() }
-func (i *instance) Deactivate()                   {} // wifi has no background work
-func (i *instance) ActionHandler() action.Handler { return Handler{} }
+func (i *instance) ID() string                     { return "wifi" }
+func (i *instance) Activate()                      { i.gatherer.Reset() }
+func (i *instance) Deactivate()                    {} // wifi has no background work
+func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
 
 func (i *instance) BuildView() style.ViewData {
-	vd := buildView(i.gatherer.GatherWifiState())
-
-	return vd
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return renderCacheKey(i.gatherer.GatherWifiState())
+	hints, ok := i.Hints()
+	if !ok {
+		return style.PlainText("error")
+	}
+	return buildView(hints, i.gatherer.GatherWifiState())
 }
 
 func init() {
@@ -43,12 +42,7 @@ func init() {
 		Category: "System",
 		Summary:  "Real-time wireless network status with signal bars, quality bar, and connection details.",
 		Order:    30,
-		Options:  source.Policy{}.Options(),
+		Options:  policy.Options(),
 	})
-	catalog.RegisterCommand(catalog.CommandDefinition{
-		Verb:    "wifi",
-		Summary: "Query or set WiFi display options.",
-		Usage:   "wifi [fgcolor=<cyan|green|amber|red|white|none>] [signal_display=<bars|percentage|dbm>] [show_frequency=<true|false>] [show_interface=<true|false>] [show_channel=<true|false>]",
-		Handle:  HandleCommand,
-	})
+	policy.Register("Query or set WiFi display options.")
 }

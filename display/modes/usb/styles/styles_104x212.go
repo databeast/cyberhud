@@ -7,77 +7,71 @@ import "github.com/databeast/cyberhud/display/style"
 // ── MonoSlow ──
 
 var MonoSlow104x212Style = def{
-	name: "mono-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 104, H: 212},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 var MonoSlow104x212MinimalStyle = def{
-	name: "mono-slow-104x212-minimal",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMinimal},
+	id: style.ID{Cap: style.MonoSlow, W: 104, H: 212, Sub: "minimal"},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 // ── MonoFast ──
 
 var MonoFast104x212Style = def{
-	name: "mono-fast-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 104, H: 212},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 var MonoFast104x212MinimalStyle = def{
-	name: "mono-fast-104x212-minimal",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMinimal},
+	id: style.ID{Cap: style.MonoFast, W: 104, H: 212, Sub: "minimal"},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 // ── GrayscaleSlow ──
 
 var GrayscaleSlow104x212Style = def{
-	name: "grayscale-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 104, H: 212},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 var GrayscaleSlow104x212MinimalStyle = def{
-	name: "grayscale-slow-104x212-minimal",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildMinimal},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 104, H: 212, Sub: "minimal"},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 // ── GrayscaleFast ──
 
 var GrayscaleFast104x212Style = def{
-	name: "grayscale-fast-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 104, H: 212},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 var GrayscaleFast104x212MinimalStyle = def{
-	name: "grayscale-fast-104x212-minimal",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildMinimal},
+	id: style.ID{Cap: style.GrayscaleFast, W: 104, H: 212, Sub: "minimal"},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 // ── ColorSlow ──
 
 var ColorSlow104x212Style = def{
-	name: "color-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 104, H: 212},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 var ColorSlow104x212MinimalStyle = def{
-	name: "color-slow-104x212-minimal",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildMinimal},
+	id: style.ID{Cap: style.ColorSlow, W: 104, H: 212, Sub: "minimal"},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 // ── ColorFast ──
 
 var ColorFast104x212Style = def{
-	name: "color-fast-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 104, H: 212},
+	p:  Params{BuildFn: buildMinimal},
 }
 
 var ColorFast104x212MinimalStyle = def{
-	name: "color-fast-104x212-minimal",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildMinimal},
+	id: style.ID{Cap: style.ColorFast, W: 104, H: 212, Sub: "minimal"},
+	p:  Params{BuildFn: buildMinimal},
 }

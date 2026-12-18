@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/databeast/cyberhud/hardware/driver"
 	"github.com/databeast/cyberhud/hardware/panels"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
 )
@@ -25,8 +26,8 @@ func TestGetPanel(t *testing.T) {
 	if p.Name != "waveshare-1.3hat" {
 		t.Fatalf("Get().Name=%q", p.Name)
 	}
-	if p.Controller != "st7789" {
-		t.Fatalf("Get().Controller=%q", p.Controller)
+	if p.Primary().Controller != "st7789" {
+		t.Fatalf("Get().Controller=%q", p.Primary().Controller)
 	}
 }
 
@@ -38,7 +39,10 @@ func TestGetUnknownPanel(t *testing.T) {
 
 func TestRegisterPanel(t *testing.T) {
 	const name = "test-registry-panel"
-	panels.Register(panels.Definition{Name: name, Description: "test panel", Controller: "st7789"})
+	panels.Register(panels.Definition{Name: name, Description: "test panel", Screens: []panels.Screen{{
+		Controller: "st7789",
+		Driver:     driver.DriverConfig{Width: 240, Height: 240},
+	}}})
 	p, err := panels.Get(name)
 	if err != nil {
 		t.Fatalf("Get(%q) error=%v", name, err)

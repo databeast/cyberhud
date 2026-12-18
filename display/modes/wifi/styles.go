@@ -8,13 +8,12 @@ import (
 
 // ─── Registry ─────────────────────────────────────────────────────────────────
 
-// wifiRegistry is the per-mode StyleRegistry for the WiFi display mode.
+// wifiRegistry is the per-mode style registry for the WiFi display mode.
 // Registration order follows capability ordering: MonoSlow → MonoFast →
 // GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast.
 // Within each tier, resolutions are ordered small→large, landscape before portrait.
-// The first style (mono-slow-128x128) is the default returned by wifiRegistry.Default().
-var wifiRegistry = func() *style.StyleRegistry[source.WifiData, source.Policy] {
-	r := style.NewRegistry[source.WifiData, source.Policy](
+var wifiRegistry = func() *style.Registry[source.View] {
+	r := style.NewRegistry[source.View](
 		// ─── MonoSlow (e-paper mono) ──────────────────────────────────────
 		styles.MonoSlow128x128Style, // default
 		styles.MonoSlow128x32Style,

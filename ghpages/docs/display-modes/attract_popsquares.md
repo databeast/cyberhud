@@ -12,12 +12,9 @@ The pop-squares mode renders a full-bleed grid of flat color cells that rest at 
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `speed` | float | Animation rate controlling the pop-and-fade cadence | 1.0 | any valid float (0.1–10.0) |
-| `grid_scale` | float | Cell size multiplier; smaller values pack more, finer squares | 1.0 | any valid float (0.5–4.0) |
-| `pop_rate` | float | Fraction of cells gently active at once; low values read as idle | 0.35 | any valid float (0.1–1.0) |
-| `warmth` | float | Palette temperature: 0 cool/idle (blue-teal), 1 warm/busy (amber) | 0.15 | any valid float (0.0–1.0) |
+--8<-- "_generated/options/attract_popsquares.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## Policy Fields
 

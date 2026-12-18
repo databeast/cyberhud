@@ -7,7 +7,9 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/cpu/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
@@ -33,17 +35,17 @@ const barOnlyMinPitch = 3
 // positioned by the same per-row pixel arithmetic. Items stays empty so the
 // renderer's row text layout is never engaged; mixing row-flowed text with
 // absolute-pixel sprites is what made earlier attempts desync and clump.
-func coresBarsBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, p Params) style.ViewData {
-	_, _ = pol, p
+func coresBarsBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
 	sample := snap.Cores
 	if sample == nil {
-		return style.ViewData{Items: []string{"(no data)"}}
+		return modekit.Message(ctx, "(no data)")
 	}
 
 	hints := ctx.Hints()
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 0})
 	isColor := isColorPanel(ctx)
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	width := bridge.AvailableContentWidth()
 	availH := bridge.AvailableContentHeight()
 	coreCount := len(sample)
@@ -69,7 +71,7 @@ func coresBarsBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleCont
 		count = availH / minPitch
 	}
 	if count < 1 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 	rowPitch := availH / count
 
@@ -90,7 +92,7 @@ func coresBarsBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleCont
 	}
 	barH := max(2, min(rowPitch-gap, 28)) // cap keeps bars sane on huge panels
 
-	face := ctx.Face("", tiercatalog.TierNormal)
+	face := textsprite.Face(ctx.Catalog(), "", tiercatalog.TierNormal)
 	var vd style.ViewData
 	for i := 0; i < count; i++ {
 		slotTop := baseY + i*rowPitch

@@ -179,8 +179,8 @@ func TestProperty22_SingleEntryGroupRendersAsStandardSingleLED(t *testing.T) {
 		}
 
 		// Compare pixel-for-pixel
-		groupImg := groupResult.Image.(*image.RGBA)
-		singleImg := singleResult.Image.(*image.RGBA)
+		groupImg := groupResult.Image
+		singleImg := singleResult.Image
 
 		if groupImg.Bounds() != singleImg.Bounds() {
 			t.Fatalf("dimension mismatch: group=%v, single=%v",
@@ -262,7 +262,7 @@ func TestProperty23_GroupEntryIndependence(t *testing.T) {
 			t.Fatal("expected non-nil sprite for valid group config")
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 
 		// Check the center pixel of each LED cell
 		for i := 0; i < n; i++ {
@@ -363,8 +363,8 @@ func TestProperty24_GroupTruncationTo32Entries(t *testing.T) {
 			t.Fatal("expected non-nil sprites for valid group configs")
 		}
 
-		fullImg := fullResult.Image.(*image.RGBA)
-		truncImg := truncResult.Image.(*image.RGBA)
+		fullImg := fullResult.Image
+		truncImg := truncResult.Image
 
 		if fullImg.Bounds() != truncImg.Bounds() {
 			t.Fatalf("dimension mismatch: full(%d entries)=%v, truncated(32)=%v",

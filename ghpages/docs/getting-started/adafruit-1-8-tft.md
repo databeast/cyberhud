@@ -40,11 +40,7 @@ This board is a breakout, not a Raspberry Pi HAT, so there is no fixed pinout �
 
 Wire the board's SPI lines (SCK/CLK, MOSI/SI) and its chip-select (TCS/CS) to a Raspberry Pi SPI bus — `SPI0` CE0 is `/dev/spidev0.0`. Chip-select is selected by the SPI bus you choose, not by a config key. Then wire the control lines to any free GPIOs and declare them:
 
-| Board pin | Config key | CLI flag | Purpose |
-|-----------|-----------|----------|---------|
-| D/C | `display.dc` | `-display-dc` | Data/command select (high = data) |
-| RST | `display.rst` | `-display-rst` | Active-low reset |
-| LITE | `display.bl` | `-display-bl` | Backlight (optional; tie high for always-on, or set `bl` to `"none"`) |
+--8<-- "_generated/pins/adafruit-1-8-tft.md"
 
 The board's microSD chip-select (CCS) and card-detect are not used by CyberHUD. Example config for a board wired with D/C→GPIO25, RST→GPIO27, backlight→GPIO24:
 

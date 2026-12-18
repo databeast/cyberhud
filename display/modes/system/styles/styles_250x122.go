@@ -8,35 +8,29 @@ import (
 // Variant set: skeleton (adaptiveBuild) + default, compact.
 
 var GrayscaleSlow250x122Style = def{
-	name: "grayscale-slow-250x122",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 250, H: 122},
 }
 
 var GrayscaleSlow250x122DefaultStyle = def{
-	name: "grayscale-slow-250x122-default",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildDefaultStyle},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 250, H: 122, Sub: "default"},
+	p:  Params{BuildFn: buildDefaultStyle},
 }
 
 var GrayscaleSlow250x122CompactStyle = def{
-	name: "grayscale-slow-250x122-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 250, H: 122, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }
 
 var ColorSlow250x122Style = def{
-	name: "color-slow-250x122",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 250, H: 122},
 }
 
 var ColorSlow250x122DefaultStyle = def{
-	name: "color-slow-250x122-default",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildDefaultStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 250, H: 122, Sub: "default"},
+	p:  Params{BuildFn: buildDefaultStyle},
 }
 
 var ColorSlow250x122CompactStyle = def{
-	name: "color-slow-250x122-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 250, H: 122, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }

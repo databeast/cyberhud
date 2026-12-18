@@ -155,9 +155,9 @@ is what tells them apart.
 3. **Edit.** Make the code change — batch related edits rather than one-at-a-time.
 4. **Converge for free.** Build. Render just the target snapshot (fast):
    from the mode directory,
-   `go test -run 'TestThermalPNGSnapshots/<style>$' -count=1 .`
-   (substitute the mode's snapshot test name and the style, e.g. the subtest
-   name is the style name like `color-240x240`). Run the free pixel-measurement
+   `CYBERHUD_UPDATE_SNAPSHOTS=1 go test -run 'TestSnapshotsPNG/<style>$' -count=1 .`
+   (the subtest name is the style name, like `color-fast-240x240`; without
+   the variable the PNG goes to a temporary directory). Run the free pixel-measurement
    script when geometry is in question (see below). Read the layout math.
 5. **Paid look — user-triggered only, and ALWAYS in a sub-agent.** When the user
    asks, dispatch a `general-task-execution` sub-agent (see the MANDATORY

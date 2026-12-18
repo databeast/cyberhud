@@ -1,38 +1,25 @@
 package systemd
 
 import (
-	"strings"
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/modes/systemd/styles"
 	"github.com/databeast/cyberhud/display/wallpaper"
 )
 
-// systemdSnapshotter implements catalog.PolicySnapshotter for the systemd mode.
-type systemdSnapshotter struct{}
+// policy is the mode's live policy; source.Keys declares it.
+var policy = policykit.New(policykit.Spec[source.Policy]{
+	Verb:    "systemd",
+	Default: source.DefaultPolicy,
+	Keys:    source.Keys,
+})
 
-func (systemdSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-}
+// GetPolicy returns the current policy.
+func GetPolicy() source.Policy { return policy.Get() }
 
-func (systemdSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
-	if v, ok := data["color_accent"]; ok {
-		if s, ok := v.(string); ok {
-			p.ColorAccent = s
-		}
-	}
-	for _, k := range source.EffectKeys {
-		if b, ok := data[k.Key()].(bool); ok {
-			k.Set(&p.Effects, b)
-		}
-	}
-	SetPolicy(p)
-	return nil
-}
+// SetPolicy replaces the policy, normalizing it first.
+func SetPolicy(p source.Policy) { policy.Set(p) }
 
 // wallpaperDefault is the boot ladder's moving floor: the grid with the warm
 // shimmer, in the mode's accent. Mono panels get the grid alone (a lone mote
@@ -50,43 +37,6 @@ func wallpaperDefault(p decorations.Panel) decorations.Values {
 }
 
 func init() {
-	catalog.RegisterSnapshotter("systemd", systemdSnapshotter{})
+	policy.Register("Query or set systemd display options.")
 	wallpaper.Decoration.RegisterModeDefault("systemd", wallpaperDefault)
-}
-
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
-}
-
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
-
-func SetPolicy(p source.Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
-
-func normalizePolicy(p source.Policy) source.Policy {
-	d := source.DefaultPolicy()
-	p.ColorAccent = strings.ToLower(strings.TrimSpace(p.ColorAccent))
-	if !isAllowed(p.ColorAccent, source.AllowedAccents) {
-		p.ColorAccent = d.ColorAccent
-	}
-	return p
-}
-
-func isAllowed(value string, allowed []string) bool {
-	for _, a := range allowed {
-		if value == a {
-			return true
-		}
-	}
-	return false
 }

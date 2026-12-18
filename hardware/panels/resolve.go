@@ -32,15 +32,25 @@ type Overrides struct {
 	InputPress         string
 }
 
-// Resolve returns one panel definition with overrides applied.
+// Resolve returns one panel definition with overrides applied. The driver
+// and pin overrides are a single-screen panel's; a multi-screen panel's
+// screens keep their own.
 func Resolve(name string, o Overrides) (Definition, error) {
 	def, err := Get(name)
 	if err != nil {
 		return Definition{}, err
 	}
 
-	applyPositiveInt(&def.Config.Width, o.Width)
-	applyPositiveInt(&def.Config.Height, o.Height)
+	// scratch takes the screen overrides of a multi-screen panel, which no
+	// screen uses.
+	scratch := Screen{}
+	scr := &scratch
+	if !def.Multi() && len(def.Screens) == 1 {
+		scr = &def.Screens[0]
+	}
+
+	applyPositiveInt(&scr.Driver.Width, o.Width)
+	applyPositiveInt(&scr.Driver.Height, o.Height)
 
 	// Apply orientation before raw MADCTL so that MADCTL override still wins.
 	var all driver.Orientation
@@ -66,17 +76,17 @@ func Resolve(name string, o Overrides) (Definition, error) {
 		if err != nil {
 			return Definition{}, err
 		}
-		def.Config.MADCTL = byte(parsed)
+		scr.Driver.MADCTL = byte(parsed)
 	}
 	if rot, ok := trimmedValue(o.Rotate); ok {
-		def.Config.Rotate180 = strings.EqualFold(rot, "true") || rot == "1"
+		scr.Driver.Rotate180 = strings.EqualFold(rot, "true") || rot == "1"
 	}
-	applyNonNegativeInt(&def.Config.XOffset, o.XOffset)
-	applyNonNegativeInt(&def.Config.YOffset, o.YOffset)
-	applyTrimmedString(&def.DCPin, o.DCPin)
-	applyTrimmedString(&def.RSTPin, o.RSTPin)
-	applyBLPinOverride(&def.BLPin, o.BLPin)
-	applyTrimmedString(&def.BusyPin, o.BusyPin)
+	applyNonNegativeInt(&scr.Driver.XOffset, o.XOffset)
+	applyNonNegativeInt(&scr.Driver.YOffset, o.YOffset)
+	applyPin(&scr.Wiring.DC, o.DCPin)
+	applyPin(&scr.Wiring.RST, o.RSTPin)
+	applyBLPinOverride(&scr.Wiring.BL, o.BLPin)
+	applyPin(&scr.Wiring.Busy, o.BusyPin)
 	applyTrimmedString(&def.Inputs.Key1, o.InputKey1)
 	applyTrimmedString(&def.Inputs.Key2, o.InputKey2)
 	applyTrimmedString(&def.Inputs.Key3, o.InputKey3)
@@ -86,42 +96,6 @@ func Resolve(name string, o Overrides) (Definition, error) {
 	applyTrimmedString(&def.Inputs.JoyRight, o.InputRight)
 	applyTrimmedString(&def.Inputs.JoyPressed, o.InputPress)
 	return def, nil
-}
-
-// ConfigForScreen merges a screen-specific config onto a base driver config.
-func ConfigForScreen(screen Screen, base driver.DriverConfig) driver.DriverConfig {
-	cfg := base
-	if screen.Config.Width != 0 {
-		cfg.Width = screen.Config.Width
-	}
-	if screen.Config.Height != 0 {
-		cfg.Height = screen.Config.Height
-	}
-	if screen.Config.SPIHz != 0 {
-		cfg.SPIHz = screen.Config.SPIHz
-	}
-	if screen.Config.MADCTL != 0 {
-		cfg.MADCTL = screen.Config.MADCTL
-	}
-	if screen.Config.XOffset != 0 {
-		cfg.XOffset = screen.Config.XOffset
-	}
-	if screen.Config.YOffset != 0 {
-		cfg.YOffset = screen.Config.YOffset
-	}
-	if screen.Config.ColOffset != 0 {
-		cfg.ColOffset = screen.Config.ColOffset
-	}
-	if screen.Config.BusyTimeout != 0 {
-		cfg.BusyTimeout = screen.Config.BusyTimeout
-	}
-	if screen.Config.FullRefreshEvery != 0 {
-		cfg.FullRefreshEvery = screen.Config.FullRefreshEvery
-	}
-	if screen.Config.BusyHigh {
-		cfg.BusyHigh = true
-	}
-	return cfg
 }
 
 func trimmedValue(s string) (string, bool) {
@@ -135,13 +109,19 @@ func applyTrimmedString(dst *string, value string) {
 	}
 }
 
-func applyBLPinOverride(dst *string, value string) {
+func applyPin(dst *Pin, value string) {
+	if v, ok := trimmedValue(value); ok {
+		*dst = Pin(v)
+	}
+}
+
+func applyBLPinOverride(dst *Pin, value string) {
 	if v, ok := trimmedValue(value); ok {
 		if strings.EqualFold(v, "none") || v == "-" {
 			*dst = ""
 			return
 		}
-		*dst = v
+		*dst = Pin(v)
 	}
 }
 

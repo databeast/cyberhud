@@ -1,99 +1,50 @@
 package attract_starfield
 
 import (
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/frameclock"
+	"github.com/databeast/cyberhud/display/modes/attract_starfield/scene"
 	"github.com/databeast/cyberhud/display/modes/attract_starfield/source"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-type Policy = source.Policy
+// Policy is the mode's policy: its own knobs and the kit's effect switches.
+type Policy = kit.PolicyOf[source.Policy]
 
-func DefaultPolicy() source.Policy { return source.DefaultPolicy() }
+// Mode is the registered mode. Importing the package registers it with the
+// catalog, the command table and the mode factory. It plays continuously,
+// with every kit effect off by default, so it looks as it always has. A slow
+// panel shows the field at T=0.
+var Mode = kit.NewMode(kit.SpecOf[source.Policy]{
+	ID:         "attract_starfield",
+	Title:      "Starfield",
+	Summary:    "Perspective depth starfield effect with stars emanating from a central vanishing point.",
+	Scene:      scene.Scene,
+	Registry:   starfieldRegistry,
+	Knobs:      source.Keys,
+	Default:    source.DefaultPolicy,
+	Speed:      speed,
+	Continuous: true,
+	Effects:    kit.NoEffects,
+})
 
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
+// speed is the travel speed; a panel of a few pixels runs it a little slower.
+func speed(p source.Policy, h textlayout.TextHints) frameclock.Speed {
+	if max(h.PixelWidth, h.PixelHeight) <= 16 && min(h.PixelWidth, h.PixelHeight) <= 8 {
+		return frameclock.Speed(min(p.Speed, 0.9))
+	}
+	return frameclock.Speed(p.Speed)
 }
 
-// GetPolicy returns the current starfield policy (thread-safe read under RWMutex).
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
+// GetPolicy returns the current starfield policy.
+func GetPolicy() Policy { return Mode.GetPolicy() }
 
-// SetPolicy updates the starfield policy after normalization (thread-safe write).
-func SetPolicy(p source.Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
+// SetPolicy updates the starfield policy, normalizing it first.
+func SetPolicy(p Policy) { Mode.SetPolicy(p) }
 
-// normalizePolicy clamps all policy fields to their valid ranges.
-func normalizePolicy(p source.Policy) source.Policy {
-	if p.Speed < 0.1 {
-		p.Speed = 0.1
-	}
-	if p.Speed > 10.0 {
-		p.Speed = 10.0
-	}
+// DefaultPolicy returns the default starfield policy.
+func DefaultPolicy() Policy { return Mode.DefaultPolicy() }
 
-	if p.Density < 0.1 {
-		p.Density = 0.1
-	}
-	if p.Density > 1.0 {
-		p.Density = 1.0
-	}
-
-	if p.Layers < 1 {
-		p.Layers = 1
-	}
-	if p.Layers > 8 {
-		p.Layers = 8
-	}
-
-	return p
-}
-
-// starfieldSnapshotter implements catalog.PolicySnapshotter for the attract_starfield mode.
-type starfieldSnapshotter struct{}
-
-// SnapshotPolicy returns the current starfield policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (starfieldSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (starfieldSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
-
-	if v, ok := data["speed"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.Speed = f
-		}
-	}
-	if v, ok := data["density"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.Density = f
-		}
-	}
-	if v, ok := data["layers"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.Layers = n
-		}
-	}
-
-	SetPolicy(p)
-	return nil
-}
-
-func init() {
-	catalog.RegisterSnapshotter("attract_starfield", starfieldSnapshotter{})
-}
+// SnapshotStyles lists the styles, for snapshot tooling.
+func SnapshotStyles() []style.Style[kit.ViewOf[source.Policy]] { return starfieldRegistry.Enumerate() }

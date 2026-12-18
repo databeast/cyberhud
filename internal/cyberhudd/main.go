@@ -23,7 +23,7 @@
 package cyberhudd
 
 import (
-	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -35,13 +35,12 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/coordinator"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	cyclemode "github.com/databeast/cyberhud/display/modes/cycle"
 	gpiomode "github.com/databeast/cyberhud/display/modes/gpio"
 	gpioControlSource "github.com/databeast/cyberhud/display/modes/gpio_control/source"
 	stemmapkg "github.com/databeast/cyberhud/display/modes/stemma"
-	"github.com/databeast/cyberhud/display/modes/stemma/source"
+	"github.com/databeast/cyberhud/display/region"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/hardware/panels"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
@@ -64,7 +63,7 @@ func Main() {
 	noInput := flag.Bool("noinput", false,
 		"disable GPIO input even when the selected panel provides buttons")
 	displayProfileName := flag.String("panel", "",
-		"required built-in display panel (or set display.panel in the config): "+panels.Supported())
+		"built-in display panel (or set display.panel in the config); without one the daemon runs with no display: "+panels.Supported())
 	spiDevice := flag.String("spi", "", "optional SPI device name for display (e.g. SPI0.0)")
 	displayWidth := flag.Int("display-width", -1,
 		"override display width in pixels for the selected panel")
@@ -125,122 +124,34 @@ func Main() {
 		}
 		return
 	}
-	seen := visitedFlags()
-
-	cfg, err := loadConfig(*configPath)
+	file, err := loadConfig(*configPath)
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
-	if err := mergeConfig(
-		cfg,
-		seen,
-		socketPath,
-		i2cBuses,
-		scanInterval,
-		noDisplay,
-		noInput,
-		displayProfileName,
-		displayWidth,
-		displayHeight,
-		displayMADCTL,
-		displayRotate,
-		displayXOffset,
-		displayYOffset,
-		displayDC,
-		displayRST,
-		displayBL,
-		displayBusy,
-		inputKey1,
-		inputKey2,
-		inputKey3,
-		inputUp,
-		inputDown,
-		inputLeft,
-		inputRight,
-		inputPress,
-	); err != nil {
+	rc, err := resolveConfig(daemonFlags{
+		socket: socketPath, i2c: i2cBuses, scan: scanInterval,
+		noDisplay: noDisplay, noInput: noInput, panel: displayProfileName,
+		width: displayWidth, height: displayHeight, xOffset: displayXOffset, yOffset: displayYOffset,
+		madctl: displayMADCTL, rotate: displayRotate, ppi: displayPPI,
+		dc: displayDC, rst: displayRST, bl: displayBL, busy: displayBusy,
+		key1: inputKey1, key2: inputKey2, key3: inputKey3,
+		up: inputUp, down: inputDown, left: inputLeft, right: inputRight, press: inputPress,
+	}, seenFlags(), file)
+	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
-	if strings.TrimSpace(*displayProfileName) == "" {
-		log.Fatal("panel: specify a display panel with -panel or display.panel in the config file")
-	}
 
-	// ── PPI override merge ────────────────────────────────────────────────
-	// CLI flag takes precedence over config file. Zero means "no override."
-	var configPPI float64
-	if seen["display-ppi"] {
-		configPPI = *displayPPI
-	} else if cfg != nil && cfg.Display.PPI != nil && *cfg.Display.PPI > 0 {
-		configPPI = *cfg.Display.PPI
-	}
-
-	// Build runtime config snapshot for the "config dump" protocol command.
-	runtimeConfigFn := buildRuntimeConfig(
-		*socketPath,
-		*i2cBuses,
-		*scanInterval,
-		*noDisplay,
-		*noInput,
-		*displayProfileName,
-		*displayWidth,
-		*displayHeight,
-		*displayMADCTL,
-		*displayXOffset,
-		*displayYOffset,
-		*displayDC,
-		*displayRST,
-		*displayBL,
-		*displayBusy,
-		*inputKey1,
-		*inputKey2,
-		*inputKey3,
-		*inputUp,
-		*inputDown,
-		*inputLeft,
-		*inputRight,
-		*inputPress,
-	)
-	runtimeConfigJSON := func() string {
-		cfg := runtimeConfigFn()
-		data, err := json.MarshalIndent(cfg, "", "  ")
+	// Without a panel, or with -nodisplay, the daemon runs headless: the
+	// console starts with no display and display verbs say so (Req 32.3).
+	havePanel := rc.Display.Panel != ""
+	headless := rc.Display.Disabled || !havePanel
+	var profile panels.Definition
+	if havePanel {
+		profile, err = panels.Resolve(rc.Display.Panel, rc.PanelOverrides())
 		if err != nil {
-			return ""
+			log.Fatalf("panel: %v", err)
 		}
-		return string(data)
 	}
-
-	profile, err := panels.Resolve(
-		*displayProfileName,
-		panels.Overrides{
-			Width:              *displayWidth,
-			Height:             *displayHeight,
-			MADCTL:             *displayMADCTL,
-			Rotate:             *displayRotate,
-			XOffset:            *displayXOffset,
-			YOffset:            *displayYOffset,
-			Orientation:        orientationFromConfig(cfg),
-			ScreenOrientations: screenOrientationsFromConfig(cfg),
-			DCPin:              *displayDC,
-			RSTPin:             *displayRST,
-			BLPin:              *displayBL,
-			BusyPin:            *displayBusy,
-			InputKey1:          *inputKey1,
-			InputKey2:          *inputKey2,
-			InputKey3:          *inputKey3,
-			InputUp:            *inputUp,
-			InputDown:          *inputDown,
-			InputLeft:          *inputLeft,
-			InputRight:         *inputRight,
-			InputPress:         *inputPress,
-		},
-	)
-	if err != nil {
-		log.Fatalf("panel: %v", err)
-	}
-	modeState := coordinator.NewState()
-	validateModeRegistrations()
-	cyclemode.WireState(modeState)
-	configureDisplayModes(modeState, profile, !*noInput)
 
 	log.SetFlags(log.Ldate | log.Ltime | log.Lmsgprefix)
 	log.SetPrefix("[cyberhudd] ")
@@ -248,16 +159,18 @@ func Main() {
 	// Log startup configuration for diagnostics
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 	log.Printf("CYBERHUD DAEMON STARTING")
-	log.Printf("  Panel:       %s (%s, %dx%d)", profile.Name, profile.Controller, profile.Config.Width, profile.Config.Height)
-	if !*noInput && profile.Inputs.Any() {
+	log.Printf("  Panel:       %s (%s, %dx%d)", profile.Name, profile.ControllerName(), profile.Primary().Driver.Width, profile.Primary().Driver.Height)
+	if !rc.Display.NoInput && profile.Inputs.Any() {
 		log.Printf("  Input:       enabled")
-	} else if !*noInput {
+	} else if !rc.Display.NoInput {
 		log.Printf("  Input:       no pins configured (using passive mode)")
 	} else {
 		log.Printf("  Input:       disabled (-noinput flag)")
 	}
-	if *noDisplay {
-		log.Printf("  Display:     disabled (headless mode)")
+	if rc.Display.Disabled {
+		log.Printf("  Display:     disabled (-nodisplay flag)")
+	} else if !havePanel {
+		log.Printf("  Display:     none (no -panel or display.panel configured)")
 	}
 	if *configPath != "" {
 		log.Printf("  Config file: %s", *configPath)
@@ -274,10 +187,10 @@ func Main() {
 	// ── STEMMA QT / QWIIC scanner configuration ──────────────────────────
 	// Provide I2C bus names and scan interval to the stemma package so that
 	// Activate() can create the scanner when the stemma mode becomes active.
-	buses := strings.Split(*i2cBuses, ",")
-	stemmapkg.SetScannerConfig(buses, *scanInterval)
+	buses := strings.Split(rc.I2C, ",")
+	stemmapkg.SetScannerConfig(buses, rc.Scan)
 	log.Printf("STEMMA QT / QWIIC scanner configured (buses: %s, interval: %s)",
-		*i2cBuses, *scanInterval)
+		rc.I2C, rc.Scan)
 
 	// ── GPIO manager ──────────────────────────────────────────────────────
 	gpioManager := gpiomgr.New()
@@ -286,20 +199,20 @@ func Main() {
 	log.Printf("GPIO manager started")
 
 	// ── Console socket ────────────────────────────────────────────────────
-	if err := os.MkdirAll(filepath.Dir(*socketPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(rc.Socket), 0o755); err != nil {
 		log.Fatalf("create socket directory: %v", err)
 	}
 
 	// ── PolicyStore (mode policy persistence) ─────────────────────────────
 	policyStore := NewPolicyStore()
-	if cfg != nil && len(cfg.Policies) > 0 {
-		policyStore.LoadFromConfig(cfg)
-		for modeID := range cfg.Policies {
+	if len(rc.Policies) > 0 {
+		policyStore.Load(rc.Policies)
+		for modeID := range rc.Policies {
 			if !displaymodes.IsKnownInstance(modeID) {
 				log.Printf("WARNING: config policies: unrecognized mode %q (ignored)", modeID)
 			}
 		}
-		log.Printf("loaded %d mode policies from config", len(cfg.Policies))
+		log.Printf("loaded %d mode policies from config", len(rc.Policies))
 	}
 
 	// Register the PolicyStore as the centralized policy change listener.
@@ -307,37 +220,89 @@ func Main() {
 	// policy snapshot is automatically captured in the PolicyStore.
 	catalog.OnPolicyChange = policyStore.Set
 
-	consoleServer := console.New(*socketPath, source.Current, gpioManager, func() string {
-		return panels.BuildPinReport(profile)
-	}, modeState, runtimeConfigJSON, policyStore, *configPath)
-	if err := consoleServer.Start(); err != nil {
-		log.Fatalf("console server: %v", err)
-	}
-	defer consoleServer.Stop()
-	log.Printf("console socket: %s", consoleServer.SocketPath())
-
-	// ── Restore saved policies for initial active modes ───────────────────
-	consoleServer.RestoreInitialPolicies()
-
-	// ── Display + input (skipped in headless / testing mode) ──────────────
-	stopUI := make(chan struct{})
-
-	if !*noDisplay {
-		go func() {
-			if err := runDisplayWithRegions(stopUI, profile, !*noInput, *spiDevice, modeState, configPPI, layoutsFromConfig(cfg), consoleServer.RestoreModePolicy); err != nil {
-				log.Printf("display error: %v", err)
-			}
-		}()
-	} else {
-		log.Printf("display disabled (-nodisplay flag)")
-	}
-
-	// ── Signal handling ───────────────────────────────────────────────────
+	// Signals are caught from here on, so one arriving during display
+	// initialisation still shuts down in order.
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+	// ── Display + input (skipped when headless) ───────────────────────────
+	// The display goroutine reports the bound display on boundCh, or its
+	// initialisation error on errCh, and closes done once it has stopped and
+	// cleaned up (Req 31.1, 32.1).
+	stopUI := make(chan struct{})
+	done := make(chan struct{})
+	var (
+		display console.Display
+		orient  console.Orienter
+	)
+	if headless {
+		close(done)
+	} else {
+		type boundDisplay struct {
+			rm *region.RegionManager
+			fp *region.FlushPath
+		}
+		boundCh := make(chan boundDisplay, 1)
+		errCh := make(chan error, 1)
+		go func() {
+			defer close(done)
+			errCh <- runDisplayWithRegions(stopUI, profile, !rc.Display.NoInput, *spiDevice, rc.Display.PPI, rc.Display.Layout, policyStore.RestoreInto,
+				func(rm *region.RegionManager, fp *region.FlushPath) { boundCh <- boundDisplay{rm, fp} })
+		}()
+		select {
+		case b := <-boundCh:
+			display, orient = b.rm, b.fp
+			cyclemode.WireControl(modeControl{b.rm})
+		case err := <-errCh:
+			if err == nil {
+				err = errors.New("the display stopped before it started")
+			}
+			log.Printf("display: initialisation failed: %v", err)
+			os.Exit(1)
+		case sig := <-sigCh:
+			log.Printf("received signal %s during display initialisation – shutting down", sig)
+			close(stopUI)
+			waitDisplay(done)
+			return
+		}
+	}
+
+	// ── Console socket (only once the display is bound; D15) ──────────────
+	consoleServer := console.New(rc.Socket, stemmaReader{}, gpioManager, func() string {
+		if !havePanel {
+			return ""
+		}
+		return panels.BuildPinReport(profile)
+	}, display, orient, rc.Dump, policyStore, console.NewConfigFile(*configPath))
+	if err := consoleServer.Start(); err != nil {
+		log.Printf("console server: %v", err)
+		close(stopUI)
+		waitDisplay(done)
+		os.Exit(1)
+	}
+	log.Printf("console socket: %s", consoleServer.SocketPath())
+
+	// ── Signal handling ───────────────────────────────────────────────────
 	sig := <-sigCh
 	log.Printf("received signal %s – shutting down", sig)
 
+	// The console goes first, so no command waits on a stopping render loop.
+	consoleServer.Stop()
 	close(stopUI)
+	waitDisplay(done)
 	log.Printf("shutdown complete")
+}
+
+// displayStopTimeout caps how long shutdown waits for the display goroutine to
+// stop and release its hardware.
+const displayStopTimeout = 10 * time.Second
+
+// waitDisplay waits for the display goroutine to finish, at most
+// displayStopTimeout.
+func waitDisplay(done <-chan struct{}) {
+	select {
+	case <-done:
+	case <-time.After(displayStopTimeout):
+		log.Printf("display: did not stop within %s; exiting anyway", displayStopTimeout)
+	}
 }

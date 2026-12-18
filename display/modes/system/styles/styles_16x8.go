@@ -8,6 +8,5 @@ import (
 // Skeleton only (adaptiveBuild).
 
 var GrayscaleFast16x8Style = def{
-	name: "grayscale-fast-16x8",
-	reqs: style.SurfaceRequirements{MinWidth: 16, MinHeight: 8, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8},
 }

@@ -1,31 +1,34 @@
 package gpio
 
 import (
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/gpio/source"
-	"github.com/databeast/cyberhud/display/region/modehints"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
 	displaymodes.RegisterFactory("gpio", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the GPIO mode.
+// instance implements modeapi.ModeInstance for the GPIO mode.
 type instance struct {
-	hints  textlayout.TextHints
-	mgr    interface{ Snapshot() []gpiomgr.PinState }
-	cursor int
-	topRow int
+	hints    textlayout.TextHints
+	mgr      interface{ Snapshot() []gpiomgr.PinState }
+	warnings []string
+	cursor   int
+	topRow   int
 }
 
-func newInstance() displaymodes.ModeInstance {
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{
-		hints: initialHints(),
-		mgr:   source.GPIOManager(), // self-sourced from package singleton
+		hints:    env.Hints,
+		mgr:      source.GPIOManager(), // self-sourced from package singleton
+		warnings: env.Warnings,
 	}
 }
 
@@ -37,26 +40,24 @@ func (i *instance) Activate() {
 	}
 }
 
-func (i *instance) Deactivate() {
-	source.SetGPIOManager(nil)
-}
+// Deactivate holds nothing to release: the GPIO manager is the daemon's and
+// must stay wired for the next instance (clearing it here left a re-activated
+// gpio mode with no pins).
+func (i *instance) Deactivate() {}
 
-func (i *instance) ActionHandler() action.Handler { return instanceHandler{i} }
+func (i *instance) ActionHandler() modeapi.Handler { return instanceHandler{i} }
 
 func (i *instance) BuildView() style.ViewData {
 	pins := i.pins()
-	vd := BuildView(pins, i.hints, displaymodes.Warnings)
+	vd := BuildView(pins, i.hints, i.warnings)
 	// Apply scroll state clamping.
-	maxVisible := textlayout.MaxVisibleRows(i.hints, 0)
-	i.cursor, i.topRow = style.ClampList(i.cursor, i.topRow, maxVisible, len(vd.Items))
+	ctx := style.NewStyleContext(i.hints, style.NoDecor())
+	maxVisible := ctx.Layout(0).MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	i.cursor, i.topRow = modekit.ClampList(i.cursor, i.topRow, maxVisible, len(vd.Text.Rows))
 	vd.Cursor = style.CursorAt(i.cursor)
 	vd.TopRow = i.topRow
 
 	return vd
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey(i.pins())
 }
 
 // pins returns the current GPIO pin snapshot, or nil if the manager is unavailable.
@@ -67,9 +68,7 @@ func (i *instance) pins() []gpiomgr.PinState {
 	return i.mgr.Snapshot()
 }
 
-func initialHints() textlayout.TextHints {
-	if h, ok := modehints.Current(); ok {
-		return h
-	}
-	return textlayout.TextHints{}
+// SetGPIOManager registers the GPIO manager used by gpio instances.
+func SetGPIOManager(mgr interface{ Snapshot() []gpiomgr.PinState }) {
+	source.SetGPIOManager(mgr)
 }

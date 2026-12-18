@@ -7,8 +7,8 @@ import (
 
 	"periph.io/x/conn/v3/i2c"
 
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -28,14 +28,12 @@ const (
 
 func init() {
 	driver.Register(driver.Definition{
-		ID:         "ht16k33",
-		Title:      "HT16K33",
-		Summary:    "I2C LED matrix/segment controller (up to 16x8 LEDs).",
-		Monochrome: true,
+		ID:      "ht16k33",
+		Title:   "HT16K33",
+		Summary: "I2C LED matrix/segment controller (up to 16x8 LEDs).",
 		// DrawImage drives 1-bit per pixel (the chip's 16 global dimming levels are
 		// not per-pixel gray), so the native depth is mono1.
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoFast,
+		Capability: panelcap.MonoFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels/segments.", Default: "16"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels/rows.", Default: "8"},

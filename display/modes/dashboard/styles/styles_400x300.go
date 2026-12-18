@@ -9,69 +9,57 @@ import "github.com/databeast/cyberhud/display/style"
 // dashboard's look for this specific display.
 
 var MonoSlow300x400Style = styleDef{
-	name: "mono-slow-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 300, H: 400},
 }
 
 var MonoSlow400x300Style = styleDef{
-	name: "mono-slow-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 400, H: 300},
 }
 
 var MonoFast300x400Style = styleDef{
-	name: "mono-fast-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 300, H: 400},
 }
 
 var MonoFast400x300Style = styleDef{
-	name: "mono-fast-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 400, H: 300},
 }
 
 var GrayscaleSlow400x300Style = styleDef{
-	name: "grayscale-slow-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 400, H: 300},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleSlow300x400Style = styleDef{
-	name: "grayscale-slow-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 300, H: 400},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleFast400x300Style = styleDef{
-	name: "grayscale-fast-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.GrayscaleFast},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleFast, W: 400, H: 300},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleFast300x400Style = styleDef{
-	name: "grayscale-fast-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.GrayscaleFast},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleFast, W: 300, H: 400},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var ColorSlow400x300Style = styleDef{
-	name: "color-slow-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 400, H: 300},
+	p:  Params{Layout: LayoutColorSkeleton},
 }
 
 var ColorSlow300x400Style = styleDef{
-	name: "color-slow-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 300, H: 400},
+	p:  Params{Layout: LayoutColorSkeleton},
 }
 
 var ColorFast400x300Style = styleDef{
-	name: "color-fast-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.ColorFast},
-	p:    Params{Layout: LayoutColorFastSkeleton},
+	id: style.ID{Cap: style.ColorFast, W: 400, H: 300},
+	p:  Params{Layout: LayoutColorFastSkeleton},
 }
 
 var ColorFast300x400Style = styleDef{
-	name: "color-fast-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.ColorFast},
-	p:    Params{Layout: LayoutColorFastSkeleton},
+	id: style.ID{Cap: style.ColorFast, W: 300, H: 400},
+	p:  Params{Layout: LayoutColorFastSkeleton},
 }

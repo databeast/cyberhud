@@ -6,6 +6,7 @@ import (
 	"image/draw"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/scale"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
@@ -216,7 +217,7 @@ func (s *Surface) DrawImageScaled(src image.Image, dstRect image.Rectangle) {
 	if dstRect.Dx() <= 0 || dstRect.Dy() <= 0 {
 		return
 	}
-	scaled := scaleNearestNeighbor(src, dstRect.Dx(), dstRect.Dy())
+	scaled := scale.NearestNeighbor(src, dstRect.Dx(), dstRect.Dy())
 	draw.Draw(s.fb, dstRect, scaled, image.Point{}, draw.Over)
 }
 

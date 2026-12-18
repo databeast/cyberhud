@@ -36,22 +36,7 @@ CyberHUD provides a single panel definition for this board.
 
 ## Pin Assignments
 
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| SPI MOSI | GPIO10 | SPI0 data out |
-| SPI SCLK | GPIO11 | SPI0 clock |
-| SPI CS | GPIO8 | SPI0 chip-select (CE0) |
-| DC (Data/Command) | GPIO25 | High = data, Low = command |
-| RST (Reset) | GPIO27 | Active-low reset |
-| Backlight | GPIO24 | PWM-capable; high = on |
-| KEY1 | GPIO5 | Physical button 1 |
-| KEY2 | GPIO6 | Physical button 2 |
-| KEY3 | GPIO13 | Physical button 3 |
-| Joystick Up | GPIO19 | Active-low |
-| Joystick Down | GPIO21 | Active-low |
-| Joystick Left | GPIO16 | Active-low |
-| Joystick Right | GPIO20 | Active-low |
-| Joystick Press | GPIO26 | Active-low |
+--8<-- "_generated/pins/waveshare-1-3hat.md"
 
 SPI communication uses `/dev/spidev0.0` (CE0).
 

@@ -31,7 +31,7 @@ func TestDefaultTickRateResolver_TickerMode(t *testing.T) {
 				Font:         "auto",
 				LineMode:     "truncate",
 				Direction:    "vertical",
-				AutoScrollMS: tc.autoScrollMS,
+				AutoScroll:   time.Duration(tc.autoScrollMS) * time.Millisecond,
 			})
 			defer tickermode.SetPolicy(tickermode.DefaultPolicy())
 

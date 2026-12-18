@@ -8,9 +8,8 @@ import (
 // Slogans style declarations for 8x16 panels.
 
 var MonoFast8x16Style = def{
-	name: "mono-fast-8x16",
-	reqs: style.SurfaceRequirements{MinWidth: 8, MinHeight: 16, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast8x16},
+	id: style.ID{Cap: style.MonoFast, W: 8, H: 16},
+	p:  Params{BuildFn: buildMonoFast8x16},
 }
 
 // buildMonoFast8x16 builds the mono-fast-8x16 style, 8x16, for
@@ -18,17 +17,16 @@ var MonoFast8x16Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildMonoFast8x16(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildMonoFast8x16(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleFast8x16Style = def{
-	name: "grayscale-fast-8x16",
-	reqs: style.SurfaceRequirements{MinWidth: 8, MinHeight: 16, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast8x16},
+	id: style.ID{Cap: style.GrayscaleFast, W: 8, H: 16},
+	p:  Params{BuildFn: buildGrayscaleFast8x16},
 }
 
 // buildGrayscaleFast8x16 builds the grayscale-fast-8x16 style, 8x16, for
@@ -36,17 +34,16 @@ var GrayscaleFast8x16Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildGrayscaleFast8x16(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildGrayscaleFast8x16(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorFast8x16Style = def{
-	name: "color-fast-8x16",
-	reqs: style.SurfaceRequirements{MinWidth: 8, MinHeight: 16, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast8x16},
+	id: style.ID{Cap: style.ColorFast, W: 8, H: 16},
+	p:  Params{BuildFn: buildColorFast8x16},
 }
 
 // buildColorFast8x16 builds the color-fast-8x16 style, 8x16, for
@@ -54,9 +51,9 @@ var ColorFast8x16Style = def{
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
-// engine call with custom layout code; see styles_pattern.go for examples.
-func buildColorFast8x16(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := billboardBuild(snap, pol, ctx, d.p)
+// engine call with custom layout code; see pattern.go for examples.
+func buildColorFast8x16(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := billboardBuild(v, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }

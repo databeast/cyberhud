@@ -34,9 +34,7 @@ The `substyle` option picks the visual frame presentation. Empty (the default) p
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| substyle | string | Visual frame style for the menu; empty picks one for each region | (empty) | empty, framed, plain |
+--8<-- "_generated/options/menu.md"
 
 Configure options via the CLI:
 

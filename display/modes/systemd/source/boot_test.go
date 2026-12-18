@@ -6,14 +6,14 @@ import (
 )
 
 func stubProbes(complete bool, stages []StageState, bootTime time.Duration) {
-	ResetStateForTest()
-	SetProbesForTest(
+	ResetState()
+	SetProbes(
 		func() string { return "multi-user.target" },
 		func() string { return "basic.target" },
 		func() bool { return complete },
 		func() (int, int) { return 3, 8 },
 	)
-	SetStageProbesForTest(func() []StageState { return stages }, func() time.Duration { return bootTime })
+	SetStageProbes(func() []StageState { return stages }, func() time.Duration { return bootTime })
 }
 
 func TestParseStageStatesMapsByIDNotOrder(t *testing.T) {

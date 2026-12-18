@@ -8,9 +8,9 @@ import (
 
 // ─── Registry ─────────────────────────────────────────────────────────────────
 
-// tickerRegistry is the per-mode StyleRegistry for the ticker display mode.
+// tickerRegistry is the per-mode style registry for the ticker display mode.
 // Registration order: resolution-specific variants grouped by capability class.
-var tickerRegistry = style.NewRegistry[source.TickerSnapshot, source.Policy](
+var tickerRegistry = style.NewRegistry[source.View](
 	// MonoSlow (e-paper mono)
 	styles.TickerMonoSlow122x250Style,
 	styles.TickerMonoSlow176x264Style,

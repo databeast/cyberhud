@@ -6,9 +6,9 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// cpuRegistry is the per-mode StyleRegistry for the cpu display mode: one style per
-// panel, grouped by capability, then resolution (fitness tie-break order).
-var cpuRegistry = style.NewRegistry[source.Snapshot, source.Policy](
+// cpuRegistry is the per-mode style registry for the cpu display mode, grouped
+// by capability, then resolution (fitness tie-break order).
+var cpuRegistry = style.NewRegistry[source.Snapshot](
 	//  MonoSlow
 	// 32x128 (tiny)
 	styles.MonoSlow32x128Style,

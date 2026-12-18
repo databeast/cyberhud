@@ -8,17 +8,12 @@ import (
 
 // GrayscaleFast480x320Style renders the ZMQ message feed on a 480x320 grayscale-fast panel.
 var GrayscaleFast480x320Style = def{
-	name: "grayscale-fast-480x320",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   480,
-		MinHeight:  320,
-		Capability: style.GrayscaleFast,
-	},
-	p: Params{BuildFn: buildGrayscaleFast480x320},
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 320},
+	p:  Params{BuildFn: buildGrayscaleFast480x320},
 }
 
-func buildGrayscaleFast480x320(snap content.ZMQData, pol content.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildItemsOnly(snap, pol, ctx, itemsConfig{
+func buildGrayscaleFast480x320(snap content.ZMQData, ctx style.StyleContext, _ def) style.ViewData {
+	return buildItemsOnly(snap, ctx, itemsConfig{
 		tier:       tiercatalog.TierNormal,
 		paddingPct: 0,
 	})

@@ -88,9 +88,9 @@ func renderSingle(cfg Config, effectiveBrightness float64) *widgets.Sprite {
 	label := assignLabel(cfg, effectiveBrightness)
 
 	return &widgets.Sprite{
-		Image:    img,
-		Position: cfg.Bounds.Min.Sub(image.Pt(glowRadius, glowRadius)),
-		Label:    label,
+		Image: img,
+		Place: widgets.At(cfg.Bounds.Min.Sub(image.Pt(glowRadius, glowRadius))),
+		Label: label,
 	}
 }
 

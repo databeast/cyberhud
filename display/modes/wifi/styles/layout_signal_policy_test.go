@@ -22,30 +22,33 @@ func connectedSnapshot() source.WifiData {
 	}
 }
 
+// defaultSettings is the settings the default policy resolves to.
+func defaultSettings() source.Settings { return source.SettingsOf(source.DefaultPolicy()) }
+
 // The signal-forward layout composites text into sprites, so the policy-toggle
 // behavior is verified against the string-assembly helpers that decide what
 // text exists, rather than by scanning rendered rows.
 
 func TestDetailLine_EmptyWhenAllTogglesOff(t *testing.T) {
-	pol := source.DefaultPolicy() // detail toggles default OFF now
-	if got := signalForwardDetailLine(connectedSnapshot(), pol); got != "" {
+	set := defaultSettings() // detail toggles default OFF now
+	if got := signalForwardDetailLine(connectedSnapshot(), set); got != "" {
 		t.Errorf("detail line = %q, want empty when all toggles off (glance-first default)", got)
 	}
 }
 
 func TestDetailLine_ShowsInterfaceWhenEnabled(t *testing.T) {
-	pol := source.DefaultPolicy()
-	pol.ShowInterface = true
-	if got := signalForwardDetailLine(connectedSnapshot(), pol); !strings.Contains(got, "wlan0") {
+	set := defaultSettings()
+	set.ShowInterface = true
+	if got := signalForwardDetailLine(connectedSnapshot(), set); !strings.Contains(got, "wlan0") {
 		t.Errorf("detail line = %q, want it to include interface when show_interface=true", got)
 	}
 }
 
 func TestDetailLine_ConsolidatesFreqAndChannel(t *testing.T) {
-	pol := source.DefaultPolicy()
-	pol.ShowFrequency = true
-	pol.ShowChannel = true
-	got := signalForwardDetailLine(connectedSnapshot(), pol)
+	set := defaultSettings()
+	set.ShowFrequency = true
+	set.ShowChannel = true
+	got := signalForwardDetailLine(connectedSnapshot(), set)
 	if !strings.Contains(got, "Ch 36") || !strings.Contains(got, "GHz") {
 		t.Errorf("detail line = %q, want a single consolidated 'Ch N (G GHz)' fragment", got)
 	}
@@ -57,13 +60,13 @@ func TestDetailLine_ConsolidatesFreqAndChannel(t *testing.T) {
 
 func TestCombinedRadioLine_HonorsToggles(t *testing.T) {
 	snap := connectedSnapshot()
-	if got := combinedRadioLine(snap, source.Policy{ShowChannel: true, ShowFrequency: true}); !strings.Contains(got, "Ch 36") {
+	if got := combinedRadioLine(snap, source.Settings{ShowChannel: true, ShowFrequency: true}); !strings.Contains(got, "Ch 36") {
 		t.Errorf("both on: got %q", got)
 	}
-	if got := combinedRadioLine(snap, source.Policy{ShowChannel: true}); got != "Ch 36" {
+	if got := combinedRadioLine(snap, source.Settings{ShowChannel: true}); got != "Ch 36" {
 		t.Errorf("channel only: got %q, want %q", got, "Ch 36")
 	}
-	if got := combinedRadioLine(snap, source.Policy{}); got != "" {
+	if got := combinedRadioLine(snap, source.Settings{}); got != "" {
 		t.Errorf("both off: got %q, want empty", got)
 	}
 }
@@ -71,7 +74,7 @@ func TestCombinedRadioLine_HonorsToggles(t *testing.T) {
 // In bars mode the gauge center shows a plain-language quality word that names
 // the arc (not a number, not jargon). In dbm/percentage the exact figure shows.
 func TestReadout_BarsModeShowsQualityWord(t *testing.T) {
-	got := signalForwardReadout(connectedSnapshot(), source.Policy{SignalDisplay: "bars"}, 4)
+	got := signalForwardReadout(connectedSnapshot(), source.Settings{SignalDisplay: "bars"}, 4)
 	if got != "STRONG" {
 		t.Errorf("bars readout at level 4 = %q, want %q", got, "STRONG")
 	}
@@ -90,7 +93,7 @@ func TestReadout_QualityWordPerLevel(t *testing.T) {
 }
 
 func TestReadout_DbmMode(t *testing.T) {
-	got := signalForwardReadout(connectedSnapshot(), source.Policy{SignalDisplay: "dbm"}, 4)
+	got := signalForwardReadout(connectedSnapshot(), source.Settings{SignalDisplay: "dbm"}, 4)
 	if !strings.Contains(got, "dBm") {
 		t.Errorf("dbm readout = %q, want a dBm value", got)
 	}
@@ -99,15 +102,15 @@ func TestReadout_DbmMode(t *testing.T) {
 func TestReadout_UnavailableSignal(t *testing.T) {
 	data := connectedSnapshot()
 	data.SignalUnavailable = true
-	for _, mode := range []string{"bars", "dbm", "percentage"} {
-		if got := signalForwardReadout(data, source.Policy{SignalDisplay: mode}, 0); got != "N/A" {
+	for _, mode := range []source.SignalDisplay{"bars", "dbm", "percentage"} {
+		if got := signalForwardReadout(data, source.Settings{SignalDisplay: mode}, 0); got != "N/A" {
 			t.Errorf("%s readout = %q, want N/A", mode, got)
 		}
 	}
 }
 
 func TestReadout_PercentageMode(t *testing.T) {
-	got := signalForwardReadout(connectedSnapshot(), source.Policy{SignalDisplay: "percentage"}, 4)
+	got := signalForwardReadout(connectedSnapshot(), source.Settings{SignalDisplay: "percentage"}, 4)
 	if !strings.Contains(got, "%") {
 		t.Errorf("percentage readout = %q, want a %% value", got)
 	}

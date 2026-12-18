@@ -52,14 +52,14 @@ func TestMountUsagePercentClamps(t *testing.T) {
 }
 
 func TestActivatePrimesSnapshotAndIsIdempotent(t *testing.T) {
-	t.Cleanup(func() { Deactivate(); ResetSnapshotStateForTest() })
-	ResetSnapshotStateForTest()
+	t.Cleanup(func() { Deactivate(); UpdateSnapshot(StorageSnapshot{}) })
+	UpdateSnapshot(StorageSnapshot{})
 
 	f := &fakeSampler{snap: StorageSnapshot{
 		Mounts:    []MountUsage{{Mountpoint: "/", TotalBytes: 100, UsedBytes: 40}},
 		Timestamp: time.Unix(1, 0),
 	}}
-	refresh := func() int { return 60000 }
+	refresh := func() time.Duration { return time.Minute }
 	showAll := func() bool { return false }
 
 	ActivateWith(f, refresh, showAll)
@@ -79,11 +79,18 @@ func TestActivatePrimesSnapshotAndIsIdempotent(t *testing.T) {
 	}
 }
 
-func TestClampRefreshMS(t *testing.T) {
-	cases := map[int]int{-5: DefaultRefreshMS, 0: DefaultRefreshMS, 100: 500, 5000: 5000, 999999: 120000}
+// A stored refresh at or below zero is the default; any other is clamped to
+// MinRefresh..MaxRefresh.
+func TestRefreshNormalize(t *testing.T) {
+	norm := refreshCodec().Normalize
+	ms := time.Millisecond
+	cases := map[time.Duration]time.Duration{
+		-5 * ms: DefaultRefresh, 0: DefaultRefresh, 100 * ms: MinRefresh,
+		5000 * ms: 5000 * ms, 999999 * ms: MaxRefresh,
+	}
 	for in, want := range cases {
-		if got := ClampRefreshMS(in); got != want {
-			t.Errorf("ClampRefreshMS(%d) = %d, want %d", in, got, want)
+		if got := norm(in, DefaultRefresh); got != want {
+			t.Errorf("Normalize(%v) = %v, want %v", in, got, want)
 		}
 	}
 }

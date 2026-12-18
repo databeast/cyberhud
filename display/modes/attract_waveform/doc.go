@@ -3,33 +3,25 @@
 // across the panel. Traces morph between sine, sawtooth, and harmonic wave
 // shapes with configurable amplitude, speed, and phosphor persistence trail.
 //
-// Architecture:
+// It is an attractkit mode (see display/modes/attractkit):
 //
-//   - Catalog registration: mode and command definitions registered via init()
-//     with ID "attract_waveform", title, summary, and command verb for runtime
-//     policy queries and mutations.
-//   - Command handling: CLI verb processing with per-key validation, atomic
-//     policy mutation, and formatted query responses via cmdutil.CmdHandler.
-//   - Policy definition and normalization: a mutex-protected Policy struct with
-//     speed, density, amplitude, traces, and persistence fields, fully
-//     normalized on every write to prevent undefined states.
-//   - Change detection: RenderCacheKey returns a monotonically increasing frame
-//     counter combined with the policy fingerprint, ensuring every frame is
-//     unique for continuous animation.
-//   - Widget sprite compositing: widgets.Compositor assembles per-frame sprites
-//     into the final rendered output.
-//   - Interface-based style dispatch: a style.NewRegistry[Snapshot] holding
-//     per-resolution styles (one per capability class) covering all
-//     six capability tiers.
-//   - Panel hints: thread-safe panel hints storage for fitness evaluation.
-//   - Slow-panel fallback: static decorative waveform frame for slow-refresh panels.
+//   - source/ declares the mode's knobs (speed, density, amplitude, traces,
+//     persistence, direction) as policykit keys.
+//   - scene/ draws the traces as a pure function of the scene's time T (the
+//     region clock at the speed knob). The phosphor trail is the sweeps of
+//     the moments just past, redrawn each frame, each fainter by the
+//     persistence's decay per frame tick over that time, so its length no
+//     longer depends on the frame rate.
+//   - policy.go registers the mode with kit.NewMode: continuous play, every
+//     kit effect off by default.
+//   - styles/ holds one file per resolution, each style calling the shared
+//     stageBuild engine; registry.go lists them in order.
 //
-// The waveform mode is purely sprite-based — no text, no fonts. All rendering
-// produces image.RGBA sprites with waveforms drawn pixel-by-pixel.
+// The mode is purely pixel-based: no text, no fonts.
 //
 // # User Experience
 //
-// Promise (verbatim from catalog registration in cmd.go init):
+// Promise (verbatim from the catalog registration in policy.go):
 //
 //	Name:        "Waveform"
 //	Description: "Oscilloscope-style animated waveform traces with phosphor persistence."
@@ -49,8 +41,8 @@
 // frequencies, so the composite is quasi-periodic — its true period is
 // astronomically long and it never visibly repeats across the panel. A
 // slow-wandering macro-envelope plus sparse transient "events" (bursts) give it
-// dynamics (surges, lulls, jolts), and a cross-frame phosphor buffer carries
-// the fading trail of recent sweeps.
+// dynamics (surges, lulls, jolts), and the redrawn sweeps of the moments just
+// past carry the fading trail.
 //
 // Invariants (must hold — a usability defect if violated):
 //   - The frame reads as a live oscilloscope signal: a restless trace sweeping
@@ -83,7 +75,7 @@
 // Per-resolution notes:
 //   - Landscape panels (w>h) such as 320x240 sweep horizontally; portrait
 //     panels sweep vertically ("auto" direction keys off aspect ratio).
-//   - Ultra-low-res panels (≤16x8 / ≤8x16) degrade to a single calmer trace.
+//   - Ultra-low-res panels (≤16x8 / ≤8x16) get calmer traces with a short trail.
 //   - Slow-refresh panels render a single bold frozen slice of
 //     the signal with no animation or glow by design.
 package attract_waveform

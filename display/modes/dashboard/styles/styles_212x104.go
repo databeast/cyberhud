@@ -9,69 +9,57 @@ import "github.com/databeast/cyberhud/display/style"
 // dashboard's look for this specific display.
 
 var MonoSlow104x212Style = styleDef{
-	name: "mono-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 104, H: 212},
 }
 
 var MonoSlow212x104Style = styleDef{
-	name: "mono-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 212, H: 104},
 }
 
 var MonoFast104x212Style = styleDef{
-	name: "mono-fast-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 104, H: 212},
 }
 
 var MonoFast212x104Style = styleDef{
-	name: "mono-fast-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 212, H: 104},
 }
 
 var GrayscaleSlow104x212Style = styleDef{
-	name: "grayscale-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 104, H: 212},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleSlow212x104Style = styleDef{
-	name: "grayscale-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 212, H: 104},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleFast212x104Style = styleDef{
-	name: "grayscale-fast-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleFast},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleFast, W: 212, H: 104},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleFast104x212Style = styleDef{
-	name: "grayscale-fast-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleFast},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleFast, W: 104, H: 212},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var ColorSlow212x104Style = styleDef{
-	name: "color-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 212, H: 104},
+	p:  Params{Layout: LayoutColorSkeleton},
 }
 
 var ColorSlow104x212Style = styleDef{
-	name: "color-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 104, H: 212},
+	p:  Params{Layout: LayoutColorSkeleton},
 }
 
 var ColorFast212x104Style = styleDef{
-	name: "color-fast-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorFast},
-	p:    Params{Layout: LayoutColorFastSkeleton},
+	id: style.ID{Cap: style.ColorFast, W: 212, H: 104},
+	p:  Params{Layout: LayoutColorFastSkeleton},
 }
 
 var ColorFast104x212Style = styleDef{
-	name: "color-fast-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorFast},
-	p:    Params{Layout: LayoutColorFastSkeleton},
+	id: style.ID{Cap: style.ColorFast, W: 104, H: 212},
+	p:  Params{Layout: LayoutColorFastSkeleton},
 }

@@ -1,47 +1,28 @@
-// Package matrix implements the "matrix" display mode for the cyberHUD
-// framework, rendering the iconic "digital rain" effect from The Matrix (1999)
-// on any supported hardware panel.
+// Package attract_matrix implements the "attract_matrix" display mode: the
+// "digital rain" effect from The Matrix (1999).
 //
-// The mode tiles vertical columns of falling characters across the panel width,
-// each scrolling at a randomized speed with a green-fade trail that decays from
-// bright white-green through dark green to black. Characters are drawn from the
-// matrix-code bitmap font (fonts.MatrixCodeID), which maps film-accurate
-// katakana-like glyphs to standard ASCII code point positions.
+// Vertical columns of falling characters tile the panel, each at its own
+// speed, with a trail that fades from a bright white-green lead through dark
+// green to black. Characters come from the matrix-code bitmap family, which
+// includes a compact 10x10 variant for small panels. Over a 45-second cycle
+// the rain swells from sparse, slow and short-trailed to full, fast and long,
+// with a "CYBERHUD" splash at the peak, then tapers back.
 //
-// Architecture:
+// It is an attractkit mode (see display/modes/attractkit):
 //
-//   - Catalog registration: mode and command definitions registered via init()
-//     with ID "matrix", title, summary, and a "matrix" command verb for runtime
-//     policy queries and mutations.
-//   - Command handling: CLI verb processing with per-key validation, atomic
-//     policy mutation, and formatted query responses via cmdutil.CmdHandler.
-//   - Policy definition and normalization: a mutex-protected Policy struct with
-//     speed range, trail length, density, and background toggle fields, fully
-//     normalized on every write to prevent undefined states.
-//   - Change detection: RenderCacheKey returns a monotonically
-//     increasing frame counter combined with the policy fingerprint, ensuring
-//     every frame is unique for continuous animation.
-//   - Vertical marquee strips: each Rain_Column is a marquee.Strip configured
-//     with vertical direction, a RandomSource character provider, and a
-//     per-column color gradient array for the trail fade effect. Rain text
-//     uses the matrix family, which includes a compact 10x10 variant for 128x64
-//     panels and the original matrix-code face for larger layouts.
-//   - Radial gradient background: optional background layer rendered via
-//     gradient.Render with radial style, composited beneath the rain columns.
-//   - Widget sprite compositing: widgets.Compositor assembles per-frame sprites
-//     from all active strips and the optional background gradient into the
-//     final frame output.
-//   - Interface-based style dispatch: a style.NewRegistry[MatrixSnapshot]
-//     holding per-resolution styles (one per capability class) with
-//     panel-appropriate trail lengths and color palettes.
-//   - Panel hints and fitness evaluation: thread-safe panel hints storage with
-//     a PostApply hook that generates fitness notes via style.FitnessNotes when
-//     the active style changes.
-//   - Action handler: a Handler struct implementing action.Handler that returns
-//     a no-op result (non-list mode with no interactive navigation).
+//   - source/ declares the mode's knobs (min_speed, max_speed, trail_length,
+//     density, show_background) as policykit keys, and holds the font
+//     resolution, trail colours, splash and character pool.
+//   - scene/ draws the rain as a pure function of the scene's time T and
+//     seed: the cycle's intensity and the distance the rain has fallen are
+//     closed-form in T, columns switch on in a fixed order as density rises,
+//     and each cell's glyph is hashed from its place and a tenth of a second.
+//   - policy.go registers the mode with kit.NewMode: continuous play, every
+//     kit effect off by default.
+//   - styles/ holds one file per resolution, each style calling the shared
+//     stageBuild engine, which resolves the faces from the panel's font
+//     catalog; registry.go lists them in order.
 //
-// Developers building new display modes can study this package alongside the
-// clock reference implementation for guidance on framework integration patterns
-// including strip persistence between frames, elapsed-time tracking, and
-// density-based column activation.
+// A panel of a few pixels gets a sparse pixel rain instead of glyphs. A slow
+// panel shows the rain frozen at the start of its cycle.
 package attract_matrix

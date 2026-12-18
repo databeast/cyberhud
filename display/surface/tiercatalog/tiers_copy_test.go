@@ -28,8 +28,8 @@ func TestTiersReturnsACopyOfTheCanonicalOrder(t *testing.T) {
 	if got := cat.Tiers(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("Tiers() = %v after a caller edited its copy, want %v", got, want)
 	}
-	// Every catalog reports the same order, including one that was never built.
-	if got := (tiercatalog.Catalog{}).Tiers(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("zero Catalog Tiers() = %v, want %v", got, want)
+	// A catalog that was never built has no entries, so no tiers.
+	if got := (tiercatalog.Catalog{}).Tiers(); len(got) != 0 {
+		t.Fatalf("zero Catalog Tiers() = %v, want none", got)
 	}
 }

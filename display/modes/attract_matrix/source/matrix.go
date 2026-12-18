@@ -3,20 +3,10 @@ package source
 import (
 	fonts "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
-	"github.com/databeast/cyberhud/display/widgets"
 
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 )
-
-// staticSprite wraps a *widgets.Sprite to satisfy the widgets.Renderable interface,
-// enabling the gradient background to be added to the Compositor.
-type StaticSprite struct {
-	s *widgets.Sprite
-}
-
-func NewStaticSprite(s *widgets.Sprite) *StaticSprite { return &StaticSprite{s: s} }
-
-func (ss *StaticSprite) RenderFrame() *widgets.Sprite { return ss.s }
 
 // Cached font metrics to avoid repeated face lookups within the same catalog.
 var (
@@ -27,6 +17,17 @@ var (
 	cachedCatalogWidth  int
 	cachedCatalogHeight int
 )
+
+// ResetFontCache clears the cached font metrics, for a test that changes
+// panels between renders.
+func ResetFontCache() {
+	cachedGlyphAdvance = 0
+	cachedRowHeight = 0
+	cachedFontResolved = false
+	cachedSpriteFace = nil
+	cachedCatalogWidth = 0
+	cachedCatalogHeight = 0
+}
 
 // ResolveMatrixFont resolves font metrics using ctx.Face backed by the tier catalog.
 // The matrix family includes a compact 10x10 variant for tiny panels and the
@@ -45,18 +46,18 @@ func ResolveMatrixFont(ctx style.StyleContext) (glyphAdvance, rowHeight int, fac
 		return cachedGlyphAdvance, cachedRowHeight, cachedSpriteFace
 	}
 
-	resolved := ctx.Face("matrix", tiercatalog.TierNormal)
+	resolved := textsprite.Face(ctx.Catalog(), "matrix", tiercatalog.TierNormal)
 	if resolved != nil {
 		m := resolved.Metrics()
 		cachedGlyphAdvance = m.GlyphAdvance
 		cachedRowHeight = m.RowHeight
 		cachedSpriteFace = resolved
 	} else {
-		// Degraded fallback if no font resolves: prefer the panel-provided
-		// glyph metrics from hints over a hardcoded size.
-		hints := ctx.Hints()
-		cachedGlyphAdvance = hints.GlyphAdvance
-		cachedRowHeight = hints.RowHeight
+		// Degraded fallback if no font resolves: prefer the region's body
+		// face metrics over a hardcoded size.
+		base := ctx.Hints().Baseline()
+		cachedGlyphAdvance = base.GlyphAdvance
+		cachedRowHeight = base.RowHeight
 		if cachedGlyphAdvance <= 0 {
 			cachedGlyphAdvance = 14
 		}
@@ -73,11 +74,11 @@ func ResolveMatrixFont(ctx style.StyleContext) (glyphAdvance, rowHeight int, fac
 
 // ResolveSplashFont returns the largest catalog-validated font suitable for
 // the "CYBERHUD" splash text. This intentionally uses "spleen" family at
-// TierFullsize — the splash needs a large, dramatic font, not the narrow
+// TierFull — the splash needs a large, dramatic font, not the narrow
 // matrix-code font used for rain columns.
 //
 // This is catalog-validated (no bypass): the returned face satisfies
-// GlyphAdvance ≤ maxAdvance for the panel. If TierFullsize doesn't fit
+// GlyphAdvance ≤ maxAdvance for the panel. If TierFull doesn't fit
 // the splash text width, renderSplash will skip rendering (existing guard).
 func ResolveSplashFont(ctx style.StyleContext) fonts.Face {
 	if ctx.FontCatalog().PixelWidth() == 0 {
@@ -87,11 +88,11 @@ func ResolveSplashFont(ctx style.StyleContext) fonts.Face {
 
 	// Try largest tier first, fall back to smaller tiers if needed.
 	for _, tier := range []tiercatalog.Tier{
-		tiercatalog.TierFullsize,
+		tiercatalog.TierFull,
 		tiercatalog.TierLarge,
 		tiercatalog.TierNormal,
 	} {
-		face := ctx.Face("spleen", tier)
+		face := textsprite.Face(ctx.Catalog(), "spleen", tier)
 		if face == nil {
 			continue
 		}
@@ -103,5 +104,5 @@ func ResolveSplashFont(ctx style.StyleContext) fonts.Face {
 	}
 	// Even TierNormal doesn't fit — return it anyway and let renderSplash's
 	// existing width guard handle suppression.
-	return ctx.Face("spleen", tiercatalog.TierNormal)
+	return textsprite.Face(ctx.Catalog(), "spleen", tiercatalog.TierNormal)
 }

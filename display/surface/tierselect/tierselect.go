@@ -205,11 +205,10 @@ func extractFamily(id string) string {
 // Unrecognized strings (e.g. "bogus") return false; known tiers return true
 // even if the catalog was not built with that tier populated.
 func isKnownTier(tier tiercatalog.Tier) bool {
-	n := tiercatalog.NormalizeTier(tier)
-	return n == tiercatalog.TierSmall ||
-		n == tiercatalog.TierNormal ||
-		n == tiercatalog.TierLarge ||
-		n == tiercatalog.TierHuge ||
-		n == tiercatalog.TierColossal ||
-		n == tiercatalog.TierFull
+	return tier == tiercatalog.TierSmall ||
+		tier == tiercatalog.TierNormal ||
+		tier == tiercatalog.TierLarge ||
+		tier == tiercatalog.TierHuge ||
+		tier == tiercatalog.TierColossal ||
+		tier == tiercatalog.TierFull
 }

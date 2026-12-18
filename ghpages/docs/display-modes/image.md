@@ -29,10 +29,7 @@ The **default** sub-style renders the image without decoration; the **bordered**
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| fit | string | How the image is adjusted to panel dimensions | scale | truncate, scale, stretch |
-| substyle | string | Border treatment around the image | default | default, bordered |
+--8<-- "_generated/options/image.md"
 
 The image mode also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 

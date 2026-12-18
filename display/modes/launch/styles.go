@@ -6,12 +6,12 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// launchRegistry is the per-mode StyleRegistry for the launch display mode.
+// launchRegistry is the per-mode style registry for the launch display mode.
 // Launch has one visual intent, declared per panel in the styles subpackage.
 // Registration order follows capability ordering (MonoSlow, MonoFast,
 // GrayscaleSlow, GrayscaleFast, ColorSlow, ColorFast), which also defines
 // fitness tie-breaking (first registered wins).
-var launchRegistry = style.NewRegistry[source.Snapshot, source.Policy](
+var launchRegistry = style.NewRegistry[source.Snapshot](
 	styles.MonoSlow104x212Style,
 	styles.MonoSlow122x250Style,
 	styles.MonoSlow176x264Style,

@@ -33,7 +33,7 @@ type Params struct {
 	Color bool
 
 	// BuildFn, when set, replaces the core layout entirely for this style.
-	BuildFn func(data source.WifiData, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
+	BuildFn func(data source.WifiData, opt source.Settings, ctx style.StyleContext, d def) style.ViewData
 
 	// Decor is this style's decoration defaults (border frame, wallpaper).
 	// Nil means the layout engine's: the slow e-paper engine is framed, the
@@ -55,38 +55,40 @@ func (d def) DecorationDefaults() decorations.Defaults {
 	return nil
 }
 
-// def is the declaration form of a WiFi style: name + surface requirements +
-// layout tweaks. It implements style.Style[source.WifiData, source.Policy].
+// def is the declaration form of a WiFi style: its identity, the text it
+// needs the panel to hold, and its layout tweaks. It implements
+// style.Style[source.View].
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.WifiData, source.Policy] = def{}
+var _ style.Style[source.View] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(data source.WifiData, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(v source.View, ctx style.StyleContext) style.ViewData {
+	data, opt := v.Data, v.Settings
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(data, opt, ctx, d)
 	}
 	if d.p.Fast {
 		// Fast-refresh panels (color/grayscale/mono OLED, TFT) get the
 		// signal-forward layout: an arc gauge hero, SSID, IP footer, trivia
 		// off by default. The engine degrades internally on panels too small
 		// for the gauge.
-		return buildSignalForwardWifi(data, pol, ctx, d)
+		return buildSignalForwardWifi(data, opt, ctx, d)
 	}
 	// MonoSlow flag or zero-value Params both dispatch to the static e-paper
 	// engine. An anti-aliased arc gauge is wrong for 1-bit no-refresh displays,
 	// so these keep a static, signal-first layout rendered with e-paper-safe
 	// widgets (segmented bar instead of the arc) rather than the gauge.
-	return buildSlowWifi(data, pol, ctx, d)
+	return buildSlowWifi(data, opt, ctx, d)
 }

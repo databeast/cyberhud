@@ -71,12 +71,11 @@ type PanelActivation struct {
 	RegionManager  *RegionManager  // region lifecycle owner
 	FlushPath      *FlushPath      // per-screen hardware output path
 	RenderLoop     *RenderLoop     // tick-driven render coordinator (not yet started)
-	ModeSwitch     *ModeSwitch     // command handler for runtime mode changes
 }
 
 // ActivatePanel is the top-level orchestrator for the region infrastructure. It
-// constructs a [VirtualDisplay], a [RegionManager], a [FlushPath], a [RenderLoop],
-// and a [ModeSwitch] for the given panel configuration and returns them bundled in
+// constructs a [VirtualDisplay], a [RegionManager], a [FlushPath] and a
+// [RenderLoop] for the given panel configuration and returns them bundled in
 // a [PanelActivation].
 //
 // The config parameter supplies the screen topology, layout strategy, mode
@@ -148,12 +147,7 @@ func ActivatePanel(config PanelActivationConfig) (*PanelActivation, error) {
 	// would contain only zeroed memory on first flush.
 	fp := NewFlushPath(vd, config.Screens)
 
-	// Step 5: Create ModeSwitch after RegionManager because it routes mode-change
-	// commands through rm.SetMode. If created before the manager exists, the
-	// ModeSwitch would hold a nil RegionManager reference and panic on Execute.
-	ms := NewModeSwitch(rm)
-
-	// Step 6: Create RenderLoop last because it depends on RegionManager (to
+	// Step 5: Create RenderLoop last because it depends on RegionManager (to
 	// iterate regions), FlushPath (to push rendered frames to hardware), and the
 	// Events channel. If created earlier, it would capture incomplete or nil
 	// dependencies and either panic or silently skip rendering on first tick.
@@ -164,7 +158,6 @@ func ActivatePanel(config PanelActivationConfig) (*PanelActivation, error) {
 		RegionManager:  rm,
 		FlushPath:      fp,
 		RenderLoop:     rl,
-		ModeSwitch:     ms,
 	}, nil
 }
 

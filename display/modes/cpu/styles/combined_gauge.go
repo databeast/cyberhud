@@ -4,7 +4,9 @@ import (
 	"image"
 
 	"github.com/databeast/cyberhud/display/modes/cpu/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
@@ -29,19 +31,19 @@ var gaugeLabelTiers = []tiercatalog.Tier{
 //
 // Like cores-bars, the view lives entirely in the pixel sprite plane; Items
 // stays empty.
-func combinedGaugeBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, p Params) style.ViewData {
-	_, _ = pol, p
+func combinedGaugeBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
 	if len(snap.Cores) == 0 {
-		return style.ViewData{Items: []string{"(no data)"}}
+		return modekit.Message(ctx, "(no data)")
 	}
 
 	bridge := ctx.Layout(gaugePaddingPct)
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	cw := bridge.AvailableContentWidth()
 	ch := bridge.AvailableContentHeight()
 	size := min(cw, ch)
 	if size < 12 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	load := meanLoad(snap.Cores)
@@ -51,7 +53,7 @@ func combinedGaugeBuild(snap source.Snapshot, pol source.Policy, ctx style.Style
 	gy := oy + (ch-size)/2
 	thickness := max(2, min(size/10, 60))
 
-	vd := style.ViewData{PaddingPct: gaugePaddingPct}
+	var vd style.ViewData
 	if gauge := progressbar.Render(progressbar.Config{
 		Style:       progressbar.Arc,
 		Orientation: progressbar.OrientHorizontal,
@@ -80,7 +82,7 @@ func combinedGaugeBuild(snap source.Snapshot, pol source.Policy, ctx style.Style
 		if lbl := textlabel.Render(textlabel.Config{
 			Text:       gaugeLabel,
 			Bounds:     image.Rect(cx-bandW/2, top, cx+bandW/2, top+rowH),
-			Font:       ctx.Face("", tier),
+			Font:       textsprite.Face(ctx.Catalog(), "", tier),
 			Alignment:  textlabel.Center,
 			Foreground: col,
 		}); lbl != nil {

@@ -8,17 +8,12 @@ import (
 
 // MonoSlow176x264Style renders the ZMQ message feed on a 176x264 mono-slow panel.
 var MonoSlow176x264Style = def{
-	name: "mono-slow-176x264",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   176,
-		MinHeight:  264,
-		Capability: style.MonoSlow,
-	},
-	p: Params{BuildFn: buildMonoSlow176x264},
+	id: style.ID{Cap: style.MonoSlow, W: 176, H: 264},
+	p:  Params{BuildFn: buildMonoSlow176x264},
 }
 
-func buildMonoSlow176x264(snap content.ZMQData, pol content.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildItemsOnly(snap, pol, ctx, itemsConfig{
+func buildMonoSlow176x264(snap content.ZMQData, ctx style.StyleContext, _ def) style.ViewData {
+	return buildItemsOnly(snap, ctx, itemsConfig{
 		tier:       tiercatalog.TierNormal,
 		paddingPct: 2,
 	})

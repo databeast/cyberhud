@@ -3,9 +3,8 @@ package clock
 import (
 	"time"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/modes/clock/styles"
-	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/style"
 )
 
 // activeCadence is the render interval the chosen sub-style asks for, or zero
@@ -20,7 +19,7 @@ func activeCadence() time.Duration {
 		return 0
 	}
 	for _, s := range clockRegistry.Enumerate() {
-		if style.SubstyleOf(s.Name()) != sub {
+		if s.ID().Substyle() != sub {
 			continue
 		}
 		if c, ok := s.(styles.Cadenced); ok {
@@ -42,5 +41,5 @@ func (tickRate) PreferredTickInterval() time.Duration {
 }
 
 func init() {
-	region.RegisterTickRate("clock", tickRate{})
+	modeapi.RegisterTickRate("clock", tickRate{})
 }

@@ -121,7 +121,7 @@ func TestCollapsePhases(t *testing.T) {
 
 func TestScanlinesDarkenEveryPitchAndRoll(t *testing.T) {
 	cfg := ScanlinesConfig{Bounds: image.Rect(0, 0, 20, 60), Pitch: 3, Darkness: 0x60, Roll: 2 * time.Second}
-	still := Scanlines(cfg, time.Time{}).Image.(*image.RGBA)
+	still := Scanlines(cfg, time.Time{}).Image
 	for y := 0; y < 60; y++ {
 		want := uint8(0)
 		if y%3 == 2 {
@@ -132,7 +132,7 @@ func TestScanlinesDarkenEveryPitchAndRoll(t *testing.T) {
 		}
 	}
 	t0 := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
-	rolled := Scanlines(cfg, t0.Add(time.Second)).Image.(*image.RGBA)
+	rolled := Scanlines(cfg, t0.Add(time.Second)).Image
 	if string(rolled.Pix) == string(still.Pix) {
 		t.Fatal("rolling band never lifted a scanline")
 	}

@@ -34,6 +34,7 @@ var state = struct {
 	updatedAt    time.Time
 	now          func() time.Time
 	stopCh       chan struct{} // closed to signal the monitor goroutine to exit
+	loopDone     chan struct{} // closed when the monitor goroutine has exited
 }{
 	policy: DefaultPolicy(),
 	now:    time.Now,
@@ -46,11 +47,11 @@ func PolicySnapshot() Policy {
 	return state.policy
 }
 
-// SetPolicy updates the serial monitor policy and resets dependent state when needed.
+// SetPolicy applies a policy, which the mode has already normalized, and
+// resets dependent state when the port or baud changed.
 func SetPolicy(policy Policy) {
 	state.Lock()
 	defer state.Unlock()
-	policy = NormalizePolicy(policy)
 	prev := state.policy
 	state.policy = policy
 	if prev.Port != policy.Port || prev.Baud != policy.Baud {
@@ -76,7 +77,7 @@ func SnapshotNow() Snapshot {
 	return snapshotLocked()
 }
 
-func SetSnapshotForTest(s Snapshot, p Policy) {
+func Seed(s Snapshot, p Policy) {
 	state.Lock()
 	defer state.Unlock()
 	state.connected = s.Connected
@@ -89,11 +90,11 @@ func SetSnapshotForTest(s Snapshot, p Policy) {
 	state.errCategory = s.ErrorCategory
 	state.seq = s.Sequence
 	state.scrollOffset = s.ScrollOffset
-	state.policy = NormalizePolicy(p)
+	state.policy = p
 	state.updatedAt = state.now()
 }
 
-func ResetForTest() {
+func Reset() {
 	state.Lock()
 	defer state.Unlock()
 	state.connected = false
@@ -172,17 +173,26 @@ func Activate() {
 		state.throughput = &ThroughputTracker{}
 	}
 	state.stopCh = make(chan struct{})
-	go monitorLoop(state.stopCh)
+	done := make(chan struct{})
+	state.loopDone = done
+	go func(stop <-chan struct{}) {
+		defer close(done)
+		monitorLoop(stop)
+	}(state.stopCh)
 }
 
-// Deactivate stops the serial monitor background goroutine.
+// Deactivate stops the serial monitor background goroutine and waits for it
+// to close the port, so a mode activated next can open it (Req 36.3).
 func Deactivate() {
 	state.Lock()
-	ch := state.stopCh
-	state.stopCh = nil
+	ch, done := state.stopCh, state.loopDone
+	state.stopCh, state.loopDone = nil, nil
 	state.Unlock()
 	if ch != nil {
 		close(ch)
+	}
+	if done != nil {
+		<-done
 	}
 }
 
@@ -318,7 +328,6 @@ func resolvePort(p Policy) string {
 	connected := state.connected
 	state.RUnlock()
 
-	p = NormalizePolicy(p)
 	if p.Port != "" {
 		return p.Port
 	}
@@ -376,13 +385,12 @@ func openPort(name string, p Policy) (*tserial.Port, error) {
 }
 
 func scanDelay(p Policy) time.Duration {
-	if p.ScanMS <= 0 {
-		return DefaultScanMS * time.Millisecond
+	if p.Scan <= 0 {
+		return DefaultScan
 	}
-	return time.Duration(p.ScanMS) * time.Millisecond
+	return p.Scan
 }
 
 func policySignature(p Policy) string {
-	p = NormalizePolicy(p)
-	return fmt.Sprintf("%s|%d|%d|%t|%d", p.Port, p.Baud, p.MaxLines, p.AutoSelect, p.ScanMS)
+	return fmt.Sprintf("%s|%d|%d|%t|%s", p.Port, p.Baud, p.MaxLines, p.AutoSelect, p.Scan)
 }

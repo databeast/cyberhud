@@ -1,83 +1,23 @@
 package dashboard
 
 import (
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
 )
 
-var (
-	policyMu sync.RWMutex
-	policy   = source.DefaultPolicy()
-)
-
-func init() {
-	catalog.RegisterSnapshotter("dashboard", dashboardSnapshotter{})
-}
-
-// dashboardSnapshotter implements catalog.PolicySnapshotter for the dashboard mode.
-type dashboardSnapshotter struct{}
-
-// SnapshotPolicy returns the current dashboard policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (dashboardSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (dashboardSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
-
-	if v, ok := data["color_accent"]; ok {
-		if s, ok := v.(string); ok {
-			p.ColorAccent = s
-		}
-	}
-
-	SetPolicy(p)
-	return nil
-}
+// policy is the mode's live policy; source.Keys declares it.
+var policy = policykit.New(policykit.Spec[source.Policy]{
+	Verb:    "dashboard",
+	Default: source.DefaultPolicy,
+	Keys:    source.Keys,
+})
 
 // SetPolicy updates the dashboard policy with normalization (thread-safe).
-func SetPolicy(p source.Policy) {
-	p = normalizePolicy(p)
-	policyMu.Lock()
-	defer policyMu.Unlock()
-	policy = p
-}
+// An accent outside the allowed set becomes the default.
+func SetPolicy(p source.Policy) { policy.Set(p) }
 
 // GetPolicy returns a copy of the current policy (thread-safe).
-func GetPolicy() source.Policy {
-	policyMu.RLock()
-	defer policyMu.RUnlock()
-	return policy
-}
+func GetPolicy() source.Policy { return policy.Get() }
 
-// ResetPolicy resets the dashboard policy to defaults (non-explicit).
-// Used for testing.
-func ResetPolicy() {
-	policyMu.Lock()
-	defer policyMu.Unlock()
-	policy = source.DefaultPolicy()
-}
-
-// normalizePolicy validates and corrects all Policy fields.
-// Invalid ColorAccent → "cyan".
-func normalizePolicy(p source.Policy) source.Policy {
-	// Validate ColorAccent against allowed accents.
-	validAccent := false
-	for _, a := range source.AllowedAccents {
-		if p.ColorAccent == a {
-			validAccent = true
-			break
-		}
-	}
-	if !validAccent {
-		p.ColorAccent = "cyan"
-	}
-
-	return p
-}
+// ResetPolicy resets the dashboard policy to defaults. Used for testing.
+func ResetPolicy() { policy.Set(source.DefaultPolicy()) }

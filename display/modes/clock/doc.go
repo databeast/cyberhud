@@ -47,10 +47,8 @@
 // carry. It is selected only by naming it in the style option, never by panel
 // fitness.
 //
-// The variant declares Params.Cadence, which does two things: the mode's tick
-// provider (cadence.go) speeds the region up to that interval, and
-// RenderCacheKey adds a sub-second step while the wheels turn, so frames where
-// nothing moves are still skipped.
+// The variant declares Params.Cadence, and the mode's tick provider
+// (cadence.go) speeds the region up to that interval.
 //
 // # Guidance for New Display Modes and Styles
 //
@@ -78,12 +76,10 @@
 //   - Policy definition and normalization: a Policy struct with full
 //     normalization (whitespace trimming, lowercasing, invalid-value replacement)
 //     ensuring the mode never enters an undefined state.
-//   - Data-signature change detection: RenderCacheKey returns a precision-adaptive
-//     fingerprint (second or minute granularity) so the display runtime skips
-//     unnecessary re-renders on battery-powered hardware.
-//   - Interface-based style dispatch: a style.NewRegistry[Snapshot] holding
+//   - Interface-based style dispatch: a style.NewRegistry[source.View] holding
 //     resolution-specific styles with font selection via tier catalog for each
-//     target panel.
+//     target panel. BuildView resolves the policy into the View; styles never
+//     see the policy.
 //   - Panel hints and fitness evaluation: thread-safe panel hints storage with
 //     a PostApply hook that generates fitness notes via style.FitnessNotes when
 //     the active style changes.

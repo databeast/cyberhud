@@ -16,7 +16,7 @@ palette, while monochrome uses a solid one-bit wireframe; neither depends on
 show a static initial frame. To render snapshots through the existing pipeline:
 
 ```sh
-go test ./display/modes/attract_cube -run TestCubePNGSnapshots -count=1
+CYBERHUD_UPDATE_SNAPSHOTS=1 go test ./display/modes/attract_cube -run '^TestSnapshotsPNG$' -count=1
 ```
 
 The generated PNGs and gallery fragment are written to

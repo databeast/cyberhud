@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/databeast/cyberhud/display/modeapi"
 )
 
 func newManager(t *testing.T, w, h int) *RegionManager {
@@ -360,10 +362,10 @@ func TestSetModeChecksValidatorThenAllowList(t *testing.T) {
 	r.SetModeFactory(factoryOf(nil, &stubInstance{id: "clock"}, &stubInstance{id: "wifi"}))
 	rm.SetModeValidator(func(m string) bool { return m != "ghost" })
 
-	if err := rm.SetMode("r", "ghost"); err == nil || !strings.Contains(err.Error(), "not registered") {
+	if err := rm.SetMode("r", "ghost"); !IsSwitchError(err, modeapi.ErrUnknownMode) {
 		t.Errorf("validator rejection = %v", err)
 	}
-	if err := rm.SetMode("r", "wifi"); err == nil || !strings.Contains(err.Error(), "not allowed") {
+	if err := rm.SetMode("r", "wifi"); !IsSwitchError(err, modeapi.ErrNotAllowed) {
 		t.Errorf("allow-list rejection = %v", err)
 	}
 	if rm.CurrentMode(0) != "" {
@@ -398,26 +400,44 @@ func TestStatusReportsAllocationOrder(t *testing.T) {
 	}
 }
 
-func TestModeSwitchRoutesThroughManager(t *testing.T) {
-	rm := newManager(t, 10, 10)
-	_ = rm.Allocate(RegionSpec{Name: "r", Bounds: image.Rect(0, 0, 10, 10)})
-	r, _ := rm.Region(0)
-	r.SetModeFactory(factoryOf(nil, &stubInstance{id: "clock"}))
-	ms := NewModeSwitch(rm)
-
-	if err := ms.Execute(ModeChangeCommand{Target: "r", Mode: "Clock"}); err != nil {
+// A ref parsed before a layout replacement names no region after it, even
+// though index 0 and the surface name still resolve to a (new) region (Req
+// 37.3).
+func TestStaleRegionRefIsErrNoRegion(t *testing.T) {
+	rm, _ := newReplaceManager(t)
+	ref, err := rm.ParseRef("0")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if rm.CurrentMode(0) != "clock" {
-		t.Fatalf("mode = %q", rm.CurrentMode(0))
+	if _, err := rm.SwitchRef(ref, "cpu", modeapi.CauseConsole); err != nil {
+		t.Fatalf("SwitchRef on a live ref: %v", err)
 	}
-	if err := ms.Execute(ModeChangeCommand{Target: "zzz", Mode: "clock"}); err == nil {
-		t.Error("unknown target must error")
+
+	slices, err := SlicesFromPreset(PresetTwoHorizontal, image.Pt(480, 800))
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := ms.Execute(ModeChangeCommand{Target: "r", Mode: "missing"}); err == nil {
-		t.Error("unknown mode must error")
+	if err := rm.ReplaceLayout("main", slices); err != nil {
+		t.Fatal(err)
 	}
-	if rm.CurrentMode(0) != "clock" {
-		t.Error("a failed Execute changed the mode")
+
+	if _, _, ok := rm.Lookup(ref); ok {
+		t.Error("a stale ref still resolves")
+	}
+	for name, call := range map[string]func() error{
+		"SwitchRef": func() error { _, err := rm.SwitchRef(ref, "clock", modeapi.CauseConsole); return err },
+		"NextRef":   func() error { _, err := rm.NextRef(ref); return err },
+		"PrevRef":   func() error { _, err := rm.PrevRef(ref); return err },
+	} {
+		if err := call(); !IsSwitchError(err, modeapi.ErrNoRegion) {
+			t.Errorf("%s on a stale ref = %v, want ErrNoRegion", name, err)
+		}
+	}
+	fresh, err := rm.ParseRef("0")
+	if err != nil || fresh == ref {
+		t.Fatalf("ParseRef(0) after the replacement = %v, %v; want a new ref", fresh, err)
+	}
+	if _, err := rm.ParseRef("nowhere"); !IsSwitchError(err, modeapi.ErrNoRegion) {
+		t.Errorf("ParseRef(unknown) = %v, want ErrNoRegion", err)
 	}
 }

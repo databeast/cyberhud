@@ -56,9 +56,9 @@ func Render(cfg Config) *widgets.Sprite {
 	// Empty text → transparent image with correct dimensions.
 	if len(cfg.Text) == 0 {
 		return &widgets.Sprite{
-			Image:    img,
-			Position: cfg.Bounds.Min,
-			Label:    "textlabel",
+			Image: img,
+			Place: widgets.At(cfg.Bounds.Min),
+			Label: "textlabel",
 		}
 	}
 
@@ -128,8 +128,8 @@ func Render(cfg Config) *widgets.Sprite {
 	texteffect.Apply(img, cfg.Bounds.Min, cfg.Fade, cfg.FadeStyle)
 
 	return &widgets.Sprite{
-		Image:    img,
-		Position: cfg.Bounds.Min,
-		Label:    "textlabel",
+		Image: img,
+		Place: widgets.At(cfg.Bounds.Min),
+		Label: "textlabel",
 	}
 }

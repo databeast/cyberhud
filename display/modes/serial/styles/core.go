@@ -37,33 +37,35 @@ type Params struct {
 	Color bool
 
 	// BuildFn, when set, replaces the engine entirely for this style.
-	BuildFn func(source.Snapshot, source.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(source.Snapshot, source.Settings, style.StyleContext, def) style.ViewData
 }
 
-// def is the declaration form of a serial style: name + surface requirements +
-// engine selection. It implements style.Style[source.Snapshot, source.Policy].
+// def is the declaration form of a serial style: its identity, the text it
+// needs the panel to hold, and engine selection. It implements
+// style.Style[source.View].
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.Snapshot, source.Policy] = def{}
+var _ style.Style[source.View] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(snapshot source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(v source.View, ctx style.StyleContext) style.ViewData {
+	snapshot, opt := v.Snapshot, v.Settings
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(snapshot, pol, ctx, d)
+		return d.p.BuildFn(snapshot, opt, ctx, d)
 	}
 	if d.p.Fast {
-		return buildFastPanel(snapshot, pol, ctx, d)
+		return buildFastPanel(snapshot, opt, ctx, d)
 	}
-	return buildSlowPanel(snapshot, pol, ctx, d)
+	return buildSlowPanel(snapshot, opt, ctx, d)
 }

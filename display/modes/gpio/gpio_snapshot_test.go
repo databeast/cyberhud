@@ -2,17 +2,11 @@ package gpio
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
-
-// snapshotOutputDir is the persistent directory where GPIO snapshot PNGs are written.
-var snapshotOutputDir = filepath.Join("snapshots")
 
 // fakeGPIOManager is a deterministic, hardware-free GPIO source for snapshots.
 //
@@ -60,104 +54,68 @@ func testGpioPolicy() Policy {
 	}
 }
 
-func dimensionsFromRequirements(reqs style.SurfaceRequirements) (int, int) {
-	width, height := reqs.MinWidth, reqs.MinHeight
-	if width == 0 {
-		width = reqs.PreferredWidth
-	}
-	if height == 0 {
-		height = reqs.PreferredHeight
-	}
-	if width == 0 {
-		width = 240
-	}
-	if height == 0 {
-		height = 320
-	}
-	return width, height
-}
-
-func categoryString(category testsnapshot.DisplayCategory) string {
+func categoryString(category snapshot.DisplayCategory) string {
 	switch category {
-	case testsnapshot.CategoryMono:
+	case snapshot.CategoryMono:
 		return "mono"
-	case testsnapshot.CategoryMonoSlow:
+	case snapshot.CategoryMonoSlow:
 		return "mono-slow"
-	case testsnapshot.CategoryGrayscale:
+	case snapshot.CategoryGrayscale:
 		return "grayscale"
-	case testsnapshot.CategoryGrayscaleSlow:
+	case snapshot.CategoryGrayscaleSlow:
 		return "grayscale-slow"
-	case testsnapshot.CategoryColorSlow:
+	case snapshot.CategoryColorSlow:
 		return "color-slow"
 	default:
 		return "color"
 	}
 }
 
-// TestGpioPNGSnapshots exercises all registered GPIO styles that have explicit dimensions
-// and verifies that each produces a valid PNG with correct dimensions and visible content
-// through the full production render pipeline via the snapshottest framework.
-//
-// Output PNGs are written to snapshots/ with naming:
-//
-//	{width}x{height}_{style}_{category}_0001.png
-//
-
 // TestGpioStylePins guards the snapshot tests: each style must be the one
 // selected on its own panel, so its snapshot shows it.
 func TestGpioStylePins(t *testing.T) {
-	testsnapshot.AssertSubstylePins(t, "gpio", gpioRegistry)
+	snapshot.AssertSubstylePins(t, "gpio", gpioRegistry)
 }
 
-func TestGpioPNGSnapshots(t *testing.T) {
-	// Ensure the output directory exists and is clean.
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
+// framesPerReading paces the story GIF: two readings a second at 33 ms frames.
+const framesPerReading = 15
 
-	styles := Registry().Enumerate()
-
-	for _, s := range styles {
-		s := s
-		reqs := s.Requirements()
-		width, height := dimensionsFromRequirements(reqs)
-		category := testsnapshot.CategoryFor(reqs.Capability)
-
-		// Derive the category string for the basename.
-		categoryStr := categoryString(category)
-		basename := formatBasename(width, height, s.Name(), categoryStr)
-
-		t.Run(s.Name(), func(t *testing.T) {
-			// Set a deterministic policy for this render. The panel's size and
-			// capability select the style under test.
-			policy := testGpioPolicy()
-
-			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithMode("gpio"),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithDisplayCategory(category),
-				testsnapshot.WithBasename(basename),
-				// Register the deterministic fake BEFORE the instance is
-				// constructed. RenderSnapshot runs WithReset prior to SetMode,
-				// and the gpio instance captures source.GPIOManager() at
-				// construction into i.mgr; a fake set later (in WithPreRender)
-				// would be too late to affect that captured reference.
-				testsnapshot.WithReset(func() {
-					SetGPIOManager(fakeGPIOManager{pins: snapshotPins})
-				}),
-				testsnapshot.WithPreRender(func() {
-					SetPolicy(policy)
-				}),
-			)
-
-			testsnapshot.VerifyAll(t, pngPath, width, height)
-		})
+// snapshotMode is gpio's snapshots: every style over the fixed roster, named
+// {width}x{height}_{style}_{category}_0001.png, and the story on the square
+// median panel as a GIF, one scripted reading every framesPerReading frames.
+//
+// The deterministic fake manager is registered in Reset, BEFORE the instance
+// is constructed: the gpio instance captures source.GPIOManager() at
+// construction, so a fake set in the pre-render step would be too late.
+func snapshotMode() snapshot.Mode {
+	mgr := &storyGPIOManager{}
+	story := testGpioPolicy()
+	story.FGColor = DefaultPolicy().FGColor
+	return snapshot.Mode{
+		ID:     "gpio",
+		Styles: snapshot.FromRegistry(Registry()),
+		Basename: func(s snapshot.StyleInfo) string {
+			return formatBasename(s.Width, s.Height, s.Name, categoryString(s.Category()))
+		},
+		Reset:   func() { SetGPIOManager(fakeGPIOManager{pins: snapshotPins}) },
+		Prepare: func(snapshot.StyleInfo) func() { return func() { SetPolicy(testGpioPolicy()) } },
+		GIFs: []snapshot.GIFSpec{{Style: "color-fast-240x240", Options: []snapshot.SnapshotOption{
+			snapshot.WithFrameCount(framesPerReading * storyReadings),
+			snapshot.WithReset(func() {
+				mgr.reading = 0
+				SetGPIOManager(mgr)
+			}),
+			snapshot.WithPreRender(func() { SetPolicy(story) }),
+			snapshot.WithBeforeFrame(func(frame int) {
+				mgr.reading = min(frame/framesPerReading, storyReadings-1)
+			}),
+		}}},
 	}
 }
+
+func TestSnapshotsPNG(t *testing.T) { snapshot.Run(t, snapshotMode()) }
+
+func TestSnapshotsGIF(t *testing.T) { snapshot.RunGIFs(t, snapshotMode()) }
 
 // storyGPIOManager plays a scripted pin roster, one reading at a time.
 type storyGPIOManager struct{ reading int }
@@ -184,31 +142,6 @@ func storyPins(i int) []gpiomgr.PinState {
 		}
 	}
 	return pins
-}
-
-// TestGpioGIFSnapshots records the story on the square median panel, one
-// scripted reading every framesPerReading frames. Runs after the PNG test,
-// which clears the snapshot directory.
-func TestGpioGIFSnapshots(t *testing.T) {
-	const framesPerReading = 15 // two readings a second at 33 ms frames
-	const name = "color-fast-240x240"
-	mgr := &storyGPIOManager{}
-	policy := testGpioPolicy()
-	policy.FGColor = DefaultPolicy().FGColor
-	testsnapshot.RenderGIFSet(t, "gpio", snapshotOutputDir,
-		testsnapshot.SelectGIFStyles(Registry().Enumerate(), name),
-		testsnapshot.WithFrameCount(framesPerReading*storyReadings),
-		// The instance captures the manager at construction, so it is
-		// registered before SetMode (see TestGpioPNGSnapshots).
-		testsnapshot.WithReset(func() {
-			mgr.reading = 0
-			SetGPIOManager(mgr)
-		}),
-		testsnapshot.WithPreRender(func() { SetPolicy(policy) }),
-		testsnapshot.WithBeforeFrame(func(frame int) {
-			mgr.reading = min(frame/framesPerReading, storyReadings-1)
-		}),
-	)
 }
 
 // formatBasename produces the output filename prefix:

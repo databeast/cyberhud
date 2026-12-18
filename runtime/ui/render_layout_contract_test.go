@@ -9,6 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // These tests guard the ViewData layout contract described on style.ViewData: a
@@ -98,8 +99,8 @@ func (f contractFace) GlyphRow(_ rune, row int) uint32 {
 // Cursor is left unset so no row is drawn highlighted. That matters for these tests: the
 // scrolling path fills the cursor row with a bright highlight rectangle, which the
 // ink scan would otherwise report as text spanning the full row width.
-func contractView(static bool) style.ViewData {
-	return style.ViewData{
+func contractView(static bool) rowView {
+	return rowView{
 		Items:        []string{"AA", "BB"},
 		FontIDs:      []string{"tall", "short"},
 		RowHeights:   []int{20, 8},
@@ -112,10 +113,8 @@ func contractView(static bool) style.ViewData {
 
 func contractBridge() layout.LayoutCalculator {
 	return layout.NewLayoutBridge(textlayout.TextHints{
-		PixelWidth:   120,
-		PixelHeight:  100,
-		GlyphAdvance: 6,
-		RowHeight:    10,
+		PixelWidth:  120,
+		PixelHeight: 100,
 	}, layout.BridgeConfig{PaddingPct: 0})
 }
 
@@ -137,13 +136,13 @@ func TestLayoutContract_RowHeightsAndSpacingHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(false, nil, nil)
+			rr := NewRegionRenderer(nil)
 			v := contractView(static)
 
 			if static {
-				rr.renderStaticItems(surf, v, contractBridge())
+				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge())
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -183,13 +182,13 @@ func TestLayoutContract_LineOffsetsHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(false, nil, nil)
+			rr := NewRegionRenderer(nil)
 			v := contractView(static)
 
 			if static {
-				rr.renderStaticItems(surf, v, contractBridge())
+				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge())
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -226,20 +225,18 @@ func TestLayoutContract_OffsetY_RespectsContentOrigin(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(false, nil, nil)
+			rr := NewRegionRenderer(nil)
 			v := contractView(static)
 			v.OffsetY = 10
 			bridge := layout.NewLayoutBridge(textlayout.TextHints{
-				PixelWidth:   120,
-				PixelHeight:  100,
-				GlyphAdvance: 6,
-				RowHeight:    10,
+				PixelWidth:  120,
+				PixelHeight: 100,
 			}, layout.BridgeConfig{PaddingPct: 10})
 
 			if static {
-				rr.renderStaticItems(surf, v, bridge)
+				rr.renderStaticItems(surf, v, bridge, panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, bridge)
+				rr.renderItems(surf, v, bridge, panelcap.ColorFast)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -265,9 +262,9 @@ func TestLayoutContract_VisibleCountHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(false, nil, nil)
+			rr := NewRegionRenderer(nil)
 
-			v := style.ViewData{
+			v := rowView{
 				Items:        []string{"AA", "BB", "CC"},
 				FontIDs:      []string{"short", "short", "short"},
 				RowHeights:   []int{8, 8, 8},
@@ -277,9 +274,9 @@ func TestLayoutContract_VisibleCountHonoured(t *testing.T) {
 			}
 
 			if static {
-				rr.renderStaticItems(surf, v, contractBridge())
+				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge())
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
 			}
 
 			if bands := inkRows(surf.FrameBuffer()); len(bands) != 2 {

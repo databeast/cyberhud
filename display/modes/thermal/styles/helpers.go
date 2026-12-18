@@ -5,27 +5,31 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
+	"github.com/databeast/cyberhud/display/style"
 )
 
-func allEmptyItems(items []string) bool {
-	if len(items) == 0 {
-		return true
+// guarded runs a layout on a view with readings. With no zones it shows "no
+// thermal data"; a layout that draws neither text nor a sprite shows
+// "thermal", so the panel is never blank.
+func guarded(ctx style.StyleContext, v source.View, build func(source.View, style.StyleContext) style.ViewData) style.ViewData {
+	if len(v.Zones) == 0 {
+		return modekit.Message(ctx, "no thermal data")
 	}
-	for _, item := range items {
-		if item != "" {
-			return false
-		}
+	vd := build(v, ctx)
+	if len(vd.Sprites) == 0 && modekit.BlankText(vd) {
+		vd.Text = modekit.Message(ctx, "thermal").Text
 	}
-	return true
+	return vd
 }
 
 func toFahrenheit(celsius float64) float64 {
 	return celsius*9.0/5.0 + 32.0
 }
 
-func formatTemp(celsius float64, unit string) string {
-	if unit == "F" {
+func formatTemp(celsius float64, unit source.TempUnit) string {
+	if unit == source.Fahrenheit {
 		return fmt.Sprintf("%.1fF", toFahrenheit(celsius))
 	}
 	return fmt.Sprintf("%.1fC", celsius)
@@ -82,7 +86,7 @@ func severityColorRGBA(level int) color.RGBA {
 	}
 }
 
-func accentColor(name string) color.RGBA {
+func accentColor(name source.FGColor) color.RGBA {
 	switch name {
 	case "cyan":
 		return color.RGBA{R: 0, G: 255, B: 255, A: 255}
@@ -99,31 +103,31 @@ func accentColor(name string) color.RGBA {
 	}
 }
 
-func resolveAccentForLabel(accent string, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
+func resolveAccentForLabel(accent source.FGColor, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
 	if !isColor {
 		return nativeFG
 	}
 	switch accent {
-	case "thermal":
+	case source.FGThermal:
 		return severityColorRGBA(severityLevel)
-	case "none":
+	case source.FGNone:
 		return color.RGBA{R: 255, G: 255, B: 255, A: 255}
 	default:
 		return accentColor(accent)
 	}
 }
 
-func resolveAccentForTemp(accent string, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
+func resolveAccentForTemp(accent source.FGColor, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
 	if !isColor {
 		return nativeFG
 	}
-	if accent == "none" {
+	if accent == source.FGNone {
 		return color.RGBA{R: 255, G: 255, B: 255, A: 255}
 	}
 	return severityColorRGBA(severityLevel)
 }
 
-func resolveAccentForBar(accent string, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
+func resolveAccentForBar(accent source.FGColor, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
 	if !isColor {
 		return nativeFG
 	}

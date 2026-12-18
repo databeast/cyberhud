@@ -66,8 +66,8 @@ func TestExactValueIsNotMidRoll(t *testing.T) {
 
 func TestRenderDrawsAndRollChangesPixels(t *testing.T) {
 	cfg := Config{Bounds: image.Rect(0, 0, 80, 20), Prefix: "T+", Suffix: "s", Decimals: 1}
-	a := Render(cfg, 4.2).Image.(*image.RGBA)
-	b := Render(cfg, 4.25).Image.(*image.RGBA)
+	a := Render(cfg, 4.2).Image
+	b := Render(cfg, 4.25).Image
 	if string(a.Pix) == string(b.Pix) {
 		t.Fatal("a half-rolled wheel must look different from a settled one")
 	}

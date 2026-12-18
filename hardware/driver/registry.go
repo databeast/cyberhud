@@ -1,6 +1,8 @@
 package driver
 
 import (
+	"errors"
+	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -11,7 +13,7 @@ import (
 	"periph.io/x/conn/v3/physic"
 	"periph.io/x/conn/v3/spi"
 
-	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // OptionDefinition describes one published driver configuration option.
@@ -20,62 +22,6 @@ type OptionDefinition struct {
 	Type    string
 	Summary string
 	Default string
-}
-
-// ColorDepth is the native per-pixel color depth a driver's DrawImage actually
-// drives on the physical panel. It is the hardware ground truth, independent of
-// the refresh-speed dimension that Capability also encodes. Every driver MUST
-// declare its ColorDepth; the capability-conformance test asserts that the
-// capability the driver advertises at runtime (via TextHints) agrees with the
-// depth declared here, so a panel can never silently understate itself (e.g. a
-// color OLED defaulting to mono because it forgot to implement TextHints).
-type ColorDepth int
-
-const (
-	// DepthUnset is the zero value. It is invalid: a driver that leaves ColorDepth
-	// unset fails the conformance test rather than silently defaulting to mono.
-	DepthUnset ColorDepth = iota
-	// DepthMono1 is 1-bit black/white (thresholded). The panel shows two ink states.
-	DepthMono1
-	// DepthGray is multi-level luminance with no hue (grayscale e-paper, PWM LED
-	// matrices). The panel shows a brightness ramp.
-	DepthGray
-	// DepthColor is full RGB or any multi-hue output (RGB TFT/OLED, tri-color e-ink).
-	// Tri-color (black/white/red) counts as color because it carries hue the mono
-	// and gray depths cannot.
-	DepthColor
-)
-
-// String renders the depth as a short label.
-func (d ColorDepth) String() string {
-	switch d {
-	case DepthMono1:
-		return "mono1"
-	case DepthGray:
-		return "gray"
-	case DepthColor:
-		return "color"
-	default:
-		return "unset"
-	}
-}
-
-// DepthForCapability maps a textlayout capability value to the color depth it
-// implies. This is the single authority relating the two axes; the conformance
-// test uses it to check that a driver's advertised capability is consistent with
-// its declared ColorDepth. The refresh-speed half of the capability (slow/fast)
-// is intentionally ignored here — depth is the only axis ColorDepth constrains.
-func DepthForCapability(capability int) ColorDepth {
-	switch capability {
-	case textlayout.CapMonoSlow, textlayout.CapMonoFast:
-		return DepthMono1
-	case textlayout.CapGrayscaleSlow, textlayout.CapGrayscaleFast:
-		return DepthGray
-	case textlayout.CapColorSlow, textlayout.CapColorFast:
-		return DepthColor
-	default:
-		return DepthUnset
-	}
 }
 
 // DriverConfig is a driver-agnostic config used by runtime and panel definitions.
@@ -115,17 +61,15 @@ type Definition struct {
 	Title      string
 	Summary    string
 	OptionDefs []OptionDefinition
-	// ColorDepth is the native per-pixel depth this driver's DrawImage drives.
-	// Required: a driver that leaves it DepthUnset fails the conformance test.
-	// It is the hardware truth against which the advertised Capability is checked.
-	ColorDepth ColorDepth
-	// Capability is the single declared capability this driver advertises to style
-	// selection (ordered tier: mono/gray/color × slow/fast). Required: a driver
-	// that leaves it unset (CapMonoSlow zero value) while declaring a richer
-	// ColorDepth fails the conformance test.
-	Capability int
-	Monochrome bool
-	IsEPaper   bool // true for e-ink/e-paper controllers (skip clear-on-exit)
+	// Capability is what the panel can show: the colour depth DrawImage drives
+	// and its refresh class. It is the one declaration; depth, mono and fast
+	// are derived from it. Required: Unset fails the conformance test.
+	Capability panelcap.Capability
+	// RetainsWithoutPower is true for a panel that keeps its image with no
+	// power applied (e-paper). The daemon leaves such a screen as it is on
+	// exit instead of blanking it. It is a separate physical fact, not derived
+	// from Capability.
+	RetainsWithoutPower bool
 }
 
 var (
@@ -133,12 +77,31 @@ var (
 	defs   = map[string]Definition{}
 )
 
-// Register publishes a driver definition and its constructor. A definition
-// without an ID or without any factory is ignored.
+// Validate reports what is wrong with the definition: an empty ID, no
+// factory, or an unset capability.
+func (def Definition) Validate() error {
+	var errs []error
+	if strings.TrimSpace(def.ID) == "" {
+		errs = append(errs, errors.New("empty ID"))
+	}
+	if def.NewSPI == nil && def.NewI2C == nil && def.NewHost == nil {
+		errs = append(errs, errors.New("no factory"))
+	}
+	if !def.Capability.Valid() {
+		errs = append(errs, errors.New("capability unset"))
+	}
+	if err := errors.Join(errs...); err != nil {
+		return fmt.Errorf("driver %q: %w", def.ID, err)
+	}
+	return nil
+}
+
+// Register publishes a driver definition and its constructor. It panics on a
+// definition that does not validate: a driver package's mistake.
 func Register(def Definition) {
 	def.ID = strings.ToLower(strings.TrimSpace(def.ID))
-	if def.ID == "" || (def.NewSPI == nil && def.NewI2C == nil && def.NewHost == nil) {
-		return
+	if err := def.Validate(); err != nil {
+		panic("driver: " + err.Error())
 	}
 	defsMu.Lock()
 	defer defsMu.Unlock()

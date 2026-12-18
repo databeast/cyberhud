@@ -2,7 +2,6 @@ package menu
 
 import (
 	"image"
-	"sync"
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/modes/menu/source"
@@ -15,28 +14,6 @@ const (
 	StylePlain  = "plain"
 )
 
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
-}
-
-// GetPolicy returns the current menu policy (thread-safe).
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
-
-// SetPolicy updates the menu policy after normalization (thread-safe).
-func SetPolicy(p source.Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
-
 func init() {
 	catalog.Register(catalog.Definition{
 		ID:       "menu",
@@ -44,16 +21,7 @@ func init() {
 		Category: "Meta",
 		Summary:  "Interactive main menu for navigating top-level screens.",
 		Order:    10,
-		Options: []catalog.OptionDefinition{
-			{Key: "substyle", Type: "string", Summary: "Presentation; empty picks one for each region.", Default: "", Allowed: menuRegistry.Substyles()},
-		},
-	})
-
-	catalog.RegisterCommand(catalog.CommandDefinition{
-		Verb:    "menu",
-		Summary: "Query or set menu display options.",
-		Usage:   "menu [substyle=<framed|plain>]",
-		Handle:  HandleCommand,
+		Options:  policy.Options(),
 	})
 }
 

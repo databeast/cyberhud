@@ -12,17 +12,16 @@ export GOFLAGS := -modcacherw
 # without the package declaring that dependency.
 export CGO_ENABLED := 0
 
-VERSION := $(shell dpkg-parsechangelog -S Version)
+# The upstream version: the changelog version without its Debian revision.
+VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/-[^-]*$$//')
 TARGET_GOARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
 
 %:
 	dh $@
 
+# The Makefile owns the build flags, including the version ldflags.
 override_dh_auto_build:
-	$(MAKE) generate
-	GOOS=linux GOARCH=$(TARGET_GOARCH) go build -trimpath -ldflags="-s -w -X github.com/databeast/cyberhud/display/modes/dashboard.Version=$(VERSION)" -o cyberhudd ./cmd/cyberhudd
-	GOOS=linux GOARCH=$(TARGET_GOARCH) go build -trimpath -ldflags="-s -w" -o cyberhudctl ./cmd/cyberhudctl
-	GOOS=linux GOARCH=$(TARGET_GOARCH) go build -trimpath -ldflags="-s -w" -o cyberhudweb ./cmd/cyberhudweb
+	$(MAKE) build-pi GOARCH_PI=$(TARGET_GOARCH) VERSION=$(VERSION)
 
 override_dh_auto_install:
 	:

@@ -1,5 +1,7 @@
 package main
 
+import "github.com/databeast/cyberhud/internal/consoleproto"
+
 // State is the combined read model the web UI renders: the list of regions with
 // their current and available modes, plus the virtual-display geometry.
 type State struct {
@@ -28,8 +30,15 @@ type Fetcher interface {
 	// FetchState assembles the full read model from the daemon.
 	FetchState() (*State, error)
 	// Send issues a raw control command (e.g. "display set main.0 clock") and
-	// returns the response lines; used by the fire-and-confirm control handlers.
-	Send(cmd string) ([]string, error)
+	// returns the response; used by the fire-and-confirm control handlers.
+	Send(cmd string) (consoleproto.Response, error)
+}
+
+// query sends a read command and returns its response, or false when the
+// socket failed or the daemon answered ERR.
+func query(f Fetcher, cmd string) (consoleproto.Response, bool) {
+	resp, err := f.Send(cmd)
+	return resp, err == nil && resp.OK
 }
 
 // FetchState implements Fetcher for the live daemon Client. It issues the three
@@ -38,22 +47,22 @@ type Fetcher interface {
 // geometry" provides placement. Geometry/modes failures degrade gracefully (the
 // page still renders a region list) but a status failure is fatal.
 func (c *Client) FetchState() (*State, error) {
-	statusLines, err := c.Send("display status")
+	status, err := c.Send("display status")
 	if err != nil {
 		return nil, err
 	}
-	if IsErr(statusLines) {
-		return nil, &daemonError{msg: ErrText(statusLines)}
+	if !status.OK {
+		return nil, &daemonError{msg: status.Head}
 	}
-	regions := parseStatus(statusLines)
+	regions := regionsFrom(consoleproto.ParseStatus(status))
 
-	if modeLines, err := c.Send("display modes"); err == nil && !IsErr(modeLines) {
-		regions = mergeModes(regions, parseModes(modeLines))
+	if resp, ok := query(c, "display modes"); ok {
+		regions = mergeModes(regions, modesFrom(consoleproto.ParseModes(resp)))
 	}
 
 	var geo Geometry
-	if geoLines, err := c.Send("display geometry"); err == nil && !IsErr(geoLines) {
-		geo = parseGeometry(geoLines)
+	if resp, ok := query(c, "display geometry"); ok {
+		geo = geometryFrom(consoleproto.ParseGeometry(resp))
 	}
 
 	// Fetch per-mode policy values so each carousel card can render its own
@@ -71,8 +80,8 @@ func (c *Client) FetchState() (*State, error) {
 				continue
 			}
 			if regions[i].IsActive(m.ID) {
-				if polLines, err := c.Send("display policy " + regions[i].ID); err == nil && !IsErr(polLines) {
-					m.Policy = parsePolicy(polLines)
+				if resp, ok := query(c, "display policy "+regions[i].ID); ok {
+					m.Policy = policyValues(consoleproto.ParsePolicy(resp))
 				}
 				continue
 			}
@@ -80,19 +89,19 @@ func (c *Client) FetchState() (*State, error) {
 				m.Policy = cached
 				continue
 			}
-			if polLines, err := c.Send("display policy " + m.ID); err == nil && !IsErr(polLines) {
-				m.Policy = parsePolicy(polLines)
+			if resp, ok := query(c, "display policy "+m.ID); ok {
+				m.Policy = policyValues(consoleproto.ParsePolicy(resp))
 				modePolicyCache[m.ID] = m.Policy
 			}
 		}
 	}
 
 	st := &State{Regions: regions, Geometry: geo}
-	if lines, err := c.Send("display screens"); err == nil && !IsErr(lines) {
-		st.Screens = parseScreens(lines)
+	if resp, ok := query(c, "display screens"); ok {
+		st.Screens = screensFrom(consoleproto.ParseScreens(resp))
 	}
-	if lines, err := c.Send("display presets"); err == nil && !IsErr(lines) {
-		st.Presets = parsePresets(lines)
+	if resp, ok := query(c, "display presets"); ok {
+		st.Presets = consoleproto.ParsePresets(resp)
 	}
 	return st, nil
 }

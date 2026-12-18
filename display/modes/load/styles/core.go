@@ -15,29 +15,31 @@ import (
 // style's own build function; it calls strainListBuild by default and may add
 // to or replace it.
 type Params struct {
-	BuildFn func(source.Snapshot, source.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(source.Snapshot, style.StyleContext, def) style.ViewData
 }
 
+// def is the declaration form of a load style. The snapshot is the view:
+// load's styles read no policy.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.Snapshot, source.Policy] = def{}
+var _ style.Style[source.Snapshot] = def{}
 
-func (d def) Name() string                            { return d.name }
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) ID() style.ID                            { return d.id }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(data source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(data source.Snapshot, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(data, ctx, d)
 	}
-	return strainListBuild(data, pol, ctx, d.p)
+	return strainListBuild(data, ctx, d.p)
 }
 
 // trackBG is the empty-track color behind the machine load strip.

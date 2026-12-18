@@ -36,8 +36,8 @@ func TestWidgetLifecycle_NewAndRenderFrame(t *testing.T) {
 	if sprite.Image == nil {
 		t.Fatal("Sprite.Image is nil")
 	}
-	if sprite.Position != image.Pt(5, 10) {
-		t.Errorf("Position: got %v, want (5,10)", sprite.Position)
+	if sprite.Place.Rect.Min != image.Pt(5, 10) {
+		t.Errorf("Position: got %v, want (5,10)", sprite.Place.Rect.Min)
 	}
 }
 
@@ -67,7 +67,7 @@ func TestWidgetLifecycle_Configure(t *testing.T) {
 		Brightness: -1.0,
 		Diameter:   10,
 	}
-	w.(widgets.Configurable).Configure(newCfg)
+	w.SetConfig(newCfg)
 
 	sprite2 := w.RenderFrame()
 	if sprite2 == nil {
@@ -130,7 +130,7 @@ func TestCaching_DifferentConfigReRenders(t *testing.T) {
 		Brightness: -1.0,
 		Diameter:   10,
 	}
-	w.(widgets.Configurable).Configure(newCfg)
+	w.SetConfig(newCfg)
 
 	sprite2 := w.RenderFrame()
 	if sprite2 == nil {
@@ -162,7 +162,7 @@ func TestTick_AdvancesAnimElapsed(t *testing.T) {
 	}
 
 	w := New(cfg)
-	animated := w.(widgets.Animated)
+	var animated widgets.Animated = w
 
 	// Tick 100ms
 	animated.Tick(100 * time.Millisecond)
@@ -194,7 +194,7 @@ func TestTick_NoAnimationSkipsTick(t *testing.T) {
 	}
 
 	w := New(cfg, widgets.WithCaching())
-	animated := w.(widgets.Animated)
+	var animated widgets.Animated = w
 
 	sprite1 := w.RenderFrame()
 
@@ -542,25 +542,3 @@ func TestOffStateDimmingFormula(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Registry Registration
-// ---------------------------------------------------------------------------
-
-// TestRegistryRegistration verifies that the LED widget is registered as "led"
-// in the global widget registry during init().
-
-func TestRegistryRegistration(t *testing.T) {
-	names := widgets.Registered()
-
-	found := false
-	for _, name := range names {
-		if name == "led" {
-			found = true
-			break
-		}
-	}
-
-	if !found {
-		t.Errorf("expected 'led' to be registered in widget registry, got names: %v", names)
-	}
-}

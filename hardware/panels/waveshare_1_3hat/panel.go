@@ -3,6 +3,7 @@ package waveshare_1_3hat
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -10,16 +11,16 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "waveshare-1.3hat",
 		Description: "Waveshare 1.3-inch LCD HAT (240x240 ST7789) with buttons and joystick",
-		Controller:  "st7789",
-		PPI:         panels.CalcPPI(240, 240, 1.3),
-		Config: driver.DriverConfig{
-			Width:  240,
-			Height: 240,
-			MADCTL: driver.MadctlRGB | driver.MadctlMX,
-		},
-		DCPin:  panels.GPIO25,
-		RSTPin: panels.GPIO27,
-		BLPin:  panels.GPIO24,
+		Screens: []panels.Screen{{
+			Controller: "st7789",
+			Driver: driver.DriverConfig{
+				Width:  240,
+				Height: 240,
+				MADCTL: driver.MadctlRGB | driver.MadctlMX,
+			},
+			Wiring: panels.Wiring{DC: panels.GPIO25, RST: panels.GPIO27, BL: panels.GPIO24},
+		}},
+		PPI: panels.CalcPPI(240, 240, 1.3),
 		Inputs: panels.InputPins{
 			Key1:       panels.GPIO5,
 			Key2:       panels.GPIO6,

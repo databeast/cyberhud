@@ -12,6 +12,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -43,9 +44,7 @@ func init() {
 		ID:         "ssd1351",
 		Title:      "SSD1351",
 		Summary:    "SPI 128x128 RGB color OLED controller.",
-		Monochrome: false,
-		ColorDepth: driver.DepthColor,
-		Capability: textlayout.CapColorFast,
+		Capability: panelcap.ColorFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels.", Default: "128"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "128"},
@@ -110,7 +109,6 @@ func (d *SSD1351) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: true, SupportsHorizontalScroll: true, SupportsAutoScroll: true,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapColorFast,
 		DefaultTickerDirection: textlayout.TickerDirectionVertical, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }

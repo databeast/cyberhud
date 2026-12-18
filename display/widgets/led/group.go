@@ -119,9 +119,9 @@ func renderGroup(cfg Config) *widgets.Sprite {
 	}
 
 	return &widgets.Sprite{
-		Image:    output,
-		Position: cfg.Bounds.Min,
-		Label:    "led/group",
+		Image: output,
+		Place: widgets.At(cfg.Bounds.Min),
+		Label: "led/group",
 	}
 }
 

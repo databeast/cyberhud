@@ -43,10 +43,7 @@ This module is a breakout, not a Raspberry Pi HAT, so there is no fixed pinout �
 
 Wire the module's SPI lines (SCK/CLK, MOSI/DATA) and chip-select (CS) to a Raspberry Pi SPI bus — `SPI0` CE0 is `/dev/spidev0.0`. Chip-select is selected by the SPI bus you choose, not by a config key. Then wire the control lines to any free GPIOs and declare them:
 
-| Module pin | Config key | CLI flag | Purpose |
-|-----------|-----------|----------|---------|
-| D/C | `display.dc` | `-display-dc` | Data/command select (high = data) |
-| RST | `display.rst` | `-display-rst` | Active-low reset |
+--8<-- "_generated/pins/adafruit-2-7-oled-ssd1325.md"
 
 This is an OLED, so there is no backlight pin — omit `display.bl` (or set it to `"none"`). Note the module may ship in 8-bit parallel mode; it must be set to SPI (a solder-jumper change on the back) to work with CyberHUD. Example config for a module wired with D/C→GPIO25, RST→GPIO27:
 

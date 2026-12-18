@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // NoDevicesText is shown in place of the device list when nothing was found.
@@ -46,11 +46,11 @@ var (
 
 // PaletteFor returns the row palette for a panel capability, given as
 // textlayout.TextHints.Capability.
-func PaletteFor(capability int) sharedcolor.BinaryPalette {
+func PaletteFor(capability panelcap.Capability) sharedcolor.BinaryPalette {
 	switch {
-	case capability >= textlayout.CapColorSlow:
+	case capability >= panelcap.ColorSlow:
 		return ColorPalette
-	case capability >= textlayout.CapGrayscaleSlow:
+	case capability >= panelcap.GrayscaleSlow:
 		return GrayscalePalette
 	default:
 		return MonoPalette
@@ -98,7 +98,7 @@ type Row struct {
 	Color color.Color
 
 	// Icon is the status icon (check or error), or nil when it did not resolve.
-	Icon image.Image
+	Icon *image.RGBA
 
 	// Label names the status icon's sprite.
 	Label string
@@ -107,7 +107,7 @@ type Row struct {
 // NewSnapshot resolves a device list into a Snapshot. capability is the
 // panel's textlayout.TextHints.Capability, which decides the row colors.
 // getIcon resolves icon names to images (typically icons.Get) and may be nil.
-func NewSnapshot(devs []*Device, capability int, getIcon func(name string) (image.Image, bool)) Snapshot {
+func NewSnapshot(devs []*Device, capability panelcap.Capability, getIcon func(name string) (*image.RGBA, bool)) Snapshot {
 	palette := PaletteFor(capability)
 	snap := Snapshot{
 		Rows:     make([]Row, len(devs)),
@@ -123,7 +123,7 @@ func NewSnapshot(devs []*Device, capability int, getIcon func(name string) (imag
 	return snap
 }
 
-func newRow(d *Device, palette sharedcolor.BinaryPalette, getIcon func(name string) (image.Image, bool)) Row {
+func newRow(d *Device, palette sharedcolor.BinaryPalette, getIcon func(name string) (*image.RGBA, bool)) Row {
 	short := shortName(d)
 	row := Row{
 		Present: d.Present,

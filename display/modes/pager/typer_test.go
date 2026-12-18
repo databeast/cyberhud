@@ -8,6 +8,7 @@ import (
 	"github.com/databeast/cyberhud/display/frameclock"
 	"github.com/databeast/cyberhud/display/modes/pager/source"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 func TestTyperCommandAndPolicyPersistence(t *testing.T) {
@@ -16,34 +17,35 @@ func TestTyperCommandAndPolicyPersistence(t *testing.T) {
 	SetPolicy(DefaultPolicy())
 
 	const typerStyle = "typer"
-	response := HandleCommand([]string{"substyle=" + typerStyle, "type_speed=42"})
+	snap := policy.Snapshotter()
+	response := policy.Handle([]string{"substyle=" + typerStyle, "type_speed=42"})
 	if !strings.HasPrefix(response, "OK ") || !strings.Contains(response, "substyle="+typerStyle) || !strings.Contains(response, "type_speed=42") {
 		t.Fatalf("unexpected command response: %s", response)
 	}
-	snapshot := (pagerSnapshotter{}).SnapshotPolicy()
+	snapshot := snap.SnapshotPolicy()
 	SetPolicy(DefaultPolicy())
-	if err := (pagerSnapshotter{}).RestorePolicy(snapshot); err != nil {
+	if err := snap.RestorePolicy(snapshot); err != nil {
 		t.Fatal(err)
 	}
 	if p := GetPolicy(); p.Substyle != typerStyle || p.TypeSpeed != 42 {
 		t.Fatalf("restored policy: %+v", p)
 	}
-	if response := HandleCommand([]string{"substyle=", "type_speed=0"}); !strings.HasPrefix(response, "ERR ") {
+	if response := policy.Handle([]string{"substyle=", "type_speed=0"}); !strings.HasPrefix(response, "ERR ") {
 		t.Fatalf("invalid speed accepted: %s", response)
 	}
 	if p := GetPolicy(); p.Substyle != typerStyle || p.TypeSpeed != 42 {
 		t.Fatalf("invalid command changed policy: %+v", p)
 	}
-	if response := HandleCommand([]string{"mode=typer"}); !strings.HasPrefix(response, "ERR ") {
+	if response := policy.Handle([]string{"mode=typer"}); !strings.HasPrefix(response, "ERR ") {
 		t.Fatalf("removed mode key accepted: %s", response)
 	}
-	if err := (pagerSnapshotter{}).RestorePolicy(map[string]interface{}{}); err != nil {
+	if err := snap.RestorePolicy(map[string]interface{}{}); err != nil {
 		t.Fatal(err)
 	}
 	if p := GetPolicy(); p.Substyle != "" || p.TypeSpeed != 30 {
 		t.Fatalf("legacy policy defaults: %+v", p)
 	}
-	if err := (pagerSnapshotter{}).RestorePolicy(map[string]interface{}{"substyle": typerStyle, "type_speed": 55}); err != nil {
+	if err := snap.RestorePolicy(map[string]interface{}{"substyle": typerStyle, "type_speed": 55}); err != nil {
 		t.Fatal(err)
 	}
 	if p := GetPolicy(); p.Substyle != typerStyle || p.TypeSpeed != 55 {
@@ -61,7 +63,7 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 	SetPolicy(p)
 	i := &instance{}
 	i.SetRegionClock(clock)
-	hints := textlayout.TextHints{PixelWidth: 128, PixelHeight: 64, Capability: textlayout.CapMonoFast}
+	hints := textlayout.TextHints{PixelWidth: 128, PixelHeight: 64, Capability: panelcap.MonoFast}
 	i.SetPanelHints(hints)
 	i.Activate()
 	defer i.Deactivate()
@@ -74,18 +76,14 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 	}
 	buf.Ingest([]byte("abcd"))
 	i.BuildView()
-	key := i.RenderCacheKey()
 	clock.Advance(100 * time.Millisecond)
 	view := i.BuildView()
-	if len(view.Items) != 1 || view.Items[0] != "a" || len(view.LineOffsets) != 1 || view.LineOffsets[0] != 0 {
-		t.Fatalf("unexpected first typer frame: %+v", view)
-	}
-	if i.RenderCacheKey() == key {
-		t.Fatal("cache key did not change when a character was revealed")
+	if rows := view.Text.Rows; len(rows) != 1 || rows[0].Text != "a" || rows[0].X != 0 {
+		t.Fatalf("unexpected first typer frame: %+v", view.Text)
 	}
 	clock.Advance(200 * time.Millisecond)
-	if view = i.BuildView(); len(view.Items) != 1 || view.Items[0] != "abc" {
-		t.Fatalf("unexpected later typer frame: %+v", view)
+	if view = i.BuildView(); len(view.Text.Rows) != 1 || view.Text.Rows[0].Text != "abc" {
+		t.Fatalf("unexpected later typer frame: %+v", view.Text)
 	}
 
 	p.Substyle = ""
@@ -98,7 +96,7 @@ func TestTyperFastRenderAndSlowFallback(t *testing.T) {
 
 	p.Substyle = "typer"
 	SetPolicy(p)
-	hints.Capability = textlayout.CapMonoSlow
+	hints.Capability = panelcap.MonoSlow
 	i.SetPanelHints(hints)
 	i.BuildView()
 	_, _, scroll, page = source.ActiveStateSnapshot()

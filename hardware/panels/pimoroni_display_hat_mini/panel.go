@@ -18,6 +18,7 @@ package pimoroni_display_hat_mini
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -25,20 +26,20 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "pimoroni-display-hat-mini",
 		Description: "Pimoroni Display HAT Mini (320x240 ST7789) with four buttons",
-		Controller:  "st7789",
-		PPI:         panels.CalcPPI(320, 240, 2.0),
-		Config: driver.DriverConfig{
-			Width:  320,
-			Height: 240,
-			// Pimoroni's library sets MADCTL 0x70 (MX|MV|ML) and turns every
-			// frame 180° in software. Doing the 180° in hardware flips both
-			// mirror bits: MY|MV|ML (0xB0).
-			MADCTL: driver.MadctlRGB | driver.MadctlMY | driver.MadctlMV | driver.MadctlML,
-		},
-		SPI:    "SPI0.1",
-		DCPin:  panels.GPIO9,
-		RSTPin: panels.GPIO23, // not wired on the HAT; unused GPIO stand-in (SWRESET handles reset)
-		BLPin:  panels.GPIO13,
+		Screens: []panels.Screen{{
+			Controller: "st7789",
+			Driver: driver.DriverConfig{
+				Width:  320,
+				Height: 240,
+				// Pimoroni's library sets MADCTL 0x70 (MX|MV|ML) and turns every
+				// frame 180° in software. Doing the 180° in hardware flips both
+				// mirror bits: MY|MV|ML (0xB0).
+				MADCTL: driver.MadctlRGB | driver.MadctlMY | driver.MadctlMV | driver.MadctlML,
+			},
+			Wiring: panels.Wiring{SPI: panels.SPI(0, 1), DC: panels.GPIO9, RST: panels.GPIO23, BL: panels.GPIO13},
+		}},
+		PPI: panels.CalcPPI(320, 240, 2.0),
+
 		// Button roles: A=select (Key1), B=back (JoyPressed), X=up (Key2), Y=down (Key3).
 		Inputs: panels.InputPins{
 			Key1:       panels.GPIO5,

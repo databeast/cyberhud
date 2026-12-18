@@ -80,5 +80,5 @@ func Shimmer(cfg ShimmerConfig, at time.Time) *widgets.Sprite {
 			plot(img, x, y, cfg.Color, b)
 		}
 	}
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "backdrop-shimmer", Z: -1}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "backdrop-shimmer", Z: -1}
 }

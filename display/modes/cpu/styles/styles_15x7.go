@@ -8,31 +8,28 @@ import (
 // CPU style declarations for 15x7 LED matrix panels.
 
 var GrayscaleFast15x7Style = def{
-	name: "grayscale-fast-15x7",
-	reqs: style.SurfaceRequirements{MinWidth: 15, MinHeight: 7, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast15x7},
+	id: style.ID{Cap: style.GrayscaleFast, W: 15, H: 7},
+	p:  Params{BuildFn: buildGrayscaleFast15x7},
 }
 
-func buildGrayscaleFast15x7(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return defaultBuild(snap, pol, ctx, d.p)
+func buildGrayscaleFast15x7(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return defaultBuild(snap, ctx, d.p)
 }
 
 var GrayscaleFast15x7CoresBarsStyle = def{
-	name: "grayscale-fast-15x7-cores-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 15, MinHeight: 7, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast15x7CoresBars},
+	id: style.ID{Cap: style.GrayscaleFast, W: 15, H: 7, Sub: "cores-bars"},
+	p:  Params{BuildFn: buildGrayscaleFast15x7CoresBars},
 }
 
-func buildGrayscaleFast15x7CoresBars(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return coresBarsBuild(snap, pol, ctx, d.p)
+func buildGrayscaleFast15x7CoresBars(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return coresBarsBuild(snap, ctx, d.p)
 }
 
 var GrayscaleFast15x7CombinedGaugeStyle = def{
-	name: "grayscale-fast-15x7-combined-gauge",
-	reqs: style.SurfaceRequirements{MinWidth: 15, MinHeight: 7, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast15x7CombinedGauge},
+	id: style.ID{Cap: style.GrayscaleFast, W: 15, H: 7, Sub: "combined-gauge"},
+	p:  Params{BuildFn: buildGrayscaleFast15x7CombinedGauge},
 }
 
-func buildGrayscaleFast15x7CombinedGauge(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return combinedGaugeBuild(snap, pol, ctx, d.p)
+func buildGrayscaleFast15x7CombinedGauge(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return combinedGaugeBuild(snap, ctx, d.p)
 }

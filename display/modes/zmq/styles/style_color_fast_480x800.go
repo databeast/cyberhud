@@ -8,17 +8,12 @@ import (
 
 // ColorFast480x800Style renders the ZMQ message feed on a 480x800 color-fast panel.
 var ColorFast480x800Style = def{
-	name: "color-fast-480x800",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   480,
-		MinHeight:  800,
-		Capability: style.ColorFast,
-	},
-	p: Params{BuildFn: buildColorFast480x800},
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 800},
+	p:  Params{BuildFn: buildColorFast480x800},
 }
 
-func buildColorFast480x800(snap content.ZMQData, pol content.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildColorItemsOnly(snap, pol, ctx, itemsConfig{
+func buildColorFast480x800(snap content.ZMQData, ctx style.StyleContext, _ def) style.ViewData {
+	return buildColorItemsOnly(snap, ctx, itemsConfig{
 		tier:       tiercatalog.TierLarge,
 		paddingPct: 0,
 	})

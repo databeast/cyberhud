@@ -19,35 +19,35 @@ func TestI2CPanelDefinition(t *testing.T) {
 	if def.Name != "waveshare-2.23-oled-hat-i2c" {
 		t.Errorf("Name = %q, want %q", def.Name, "waveshare-2.23-oled-hat-i2c")
 	}
-	if def.Controller != "ssd1305" {
-		t.Errorf("Controller = %q, want %q", def.Controller, "ssd1305")
+	if def.Primary().Controller != "ssd1305" {
+		t.Errorf("Controller = %q, want %q", def.Primary().Controller, "ssd1305")
 	}
-	if !def.Monochrome {
+	if !def.Capability().Mono() {
 		t.Errorf("Monochrome = false, want true")
 	}
-	if def.Config.Width != 128 {
-		t.Errorf("Config.Width = %d, want 128", def.Config.Width)
+	if def.Primary().Driver.Width != 128 {
+		t.Errorf("Config.Width = %d, want 128", def.Primary().Driver.Width)
 	}
-	if def.Config.Height != 32 {
-		t.Errorf("Config.Height = %d, want 32", def.Config.Height)
+	if def.Primary().Driver.Height != 32 {
+		t.Errorf("Config.Height = %d, want 32", def.Primary().Driver.Height)
 	}
-	if def.Config.I2CAddr != 0x3C {
-		t.Errorf("Config.I2CAddr = 0x%02X, want 0x3C", def.Config.I2CAddr)
+	if def.Primary().Driver.I2CAddr != 0x3C {
+		t.Errorf("Config.I2CAddr = 0x%02X, want 0x3C", def.Primary().Driver.I2CAddr)
 	}
-	if def.I2CBus != "/dev/i2c-1" {
-		t.Errorf("I2CBus = %q, want %q", def.I2CBus, "/dev/i2c-1")
+	if def.Primary().Wiring.I2C != "/dev/i2c-1" {
+		t.Errorf("I2CBus = %q, want %q", def.Primary().Wiring.I2C, "/dev/i2c-1")
 	}
-	if def.DCPin != "" {
-		t.Errorf("DCPin = %q, want empty", def.DCPin)
+	if def.Primary().Wiring.DC != "" {
+		t.Errorf("DCPin = %q, want empty", def.Primary().Wiring.DC)
 	}
-	if def.RSTPin != "" {
-		t.Errorf("RSTPin = %q, want empty", def.RSTPin)
+	if def.Primary().Wiring.RST != "" {
+		t.Errorf("RSTPin = %q, want empty", def.Primary().Wiring.RST)
 	}
-	if def.BLPin != "" {
-		t.Errorf("BLPin = %q, want empty", def.BLPin)
+	if def.Primary().Wiring.BL != "" {
+		t.Errorf("BLPin = %q, want empty", def.Primary().Wiring.BL)
 	}
-	if def.BusyPin != "" {
-		t.Errorf("BusyPin = %q, want empty", def.BusyPin)
+	if def.Primary().Wiring.Busy != "" {
+		t.Errorf("BusyPin = %q, want empty", def.Primary().Wiring.Busy)
 	}
 }
 
@@ -60,26 +60,26 @@ func TestSPIPanelDefinition(t *testing.T) {
 	if def.Name != "waveshare-2.23-oled-hat-spi" {
 		t.Errorf("Name = %q, want %q", def.Name, "waveshare-2.23-oled-hat-spi")
 	}
-	if def.Controller != "ssd1305" {
-		t.Errorf("Controller = %q, want %q", def.Controller, "ssd1305")
+	if def.Primary().Controller != "ssd1305" {
+		t.Errorf("Controller = %q, want %q", def.Primary().Controller, "ssd1305")
 	}
-	if !def.Monochrome {
+	if !def.Capability().Mono() {
 		t.Errorf("Monochrome = false, want true")
 	}
-	if def.Config.Width != 128 {
-		t.Errorf("Config.Width = %d, want 128", def.Config.Width)
+	if def.Primary().Driver.Width != 128 {
+		t.Errorf("Config.Width = %d, want 128", def.Primary().Driver.Width)
 	}
-	if def.Config.Height != 32 {
-		t.Errorf("Config.Height = %d, want 32", def.Config.Height)
+	if def.Primary().Driver.Height != 32 {
+		t.Errorf("Config.Height = %d, want 32", def.Primary().Driver.Height)
 	}
-	if def.DCPin != panels.GPIO24 {
-		t.Errorf("DCPin = %q, want %q", def.DCPin, panels.GPIO24)
+	if def.Primary().Wiring.DC != panels.GPIO24 {
+		t.Errorf("DCPin = %q, want %q", def.Primary().Wiring.DC, panels.GPIO24)
 	}
-	if def.RSTPin != panels.GPIO25 {
-		t.Errorf("RSTPin = %q, want %q", def.RSTPin, panels.GPIO25)
+	if def.Primary().Wiring.RST != panels.GPIO25 {
+		t.Errorf("RSTPin = %q, want %q", def.Primary().Wiring.RST, panels.GPIO25)
 	}
-	if def.BLPin != panels.GPIO18 {
-		t.Errorf("BLPin = %q, want %q", def.BLPin, panels.GPIO18)
+	if def.Primary().Wiring.BL != panels.GPIO18 {
+		t.Errorf("BLPin = %q, want %q", def.Primary().Wiring.BL, panels.GPIO18)
 	}
 }
 

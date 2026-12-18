@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/databeast/cyberhud/internal/consoleproto"
 )
 
 // fakeFetcher is a test double for the daemon client.
@@ -22,12 +24,21 @@ func (f *fakeFetcher) FetchState() (*State, error) {
 	return f.state, f.stateErr
 }
 
-func (f *fakeFetcher) Send(cmd string) ([]string, error) {
+func (f *fakeFetcher) Send(cmd string) (consoleproto.Response, error) {
 	f.sent = append(f.sent, cmd)
 	if r, ok := f.reply[cmd]; ok {
-		return r, nil
+		return responseOf(r)
 	}
-	return []string{"OK ok"}, nil
+	return responseOf([]string{"OK ok"})
+}
+
+// responseOf is the Response the daemon's lines read as.
+func responseOf(lines []string) (consoleproto.Response, error) {
+	ok, head, err := consoleproto.ParseFirstLine(lines[0])
+	if err != nil {
+		return consoleproto.Response{}, err
+	}
+	return consoleproto.Response{OK: ok, Head: head, Body: lines[1:]}, nil
 }
 
 func twoRegionState() *State {

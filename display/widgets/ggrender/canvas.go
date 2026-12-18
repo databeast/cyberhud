@@ -44,8 +44,8 @@ func (c *Canvas) ToResult(position image.Point, label string) *widgets.Sprite {
 		label = string(runes[:maxLabelLen])
 	}
 	return &widgets.Sprite{
-		Image:    c.ctx.Image(),
-		Position: position,
-		Label:    label,
+		Image: widgets.RGBA(c.ctx.Image()),
+		Place: widgets.At(position),
+		Label: label,
 	}
 }

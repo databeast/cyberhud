@@ -7,6 +7,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // ScreenPosition is a VirtualDisplay-layer type that locates a Physical Screen
@@ -24,6 +25,7 @@ type ScreenPosition struct {
 	Orientation  driver.Orientation          // user orientation the screen started with; "" means normal
 	MirrorX      bool                        // horizontal mirror applied in FlushPath before DrawImage
 	PPI          float64                     // optional per-screen PPI; zero means "use panel default"
+	Capability   panelcap.Capability         // what the screen can show, from the driver registry
 }
 
 // RegionSpec is a RegionManager-layer type that defines one Region for allocation.

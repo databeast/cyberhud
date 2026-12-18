@@ -4,24 +4,23 @@ import (
 	"image"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
-// replaceStubMode is a minimal ModeInstance for layout replacement tests.
+// replaceStubMode is a minimal modeapi.ModeInstance for layout replacement tests.
 type replaceStubMode struct {
 	id          string
 	activated   int
 	deactivated int
 }
 
-func (m *replaceStubMode) ID() string                    { return m.id }
-func (m *replaceStubMode) Activate()                     { m.activated++ }
-func (m *replaceStubMode) Deactivate()                   { m.deactivated++ }
-func (m *replaceStubMode) ActionHandler() action.Handler { return nil }
-func (m *replaceStubMode) BuildView() style.ViewData     { return style.ViewData{} }
-func (m *replaceStubMode) RenderCacheKey() uint32        { return 0 }
+func (m *replaceStubMode) ID() string                     { return m.id }
+func (m *replaceStubMode) Activate()                      { m.activated++ }
+func (m *replaceStubMode) Deactivate()                    { m.deactivated++ }
+func (m *replaceStubMode) ActionHandler() modeapi.Handler { return nil }
+func (m *replaceStubMode) BuildView() style.ViewData      { return style.ViewData{} }
+func (m *replaceStubMode) RenderCacheKey() uint32         { return 0 }
 
 // newReplaceManager returns a manager over one 480x800 screen named "main"
 // holding a single region, "default", showing mode "clock".
@@ -34,7 +33,8 @@ func newReplaceManager(t *testing.T) (*RegionManager, *[]*replaceStubMode) {
 	}
 	rm := NewRegionManagerWithScreens(vd, screens)
 	made := &[]*replaceStubMode{}
-	rm.SetModeFactory(func(id string, _ textlayout.TextHints) (ModeInstance, bool) {
+	rm.SetModeFactory(func(mid modeapi.ModeID, _ modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
 		m := &replaceStubMode{id: id}
 		*made = append(*made, m)
 		return m, true
@@ -49,7 +49,7 @@ func newReplaceManager(t *testing.T) (*RegionManager, *[]*replaceStubMode) {
 		t.Fatal(err)
 	}
 	r, _ := rm.Region(0)
-	if err := r.SetMode("clock"); err != nil {
+	if err := SetModeForTesting(r, "clock"); err != nil {
 		t.Fatal(err)
 	}
 	return rm, made

@@ -1,43 +1,31 @@
 package image
 
 import (
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
-	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
 	displaymodes.RegisterFactory("image", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the image mode.
-type instance struct{}
+// instance implements modeapi.ModeInstance for the image mode.
+type instance struct{ displaymodes.PanelHints }
 
-func newInstance() displaymodes.ModeInstance {
-	return &instance{}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                    { return "image" }
-func (i *instance) Activate()                     {} // image has no background work
-func (i *instance) Deactivate()                   {} // image has no background work
-func (i *instance) ActionHandler() action.Handler { return Handler{} }
+func (i *instance) ID() string                     { return "image" }
+func (i *instance) Activate()                      {} // image has no background work
+func (i *instance) Deactivate()                    {} // image has no background work
+func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
 
 func (i *instance) BuildView() style.ViewData {
-	hints, ok := modehints.Current()
+	hints, ok := i.Hints()
 	if !ok {
-		return style.ViewData{Items: []string{"error"}}
+		return style.PlainText("error")
 	}
-	view := BuildView(hints)
-	state := style.ViewData{
-		Items:   view.Items,
-		Sprites: view.Sprites,
-	}
-
-	return state
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return region.CalcRegionCacheKey(Signature())
+	return BuildView(hints)
 }

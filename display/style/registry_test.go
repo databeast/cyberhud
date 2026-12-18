@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/modeid"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
@@ -14,13 +15,13 @@ import (
 // fakeStyle is a Style whose fitness is fixed, or computed from its
 // requirements when eval is set.
 type fakeStyle struct {
-	name string
+	id   style.ID
 	reqs style.SurfaceRequirements
 	fit  style.Fitness
 	eval bool
 }
 
-func (f fakeStyle) Name() string                            { return f.name }
+func (f fakeStyle) ID() style.ID                            { return f.id }
 func (f fakeStyle) Requirements() style.SurfaceRequirements { return f.reqs }
 func (f fakeStyle) Supports(h textlayout.TextHints) style.Fitness {
 	if f.eval {
@@ -28,18 +29,28 @@ func (f fakeStyle) Supports(h textlayout.TextHints) style.Fitness {
 	}
 	return f.fit
 }
-func (f fakeStyle) Build(_ any, _ mockPolicy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{Items: []string{f.name}}
+func (f fakeStyle) Build(_ any, _ style.StyleContext) style.ViewData {
+	return style.PlainText(f.id.Name())
 }
 
-type anyReg = *style.StyleRegistry[any, mockPolicy]
+// named is a named style with a fixed fitness.
+func named(name string, fit style.Fitness) fakeStyle {
+	return fakeStyle{id: style.ID{Named: name}, fit: fit}
+}
 
-func newReg(styles ...fakeStyle) anyReg {
-	list := make([]style.Style[any, mockPolicy], len(styles))
+// grid is a panel-grid style with the requirements its identity states, so
+// it passes the registry's name audit; its fitness comes from the evaluator.
+func grid(c style.Capability, w, h int) fakeStyle {
+	id := style.ID{Cap: c, W: w, H: h}
+	return fakeStyle{id: id, reqs: id.Requirements(), eval: true}
+}
+
+func newReg(styles ...fakeStyle) *style.Registry[any] {
+	list := make([]style.Style[any], len(styles))
 	for i, s := range styles {
 		list[i] = s
 	}
-	return style.NewRegistry[any, mockPolicy](list...)
+	return style.NewRegistry[any](list...)
 }
 
 func quiet(t *testing.T) {
@@ -55,16 +66,16 @@ func TestNewRegistryRequiresAStyle(t *testing.T) {
 			t.Fatal("an empty registry must panic: every mode needs a fallback style")
 		}
 	}()
-	style.NewRegistry[any, mockPolicy]()
+	style.NewRegistry[any]()
 }
 
 func TestRegistryNamesKeepRegistrationOrderAndOriginalCase(t *testing.T) {
-	r := newReg(fakeStyle{name: "Zeta"}, fakeStyle{name: "alpha"}, fakeStyle{name: "Mid"})
+	r := newReg(named("Zeta", 0), named("alpha", 0), named("Mid", 0))
 	if got, want := r.RegisteredNames(), []string{"Zeta", "alpha", "Mid"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("RegisteredNames = %v, want %v", got, want)
 	}
 	enum := r.Enumerate()
-	if len(enum) != 3 || enum[0].Name() != "Zeta" {
+	if len(enum) != 3 || enum[0].ID().Name() != "Zeta" {
 		t.Fatalf("Enumerate = %v", enum)
 	}
 	enum[0] = nil
@@ -73,28 +84,14 @@ func TestRegistryNamesKeepRegistrationOrderAndOriginalCase(t *testing.T) {
 	}
 }
 
-func TestRegistryDuplicateNamesFirstWins(t *testing.T) {
-	r := newReg(
-		fakeStyle{name: "Clock", fit: 1},
-		fakeStyle{name: " clock ", fit: 2},
-		fakeStyle{name: "other"},
-	)
-	if got := r.RegisteredNames(); !reflect.DeepEqual(got, []string{"Clock", "other"}) {
-		t.Fatalf("names = %v, want the second clock dropped", got)
-	}
-	if got := r.Lookup("CLOCK").Supports(textlayout.TextHints{}); got != 1 {
-		t.Fatalf("Lookup returned the later duplicate (fitness %d)", got)
-	}
-}
-
 func TestRegistryLookupAndNormalize(t *testing.T) {
-	r := newReg(fakeStyle{name: "Color-Fast-240x320"}, fakeStyle{name: "mono"})
+	r := newReg(grid(style.ColorFast, 240, 320), named("mono", 0))
 
 	for _, in := range []string{"color-fast-240x320", "  COLOR-FAST-240X320\t"} {
-		if s := r.Lookup(in); s == nil || s.Name() != "Color-Fast-240x320" {
+		if s := r.Lookup(in); s == nil || s.ID().Name() != "color-fast-240x320" {
 			t.Errorf("Lookup(%q) = %v", in, s)
 		}
-		if got := r.Normalize(in); got != "Color-Fast-240x320" {
+		if got := r.Normalize(in); got != "color-fast-240x320" {
 			t.Errorf("Normalize(%q) = %q, want the registered name", in, got)
 		}
 	}
@@ -108,39 +105,21 @@ func TestRegistryLookupAndNormalize(t *testing.T) {
 	}
 }
 
-func TestRegistryCycleWrapsInBothDirections(t *testing.T) {
-	r := newReg(fakeStyle{name: "a"}, fakeStyle{name: "b"}, fakeStyle{name: "c"})
-	h := textlayout.TextHints{}
-	cases := []struct {
-		cur   string
-		delta int
-		want  string
-	}{
-		{"a", 1, "b"}, {"c", 1, "a"}, {"a", -1, "c"}, {"B", 0, "b"},
-		{" c ", 4, "a"}, {"a", -7, "c"}, {"b", 300, "b"}, {"b", -300, "b"},
-	}
-	for _, tc := range cases {
-		if got := r.Cycle(tc.cur, tc.delta, h).Name(); got != tc.want {
-			t.Errorf("Cycle(%q,%d) = %q, want %q", tc.cur, tc.delta, got, tc.want)
-		}
-	}
-}
-
-func TestRegistryCycleFromUnknownStartsAtBestFit(t *testing.T) {
+func TestRegistrySubstylesInRegistrationOrder(t *testing.T) {
 	r := newReg(
-		fakeStyle{name: "low", fit: 100},
-		fakeStyle{name: "best", fit: 3000},
-		fakeStyle{name: "high", fit: 2000},
+		grid(style.ColorFast, 240, 240),
+		fakeStyle{id: style.ID{Cap: style.ColorFast, W: 240, H: 240, Sub: "odometer"}, reqs: style.ID{Cap: style.ColorFast, W: 240, H: 240}.Requirements()},
+		named("Framed", 0),
+		fakeStyle{id: style.ID{Cap: style.ColorFast, W: 320, H: 240, Sub: "odometer"}, reqs: style.ID{Cap: style.ColorFast, W: 320, H: 240}.Requirements()},
 	)
-	h := textlayout.TextHints{}
-	if got := r.Cycle("missing", 0, h).Name(); got != "best" {
-		t.Errorf("delta 0 from unknown = %q, want the best fit", got)
+	if got, want := r.Substyles(), []string{"odometer", "framed"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("Substyles = %v, want %v", got, want)
 	}
-	if got := r.Cycle("missing", 1, h).Name(); got != "high" {
-		t.Errorf("delta +1 from unknown = %q, want the style after the best fit", got)
+	if got := r.NormalizeSubstyle("  ODOMETER "); got != "odometer" {
+		t.Errorf("NormalizeSubstyle = %q, want odometer", got)
 	}
-	if got := r.Cycle("", -1, h).Name(); got != "low" {
-		t.Errorf("delta -1 from empty = %q, want the style before the best fit", got)
+	if got := r.NormalizeSubstyle("nope"); got != "" {
+		t.Errorf("NormalizeSubstyle(nope) = %q, want empty (automatic)", got)
 	}
 }
 
@@ -170,11 +149,11 @@ func TestAliasRegistrationNormalizesAndLooksUp(t *testing.T) {
 	}
 }
 
-func TestAliasRegistrationIgnoresBlankPartsAndKeepsFirst(t *testing.T) {
+func TestAliasRegistrationPanicsOnBlankPartsAndKeepsFirst(t *testing.T) {
 	p := aliasProduct(t)
-	style.RegisterAlias("", "clock", "x")
-	style.RegisterAlias(p, "", "x")
-	style.RegisterAlias(p, "clock", "   ")
+	for _, args := range [][3]string{{"", "clock", "x"}, {p, "", "x"}, {p, "clock", "   "}, {"/left", "clock", "x"}} {
+		mustPanic(t, func() { style.RegisterAlias(args[0], args[1], args[2]) })
+	}
 	if got := style.AliasesForProduct(p); got != nil {
 		t.Fatalf("blank parts registered %v", got)
 	}
@@ -253,37 +232,37 @@ func TestResolveStylePrecedence(t *testing.T) {
 	// Every style fits (an alias is only used for a style that fits); the
 	// alias must still win over a fitter style.
 	r := newReg(
-		fakeStyle{name: "plain", fit: style.Full + 100},
-		fakeStyle{name: "aliased", fit: style.Full + 200},
-		fakeStyle{name: "configured", fit: style.Full + 300},
-		fakeStyle{name: "fittest", fit: style.Optimal + 900},
+		named("plain", style.Full+100),
+		named("aliased", style.Full+200),
+		named("configured", style.Full+300),
+		named("fittest", style.Optimal+900),
 	)
 	style.RegisterAlias(p, "clock", "aliased")
 	style.RegisterAlias(p+"/left", "clock", "plain")
-	hints := textlayout.TextHints{PanelProduct: p}
+	hints := textlayout.TextHints{PanelProduct: p, Capability: style.MonoSlow}
 
 	cases := []struct {
 		name       string
 		hints      textlayout.TextHints
-		configured string
+		mode       string
+		substyle   string
 		wantStyle  string
 		wantReason string
 	}{
-		{"a chosen sub-style wins over alias and fitness", hints, " Configured ", "configured", "substyle"},
-		{"an unknown sub-style falls to alias", hints, "nope", "aliased", "alias"},
-		{"no configured uses the alias", hints, "", "aliased", "alias"},
-		{"screen alias beats product alias", textlayout.TextHints{PanelProduct: p, ScreenName: "left"}, "", "plain", "alias"},
-		{"no alias for the mode falls to fitness", hints, "", "fittest", "fitness"},
-		{"no product falls to fitness", textlayout.TextHints{}, "nope", "fittest", "fitness"},
+		{"a chosen sub-style wins over alias and fitness", hints, "clock", " Configured ", "configured", "substyle"},
+		{"an unknown sub-style falls to alias", hints, "clock", "nope", "aliased", "alias"},
+		{"no sub-style uses the alias", hints, "clock", "", "aliased", "alias"},
+		{"screen alias beats product alias", textlayout.TextHints{PanelProduct: p, ScreenName: "left", Capability: style.MonoSlow}, "clock", "", "plain", "alias"},
+		{"no alias for the mode falls to fitness", hints, "wifi", "", "fittest", "fitness"},
+		{"no product falls to fitness", textlayout.TextHints{Capability: style.MonoSlow}, "clock", "nope", "fittest", "fitness"},
 	}
 	for _, tc := range cases {
-		mode := "clock"
-		if tc.name == "no alias for the mode falls to fitness" {
-			mode = "wifi"
+		res := style.ResolveStyle(r, tc.hints, modeid.ID(tc.mode), tc.substyle)
+		if got := res.Style.ID().Name(); got != tc.wantStyle || res.Reason != tc.wantReason {
+			t.Errorf("%s: got (%s, %s), want (%s, %s)", tc.name, got, res.Reason, tc.wantStyle, tc.wantReason)
 		}
-		s, reason := style.ResolveStyle(r, tc.hints, mode, tc.configured)
-		if s.Name() != tc.wantStyle || reason != tc.wantReason {
-			t.Errorf("%s: got (%s, %s), want (%s, %s)", tc.name, s.Name(), reason, tc.wantStyle, tc.wantReason)
+		if res.Report.Name != res.Style.ID().Name() || res.Report.Reason != res.Reason {
+			t.Errorf("%s: report %+v disagrees with the pick", tc.name, res.Report)
 		}
 	}
 }
@@ -293,64 +272,68 @@ func TestResolveStylePrecedence(t *testing.T) {
 func TestResolveStyleSkipsAliasThatDoesNotFitTheRegion(t *testing.T) {
 	quiet(t)
 	p := aliasProduct(t)
-	r := newReg(
-		fakeStyle{name: "small", eval: true, reqs: style.SurfaceRequirements{MinWidth: 160, MinHeight: 120}},
-		fakeStyle{name: "full-screen", eval: true, reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240}},
-	)
-	style.RegisterAlias(p, "wifi", "full-screen")
+	r := newReg(grid(style.MonoSlow, 160, 120), grid(style.MonoSlow, 320, 240))
+	style.RegisterAlias(p, "wifi", "mono-slow-320x240")
 
-	screen := textlayout.TextHints{PanelProduct: p, PixelWidth: 320, PixelHeight: 240}
-	if s, reason := style.ResolveStyle(r, screen, "wifi", ""); s.Name() != "full-screen" || reason != "alias" {
-		t.Errorf("whole screen: got (%s, %s), want (full-screen, alias)", s.Name(), reason)
+	screen := textlayout.TextHints{PanelProduct: p, PixelWidth: 320, PixelHeight: 240, Capability: style.MonoSlow}
+	if res := style.ResolveStyle(r, screen, "wifi", ""); res.Style.ID().Name() != "mono-slow-320x240" || res.Reason != "alias" {
+		t.Errorf("whole screen: got (%s, %s), want (mono-slow-320x240, alias)", res.Style.ID().Name(), res.Reason)
 	}
-	region := textlayout.TextHints{PanelProduct: p, PixelWidth: 160, PixelHeight: 120}
-	if s, reason := style.ResolveStyle(r, region, "wifi", ""); s.Name() != "small" || reason != "fitness" {
-		t.Errorf("160x120 region: got (%s, %s), want (small, fitness)", s.Name(), reason)
+	region := textlayout.TextHints{PanelProduct: p, PixelWidth: 160, PixelHeight: 120, Capability: style.MonoSlow}
+	if res := style.ResolveStyle(r, region, "wifi", ""); res.Style.ID().Name() != "mono-slow-160x120" || res.Reason != "fitness" {
+		t.Errorf("160x120 region: got (%s, %s), want (mono-slow-160x120, fitness)", res.Style.ID().Name(), res.Reason)
 	}
 }
 
 func TestResolveStyleFallsBackToFitnessWhenAliasTargetIsNotRegistered(t *testing.T) {
 	quiet(t)
 	p := aliasProduct(t)
-	r := newReg(fakeStyle{name: "a", fit: 1}, fakeStyle{name: "b", fit: 2})
+	r := newReg(named("a", 1), named("b", 2))
 	style.RegisterAlias(p, "clock", "ghost-style")
 
-	s, reason := style.ResolveStyle(r, textlayout.TextHints{PanelProduct: p}, "clock", "")
-	if s.Name() != "b" || reason != "fitness" {
-		t.Fatalf("got (%s, %s), want the fitness pick", s.Name(), reason)
+	res := style.ResolveStyle(r, textlayout.TextHints{PanelProduct: p, Capability: style.MonoSlow}, "clock", "")
+	if res.Style.ID().Name() != "b" || res.Reason != "fitness" {
+		t.Fatalf("got (%s, %s), want the fitness pick", res.Style.ID().Name(), res.Reason)
 	}
 }
 
 func TestResolveStyleFitnessTieGoesToFirstRegistered(t *testing.T) {
-	r := newReg(fakeStyle{name: "first", fit: 500}, fakeStyle{name: "second", fit: 500}, fakeStyle{name: "third", fit: 400})
-	s, reason := style.ResolveStyle(r, textlayout.TextHints{}, "clock", "")
-	if s.Name() != "first" || reason != "fitness" {
-		t.Fatalf("got (%s, %s)", s.Name(), reason)
+	r := newReg(named("first", 500), named("second", 500), named("third", 400))
+	res := style.ResolveStyle(r, textlayout.TextHints{Capability: style.MonoSlow}, "clock", "")
+	if res.Style.ID().Name() != "first" || res.Reason != "fitness" {
+		t.Fatalf("got (%s, %s)", res.Style.ID().Name(), res.Reason)
+	}
+}
+
+// Hints with no capability describe no real region, so no style is right
+// for them.
+func TestResolveStyleRejectsHintsWithNoCapability(t *testing.T) {
+	r := newReg(named("only", style.Full))
+	msg := mustPanic(t, func() { style.ResolveStyle(r, textlayout.TextHints{PixelWidth: 128, PixelHeight: 64}, "clock", "") })
+	if !strings.Contains(msg, `mode "clock"`) || !strings.Contains(msg, "no capability") {
+		t.Errorf("panic %q does not name the mode and the missing capability", msg)
 	}
 }
 
 func TestResolveStyleFitnessUsesTheRealEvaluator(t *testing.T) {
-	r := newReg(
-		fakeStyle{name: "mono", eval: true, reqs: style.SurfaceRequirements{Capability: style.MonoFast}},
-		fakeStyle{name: "color", eval: true, reqs: style.SurfaceRequirements{Capability: style.ColorFast}},
-	)
-	color := textlayout.TextHints{PixelWidth: 240, PixelHeight: 240, Capability: int(style.ColorFast)}
-	mono := textlayout.TextHints{PixelWidth: 128, PixelHeight: 64, Capability: int(style.MonoFast)}
+	r := newReg(grid(style.MonoFast, 128, 64), grid(style.ColorFast, 240, 240))
+	color := textlayout.TextHints{PixelWidth: 240, PixelHeight: 240, Capability: style.ColorFast}
+	mono := textlayout.TextHints{PixelWidth: 128, PixelHeight: 64, Capability: style.MonoFast}
 
-	if s, _ := style.ResolveStyle(r, color, "clock", ""); s.Name() != "color" {
-		t.Errorf("color panel got %s", s.Name())
+	if res := style.ResolveStyle(r, color, "clock", ""); res.Style.ID().Name() != "color-fast-240x240" {
+		t.Errorf("color panel got %s", res.Style.ID().Name())
 	}
-	if s, _ := style.ResolveStyle(r, mono, "clock", ""); s.Name() != "mono" {
-		t.Errorf("mono panel got %s (a color style cannot render there)", s.Name())
+	if res := style.ResolveStyle(r, mono, "clock", ""); res.Style.ID().Name() != "mono-fast-128x64" {
+		t.Errorf("mono panel got %s (a color style cannot render there)", res.Style.ID().Name())
 	}
 }
 
-func TestReportForCarriesCapabilityGap(t *testing.T) {
-	s := fakeStyle{name: "mono", reqs: style.SurfaceRequirements{Capability: style.MonoFast}}
-	hints := textlayout.TextHints{Capability: int(style.ColorFast)}
+func TestResolveStyleReportCarriesCapabilityGap(t *testing.T) {
+	r := newReg(grid(style.MonoFast, 128, 64))
+	hints := textlayout.TextHints{PixelWidth: 128, PixelHeight: 64, Capability: style.ColorFast}
 
-	rep := style.ReportFor[any, mockPolicy](s, "alias", hints)
-	if rep.Name != "mono" || rep.Reason != "alias" || !rep.HasCapInfo {
+	rep := style.ResolveStyle(r, hints, "clock", "").Report
+	if rep.Name != "mono-fast-128x64" || !rep.HasCapInfo {
 		t.Fatalf("report = %+v", rep)
 	}
 	if rep.PanelCap != style.ColorFast || rep.StyleCap != style.MonoFast {

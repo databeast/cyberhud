@@ -12,70 +12,58 @@ import (
 // dashboard's look for this specific display.
 
 var GrayscaleFast800x480 = styleDef{
-	name: "grayscale-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast240x135},
+	id: style.ID{Cap: style.GrayscaleFast, W: 800, H: 480},
+	p:  Params{BuildFn: buildGrayscaleFast240x135},
 }
 
 var MonoSlow800x480Style = styleDef{
-	name: "mono-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMonoSlow800x480Style, Decor: border.On("sharp")},
+	id: style.ID{Cap: style.MonoSlow, W: 800, H: 480},
+	p:  Params{BuildFn: buildMonoSlow800x480Style, Decor: border.On("sharp")},
 }
 
 var GrayscaleFast480x800 = styleDef{
-	name: "grayscale-fast-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast240x135},
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 800},
+	p:  Params{BuildFn: buildGrayscaleFast240x135},
 }
 
 var MonoSlow480x800Style = styleDef{
-	name: "mono-slow-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 480, H: 800},
 }
 
 var ColorStyle480x800 = styleDef{
-	name: "color-fast-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorHero, Decor: border.OnInAccent("sharp")},
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 800},
+	p:  Params{BuildFn: buildColorHero, Decor: border.OnInAccent("sharp")},
 }
 
 var ColorStyle800x480 = styleDef{
-	name: "color-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorHero, Decor: border.OnInAccent("sharp")},
+	id: style.ID{Cap: style.ColorFast, W: 800, H: 480},
+	p:  Params{BuildFn: buildColorHero, Decor: border.OnInAccent("sharp")},
 }
 
 var MonoFast480x800Style = styleDef{
-	name: "mono-fast-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 480, H: 800},
 }
 
 var MonoFast800x480Style = styleDef{
-	name: "mono-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 800, H: 480},
 }
 
 var GrayscaleSlow800x480Style = styleDef{
-	name: "grayscale-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 800, H: 480},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleSlow480x800Style = styleDef{
-	name: "grayscale-slow-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 480, H: 800},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var ColorSlow800x480Style = styleDef{
-	name: "color-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 800, H: 480},
+	p:  Params{Layout: LayoutColorSkeleton},
 }
 
 var ColorSlow480x800Style = styleDef{
-	name: "color-slow-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 480, H: 800},
+	p:  Params{Layout: LayoutColorSkeleton},
 }

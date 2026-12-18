@@ -1,7 +1,6 @@
 package styles
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"unicode"
@@ -15,9 +14,8 @@ import (
 
 func matrixStyle(width, height int, capability style.Capability) def {
 	return def{
-		name: fmt.Sprintf("%s-%dx%d", capability, width, height),
-		reqs: style.SurfaceRequirements{MinWidth: width, MinHeight: height, Capability: capability},
-		p:    Params{BuildFn: buildMatrix},
+		id: style.ID{Cap: capability, W: width, H: height},
+		p:  Params{BuildFn: buildMatrix},
 	}
 }
 
@@ -28,7 +26,7 @@ var (
 )
 
 // A matrix has room for only one glyph; show the latest printable character.
-func buildMatrix(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func buildMatrix(snap source.Snapshot, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
 	vd := style.ViewData{}
 	bridge := ctx.Layout(0)
 	width, height := bridge.AvailableContentWidth(), bridge.AvailableContentHeight()
@@ -38,7 +36,7 @@ func buildMatrix(snap source.Snapshot, pol source.Policy, ctx style.StyleContext
 
 	ch, ok := lastMatrixCharacter(snap.Lines)
 	if !ok {
-		if pol.Raw {
+		if opt.Raw {
 			return vd
 		}
 		fg := colorWhite
@@ -48,7 +46,7 @@ func buildMatrix(snap source.Snapshot, pol source.Policy, ctx style.StyleContext
 				fg = color.RGBA{R: 64, G: 64, B: 64, A: 255}
 			}
 		}
-		if d.reqs.Capability == style.ColorFast {
+		if d.id.Cap == style.ColorFast {
 			switch {
 			case snap.Connected:
 				fg = colorSerialOK
@@ -60,8 +58,9 @@ func buildMatrix(snap source.Snapshot, pol source.Policy, ctx style.StyleContext
 		}
 		pixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
 		pixel.SetRGBA(0, 0, fg)
-		ox, oy := bridge.ContentOrigin()
-		vd.Sprites = []widgets.Sprite{{Image: pixel, Position: image.Pt(ox+width/2, oy+height/2), Label: "serial status"}}
+		wOx, wOy := bridge.ContentOrigin()
+		ox, oy := int(wOx), int(wOy) // world pixels
+		vd.Sprites = []widgets.Sprite{{Image: pixel, Place: widgets.At(image.Pt(ox+width/2, oy+height/2)), Label: "serial status"}}
 		return vd
 	}
 
@@ -88,9 +87,10 @@ func buildMatrix(snap source.Snapshot, pol source.Policy, ctx style.StyleContext
 	glyphWidth, glyphHeight := min(bounds.Dx(), width), min(bounds.Dy(), height)
 	imageOut := image.NewRGBA(image.Rect(0, 0, glyphWidth, glyphHeight))
 	draw.NearestNeighbor.Scale(imageOut, imageOut.Bounds(), glyph, bounds, draw.Src, nil)
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	vd.Sprites = []widgets.Sprite{{
-		Image: imageOut, Position: image.Pt(ox+(width-glyphWidth)/2, oy+(height-glyphHeight)/2),
+		Image: imageOut, Place: widgets.At(image.Pt(ox+(width-glyphWidth)/2, oy+(height-glyphHeight)/2)),
 		Label: "serial character",
 	}}
 	return vd

@@ -66,8 +66,6 @@ import font "github.com/databeast/cyberhud/display/surface/fonts"
 // runtime/ui. Any divergence between the face used for layout and the face used
 // for drawing reintroduces the mis-positioning class of bug described above.
 func (c Catalog) Entry(tier Tier) Entry {
-	tier = NormalizeTier(tier)
-
 	if e, ok := c.entries[tier]; ok && e.usable() {
 		return e
 	}
@@ -129,7 +127,7 @@ func (e Entry) usable() bool {
 func (c Catalog) MaxAdvance() int {
 	mc := c.minChars
 	if mc <= 0 {
-		mc = defaultMinChars
+		mc = LegibilityMinChars
 	}
 	if adv := c.width / mc; adv > 0 {
 		return adv
@@ -154,22 +152,6 @@ func (c Catalog) RequestedMinChars() int {
 		return c.minChars
 	}
 	return c.requestedMinChars
-}
-
-// NormalizeTier maps tier aliases onto their canonical constant.
-//
-// TierFullsize is a backward-compatibility alias for TierFull. It was previously
-// normalized inline inside Get only, which meant any other code path comparing
-// tier strings — iterating Tiers(), keying a map, logging — saw an alias that
-// matched nothing. Normalization belongs in one exported place so all paths agree.
-//
-// Unrecognized tiers are returned unchanged; callers decide whether to treat that
-// as an error ([Catalog.Get] reports absence) or to substitute ([Catalog.Entry]).
-func NormalizeTier(tier Tier) Tier {
-	if tier == TierFullsize {
-		return TierFull
-	}
-	return tier
 }
 
 // tierIndex returns the position of tier within the canonical ascending order,

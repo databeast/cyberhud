@@ -2,9 +2,9 @@ package styles
 
 // Core layout assembly for dashboard styles.
 //
-// Every per-resolution style in this package is declared as a `def` value in
-// its styles_WxH.go file: a name, the surface requirements it targets, and a
-// Params block of hand-tweakable layout selection. Edit declarations there for
+// Every per-resolution style in this package is declared as a `styleDef` value
+// in its styles_WxH.go file: its style.ID, the text it needs, and a Params
+// block of hand-tweakable layout selection. Edit declarations there for
 // display-specific tuning, or set Params.BuildFn for a fully bespoke layout.
 
 import (
@@ -29,50 +29,51 @@ const (
 // The zero value selects the mono skeleton layout.
 type Params struct {
 	Layout  Layout
-	BuildFn func(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData
+	BuildFn func(data source.View, ctx style.StyleContext, d styleDef) style.ViewData
 
 	// Decor is this style's decoration defaults (border frame, wallpaper),
 	// layered over the mode's. Nil leaves the mode's defaults in charge.
 	Decor decorations.Defaults
 }
 
-// styleDef is the declaration form of a dashboard style: name + surface requirements
-// + layout tweaks. It implements style.Style[source.DashboardContent, source.Policy].
+// styleDef is the declaration form of a dashboard style: its identity, the
+// text it needs the panel to hold, and its layout tweaks. It implements
+// style.Style[source.View].
 type styleDef struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.DashboardContent, source.Policy] = styleDef{}
+var _ style.Style[source.View] = styleDef{}
 
-func (d styleDef) Name() string { return d.name }
+func (d styleDef) ID() style.ID { return d.id }
 
 // DecorationDefaults implements style.DecorationDefaulter.
 func (d styleDef) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
-func (d styleDef) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d styleDef) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d styleDef) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d styleDef) Build(data source.DashboardContent, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d styleDef) Build(v source.View, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(v, ctx, d)
 	}
 	switch d.p.Layout {
 	case LayoutGrayscaleDashboard:
-		return buildGrayscaleDashboard(data, ctx)
+		return buildGrayscaleDashboard(v.DashboardContent, ctx)
 	case LayoutColorSkeleton:
-		return buildColorSkeleton(data, ctx)
+		return buildColorSkeleton(v.DashboardContent, ctx)
 	case LayoutColorFastSkeleton:
-		return buildColorFastSkeleton(data, ctx)
+		return buildColorFastSkeleton(v.DashboardContent, ctx)
 	case LayoutCompactLandscape:
-		return compactLandscapeLayout(data, pol, ctx)
+		return compactLandscapeLayout(v, ctx)
 	case LayoutCompactPortrait:
-		return compactPorttraitLayout(data, pol, ctx)
+		return compactPorttraitLayout(v, ctx)
 	default:
-		return buildMonoSkeleton(data, ctx)
+		return buildMonoSkeleton(v.DashboardContent, ctx)
 	}
 }

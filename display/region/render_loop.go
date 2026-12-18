@@ -3,6 +3,7 @@ package region
 import (
 	"log"
 	"runtime/debug"
+	"sync"
 	"time"
 
 	"github.com/databeast/cyberhud/hardware/input"
@@ -10,12 +11,14 @@ import (
 
 // Renderer is the RenderLoop-layer interface called once per region per tick
 // cycle to produce the current frame's visual content. Implementations
-// typically delegate to the Region's active [ModeInstance].
+// typically delegate to the Region's active [modeapi.ModeInstance].
 type Renderer interface {
-	// Render renders the current frame for the given Region r.
+	// Render renders the current frame for the given Region r. lc switches
+	// modes from the render goroutine; it is nil when r is rendered without a
+	// RenderLoop (tests, the snapshot harness), and then no switch is made.
 	// Returns an error if rendering fails; the RenderLoop logs the error
 	// and skips the Region for that frame.
-	Render(r *Region) error
+	Render(r *Region, lc LoopControl) error
 }
 
 // InputDispatcher is the RenderLoop-layer interface that routes hardware input
@@ -24,8 +27,9 @@ type Renderer interface {
 type InputDispatcher interface {
 	// Dispatch delivers the input event ev to Region r, which holds input
 	// focus. Implementations typically forward the event to the Region's
-	// active ModeInstance action handler.
-	Dispatch(r *Region, ev input.Event)
+	// active modeapi.ModeInstance action handler, and make the switch a
+	// handler asks for through lc.
+	Dispatch(r *Region, ev input.Event, lc LoopControl)
 }
 
 // PerRegionTicker is a RenderLoop-layer type that tracks the next-fire time for
@@ -77,7 +81,7 @@ func WithInputDispatcher(d InputDispatcher) RenderLoopOption {
 
 // WithTickRateResolver returns a [RenderLoopOption] that sets the
 // [TickRateResolver] used to determine per-region tick intervals. The resolver
-// queries registered [TickRateProvider] values to derive each region's refresh
+// queries registered [modeapi.TickRateProvider] values to derive each region's refresh
 // rate. When a resolver is configured, [RenderLoop.Run] uses per-region
 // deadline scheduling instead of the single global ticker, allowing regions
 // with different refresh requirements to coexist efficiently.
@@ -96,6 +100,7 @@ type RenderLoop struct {
 	events           <-chan input.Event
 	tick             time.Duration
 	stopCh           chan struct{}
+	stopOnce         sync.Once
 	renderer         Renderer
 	dispatcher       InputDispatcher
 	tickRateResolver TickRateResolver
@@ -139,10 +144,9 @@ func NewRenderLoop(rm *RegionManager, fp *FlushPath, events <-chan input.Event, 
 
 // Stop signals the render loop to terminate. The currently executing frame
 // completes, and then [RenderLoop.Run] returns. Stop may be called from any
-// goroutine. Calling Stop more than once panics (it closes the internal stop
-// channel).
+// goroutine, any number of times (Req 31.4).
 func (rl *RenderLoop) Stop() {
-	close(rl.stopCh)
+	rl.stopOnce.Do(func() { close(rl.stopCh) })
 }
 
 // Apply applies one or more [RenderLoopOption] values to the RenderLoop after
@@ -212,6 +216,7 @@ func (rl *RenderLoop) Run() {
 	defer rl.rm.releaseFromLoop()
 	rl.applyPendingLayouts()
 	rl.rm.applyPendingModes()
+	rl.bootstrap()
 
 	// Step 1: Initialize per-region tickers before anything else.
 	// Tickers must exist before the first render because renderDueRegions
@@ -285,6 +290,15 @@ func (rl *RenderLoop) runGlobalTicker() {
 			rl.renderFrame()
 			rl.flush()
 			rl.processInput()
+		case ev, ok := <-rl.events:
+			// Input wakes the loop: the focused region shows the press now,
+			// not at the next tick (Req 35).
+			if r := rl.dispatchInput(rl.receiveInput(ev, ok)); r != nil {
+				rl.applyPendingLayouts()
+				rl.rm.applyPendingModes()
+				rl.safeRender(r)
+				rl.flush()
+			}
 		case <-ticker.C:
 			frameStart := time.Now()
 
@@ -313,6 +327,7 @@ func (rl *RenderLoop) runPerRegion() {
 		// Compute minimum sleep duration across all region deadlines.
 		sleepDur := rl.minSleepDuration()
 
+		var pressed *Region
 		if sleepDur > 0 {
 			timer := time.NewTimer(sleepDur)
 			select {
@@ -323,6 +338,11 @@ func (rl *RenderLoop) runPerRegion() {
 				// A mode change was requested; handle it now, not at the
 				// next deadline (which may be seconds away).
 				timer.Stop()
+			case ev, ok := <-rl.events:
+				// Input wakes the loop too, and the focused region renders
+				// this pass rather than at its deadline (Req 35).
+				timer.Stop()
+				pressed = rl.dispatchInput(rl.receiveInput(ev, ok))
 			case <-timer.C:
 			}
 		} else {
@@ -345,8 +365,12 @@ func (rl *RenderLoop) runPerRegion() {
 		changed := rl.rm.applyPendingModes()
 		rl.rederiveTickIntervals()
 		// A region that just switched mode renders immediately rather than
-		// waiting out the previous mode's interval.
+		// waiting out the previous mode's interval, and so does one that
+		// just took input.
 		rl.markDue(changed, now)
+		if pressed != nil {
+			rl.markDue([]*Region{pressed}, now)
+		}
 
 		// Render only regions whose deadline has elapsed.
 		rl.renderDueRegions(now)
@@ -454,10 +478,13 @@ func (rl *RenderLoop) safeRender(r *Region) {
 		}
 	}()
 
-	if err := rl.renderer.Render(r); err != nil {
+	if err := rl.renderer.Render(r, rl); err != nil {
 		log.Printf("render loop: error rendering region %q: %v", r.Name(), err)
 	}
 	r.present()
+	if r.Instance() != nil {
+		rl.handOff(r, r.Clock().Now())
+	}
 }
 
 // flush calls FlushPath.Flush to push all Physical Screens.
@@ -472,38 +499,53 @@ func (rl *RenderLoop) flush() {
 
 // processInput drains all pending input events and dispatches them to the
 // input-active Region.
-func (rl *RenderLoop) processInput() {
-	if rl.events == nil {
-		return
-	}
+func (rl *RenderLoop) processInput() { rl.dispatchInput(nil) }
 
-	activeRegion := rl.rm.InputActiveRegion()
-	if activeRegion == nil {
-		// No input-active region; drain events without dispatching.
-		for {
-			select {
-			case _, ok := <-rl.events:
-				if !ok {
-					return
-				}
-			default:
-				return
-			}
+// dispatchInput dispatches first, when not nil (an event the scheduling
+// select already received), then every pending event, to the input-active
+// Region, which it returns (nil if there is none or nothing was dispatched).
+// A closed events channel is dropped so the selects stop waking on it.
+func (rl *RenderLoop) dispatchInput(first *input.Event) *Region {
+	if rl.events == nil && first == nil {
+		return nil
+	}
+	active := rl.rm.InputActiveRegion()
+	dispatched := false
+	deliver := func(ev input.Event) {
+		if active != nil && rl.dispatcher != nil {
+			rl.dispatcher.Dispatch(active, ev, rl)
+			dispatched = true
 		}
 	}
-
-	// Drain all pending events.
-	for {
+	if first != nil {
+		deliver(*first)
+	}
+drain:
+	for rl.events != nil {
 		select {
 		case ev, ok := <-rl.events:
 			if !ok {
-				return
+				rl.events = nil
+				break drain
 			}
-			if rl.dispatcher != nil {
-				rl.dispatcher.Dispatch(activeRegion, ev)
-			}
+			deliver(ev)
 		default:
-			return
+			break drain
 		}
 	}
+	if !dispatched {
+		return nil
+	}
+	return active
+}
+
+// receiveInput turns a receive from the events channel in a scheduling select
+// into an event to dispatch, or nil when the channel was closed (and is then
+// dropped).
+func (rl *RenderLoop) receiveInput(ev input.Event, ok bool) *input.Event {
+	if !ok {
+		rl.events = nil
+		return nil
+	}
+	return &ev
 }

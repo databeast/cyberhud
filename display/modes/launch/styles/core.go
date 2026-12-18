@@ -21,29 +21,30 @@ type Params struct {
 	Color bool
 
 	// BuildFn, when set, replaces the engine entirely for this style.
-	BuildFn func(source.Snapshot, source.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(source.Snapshot, style.StyleContext, def) style.ViewData
 }
 
-// def is the declaration form of a launch style: name + surface requirements +
-// engine selection. It implements style.Style[source.Snapshot, source.Policy].
+// def is the declaration form of a launch style: its identity, the text it
+// needs the panel to hold, and engine selection. The snapshot is the view:
+// launch's styles read no policy.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.Snapshot, source.Policy] = def{}
+var _ style.Style[source.Snapshot] = def{}
 
-func (d def) Name() string                            { return d.name }
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) ID() style.ID                            { return d.id }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(snap source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(snap source.Snapshot, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(snap, pol, ctx, d)
+		return d.p.BuildFn(snap, ctx, d)
 	}
-	return buildTail(snap, pol, ctx, d)
+	return buildTail(snap, ctx, d)
 }

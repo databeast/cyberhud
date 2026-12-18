@@ -1,7 +1,7 @@
-// Package attract_geometric implements the "attract_geometric" display mode for
-// the cyberHUD framework: clusters of overlapping rectangles that fade in and
-// out on independent sinusoidal cycles, a distance-based glow on the largest
-// rectangle of each cluster, and drifting pseudocode text fragments.
+// Package attract_geometric implements the "attract_geometric" display mode:
+// clusters of overlapping rectangles that fade in and out on independent
+// sinusoidal cycles, a distance-based glow on the largest rectangle of each
+// cluster, and drifting pseudocode text fragments.
 //
 // The effect is a port of the website's geometric background animation
 // (website/src/animations/geometric/). The generation rules (cluster layout,
@@ -11,47 +11,37 @@
 //
 // # Package layout: who owns what
 //
+// It is an attractkit mode (see display/modes/attractkit):
+//
 //   - source/ owns the data and the maths: types.go (clusters, rectangles,
 //     fragments), cluster_gen.go (generation), fade.go and zone.go (opacity
-//     rules), fragments.go (the text pool and scheduling), constants.go, and
-//     policy.go (the Policy, its option metadata, normalization and
-//     fingerprint). render.go rasterizes a set of clusters and fragments at an
-//     instant into an image.RGBA.
-//   - state.go owns time. The per-instance State embeds
-//     displaymodes.Animation, so it reads only the region clock, and the speed
-//     policy drives that clock through ApplySpeed. It advances the simulation
-//     (cluster fade-in, rectangle replacement, fragment lifecycle, adaptive
-//     cluster reduction in performance.go).
-//   - render.go and slow.go own the mode lifecycle. BuildView renders the frame
-//     (live on fast panels, a cached settled frame on slow panels), resolves
-//     the style, and hands the style a source.GeometricFrame.
-//   - styles/ owns placement only. A style receives the rendered frame and
-//     places it on the panel. It never reads a clock and never touches the
-//     simulation. Attract modes may use one parameterized style struct per
-//     capability to cover many resolutions (see display/modes/CODINGSTYLE.md);
-//     every style name is <capability>-<W>x<H>.
-//   - cmd.go, snapshotter.go and policy.go wire the policy into the catalog,
-//     the console command (cmdutil.CmdHandler) and policy persistence, so
-//     `display attract_geometric key=value` works and is saved by
-//     `freeze policy`. The option metadata and snapshot map come from
-//     source.Policy itself.
-//   - tick_rate.go registers a 33ms render cadence.
+//     rules), fragments.go (the text pool and fragment opacity),
+//     constants.go, and policy.go (the knobs as policykit keys). render.go
+//     rasterizes a set of clusters and fragments at an instant.
+//   - scene/ is the effect as a pure function of the scene's time T (the
+//     region clock at the speed knob) and seed. The clusters are laid out
+//     from the seed and the panel; a rectangle is replaced each time it fades
+//     out completely, by one hashed from its place and generation; fragments
+//     come on a schedule of slots.
+//   - policy.go registers the mode with kit.NewMode: continuous play, every
+//     kit effect off by default.
+//   - styles/ holds one file per resolution, each style calling the shared
+//     stageBuild engine; registry.go lists them in order.
 //
 // # Panels of every kind
 //
-// Panel capability decides behavior: a fast panel animates; a slow (e-paper)
-// panel gets one settled frame with every cluster fully faded in and no
-// fragments, re-rendered only when the policy or the panel size changes.
-// Panels with a shortest side under 80 pixels get no fragments, and panels of
-// 16x8 or smaller have the policy tuned down (lowres.go). Rectangle and font
-// sizes scale down on panels under 240 pixels (scale.go).
+// A fast panel animates; a slow (e-paper) panel gets one settled frame with
+// every cluster fully faded in and no fragments. Panels with a shortest side
+// under 80 pixels get no fragments, and panels of 16x8 or smaller have the
+// knobs tuned down. Rectangle and font sizes scale down on panels under 240
+// pixels.
 //
 // # Policy
 //
 // speed scales the animation clock, density scales the cluster count,
-// glow_intensity scales the glow on the largest rectangle of each cluster.
-// fragment_rate is accepted, validated and persisted, but nothing reads it yet:
-// fragment spawning uses the fixed MinSpawnInterval.
+// glow_intensity scales the glow on the largest rectangle of each cluster, and
+// fragment_rate scales how often fragments come: one slot every three seconds
+// at 1, none at 0.
 //
 // # Tests and snapshots
 //

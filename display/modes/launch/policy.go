@@ -1,8 +1,7 @@
 package launch
 
 import (
-	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/launch/source"
 )
 
@@ -11,38 +10,25 @@ type Snapshot = source.Snapshot
 
 func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
+// policy is the mode's live policy; source.Keys declares it. Every change is
+// handed to the launcher, which restarts the process when the command changed.
+var policy = policykit.New(policykit.Spec[Policy]{
+	Verb:     "launch",
+	Default:  source.DefaultPolicy,
+	Keys:     source.Keys,
+	OnChange: func(_, next Policy) { source.SetPolicy(next) },
+	Subcommands: map[string]func([]string) string{
+		"clear": func([]string) string {
+			source.Clear()
+			return "OK launch cleared"
+		},
+	},
+	ExtraUsage: " | launch clear",
+})
+
 // PolicySnapshot returns the current launch policy.
-func PolicySnapshot() Policy { return source.PolicySnapshot() }
+func PolicySnapshot() Policy { return policy.Get() }
 
 // SetPolicy updates the launch policy. Changing the command restarts the
 // process when the mode is active.
-func SetPolicy(p Policy) { source.SetPolicy(p) }
-
-// launchSnapshotter implements catalog.PolicySnapshotter for the launch mode.
-type launchSnapshotter struct{}
-
-func (launchSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return PolicySnapshot().ToMap()
-}
-
-func (launchSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := DefaultPolicy()
-	if s, ok := data["command"].(string); ok {
-		p.Command = s
-	}
-	if s, ok := data["on_exit"].(string); ok {
-		p.OnExit = s
-	}
-	if n, ok := cmdutil.ToInt(data["restart_ms"]); ok {
-		p.RestartMS = n
-	}
-	if n, ok := cmdutil.ToInt(data["lines"]); ok {
-		p.MaxLines = n
-	}
-	SetPolicy(p)
-	return nil
-}
-
-func init() {
-	catalog.RegisterSnapshotter("launch", launchSnapshotter{})
-}
+func SetPolicy(p Policy) { policy.Set(p) }

@@ -89,7 +89,7 @@ func TestProperty3_WidthSafetySelect(t *testing.T) {
 			tiercatalog.TierSmall,
 			tiercatalog.TierNormal,
 			tiercatalog.TierLarge,
-			tiercatalog.TierFullsize,
+			tiercatalog.TierFull,
 		}
 
 		for _, tier := range tiers {
@@ -289,7 +289,7 @@ func TestProperty7_DeterminismSelect(t *testing.T) {
 			tiercatalog.TierSmall,
 			tiercatalog.TierNormal,
 			tiercatalog.TierLarge,
-			tiercatalog.TierFullsize,
+			tiercatalog.TierFull,
 		}).Draw(t, "reqTier")
 
 		req := tierselect.Request{
@@ -590,7 +590,7 @@ func TestSelectMulti(t *testing.T) {
 		{Family: "terminus", Tier: tiercatalog.TierLarge},
 		{Family: "cozette", Tier: tiercatalog.TierLarge},
 		{Family: "spleen", Tier: tiercatalog.TierSmall},
-		{Family: "spleen", Tier: tiercatalog.TierFullsize},
+		{Family: "spleen", Tier: tiercatalog.TierFull},
 	}
 
 	faces := tierselect.SelectMulti(cat, reqs)

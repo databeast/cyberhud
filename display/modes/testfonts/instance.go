@@ -3,11 +3,9 @@ package testfonts
 import (
 	"time"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
-	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 var nowFunc = time.Now
@@ -16,11 +14,11 @@ func init() {
 	displaymodes.RegisterFactory("testfonts", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the testfonts mode.
-type instance struct{}
+// instance implements modeapi.ModeInstance for the testfonts mode.
+type instance struct{ displaymodes.PanelHints }
 
-func newInstance() displaymodes.ModeInstance {
-	return &instance{}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
 func (i *instance) ID() string { return "testfonts" }
@@ -29,12 +27,12 @@ func (i *instance) Activate() {} // testfonts has no background work
 
 func (i *instance) Deactivate() {} // testfonts has no background work
 
-func (i *instance) ActionHandler() action.Handler { return Handler{} }
+func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
 
 func (i *instance) BuildView() style.ViewData {
-	hints, ok := modehints.Current()
+	hints, ok := i.Hints()
 	if !ok {
-		return style.ViewData{Items: []string{"error"}}
+		return style.PlainText("error")
 	}
 	view := BuildView(hints, nowFunc())
 	state := style.ViewData{
@@ -42,12 +40,4 @@ func (i *instance) BuildView() style.ViewData {
 	}
 
 	return state
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	hints, ok := modehints.Current()
-	if !ok {
-		return 0 // no hints yet; key changes once hints propagate
-	}
-	return region.CalcRegionCacheKey(RenderCacheKey(hints, nowFunc()))
 }

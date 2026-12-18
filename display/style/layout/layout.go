@@ -3,19 +3,24 @@
 // system's style implementations.
 //
 // Styles need to position sprites relative to text rows (e.g., "3px below the
-// last text row"). Without the bridge, each style duplicates the renderer's
-// layout math (rowHeight, content origin, title bar offset, padding inset),
-// leading to subtle bugs when one copy diverges from another.
+// last text row"). Without the calculator, each style duplicates the
+// renderer's layout math (row heights, content origin, padding inset), leading
+// to subtle bugs when one copy diverges from another.
 //
-// The bridge is constructed from [textlayout.TextHints] and a [BridgeConfig],
-// performs defensive clamping at construction time, and exposes query methods
-// for pixel positioning. All arithmetic is integer-only with no side effects,
-// making the bridge safe for concurrent use without synchronization.
+// The calculator is constructed from [textlayout.TextHints] and a
+// [BridgeConfig], performs defensive clamping at construction time, and
+// exposes query methods for pixel positioning. It holds no font: every
+// measuring query takes the [Metrics] of the font the row is drawn with.
+// Positions come back typed by frame: [TTYX]/[TTYY] within the text block,
+// [WorldX]/[WorldY] in the region. All arithmetic is integer-only with no side
+// effects, making the calculator safe for concurrent use without
+// synchronization.
 package layout
 
 import (
 	"image"
 
+	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
@@ -25,12 +30,26 @@ import (
 // subregion floating inside the region, so a TTY coordinate only becomes a world
 // pixel after its origin offset is added.
 //
-// World-relative pixels stay plain int / image.Point. Object-relative (TTY) pixels
-// are these distinct types so a TTY value cannot be silently assigned into a
-// world-space field (e.g. widgets.Sprite.Position) — that assignment is the
-// recurring footgun. Cross the boundary deliberately via LayoutCalculator.TTYToPixel.
+// Object-relative (TTY) pixels are these distinct types so a TTY value cannot
+// be silently assigned into a world-space position (a sprite's placement) —
+// that assignment is the recurring footgun. Cross the boundary deliberately
+// via LayoutCalculator.TTYToPixel.
 type TTYX int
 type TTYY int
+
+// WorldX and WorldY are panel-absolute (world) pixel coordinates in the
+// region: what the calculator's origin, row and anchor queries return. A
+// sprite is placed in world pixels, so a world value becomes an image.Point
+// through an explicit int conversion; a TTY value must first go through
+// TTYToPixel.
+type WorldX int
+type WorldY int
+
+// Cell is a character cell of the text grid: a row and a column, counted
+// from the content origin in some font's rows and advances.
+type Cell struct {
+	Row, Col int
+}
 
 // BridgeConfig holds the inset configuration
 // needed to construct a LayoutCalculator.
@@ -59,7 +78,19 @@ type Metrics struct {
 	advance    int
 	glyphWidth int // width of a single glyph's ink box; <= advance (advance adds inter-glyph spacing)
 	rowHeight  int
-	fontID     string // the face these metrics belong to; for diagnostics
+	fontID     font.ID // the face these metrics belong to
+	pin        string  // why the face was pinned past the tier lookup; see fontpin
+}
+
+// PinReason is why these metrics' face was pinned past the region's tier
+// lookup (display/style/fontpin), or "" for a face the lookup chose.
+func (m Metrics) PinReason() string { return m.pin }
+
+// WithPin returns m recording reason as why its face was pinned. Only
+// display/style/fontpin calls it.
+func (m Metrics) WithPin(reason string) Metrics {
+	m.pin = reason
+	return m
 }
 
 // Advance returns the glyph advance in pixels (one glyph's horizontal step,
@@ -75,7 +106,7 @@ func (m Metrics) GlyphWidth() int { return m.glyphWidth }
 func (m Metrics) RowHeight() int { return m.rowHeight }
 
 // FontID returns the identifier of the face these metrics describe.
-func (m Metrics) FontID() string { return m.fontID }
+func (m Metrics) FontID() font.ID { return m.fontID }
 
 // Usable reports whether these metrics carry positive advance and row height.
 func (m Metrics) Usable() bool { return m.advance > 0 && m.rowHeight > 0 }
@@ -90,7 +121,7 @@ func (m Metrics) Usable() bool { return m.advance > 0 && m.rowHeight > 0 }
 // advance if a caller genuinely only has the advance, which makes TextWidth
 // conservative (it will over-estimate the final glyph by the advance gap) rather
 // than wrong.
-func NewMetrics(advance, glyphWidth, rowHeight int, fontID string) Metrics {
+func NewMetrics(advance, glyphWidth, rowHeight int, fontID font.ID) Metrics {
 	return Metrics{advance: advance, glyphWidth: glyphWidth, rowHeight: rowHeight, fontID: fontID}
 }
 
@@ -191,11 +222,11 @@ func (lb LayoutCalculator) AvailableContentWidth() int {
 // RowY returns the Y pixel coordinate where text row n begins, plus an optional
 // vertical pixel offset, for rows of the given font's height. Negative row
 // indices are clamped to zero. The result is not clamped to the panel height.
-func (lb LayoutCalculator) RowY(n, offsetPx int, m Metrics) int {
+func (lb LayoutCalculator) RowY(n, offsetPx int, m Metrics) WorldY {
 	if n < 0 {
 		n = 0
 	}
-	return lb.contentOriginY + n*m.rowHeight + offsetPx
+	return WorldY(lb.contentOriginY + n*m.rowHeight + offsetPx)
 }
 
 // MaxChars returns how many glyphs of the given font fit across the content
@@ -209,33 +240,33 @@ func (lb LayoutCalculator) MaxChars(m Metrics) int {
 
 // RowBottomY returns the Y pixel coordinate of the bottom edge of text row n for
 // rows of the given font's height. Negative row indices are clamped to zero.
-func (lb LayoutCalculator) RowBottomY(n int, m Metrics) int {
+func (lb LayoutCalculator) RowBottomY(n int, m Metrics) WorldY {
 	if n < 0 {
 		n = 0
 	}
-	return lb.contentOriginY + (n+1)*m.rowHeight
+	return WorldY(lb.contentOriginY + (n+1)*m.rowHeight)
 }
 
 // RowX returns the X pixel coordinate for a given character offset within a text
 // row, for the given font. The base is always contentOriginX (the padding
 // inset). Negative char offsets are treated as zero. Not clamped to panel width.
-func (lb LayoutCalculator) RowX(charOffset int, m Metrics) int {
+func (lb LayoutCalculator) RowX(charOffset int, m Metrics) WorldX {
 	if charOffset < 0 {
 		charOffset = 0
 	}
-	return lb.contentOriginX + charOffset*m.advance
+	return WorldX(lb.contentOriginX + charOffset*m.advance)
 }
 
-// ContentOrigin returns the (X, Y) pixel coordinates of the content area's
+// ContentOrigin returns the world pixel coordinates of the content area's
 // top-left corner.
-func (lb LayoutCalculator) ContentOrigin() (int, int) {
-	return lb.contentOriginX, lb.contentOriginY
+func (lb LayoutCalculator) ContentOrigin() (WorldX, WorldY) {
+	return WorldX(lb.contentOriginX), WorldY(lb.contentOriginY)
 }
 
 // ContentCenter returns the center pixel coordinates (X, Y) of the available
 // content area. When available width or height is zero, the center degenerates
 // to the content origin coordinate for that axis.
-func (lb LayoutCalculator) ContentCenter() (int, int) {
+func (lb LayoutCalculator) ContentCenter() (WorldX, WorldY) {
 	w := lb.availableContentWidth
 	if w < 0 {
 		w = 0
@@ -244,9 +275,7 @@ func (lb LayoutCalculator) ContentCenter() (int, int) {
 	if h < 0 {
 		h = 0
 	}
-	centerX := lb.contentOriginX + w/2
-	centerY := lb.contentOriginY + h/2
-	return centerX, centerY
+	return WorldX(lb.contentOriginX + w/2), WorldY(lb.contentOriginY + h/2)
 }
 
 // RemainingSpace returns how many vertical pixels remain after n text rows of
@@ -277,11 +306,11 @@ func (lb LayoutCalculator) MaxVisibleRows(m Metrics) int {
 
 // ItemsBottomY returns the Y pixel coordinate immediately below the last of
 // itemCount text rows of the given font. Negative item counts are treated as zero.
-func (lb LayoutCalculator) ItemsBottomY(itemCount int, m Metrics) int {
+func (lb LayoutCalculator) ItemsBottomY(itemCount int, m Metrics) WorldY {
 	if itemCount < 0 {
 		itemCount = 0
 	}
-	return lb.contentOriginY + itemCount*m.rowHeight
+	return WorldY(lb.contentOriginY + itemCount*m.rowHeight)
 }
 
 // TextPixelWidth returns the pixel width of charCount glyphs of the given font,
@@ -342,7 +371,7 @@ func (lb LayoutCalculator) CenterBlockY(rowHeights []int, spacing int) TTYY {
 // clamped to [1, 8].
 // When only one row is visible, spacing is 0.
 // The content block is vertically centered in the available space.
-func (lb LayoutCalculator) FitRows(rowHeights []int) (spacing int, offsetY int, visibleCount int) {
+func (lb LayoutCalculator) FitRows(rowHeights []int) (spacing int, offsetY TTYY, visibleCount int) {
 	if len(rowHeights) == 0 {
 		return 0, 0, 0
 	}
@@ -398,10 +427,7 @@ func (lb LayoutCalculator) FitRows(rowHeights []int) (spacing int, offsetY int, 
 
 	// Vertical centering.
 	contentBlockH := totalRowH + spacing*(visibleCount-1)
-	offsetY = (ach - contentBlockH) / 2
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY = TTYY(max(0, (ach-contentBlockH)/2))
 
 	return spacing, offsetY, visibleCount
 }
@@ -417,26 +443,26 @@ func sumRowHeights(heights []int) int {
 
 // BottomAnchorY returns the Y coordinate for an element anchored at the bottom
 // of the content area. Returns ContentOrigin.Y when element overflows.
-func (lb LayoutCalculator) BottomAnchorY(elementHeight int) int {
+func (lb LayoutCalculator) BottomAnchorY(elementHeight int) WorldY {
 	if elementHeight <= 0 {
-		return lb.contentOriginY + lb.availableContentHeight
+		return WorldY(lb.contentOriginY + lb.availableContentHeight)
 	}
 	if elementHeight > lb.availableContentHeight {
-		return lb.contentOriginY
+		return WorldY(lb.contentOriginY)
 	}
-	return lb.contentOriginY + lb.availableContentHeight - elementHeight
+	return WorldY(lb.contentOriginY + lb.availableContentHeight - elementHeight)
 }
 
 // TopRightAnchorX returns the X coordinate for an element anchored at the right
 // edge of the content area. Returns ContentOrigin.X when element overflows.
-func (lb LayoutCalculator) TopRightAnchorX(elementWidth int) int {
+func (lb LayoutCalculator) TopRightAnchorX(elementWidth int) WorldX {
 	if elementWidth <= 0 {
-		return lb.contentOriginX + lb.availableContentWidth
+		return WorldX(lb.contentOriginX + lb.availableContentWidth)
 	}
 	if elementWidth > lb.availableContentWidth {
-		return lb.contentOriginX
+		return WorldX(lb.contentOriginX)
 	}
-	return lb.contentOriginX + lb.availableContentWidth - elementWidth
+	return WorldX(lb.contentOriginX + lb.availableContentWidth - elementWidth)
 }
 
 // NewLayoutBridge constructs a LayoutCalculator from the given TextHints and
@@ -555,7 +581,7 @@ func (lb LayoutCalculator) LayoutRows(rows []RowInput) RowsResult {
 	return RowsResult{
 		Offsets:      offsets,
 		RowHeights:   rowHeights,
-		OffsetY:      TTYY(offsetY),
+		OffsetY:      offsetY,
 		Spacing:      spacing,
 		VisibleCount: visibleCount,
 	}
@@ -564,9 +590,9 @@ func (lb LayoutCalculator) LayoutRows(rows []RowInput) RowsResult {
 // TTYToPixel projects a coordinate from the TTY text-block frame into
 // panel-absolute (world) pixel space by adding the block's content origin
 // (padding inset). This is the sanctioned, deliberate crossing from
-// object-relative to world-relative coordinates — e.g. to pin a widgets.Sprite
-// beside a specific text row. The returned image.Point is world-space and may be
-// assigned directly to Sprite.Position.
+// object-relative to world-relative coordinates — e.g. to pin a sprite beside
+// a specific text row. The returned image.Point is world-space, ready for a
+// sprite's placement.
 func (lb LayoutCalculator) TTYToPixel(x TTYX, y TTYY) image.Point {
 	return image.Point{
 		X: lb.contentOriginX + int(x),
@@ -574,17 +600,17 @@ func (lb LayoutCalculator) TTYToPixel(x TTYX, y TTYY) image.Point {
 	}
 }
 
-// CellToPixel returns the world pixel of the top-left corner of the character
-// cell at (row, col), measured with font m. Negative row/col clamp to 0.
-// Not clamped to the panel.
-func (lb LayoutCalculator) CellToPixel(row, col int, m Metrics) image.Point {
-	return image.Point{X: lb.RowX(col, m), Y: lb.RowY(row, 0, m)}
+// CellToPixel returns the world pixel of the top-left corner of cell c,
+// measured with font m. A negative row or column clamps to 0. Not clamped to
+// the panel.
+func (lb LayoutCalculator) CellToPixel(c Cell, m Metrics) image.Point {
+	return image.Point{X: int(lb.RowX(c.Col, m)), Y: int(lb.RowY(c.Row, 0, m))}
 }
 
-// CellRect returns the world pixel rectangle covered by the character cell at
-// (row, col), measured with font m. Negative row/col clamp to 0.
-func (lb LayoutCalculator) CellRect(row, col int, m Metrics) image.Rectangle {
-	min := lb.CellToPixel(row, col, m)
+// CellRect returns the world pixel rectangle covered by cell c, measured with
+// font m. A negative row or column clamps to 0.
+func (lb LayoutCalculator) CellRect(c Cell, m Metrics) image.Rectangle {
+	min := lb.CellToPixel(c, m)
 	return image.Rectangle{
 		Min: min,
 		Max: image.Point{X: min.X + m.advance, Y: min.Y + m.rowHeight},
@@ -592,31 +618,26 @@ func (lb LayoutCalculator) CellRect(row, col int, m Metrics) image.Rectangle {
 }
 
 // PixelToCell is the inverse of CellToPixel: it maps a world pixel to the
-// (row, col) of the character cell containing it. ok is false when m is
-// unusable or p lies left of or above the content origin, or at or beyond the
-// right edge of the content width.
-func (lb LayoutCalculator) PixelToCell(p image.Point, m Metrics) (row, col int, ok bool) {
+// cell containing it. ok is false when m is unusable or p lies left of or
+// above the content origin, or at or beyond the right edge of the content
+// width.
+func (lb LayoutCalculator) PixelToCell(p image.Point, m Metrics) (c Cell, ok bool) {
 	if !m.Usable() {
-		return 0, 0, false
+		return Cell{}, false
 	}
 	dx, dy := p.X-lb.contentOriginX, p.Y-lb.contentOriginY
 	if dx < 0 || dy < 0 || dx >= lb.availableContentWidth {
-		return 0, 0, false
+		return Cell{}, false
 	}
-	return dy / m.rowHeight, dx / m.advance, true
+	return Cell{Row: dy / m.rowHeight, Col: dx / m.advance}, true
 }
 
 // InlineWidgetBounds returns the pixel rectangle for a widget placed to the
-// right of text at the given character offset on a specific row, measured with
-// the row's font m. Negative rowIndex and charOffset are clamped to 0.
-// When Min.X > Max.X, returns an empty rectangle.
-func (lb LayoutCalculator) InlineWidgetBounds(rowIndex, charOffset, rowHeight int, m Metrics) image.Rectangle {
-	if rowIndex < 0 {
-		rowIndex = 0
-	}
-	if charOffset < 0 {
-		charOffset = 0
-	}
+// right of text from cell c to the content's right edge, one row of font m
+// tall. A negative row or column clamps to 0. When the cell starts past the
+// right edge, returns an empty rectangle.
+func (lb LayoutCalculator) InlineWidgetBounds(c Cell, m Metrics) image.Rectangle {
+	rowIndex, charOffset, rowHeight := max(c.Row, 0), max(c.Col, 0), m.rowHeight
 
 	minX := lb.contentOriginX + charOffset*m.advance
 	minY := lb.contentOriginY + rowIndex*rowHeight

@@ -6,7 +6,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// zmqRegistry is the per-mode StyleRegistry for the ZMQ display mode.
+// zmqRegistry is the per-mode style registry for the ZMQ display mode.
 //
 // Styles follow the <capability>-<WxH> naming convention and the per-resolution
 // pattern shared by the mature modes (serial, thermal, clock): one style per
@@ -19,7 +19,7 @@ import (
 // The first registered style is the default (used when there is a fitness tie
 // or no panel hints). color-fast-240x240 is a common square TFT profile and
 // matches the resolution of the previous default.
-var zmqRegistry = style.NewRegistry[content.ZMQData, content.Policy](
+var zmqRegistry = style.NewRegistry[content.ZMQData](
 	// Default + a common colour profile.
 	styles.ColorFast240x240Style,
 

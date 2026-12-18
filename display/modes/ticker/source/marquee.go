@@ -77,7 +77,7 @@ func ensureStrips(hints textlayout.TextHints, directives []LineDirective, policy
 		}
 
 		lineY := borderInset + i*metrics.RowHeight
-		speed := 1000.0 / (float64(policy.AutoScrollMS) * float64(metrics.GlyphAdvance))
+		speed := 1000.0 / (float64(policy.AutoScroll.Milliseconds()) * float64(metrics.GlyphAdvance))
 
 		strips[i] = marquee.New(marquee.Config{
 			Bounds:    image.Rect(borderInset, lineY, hints.PixelWidth-borderInset, lineY+metrics.RowHeight),

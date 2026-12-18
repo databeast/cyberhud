@@ -78,15 +78,7 @@ panel size.
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| port | string | Serial port device path (empty enables auto-select) | (empty) | any valid device path, or empty for auto-select |
-| baud | int | Baud rate for serial communication | 115200 | any integer >= 1 |
-| lines | int | Number of lines to keep in the scroll buffer | 24 | any integer >= 1 |
-| autoselect | bool | Automatically select first available serial port | true | true, false |
-| scan_ms | int | Interval in ms between port scans when autoselect is enabled | 500 | any integer >= 1 |
-| font | string | Font for rendering serial text | auto | auto, or any registered font ID |
-| raw | bool | Show serial output bytes only, suppressing the connection/status chrome | false | true, false |
+--8<-- "_generated/options/serial.md"
 
 Configure options via the CLI:
 

@@ -188,7 +188,7 @@ func TestActivatePanelWiresEverythingTogether(t *testing.T) {
 	if l.CurrentMode() != "clock" {
 		t.Errorf("left default mode = %q", l.CurrentMode())
 	}
-	if act.FlushPath == nil || act.RenderLoop == nil || act.ModeSwitch == nil {
+	if act.FlushPath == nil || act.RenderLoop == nil {
 		t.Fatal("activation is missing components")
 	}
 

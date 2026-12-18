@@ -1,82 +1,47 @@
 package attract_popsquares
 
 import (
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/frameclock"
+	"github.com/databeast/cyberhud/display/modes/attract_popsquares/scene"
 	"github.com/databeast/cyberhud/display/modes/attract_popsquares/source"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-type Policy = source.Policy
+// Policy is the mode's policy: its own knobs and the kit's effect switches.
+type Policy = kit.PolicyOf[source.Policy]
 
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy Policy
-}{
-	policy: DefaultPolicy(),
-}
+// Mode is the registered mode. Importing the package registers it with the
+// catalog, the command table and the mode factory. It plays continuously,
+// with every kit effect off by default, so it looks as it always has.
+var Mode = kit.NewMode(kit.SpecOf[source.Policy]{
+	ID:         "attract_popsquares",
+	Title:      "Pop Squares",
+	Summary:    "A calm grid of color cells that gently pulse and fade — a supercomputer idling.",
+	Scene:      scene.Scene,
+	Registry:   popsquaresRegistry,
+	Knobs:      source.Keys,
+	Default:    source.DefaultPolicy,
+	Speed:      speed,
+	Continuous: true,
+	Still:      scene.Still,
+	Effects:    kit.NoEffects,
+})
 
-func DefaultPolicy() source.Policy {
-	return source.DefaultPolicy()
-}
-
-// GetPolicy returns the current popsquares policy (thread-safe read under RWMutex).
-func GetPolicy() Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
-
-// SetPolicy updates the popsquares policy after normalization (thread-safe write under Mutex).
-func SetPolicy(p Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
-
-func normalizePolicy(p source.Policy) source.Policy {
-	return source.NormalizePolicy(p)
-}
-
-// popsquaresSnapshotter implements catalog.PolicySnapshotter for the mode.
-type popsquaresSnapshotter struct{}
-
-// SnapshotPolicy returns the current policy as a JSON-serializable map using
-// snake_case keys matching the protocol wire format.
-func (popsquaresSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through the
-// same normalization as SetPolicy. Keys use the protocol wire format.
-func (popsquaresSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := DefaultPolicy()
-	if v, ok := data["speed"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.Speed = f
-		}
+// speed is the animation rate; a panel of a few pixels runs it a little
+// slower, to stay calm.
+func speed(p source.Policy, h textlayout.TextHints) frameclock.Speed {
+	if max(h.PixelWidth, h.PixelHeight) <= 16 && min(h.PixelWidth, h.PixelHeight) <= 8 {
+		return frameclock.Speed(min(p.Speed, 0.8))
 	}
-	if v, ok := data["grid_scale"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.GridScale = f
-		}
-	}
-	if v, ok := data["pop_rate"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.PopRate = f
-		}
-	}
-	if v, ok := data["warmth"]; ok {
-		if f, ok := cmdutil.ToFloat64(v); ok {
-			p.Warmth = f
-		}
-	}
-	SetPolicy(p)
-	return nil
+	return frameclock.Speed(p.Speed)
 }
 
-func init() {
-	catalog.RegisterSnapshotter("attract_popsquares", popsquaresSnapshotter{})
-}
+// GetPolicy returns the current popsquares policy.
+func GetPolicy() Policy { return Mode.GetPolicy() }
+
+// SetPolicy updates the popsquares policy, normalizing it first.
+func SetPolicy(p Policy) { Mode.SetPolicy(p) }
+
+// DefaultPolicy returns the default popsquares policy.
+func DefaultPolicy() Policy { return Mode.DefaultPolicy() }

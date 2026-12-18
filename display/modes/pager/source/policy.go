@@ -1,62 +1,25 @@
 package source
 
 import (
-	"fmt"
+	"strings"
+	"time"
 
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 )
 
 // Policy captures all runtime-configurable parameters for the pager display mode.
 type Policy struct {
-	Source      string // Absolute path to file, pipe, or socket; empty = no source configured.
-	ScrollSpeed int    // Pixels per second for smooth scroll [1..1000], default 60.
-	TypeSpeed   int    // Characters per second for typer [1..1000], default 30.
-	MaxLines    int    // Buffer capacity [1..1000], default 24.
-	ScanMS      int    // Reconnect/retry interval in ms [100..30000], default 500.
-	Font        string // Font family identifier; empty = auto.
-	Substyle    string // "" (automatic), "smooth" or "typer"
-	FadeOutMS   int    // Fade-out duration in ms for page transitions, default 300.
-	FadeInMS    int    // Fade-in duration in ms for page transitions, default 300.
-	LineTimeMS  int    // Per-line reading time in ms for page cadence, default 1000.
-	MaxWaitS    int    // Max wait for full page in seconds, default 30.
-}
-
-func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%d|%d|%d|%d|%s|%s|%d|%d|%d|%d",
-		p.Source, p.ScrollSpeed, p.TypeSpeed, p.MaxLines, p.ScanMS,
-		p.Font, p.Substyle,
-		p.FadeOutMS, p.FadeInMS, p.LineTimeMS, p.MaxWaitS)
-}
-
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"source":       p.Source,
-		"scroll_speed": p.ScrollSpeed,
-		"type_speed":   p.TypeSpeed,
-		"max_lines":    p.MaxLines,
-		"scan_ms":      p.ScanMS,
-		"font":         p.Font,
-		"substyle":     p.Substyle,
-		"fade_out_ms":  p.FadeOutMS,
-		"fade_in_ms":   p.FadeInMS,
-		"line_time_ms": p.LineTimeMS,
-		"max_wait_s":   p.MaxWaitS,
-	}
-}
-
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "source", Type: "string", Summary: "Absolute path to file, pipe, or socket to tail.", Default: ""},
-		{Key: "scroll_speed", Type: "int", Summary: "Pixels per second for smooth scroll (1-1000).", Default: "60"},
-		{Key: "type_speed", Type: "int", Summary: "Characters per second for typer (1-1000).", Default: "30"},
-		{Key: "max_lines", Type: "int", Summary: "Maximum buffered lines (1-1000).", Default: "24"},
-		{Key: "scan_ms", Type: "int", Summary: "Reconnect interval in milliseconds (100-30000).", Default: "500"},
-		{Key: "font", Type: "string", Summary: "Font family identifier or empty for auto.", Default: ""},
-		{Key: "fade_out_ms", Type: "int", Summary: "Fade-out duration in ms for page transitions.", Default: "300"},
-		{Key: "fade_in_ms", Type: "int", Summary: "Fade-in duration in ms for page transitions.", Default: "300"},
-		{Key: "line_time_ms", Type: "int", Summary: "Per-line reading time in ms for page cadence.", Default: "1000"},
-		{Key: "max_wait_s", Type: "int", Summary: "Max wait seconds for a full page before partial display.", Default: "30"},
-	}
+	Source      string        // Absolute path to file, pipe, or socket; empty = no source configured.
+	ScrollSpeed int           // Pixels per second for smooth scroll [1..1000], default 60.
+	TypeSpeed   int           // Characters per second for typer [1..1000], default 30.
+	MaxLines    int           // Buffer capacity [1..1000], default 24.
+	Scan        time.Duration // Reconnect/retry interval [100ms..30s], default 500ms.
+	Font        string        // Font family identifier; empty = auto.
+	Substyle    string        // "" (automatic), "smooth" or "typer"
+	FadeOut     time.Duration // Fade-out duration for page transitions, default 300ms.
+	FadeIn      time.Duration // Fade-in duration for page transitions, default 300ms.
+	LineTime    time.Duration // Per-line reading time for page cadence, default 1s.
+	MaxWait     time.Duration // Max wait for a full page, default 30s.
 }
 
 // DefaultPolicy returns the default pager policy with all fields initialized.
@@ -66,68 +29,74 @@ func DefaultPolicy() Policy {
 		ScrollSpeed: 60,
 		TypeSpeed:   30,
 		MaxLines:    24,
-		ScanMS:      500,
+		Scan:        500 * time.Millisecond,
 		Font:        "",
 		Substyle:    "",
-		FadeOutMS:   300,
-		FadeInMS:    300,
-		LineTimeMS:  1000,
-		MaxWaitS:    30,
+		FadeOut:     300 * time.Millisecond,
+		FadeIn:      300 * time.Millisecond,
+		LineTime:    time.Second,
+		MaxWait:     30 * time.Second,
 	}
 }
 
-// normalizePolicy ensures all numeric policy fields are within their valid
-// ranges, clamping out-of-range entries to their nearest valid bound.
-func NormalizePolicy(p Policy) Policy {
-	if p.TypeSpeed < 1 {
-		p.TypeSpeed = 1
-	}
-	if p.TypeSpeed > 1000 {
-		p.TypeSpeed = 1000
-	}
-	// ScrollSpeed: [1, 1000]
-	if p.ScrollSpeed < 1 {
-		p.ScrollSpeed = 1
-	}
-	if p.ScrollSpeed > 1000 {
-		p.ScrollSpeed = 1000
-	}
-
-	// MaxLines: [1, 1000]
-	if p.MaxLines < 1 {
-		p.MaxLines = 1
-	}
-	if p.MaxLines > 1000 {
-		p.MaxLines = 1000
-	}
-
-	// ScanMS: [100, 30000]
-	if p.ScanMS < 100 {
-		p.ScanMS = 100
-	}
-	if p.ScanMS > 30000 {
-		p.ScanMS = 30000
-	}
-
-	// FadeOutMS: clamp to positive
-	if p.FadeOutMS < 0 {
-		p.FadeOutMS = 0
-	}
-
-	// FadeInMS: clamp to positive
-	if p.FadeInMS < 0 {
-		p.FadeInMS = 0
-	}
-
-	// LineTimeMS: clamp to positive
-	if p.LineTimeMS < 1 {
-		p.LineTimeMS = 1
-	}
-
-	// MaxWaitS: clamp to positive
-	if p.MaxWaitS < 1 {
-		p.MaxWaitS = 1
-	}
-
-	return p
+// sourceCodec is source: empty (no source) or a path ValidateSource accepts.
+func sourceCodec() policykit.Codec[string] {
+	c := policykit.String(func(v string) string {
+		if v == "" {
+			return ""
+		}
+		if err := ValidateSource(v); err != nil {
+			return err.Error()
+		}
+		return ""
+	})
+	c.Usage = "path"
+	c.Normalize = func(v, _ string) string { return strings.TrimSpace(v) }
+	return c
 }
+
+// scrollSpeedCodec is scroll_speed: the console accepts any integer and the
+// stored value is clamped to 1..1000.
+func scrollSpeedCodec() policykit.Codec[int] {
+	c := policykit.IntAny()
+	c.Usage = "1-1000"
+	c.Normalize = func(v, _ int) int { return min(max(v, 1), 1000) }
+	return c
+}
+
+// trimmed is free text with surrounding space dropped.
+func trimmed(usage string) policykit.Codec[string] {
+	c := policykit.String(nil)
+	c.Usage = usage
+	c.Normalize = func(v, _ string) string { return strings.TrimSpace(v) }
+	return c
+}
+
+// SourceKeys are the keys before substyle, which the mode declares from its
+// registry, and AfterSubstyleKeys the keys after it.
+var (
+	SourceKeys = []policykit.Key[Policy]{
+		policykit.Field("source", sourceCodec(), func(p *Policy) *string { return &p.Source },
+			"Absolute path to file, pipe, or socket to tail."),
+		policykit.Field("scroll_speed", scrollSpeedCodec(), func(p *Policy) *int { return &p.ScrollSpeed },
+			"Pixels per second for smooth scroll (1-1000)."),
+		policykit.Field("type_speed", policykit.Int(1, 1000), func(p *Policy) *int { return &p.TypeSpeed },
+			"Characters per second for typer (1-1000)."),
+		policykit.Field("max_lines", policykit.Int(1, 1000), func(p *Policy) *int { return &p.MaxLines },
+			"Maximum buffered lines (1-1000)."),
+		policykit.Field("scan_ms", policykit.DurationMS(100*time.Millisecond, 30*time.Second), func(p *Policy) *time.Duration { return &p.Scan },
+			"Reconnect interval in milliseconds (100-30000)."),
+		policykit.Field("font", trimmed("name"), func(p *Policy) *string { return &p.Font },
+			"Font family identifier or empty for auto."),
+	}
+	AfterSubstyleKeys = []policykit.Key[Policy]{
+		policykit.Field("fade_out_ms", policykit.DurationMSAtLeast(0), func(p *Policy) *time.Duration { return &p.FadeOut },
+			"Fade-out duration in ms for page transitions."),
+		policykit.Field("fade_in_ms", policykit.DurationMSAtLeast(0), func(p *Policy) *time.Duration { return &p.FadeIn },
+			"Fade-in duration in ms for page transitions."),
+		policykit.Field("line_time_ms", policykit.DurationMSAtLeast(time.Millisecond), func(p *Policy) *time.Duration { return &p.LineTime },
+			"Per-line reading time in ms for page cadence."),
+		policykit.Field("max_wait_s", policykit.DurationSAtLeast(time.Second), func(p *Policy) *time.Duration { return &p.MaxWait },
+			"Max wait seconds for a full page before partial display."),
+	}
+)

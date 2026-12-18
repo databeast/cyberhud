@@ -12,8 +12,8 @@ import (
 	"periph.io/x/conn/v3/physic"
 	"periph.io/x/conn/v3/spi"
 
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -28,9 +28,7 @@ func init() {
 		ID:         "ssd1305",
 		Title:      "SSD1305",
 		Summary:    "SPI/I2C monochrome OLED controller (128x32).",
-		Monochrome: true,
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoFast,
+		Capability: panelcap.MonoFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels.", Default: "128"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "32"},
@@ -214,7 +212,6 @@ func (d *SSD1305) initCommands() []byte {
 		0xAF, // Display ON
 	}
 }
-
 
 // applyDefaults sets width and height to defaults when either is not specified.
 // If either dimension is invalid (≤ 0), both default to 128×32.

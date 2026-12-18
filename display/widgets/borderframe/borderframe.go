@@ -104,9 +104,9 @@ func Render(cfg Config) *widgets.Sprite {
 	drawBaseTiles(img, prefix, tileGrid{w: w, h: h}, image.Point{})
 
 	return &widgets.Sprite{
-		Image:    img,
-		Position: cfg.Bounds.Min,
-		Label:    "borderframe",
+		Image: img,
+		Place: widgets.At(cfg.Bounds.Min),
+		Label: "borderframe",
 	}
 }
 
@@ -264,7 +264,7 @@ func Sign(cfg Config) uint64 {
 // signWithState extends the public Sign hash with quantized animation state.
 // When all animation state is zero (no animations active), this returns the same
 // value as Sign(cfg).
-func (w *borderframeWidget) signWithState(cfg Config) uint64 {
+func (w *Widget) signWithState(cfg Config) uint64 {
 	base := Sign(cfg)
 
 	// Only incorporate animation state when animations are active.
@@ -299,14 +299,12 @@ func (w *borderframeWidget) signWithState(cfg Config) uint64 {
 
 // Compile-time interface assertions.
 var (
-	_ widgets.Renderable   = (*borderframeWidget)(nil)
-	_ widgets.Described    = (*borderframeWidget)(nil)
-	_ widgets.Configurable = (*borderframeWidget)(nil)
+	_ widgets.Renderable = (*Widget)(nil)
 )
 
-// borderframeWidget is the internal struct implementing Renderable, Described,
-// Configurable, and Animated for the borderframe widget.
-type borderframeWidget struct {
+// Widget is the internal struct implementing Renderable, Informer
+// and Animated for the borderframe widget.
+type Widget struct {
 	cfg        Config
 	opts       widgets.OptionSet
 	cache      widgets.RenderCache[Config, widgets.Sprite]
@@ -315,11 +313,11 @@ type borderframeWidget struct {
 }
 
 // New creates a borderframe widget instance satisfying widgets.Renderable.
-// The returned value also implements Described and Configurable.
-func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
+// The returned value also implements Informer.
+func New(cfg Config, opts ...widgets.Option) *Widget {
 	set := widgets.ApplyOptions(opts...)
 
-	w := &borderframeWidget{
+	w := &Widget{
 		cfg:  cfg,
 		opts: set,
 	}
@@ -333,7 +331,7 @@ func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
 
 // RenderFrame produces a single composited Sprite for the border frame,
 // or nil if bounds are smaller than 16×16.
-func (w *borderframeWidget) RenderFrame() *widgets.Sprite {
+func (w *Widget) RenderFrame() *widgets.Sprite {
 	if w.cache != nil {
 		return w.cache.Render(w.cfg)
 	}
@@ -341,7 +339,7 @@ func (w *borderframeWidget) RenderFrame() *widgets.Sprite {
 }
 
 // renderSprite performs the full rendering pipeline and returns a *widgets.Sprite.
-func (w *borderframeWidget) renderSprite(cfg Config) *widgets.Sprite {
+func (w *Widget) renderSprite(cfg Config) *widgets.Sprite {
 	width := cfg.Bounds.Dx()
 	height := cfg.Bounds.Dy()
 	if width < 16 || height < 16 {
@@ -398,22 +396,27 @@ func (w *borderframeWidget) renderSprite(cfg Config) *widgets.Sprite {
 	renderNotches(borderImg, cfg)
 
 	// --- Step 10: Composite layers in z-order: glow → inner border → primary border ---
+	// The steps above edit color and alpha independently (straight alpha);
+	// draw.Draw and the sprite contract want premultiplied pixels.
 	finalImg := image.NewRGBA(image.Rect(0, 0, width, height))
 	if glowLayer != nil {
+		premultiply(glowLayer)
 		draw.Draw(finalImg, finalImg.Bounds(), glowLayer, image.Point{}, draw.Over)
 	}
 	if innerLayer != nil {
+		premultiply(innerLayer)
 		draw.Draw(finalImg, finalImg.Bounds(), innerLayer, image.Point{}, draw.Over)
 	}
+	premultiply(borderImg)
 	draw.Draw(finalImg, finalImg.Bounds(), borderImg, image.Point{}, draw.Over)
 
 	// --- Step 11: Opacity multiplication (final step) ---
 	applyOpacity(finalImg, cfg.Opacity)
 
 	sprite := &widgets.Sprite{
-		Image:    finalImg,
-		Position: cfg.Bounds.Min,
-		Label:    "borderframe",
+		Image: finalImg,
+		Place: widgets.At(cfg.Bounds.Min),
+		Label: "borderframe",
 	}
 
 	if w.opts.LabelOverride != "" {
@@ -424,13 +427,13 @@ func (w *borderframeWidget) renderSprite(cfg Config) *widgets.Sprite {
 }
 
 // isStaticMode returns whether the widget is in still rendering mode.
-func (w *borderframeWidget) isStaticMode() bool {
+func (w *Widget) isStaticMode() bool {
 	return w.staticMode
 }
 
 // renderStillSprite renders the border in static mode: monochrome alpha tiles only,
 // skipping glow, animations, color tinting, and gradient sweep.
-func (w *borderframeWidget) renderStillSprite(cfg Config) *widgets.Sprite {
+func (w *Widget) renderStillSprite(cfg Config) *widgets.Sprite {
 	result := Render(cfg)
 	if result == nil {
 		return nil
@@ -441,45 +444,17 @@ func (w *borderframeWidget) renderStillSprite(cfg Config) *widgets.Sprite {
 	return result
 }
 
-// Describe returns the widget's metadata for registry and suppression.
-// Capabilities are computed dynamically based on current Config.
-func (w *borderframeWidget) Describe() widgets.Descriptor {
-	caps := w.capabilities()
-	return widgets.Descriptor{
-		Name:         "borderframe",
-		MinWidth:     16,
-		MinHeight:    16,
-		Capabilities: caps,
-	}
-}
-
-// capabilities computes the capability tags based on current Config state.
-// "static-safe" is returned only when no glow or animation features are active.
-// "glow" is returned when GlowRadius > 0.
-// "animated" is returned when any animation feature is active.
-func (w *borderframeWidget) capabilities() []string {
+// SlowSafe implements widgets.Informer: the frame is safe on a slow panel
+// only with no glow and no animation configured.
+func (w *Widget) SlowSafe() bool {
 	hasGlow := w.cfg.GlowRadius > 0
 	hasAnim := w.cfg.PulseCycle > 0 || w.cfg.ScanSpeed > 0 || w.cfg.CornerFlash || w.cfg.SegmentReveal
-
-	var caps []string
-	if !hasGlow && !hasAnim {
-		caps = append(caps, "static-safe")
-	}
-	if hasGlow {
-		caps = append(caps, "glow")
-	}
-	if hasAnim {
-		caps = append(caps, "animated")
-	}
-	return caps
+	return !hasGlow && !hasAnim
 }
 
-// Configure updates the widget's parameters between frames.
-// Accepts a Config value; panics on type mismatch (programming error).
-// Resets animation state when animation-affecting fields change.
-func (w *borderframeWidget) Configure(cfg interface{}) {
-	newCfg := cfg.(Config)
-
+// SetConfig replaces the widget's parameters between frames, resetting its
+// animation state when animation-affecting fields change.
+func (w *Widget) SetConfig(newCfg Config) {
 	// Detect if animation-affecting fields changed — if so, reset animation state.
 	if animationFieldsChanged(w.cfg, newCfg) {
 		w.anim = animationState{}
@@ -500,15 +475,4 @@ func animationFieldsChanged(old, new Config) bool {
 		old.SegmentReveal != new.SegmentReveal ||
 		old.RevealSpeed != new.RevealSpeed ||
 		old.RevealOrigin != new.RevealOrigin
-}
-
-// init registers the borderframe widget type in the global widget registry.
-func init() {
-	widgets.Register("borderframe", func() widgets.Described {
-		return &borderframeWidget{
-			cfg: Config{
-				Bounds: image.Rect(0, 0, 32, 32),
-			},
-		}
-	})
 }

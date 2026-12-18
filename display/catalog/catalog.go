@@ -24,7 +24,14 @@ type Definition struct {
 	Summary  string
 	Order    int
 	Options  []OptionDefinition
+	// SkipCycle keeps the mode out of next/prev stepping. It stays in a
+	// region's allowed modes, so it can still start there or be set by name.
+	SkipCycle bool
 }
+
+// DocSlug is the mode's documentation page name, without the ".md": its ID
+// with hyphens as underscores ("gpio-control" is "gpio_control").
+func (d Definition) DocSlug() string { return strings.ReplaceAll(d.ID, "-", "_") }
 
 var (
 	definitionsMu sync.RWMutex

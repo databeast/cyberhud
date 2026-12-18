@@ -8,18 +8,15 @@ import (
 // Variant set: skeleton (adaptiveBuild) + default, compact.
 
 var ColorSlow296x128Style = def{
-	name: "color-slow-296x128",
-	reqs: style.SurfaceRequirements{MinWidth: 296, MinHeight: 128, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 296, H: 128},
 }
 
 var ColorSlow296x128DefaultStyle = def{
-	name: "color-slow-296x128-default",
-	reqs: style.SurfaceRequirements{MinWidth: 296, MinHeight: 128, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildDefaultStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 296, H: 128, Sub: "default"},
+	p:  Params{BuildFn: buildDefaultStyle},
 }
 
 var ColorSlow296x128CompactStyle = def{
-	name: "color-slow-296x128-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 296, MinHeight: 128, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 296, H: 128, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }

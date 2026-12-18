@@ -1,34 +1,30 @@
 package scrollbar
 
 import (
-	"image"
-
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
 // Compile-time interface assertions.
 var (
-	_ widgets.Renderable   = (*scrollbarWidget)(nil)
-	_ widgets.Described    = (*scrollbarWidget)(nil)
-	_ widgets.Configurable = (*scrollbarWidget)(nil)
+	_ widgets.Renderable = (*Widget)(nil)
 )
 
-// scrollbarWidget is the internal struct implementing Renderable, Described,
-// and Configurable for the scrollbar widget.
-type scrollbarWidget struct {
+// Widget is the internal struct implementing Renderable, Informer
+// for the scrollbar widget.
+type Widget struct {
 	cfg   Config
 	opts  widgets.OptionSet
 	cache widgets.RenderCache[Config, widgets.Sprite]
 }
 
 // New creates a scrollbar widget instance satisfying widgets.Renderable.
-// The returned value also implements widgets.Described and widgets.Configurable.
+// The returned value also implements widgets.Informer.
 // When WithCaching is provided, the render path is wrapped in a render cache.
 // When WithLabel is provided, the sprite label is overridden.
-func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
+func New(cfg Config, opts ...widgets.Option) *Widget {
 	optSet := widgets.ApplyOptions(opts...)
 
-	w := &scrollbarWidget{
+	w := &Widget{
 		cfg:  cfg,
 		opts: optSet,
 	}
@@ -42,7 +38,7 @@ func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
 
 // RenderFrame executes the scrollbar render logic and returns a positioned
 // Sprite, or nil if the widget cannot render (invalid bounds or TotalItems < 1).
-func (w *scrollbarWidget) RenderFrame() *widgets.Sprite {
+func (w *Widget) RenderFrame() *widgets.Sprite {
 	if w.cache != nil {
 		return w.cache.Render(w.cfg)
 	}
@@ -50,7 +46,7 @@ func (w *scrollbarWidget) RenderFrame() *widgets.Sprite {
 }
 
 // renderSprite performs the actual rendering, producing a *widgets.Sprite.
-func (w *scrollbarWidget) renderSprite(cfg Config) *widgets.Sprite {
+func (w *Widget) renderSprite(cfg Config) *widgets.Sprite {
 	sprite := Render(cfg)
 	if sprite == nil {
 		return nil
@@ -64,30 +60,10 @@ func (w *scrollbarWidget) renderSprite(cfg Config) *widgets.Sprite {
 	return sprite
 }
 
-// Describe returns the widget's Descriptor for registry and suppression evaluation.
-// The scrollbar is purely graphical with no special capabilities (not static-safe).
-func (w *scrollbarWidget) Describe() widgets.Descriptor {
-	return widgets.Descriptor{
-		Name:         "scrollbar",
-		MinWidth:     1,
-		MinHeight:    1,
-		Capabilities: []string{},
-	}
-}
+// SlowSafe implements widgets.Informer: the widget animates, so it is not safe on a slow panel.
+func (w *Widget) SlowSafe() bool { return false }
 
-// Configure updates the widget's configuration for the next RenderFrame call.
-// Accepts a Config value; panics on type mismatch (programming error).
-func (w *scrollbarWidget) Configure(cfg interface{}) {
-	w.cfg = cfg.(Config)
-}
-
-// init registers the scrollbar widget type in the global widget registry.
-func init() {
-	widgets.Register("scrollbar", func() widgets.Described {
-		return &scrollbarWidget{
-			cfg: Config{
-				Bounds: image.Rect(0, 0, 4, 20),
-			},
-		}
-	})
+// SetConfig replaces the widget's parameters between frames.
+func (w *Widget) SetConfig(cfg Config) {
+	w.cfg = cfg
 }

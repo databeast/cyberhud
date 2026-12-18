@@ -19,16 +19,16 @@ func horizonCfg() HorizonConfig {
 
 func TestHorizonRollsAndSettles(t *testing.T) {
 	cfg := horizonCfg()
-	a := Horizon(cfg, t0).Image.(*image.RGBA)
-	b := Horizon(cfg, t0.Add(300*time.Millisecond)).Image.(*image.RGBA)
+	a := Horizon(cfg, t0).Image
+	b := Horizon(cfg, t0.Add(300*time.Millisecond)).Image
 	if string(a.Pix) == string(b.Pix) {
 		t.Fatal("floor did not roll")
 	}
 	// The floor repeats every row (1s at Speed 1), so only the sun's stripe
 	// drift tells two whole seconds apart; with the sun off they match.
 	cfg.SunTop.A = 0
-	c := Horizon(cfg, t0).Image.(*image.RGBA)
-	d := Horizon(cfg, t0.Add(2*time.Second)).Image.(*image.RGBA)
+	c := Horizon(cfg, t0).Image
+	d := Horizon(cfg, t0.Add(2*time.Second)).Image
 	if string(c.Pix) != string(d.Pix) {
 		t.Fatal("floor is not periodic in one row")
 	}
@@ -39,7 +39,7 @@ func TestHorizonRollsAndSettles(t *testing.T) {
 
 func TestHorizonSunAboveFloorBelow(t *testing.T) {
 	cfg := horizonCfg()
-	img := Horizon(cfg, time.Time{}).Image.(*image.RGBA)
+	img := Horizon(cfg, time.Time{}).Image
 	hy := int(float64(120) * defaultHorizon)
 	// The sun's crown is centered above the horizon.
 	if img.RGBAAt(80, hy-20).A == 0 {
@@ -63,7 +63,7 @@ func TestHorizonSunAboveFloorBelow(t *testing.T) {
 
 func TestHorizonPremultipliedAndDissolveBinary(t *testing.T) {
 	cfg := horizonCfg()
-	img := Horizon(cfg, t0.Add(123*time.Millisecond)).Image.(*image.RGBA)
+	img := Horizon(cfg, t0.Add(123*time.Millisecond)).Image
 	for i := 0; i < len(img.Pix); i += 4 {
 		a := img.Pix[i+3]
 		if img.Pix[i] > a || img.Pix[i+1] > a || img.Pix[i+2] > a {
@@ -71,7 +71,7 @@ func TestHorizonPremultipliedAndDissolveBinary(t *testing.T) {
 		}
 	}
 	cfg.Dissolve = true
-	img = Horizon(cfg, t0.Add(123*time.Millisecond)).Image.(*image.RGBA)
+	img = Horizon(cfg, t0.Add(123*time.Millisecond)).Image
 	for i := 3; i < len(img.Pix); i += 4 {
 		if a := img.Pix[i]; a != 0 && a != 255 {
 			t.Fatalf("dissolved horizon has mid alpha %d", a)

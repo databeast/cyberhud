@@ -37,12 +37,7 @@ Launch has one look, a terminal tail, that adapts to the panel. On color panels 
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| command | string | Executable path followed by its arguments (shell-style quoting). Runs while the mode is active. | (empty) | any command line, or empty to run nothing |
-| on_exit | string | What to do when the process ends: keep its output on screen, or start it again. | hold | hold, restart |
-| restart_ms | int | Milliseconds to wait before restarting when on_exit is restart. | 2000 | any integer >= 1 |
-| lines | int | How many recent output lines to keep. | 100 | any integer >= 1 |
+--8<-- "_generated/options/launch.md"
 
 Configure options via the CLI:
 

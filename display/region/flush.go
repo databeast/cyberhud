@@ -26,6 +26,7 @@ type FlushPath struct {
 	mu      sync.Mutex
 	screens []ScreenPosition
 	orients []driver.Orientation // current user orientation per screen, never ""
+	pending []driver.Orientation // per screen, an orientation waiting for a restart, or ""
 	buffers []*image.RGBA        // pre-allocated per-screen buffers (logical dimensions), reused each flush
 	hwBufs  []*image.RGBA        // pre-allocated per-screen buffers (hardware dimensions) for rotated screens; nil if no rotation
 
@@ -36,16 +37,36 @@ type FlushPath struct {
 	sentOK []bool
 }
 
-// ErrOrientationNeedsRestart is returned by [FlushPath.SetOrientation] when the
-// new orientation would swap the screen's width and height. Every region and
+// ErrOrientationNeedsRestart means the new orientation would swap the
+// screen's width and height ([FlushPath.SetOrientation] reports it as not
+// applied, and keeps it pending). Every region and
 // style on the screen was sized for the current shape, so that change only
 // takes effect when the display is started again.
 var ErrOrientationNeedsRestart = errors.New("orientation swaps the screen's width and height; it takes effect after a restart")
 
-// ScreenOrientation is one screen's current user orientation.
+// ScreenOrientation is one screen's user orientation: the one it shows now,
+// and the one it will start with after a restart when that differs.
 type ScreenOrientation struct {
-	Name        string
-	Orientation driver.Orientation
+	Name    string
+	Current driver.Orientation
+	// Pending is an orientation chosen while running that swaps the screen's
+	// width and height, so it waits for a restart. Empty when there is none.
+	Pending driver.Orientation
+}
+
+// Wanted is the orientation the screen should have: Pending if set, else
+// Current.
+func (o ScreenOrientation) Wanted() driver.Orientation {
+	if o.Pending != "" {
+		return o.Pending
+	}
+	return o.Current
+}
+
+// SwapsSize reports whether the wanted orientation swaps the screen's width
+// and height compared with the one it shows now.
+func (o ScreenOrientation) SwapsSize() bool {
+	return (o.Wanted().Degrees()-o.Current.Degrees()+360)%180 != 0
 }
 
 // NewFlushPath creates a [FlushPath] for the given VirtualDisplay and screens.
@@ -112,6 +133,7 @@ func NewFlushPath(vd *VirtualDisplay, screens []ScreenPosition) *FlushPath {
 		vd:      vd,
 		screens: sorted,
 		orients: orients,
+		pending: make([]driver.Orientation, len(sorted)),
 		buffers: buffers,
 		hwBufs:  hwBufs,
 		sent:    sent,
@@ -119,14 +141,14 @@ func NewFlushPath(vd *VirtualDisplay, screens []ScreenPosition) *FlushPath {
 	}
 }
 
-// Orientations returns every screen's current user orientation, in index
-// order.
+// Orientations returns every screen's user orientation, current and pending,
+// in index order.
 func (fp *FlushPath) Orientations() []ScreenOrientation {
 	fp.mu.Lock()
 	defer fp.mu.Unlock()
 	out := make([]ScreenOrientation, len(fp.screens))
 	for i, screen := range fp.screens {
-		out[i] = ScreenOrientation{Name: screen.Name, Orientation: fp.orients[i]}
+		out[i] = ScreenOrientation{Name: screen.Name, Current: fp.orients[i], Pending: fp.pending[i]}
 	}
 	return out
 }
@@ -134,9 +156,20 @@ func (fp *FlushPath) Orientations() []ScreenOrientation {
 // SetOrientation changes a screen's user orientation from the next flush on,
 // by turning its software rotation by the difference. Only a change that keeps
 // the screen's width and height (normal and flip, or cw and ccw) can be made
-// while running; any other change returns [ErrOrientationNeedsRestart] and
-// leaves the screen as it was.
-func (fp *FlushPath) SetOrientation(screen string, o driver.Orientation) error {
+// while running, and it clears any pending orientation. Any other change is
+// recorded as the screen's pending orientation, which takes effect after a
+// restart once saved, with the screen shown as it was; applied is then false.
+func (fp *FlushPath) SetOrientation(screen string, o driver.Orientation) (applied bool, err error) {
+	if err := fp.setOrientation(screen, o); err != nil {
+		if errors.Is(err, ErrOrientationNeedsRestart) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
+func (fp *FlushPath) setOrientation(screen string, o driver.Orientation) error {
 	fp.mu.Lock()
 	defer fp.mu.Unlock()
 	i := -1
@@ -151,12 +184,14 @@ func (fp *FlushPath) SetOrientation(screen string, o driver.Orientation) error {
 		return fmt.Errorf("no screen named %q; available: %s", screen, strings.Join(names, ", "))
 	}
 	delta := (o.Degrees() - fp.orients[i].Degrees() + 360) % 360
+	if delta%180 != 0 {
+		fp.pending[i] = o
+		return ErrOrientationNeedsRestart
+	}
+	fp.pending[i] = ""
 	if delta == 0 {
 		fp.orients[i] = o
 		return nil
-	}
-	if delta%180 != 0 {
-		return ErrOrientationNeedsRestart
 	}
 	// The same pixels now land differently on the hardware: push them again.
 	fp.sentOK[i] = false

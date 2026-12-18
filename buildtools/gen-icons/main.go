@@ -18,8 +18,8 @@ func main() {
 		faceID       string
 	)
 
-	flag.StringVar(&codepoints, "codepoints", "", "path to codepoints file")
-	flag.StringVar(&ttfPath, "ttf", "", "path to Material Symbols TTF file")
+	flag.StringVar(&codepoints, "codepoints", "", "path to codepoints file (default: the pinned download)")
+	flag.StringVar(&ttfPath, "ttf", "", "path to Material Symbols TTF file (default: the pinned download)")
 	flag.StringVar(&constout, "constout", "", "output path for icon constants Go file")
 	flag.StringVar(&faceout, "faceout", "", "output path for icon face Go file")
 	flag.StringVar(&pkg, "pkg", "", "Go package name (e.g. \"font\")")
@@ -27,6 +27,14 @@ func main() {
 	flag.StringVar(&faceID, "faceid", "", "font.Face ID (e.g. \"material-icons-24\")")
 
 	flag.Parse()
+
+	if codepoints == "" && ttfPath == "" {
+		var err error
+		if codepoints, ttfPath, err = fetchSources(); err != nil {
+			fmt.Fprintf(os.Stderr, "gen-icons: %v\n", err)
+			os.Exit(1)
+		}
+	}
 
 	if err := run(codepoints, ttfPath, constout, faceout, pkg, targetHeight, faceID); err != nil {
 		fmt.Fprintf(os.Stderr, "gen-icons: %v\n", err)

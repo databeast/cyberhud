@@ -1,12 +1,5 @@
 package source
 
-import (
-	"math"
-	"math/rand"
-
-	"github.com/databeast/cyberhud/display/mathx"
-)
-
 // PseudocodePool contains the 48 pseudocode text snippets used for fragments.
 var PseudocodePool = []string{
 	"if (signal.ready())",
@@ -85,92 +78,4 @@ func ComputeFragmentOpacity(f ActiveFragment, time float64) float64 {
 	// Fade-out phase.
 	fadeOutElapsed := elapsed - f.FadeInDuration - f.HoldDuration
 	return f.PeakOpacity * (1 - fadeOutElapsed/f.FadeOutDuration)
-}
-
-// SpawnFragment attempts to spawn a new pseudocode text fragment near an active cluster.
-// Returns true if a fragment was successfully spawned.
-func SpawnFragment(state *FragmentState, time float64, activeClusters []ClusterConfig, panelW, panelH int, rng *rand.Rand, scaleFactor float64) bool {
-	// Constraint (a): max active fragments.
-	if len(state.ActiveFragments) >= MaxActiveFragments {
-		return false
-	}
-
-	// Constraint (b): minimum spawn interval.
-	if time-state.LastSpawnTime < MinSpawnInterval {
-		return false
-	}
-
-	// Constraint (c): at least one active cluster.
-	if len(activeClusters) == 0 {
-		return false
-	}
-
-	// Select text from pool excluding lastSpawnedText.
-	text := selectFragmentText(rng, state.LastSpawnedText)
-
-	// Select target cluster uniformly at random.
-	cluster := activeClusters[rng.Intn(len(activeClusters))]
-
-	// Position: random angle + distance from cluster center.
-	angle := rng.Float64() * 2 * math.Pi
-	radius := rng.Float64() * scaledProximityRadius(scaleFactor)
-	cx := (cluster.CenterXPct / 100.0) * float64(panelW)
-	cy := (cluster.CenterYPct / 100.0) * float64(panelH)
-	x := cx + radius*math.Cos(angle)
-	y := cy + radius*math.Sin(angle)
-
-	// Clamp to panel bounds.
-	x = mathx.Clamp(x, 0, float64(panelW))
-	y = mathx.Clamp(y, 0, float64(panelH))
-
-	// Generate parameters.
-	fadeIn := randRange(rng, 1, 2)
-	hold := randRange(rng, 2, 5)
-	fadeOut := randRange(rng, 1, 2)
-	fontSize := randRange(rng, scaledFontSizeMin(scaleFactor), scaledFontSizeMax(scaleFactor))
-	peakOpacity := randRange(rng, 0.3, 0.8)
-
-	// Color: 50% green, 50% cyan.
-	var color HSLColor
-	if rng.Float64() < 0.5 {
-		color = HSLColor{
-			H: randRange(rng, 100, 140),
-			S: randRange(rng, 70, 100),
-			L: randRange(rng, 40, 60),
-		}
-	} else {
-		color = HSLColor{
-			H: randRange(rng, 170, 190),
-			S: randRange(rng, 80, 100),
-			L: randRange(rng, 45, 65),
-		}
-	}
-
-	fragment := ActiveFragment{
-		Text:            text,
-		X:               x,
-		Y:               y,
-		StartTime:       time,
-		FadeInDuration:  fadeIn,
-		HoldDuration:    hold,
-		FadeOutDuration: fadeOut,
-		FontSize:        fontSize,
-		Color:           color,
-		PeakOpacity:     peakOpacity,
-	}
-
-	state.ActiveFragments = append(state.ActiveFragments, fragment)
-	state.LastSpawnTime = time
-	state.LastSpawnedText = text
-	return true
-}
-
-// selectFragmentText selects a random entry from PseudocodePool that differs from lastText.
-func selectFragmentText(rng *rand.Rand, lastText string) string {
-	for {
-		text := PseudocodePool[rng.Intn(len(PseudocodePool))]
-		if text != lastText {
-			return text
-		}
-	}
 }

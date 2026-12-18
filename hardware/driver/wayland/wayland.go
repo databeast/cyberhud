@@ -11,8 +11,8 @@
 package wayland
 
 import (
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 func init() {
@@ -20,9 +20,7 @@ func init() {
 		ID:         "wayland",
 		Title:      "Wayland",
 		Summary:    "Full-screen output through the cage Wayland compositor on a DRM display (DPI, HDMI).",
-		Monochrome: false,
-		ColorDepth: driver.DepthColor,
-		Capability: textlayout.CapColorFast,
+		Capability: panelcap.ColorFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Output width in pixels, used if the compositor leaves the size to the client.", Default: "480"},
 			{Key: "height", Type: "int", Summary: "Output height in pixels, used if the compositor leaves the size to the client.", Default: "800"},

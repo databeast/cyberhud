@@ -61,7 +61,7 @@ func TestProperty5_GradientRadialFillCorrectness(t *testing.T) {
 			t.Fatalf("expected non-nil result for Diameter=%d with gradient", diameter)
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 
 		// The body area is the full image (no border, no glow).
 		// For odd diameter, the geometric center is at (diameter/2.0, diameter/2.0).
@@ -215,7 +215,7 @@ func TestProperty6_GradientFallbackToSolidFill(t *testing.T) {
 		}
 
 		// Compare pixel-for-pixel
-		assertImagesIdentical(t, resultWithGradient.Image.(*image.RGBA), resultNoGradient.Image.(*image.RGBA),
+		assertImagesIdentical(t, resultWithGradient.Image, resultNoGradient.Image,
 			"gradient-fallback", "no-gradient", diameter, int(shape))
 	})
 }
@@ -294,7 +294,7 @@ func TestProperty7_GradientTruncationTo16Stops(t *testing.T) {
 		}
 
 		// Compare pixel-for-pixel
-		assertImagesIdentical(t, resultAll.Image.(*image.RGBA), resultTruncated.Image.(*image.RGBA),
+		assertImagesIdentical(t, resultAll.Image, resultTruncated.Image,
 			"all-stops", "first-16-stops", diameter, 0)
 	})
 }
@@ -392,7 +392,7 @@ func TestProperty8_GradientIgnoredWhenLEDIsOff(t *testing.T) {
 		}
 
 		// Compare pixel-for-pixel
-		assertImagesIdentical(t, resultWithGradient.Image.(*image.RGBA), resultNoGradient.Image.(*image.RGBA),
+		assertImagesIdentical(t, resultWithGradient.Image, resultNoGradient.Image,
 			"off-with-gradient", "off-no-gradient", diameter, int(shape))
 	})
 }

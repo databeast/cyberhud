@@ -18,6 +18,7 @@ package adafruit_1_54_ssd1681
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/ssd1681"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -25,21 +26,17 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-1.54-ssd1681",
 		Description: "Adafruit 1.54\" Monochrome eInk Breakout (200x200 SSD1681) without onboard inputs",
-		Controller:  "ssd1681",
-		Monochrome:  true,
-		PPI:         panels.CalcPPI(200, 200, 1.54),
-		Config: driver.DriverConfig{
-			Width:            200,
-			Height:           200,
-			BusyHigh:         true,
-			FullRefreshEvery: 20,
-		},
-		// No fixed GPIO mapping — the user supplies DC/RST/BUSY via config
-		// overrides for their own wiring. Backlight is not used on e-paper.
-		DCPin:   "",
-		RSTPin:  "",
-		BusyPin: "",
-		BLPin:   "",
+		Screens: []panels.Screen{{
+			Controller: "ssd1681",
+			Driver: driver.DriverConfig{
+				Width:            200,
+				Height:           200,
+				BusyHigh:         true,
+				FullRefreshEvery: 20,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", Busy: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(200, 200, 1.54),
 	})
 
 	style.RegisterAliases("adafruit-1.54-ssd1681", map[string]string{

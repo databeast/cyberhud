@@ -1,10 +1,6 @@
 package source
 
-import (
-	"fmt"
-
-	"github.com/databeast/cyberhud/display/catalog"
-)
+import "fmt"
 
 // Policy captures all runtime-configurable parameters for the menu mode.
 type Policy struct {
@@ -14,20 +10,6 @@ type Policy struct {
 // DefaultPolicy returns the default menu policy.
 func DefaultPolicy() Policy {
 	return Policy{Substyle: ""}
-}
-
-func (p Policy) Options() []catalog.OptionDefinition {
-	return nil
-}
-
-func (p Policy) Fingerprint() string {
-	return p.Substyle
-}
-
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"substyle": p.Substyle,
-	}
 }
 
 // String returns a human-readable representation of the policy.

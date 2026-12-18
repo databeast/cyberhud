@@ -16,26 +16,22 @@ import (
 // per-display hand-tuning: TierHuge header with TierSmall secondary rows.
 
 var GrayscaleSlow800x480Style = styleDef{
-	name: "grayscale-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 800, H: 480},
 }
 
 // GrayscaleFast800x480Style is the grayscale fallback for the 800×480 color TFT panel.
 var GrayscaleFast800x480Style = styleDef{
-	name: "grayscale-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 800, H: 480},
+	p:  Params{Fast: true},
 }
 
 var ColorSlow800x480Style = styleDef{
-	name: "color-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 800, H: 480},
 }
 
 // ColorLarge800x480Style targets the 800×480 color TFT panel.
 var ColorLarge800x480Style = styleDef{
-	name: "color-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 800, H: 480},
 }
 
 // MonoSlow800x480Style targets the 800×480 landscape monochrome slow-refresh
@@ -44,18 +40,18 @@ var ColorLarge800x480Style = styleDef{
 // pipeline: guard → border default → tier resolution → row assembly → adaptive
 // fitting → truncation → centering → emit.
 var MonoSlow800x480Style = styleDef{
-	name: "mono-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: monoSlowPoster800x480, Decor: border.On("sharp")},
+	id: style.ID{Cap: style.MonoSlow, W: 800, H: 480},
+	p:  Params{BuildFn: monoSlowPoster800x480, Decor: border.On("sharp")},
 }
 
-func monoSlowPoster800x480(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
-	hints := ctx.Hints()
+// posterPaddingPct is the poster's inset.
+const posterPaddingPct = 2
 
+func monoSlowPoster800x480(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	// Step 1 (Guard): early return for zero/negative content dimensions.
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 2})
+	bridge := ctx.Layout(posterPaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return style.ViewData{Text: ctx.LayoutRows(posterPaddingPct, []style.RowSpec{{Text: "(too small)"}})}
 	}
 
 	// Step 2 (Border): the poster's frame is this style's border default
@@ -74,15 +70,15 @@ func monoSlowPoster800x480(data source.ClockData, pol source.Policy, ctx style.S
 	}
 
 	header := []rowSpec{
-		{text: data.Time, tier: tiercatalog.TierHuge, entry: hugeEntry},
+		{text: v.Time, tier: tiercatalog.TierHuge, entry: hugeEntry},
 	}
 
 	var secondary []rowSpec
-	if data.Date != "" {
-		secondary = append(secondary, rowSpec{text: data.Date, tier: tiercatalog.TierSmall, entry: smallEntry})
+	if v.Date != "" {
+		secondary = append(secondary, rowSpec{text: v.Date, tier: tiercatalog.TierSmall, entry: smallEntry})
 	}
-	if data.Weekday != "" {
-		secondary = append(secondary, rowSpec{text: data.Weekday, tier: tiercatalog.TierSmall, entry: smallEntry})
+	if v.Weekday != "" {
+		secondary = append(secondary, rowSpec{text: v.Weekday, tier: tiercatalog.TierSmall, entry: smallEntry})
 	}
 
 	// Step 5 (GroupGap): half of TierHuge row height, minimum 8px.
@@ -136,9 +132,10 @@ func monoSlowPoster800x480(data source.ClockData, pol source.Policy, ctx style.S
 	}
 
 	// Step 8 (Centering): horizontal per-tier, vertical center.
-	offsets := make([]style.TTYX, len(visibleRows))
+	rows := make([]style.Row, len(visibleRows))
 	for i, r := range visibleRows {
-		offsets[i] = bridge.CenterX(len([]rune(r.text)), layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, r.entry.FontID))
+		m := ctx.Metrics(r.tier)
+		rows[i] = style.Row{Text: r.text, Font: m, X: bridge.CenterX(len([]rune(r.text)), m), Height: r.entry.RowHeight}
 	}
 
 	var blockHeight int
@@ -153,43 +150,29 @@ func monoSlowPoster800x480(data source.ClockData, pol source.Policy, ctx style.S
 		offsetY = 0
 	}
 
-	// Step 9 (Emit): ViewData with Items, Tiers, LineOffsets, OffsetY, Sprites.
-	items := make([]string, len(visibleRows))
-	tiers := make([]tiercatalog.Tier, len(visibleRows))
-	for i, r := range visibleRows {
-		items[i] = r.text
-		tiers[i] = r.tier
-	}
-
+	// Step 9 (Emit): the solved rows and their block.
 	return style.ViewData{
-		PaddingPct:  2,
-		Items:       items,
-		Tiers:       tiers,
-		LineOffsets: offsets,
-		OffsetY:     offsetY,
-
+		Text:    style.TextBlock{Rows: rows, OffsetY: offsetY, Visible: len(rows), PaddingPct: posterPaddingPct},
 		Sprites: sprites,
 	}
 }
 
 // ColorFast800x480OdometerStyle is the 800x480 clock on odometer wheels.
 var ColorFast800x480OdometerStyle = styleDef{
-	name: "color-fast-800x480-odometer",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorFast},
-	p:    Params{Fast: true, Color: true, Cadence: OdometerCadence, BuildFn: buildColorFast800x480Odometer},
+	id: style.ID{Cap: style.ColorFast, W: 800, H: 480, Sub: "odometer"},
+	p:  Params{Fast: true, Color: true, Cadence: OdometerCadence, BuildFn: buildColorFast800x480Odometer},
 }
 
-func buildColorFast800x480Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
-	return odometerBuild(data, pol, ctx, d)
+func buildColorFast800x480Odometer(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(v, ctx, d)
 }
 
 // GrayscaleFast800x480OdometerStyle is the 800x480 clock on odometer wheels.
 var GrayscaleFast800x480OdometerStyle = styleDef{
-	name: "grayscale-fast-800x480-odometer",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true, Cadence: OdometerCadence, BuildFn: buildGrayscaleFast800x480Odometer},
+	id: style.ID{Cap: style.GrayscaleFast, W: 800, H: 480, Sub: "odometer"},
+	p:  Params{Fast: true, Cadence: OdometerCadence, BuildFn: buildGrayscaleFast800x480Odometer},
 }
 
-func buildGrayscaleFast800x480Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
-	return odometerBuild(data, pol, ctx, d)
+func buildGrayscaleFast800x480Odometer(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(v, ctx, d)
 }

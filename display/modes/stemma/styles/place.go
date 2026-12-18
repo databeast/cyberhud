@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -29,12 +30,12 @@ func (p Params) ceiling() tiercatalog.Tier {
 // distinct font so the same face is never measured twice.
 func tiersDown(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.Tier {
 	all := ctx.FontCatalog().Tiers()
-	ceil := tiercatalog.NormalizeTier(ceiling)
+	ceil := ceiling
 	var out []tiercatalog.Tier
 	seen := map[string]bool{}
 	started := false
 	for i := len(all) - 1; i >= 0; i-- {
-		t := tiercatalog.NormalizeTier(all[i])
+		t := all[i]
 		if t == ceil {
 			started = true
 		}
@@ -62,40 +63,24 @@ func centeredLine(ctx style.StyleContext, text string, ceiling tiercatalog.Tier)
 	bridge := ctx.Layout(listPaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
 		vd := style.ViewData{}
-		style.GuardEmptyItems(&vd)
+		modekit.GuardEmptyItems(&vd)
 		return vd
 	}
 
 	tiers := tiersDown(ctx, ceiling)
-	var (
-		chosen tiercatalog.Tier
-		m      layout.Metrics
-		res    layout.RowsResult
-	)
+	var m layout.Metrics
 	for i, tier := range tiers {
 		m = ctx.Metrics(tier)
-		chosen = tier
 		if !m.Usable() {
 			continue
 		}
-		res = bridge.LayoutRows([]layout.RowInput{{TextLen: len([]rune(text)), Font: m}})
+		res := bridge.LayoutRows([]layout.RowInput{{TextLen: len([]rune(text)), Font: m}})
 		last := i == len(tiers)-1
 		if (m.Fits(text, bridge.AvailableContentWidth()) && res.VisibleCount >= 1) || last {
 			break
 		}
 	}
-	vd := style.ViewData{
-		Items:        []string{text},
-		Tiers:        []tiercatalog.Tier{chosen},
-		LineOffsets:  res.Offsets,
-		OffsetY:      res.OffsetY,
-		RowHeights:   res.RowHeights,
-		Spacing:      res.Spacing,
-		VisibleCount: res.VisibleCount,
-		PaddingPct:   listPaddingPct,
-	}
-	style.GuardEmptyItems(&vd)
-	return vd
+	return style.ViewData{Text: ctx.LayoutRows(listPaddingPct, []style.RowSpec{{Text: text, Font: m}})}
 }
 
 // noDevices is the layout of an empty snapshot.

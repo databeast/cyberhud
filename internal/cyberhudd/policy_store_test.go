@@ -103,7 +103,7 @@ func TestPolicyStore_LoadFromConfig(t *testing.T) {
 			"clock":          json.RawMessage(`{"style":"led"}`),
 		},
 	}
-	ps.LoadFromConfig(cfg)
+	ps.Load(cfg.Policies)
 
 	got := ps.Get("attract_matrix")
 	if string(got) != `{"density":0.9}` {
@@ -118,10 +118,10 @@ func TestPolicyStore_LoadFromConfig(t *testing.T) {
 func TestPolicyStore_LoadFromConfigNil(t *testing.T) {
 	ps := NewPolicyStore()
 	// Should not panic
-	ps.LoadFromConfig(nil)
+	ps.Load(nil)
 	all := ps.All()
 	if len(all) != 0 {
-		t.Fatalf("expected empty store after nil config, got %d entries", len(all))
+		t.Fatalf("expected empty store after loading nothing, got %d entries", len(all))
 	}
 }
 
@@ -134,7 +134,7 @@ func TestPolicyStore_LoadFromConfigMerges(t *testing.T) {
 			"new_mode": json.RawMessage(`{"added":true}`),
 		},
 	}
-	ps.LoadFromConfig(cfg)
+	ps.Load(cfg.Policies)
 
 	// Both should exist
 	if ps.Get("existing") == nil {

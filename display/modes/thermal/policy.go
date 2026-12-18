@@ -1,12 +1,7 @@
 package thermal
 
 import (
-	"fmt"
-	"strings"
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 )
 
@@ -17,137 +12,27 @@ type TripPoint = source.TripPoint
 
 func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
-// thermalSnapshotter implements catalog.PolicySnapshotter for the thermal mode.
-type thermalSnapshotter struct{}
-
-// SnapshotPolicy returns the current thermal policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (thermalSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (thermalSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := DefaultPolicy()
-
-	if v, ok := data["substyle"]; ok {
-		if s, ok := v.(string); ok {
-			p.Substyle = s
-		}
-	}
-	if v, ok := data["font"]; ok {
-		if s, ok := v.(string); ok {
-			p.Font = s
-		}
-	}
-	if v, ok := data["refresh_ms"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.RefreshMS = n
-		}
-	}
-	if v, ok := data["warn_threshold"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.WarnThreshold = n
-		}
-	}
-	if v, ok := data["crit_threshold"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.CritThreshold = n
-		}
-	}
-	if v, ok := data["unit"]; ok {
-		if s, ok := v.(string); ok {
-			p.Unit = s
-		}
-	}
-	if v, ok := data["fgcolor"]; ok {
-		if s, ok := v.(string); ok {
-			p.FGColor = s
-		}
-	}
-	if v, ok := data["show_led"]; ok {
-		if b, ok := cmdutil.ToBool(v); ok {
-			p.ShowLED = b
-		}
-	}
-	if v, ok := data["show_refresh_bar"]; ok {
-		if b, ok := cmdutil.ToBool(v); ok {
-			p.ShowRefreshBar = b
-		}
-	}
-
-	return SetPolicy(p)
-}
+// policy is the mode's live policy: the substyle, whose values come from the
+// registry, then source.SourceKeys. A console command that leaves the warning
+// threshold at or above the critical one is rejected; a stored policy that
+// does gets the default thresholds.
+var policy = policykit.New(policykit.Spec[Policy]{
+	Verb:    "thermal",
+	Default: source.DefaultPolicy,
+	Keys: append([]policykit.Key[Policy]{
+		policykit.Field("substyle", policykit.Substyle(thermalRegistry.Substyles(), thermalRegistry.NormalizeSubstyle),
+			func(p *Policy) *string { return &p.Substyle }, "Presentation; empty picks one for each region."),
+	}, source.SourceKeys...),
+	Validate:  source.ValidateThresholds,
+	Normalize: source.RepairThresholds,
+})
 
 func init() {
-	catalog.RegisterSnapshotter("thermal", thermalSnapshotter{})
-}
-
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy Policy
-}{
-	policy: DefaultPolicy(),
+	policy.Register("Query or set thermal display options.")
 }
 
 // GetPolicy returns the current thermal policy (thread-safe).
-func GetPolicy() Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
+func GetPolicy() Policy { return policy.Get() }
 
 // SetPolicy updates the thermal policy after normalization (thread-safe).
-// Returns an error if the policy fails validation (e.g. warn_threshold >= crit_threshold).
-func SetPolicy(p Policy) error {
-	normalized, err := normalizePolicy(p)
-	if err != nil {
-		return err
-	}
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalized
-	return nil
-}
-
-// normalizePolicy ensures the policy fields contain valid values, with
-// registry-aware style validation kept in the controller layer.
-// Returns an error if warn_threshold >= crit_threshold after clamping.
-func normalizePolicy(p Policy) (Policy, error) {
-	d := source.DefaultPolicy()
-
-	p.Substyle = thermalRegistry.NormalizeSubstyle(p.Substyle)
-
-	p.Font = strings.ToLower(strings.TrimSpace(p.Font))
-	if p.Font == "" {
-		p.Font = d.Font
-	}
-
-	p.RefreshMS = clampRefreshMS(p.RefreshMS)
-
-	if p.WarnThreshold < 0 {
-		p.WarnThreshold = 0
-	}
-	if p.CritThreshold < 0 {
-		p.CritThreshold = 0
-	}
-
-	// Reject invalid threshold pair (requirement 2.6).
-	if p.WarnThreshold >= p.CritThreshold {
-		return Policy{}, fmt.Errorf("warn_threshold (%d) must be < crit_threshold (%d)", p.WarnThreshold, p.CritThreshold)
-	}
-
-	p.Unit = strings.ToUpper(strings.TrimSpace(p.Unit))
-	if !isAllowed(p.Unit, source.AllowedUnits) {
-		p.Unit = d.Unit
-	}
-
-	p.FGColor = strings.ToLower(strings.TrimSpace(p.FGColor))
-	if !isAllowed(p.FGColor, source.AllowedFGColors) {
-		p.FGColor = d.FGColor
-	}
-
-	return p, nil
-}
+func SetPolicy(p Policy) { policy.Set(p) }

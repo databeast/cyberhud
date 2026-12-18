@@ -1,12 +1,10 @@
 package styles
 
 import (
-	"image/color"
-
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/schedule/source"
 	"github.com/databeast/cyberhud/display/style"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
-	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
@@ -17,16 +15,12 @@ const accentName = "amber"
 // adaptiveBuild is the single schedule layout. It resolves the view model, sizes
 // the title row to the panel, truncates each row to the content width of its own
 // font, and hands the renderer the complete layout solution.
-func adaptiveBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func adaptiveBuild(v source.View, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(schedulePaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		vd := style.ViewData{Items: []string{"(too small)"}}
-		style.GuardEmptyItems(&vd)
-		return vd
+		return modekit.Message(ctx, "(too small)")
 	}
-
-	v := resolveView(snap, pol)
 
 	// Title uses the largest tier that suits the panel height; the secondary and
 	// upcoming rows step one tier down so the headline dominates. Each row is then
@@ -36,7 +30,8 @@ func adaptiveBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleConte
 	// must always show, so it falls back to the smallest tier and hard-clips at the
 	// panel edge rather than vanishing).
 	cw := bridge.AvailableContentWidth()
-	titleCeil := style.TierForHeight(hints.PixelHeight)
+	// Title, secondary and upcoming rows: three rows deep.
+	titleCeil := style.TierForHeight(ctx.FontCatalog(), hints.PixelHeight, 3)
 	subCeil := style.SecondaryTier(titleCeil)
 
 	type rowSpec struct {
@@ -70,21 +65,11 @@ func adaptiveBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleConte
 	addFitRow(v.Subtitle)
 	addFitRow(v.Upcoming)
 
-	items := make([]string, len(rows))
-	tiers := make([]tiercatalog.Tier, len(rows))
-	rowInputs := make([]layout.RowInput, len(rows))
+	specs := make([]style.RowSpec, len(rows))
 	for i, r := range rows {
-		items[i] = r.text
-		tiers[i] = r.tier
-		rowInputs[i] = layout.RowInput{
-			TextLen: len([]rune(r.text)),
-			Font:    layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, r.entry.FontID),
-		}
+		specs[i] = style.RowSpec{Text: r.text, Font: ctx.Metrics(r.tier)}
 	}
 
-	result := bridge.LayoutRows(rowInputs)
-
-	var colors []color.Color
 	if d.p.Color && ctx.Cap() >= style.ColorSlow {
 		accent := sharedcolor.ResolveAccent(accentName)
 		if !v.Accent {
@@ -92,24 +77,15 @@ func adaptiveBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleConte
 			// accent, so the accent means "something is on right now".
 			accent = sharedcolor.ResolveAccent("white")
 		}
-		colors = make([]color.Color, len(items))
-		colors[0] = accent
-		for i := 1; i < len(items); i++ {
-			colors[i] = sharedcolor.Dim(accent)
+		for i := range specs {
+			specs[i].Color = accent
+			if i > 0 {
+				specs[i].Color = sharedcolor.Dim(accent)
+			}
 		}
 	}
 
-	vd := style.ViewData{
-		Items:        items,
-		Tiers:        tiers,
-		Colors:       colors,
-		LineOffsets:  result.Offsets,
-		OffsetY:      result.OffsetY,
-		RowHeights:   result.RowHeights,
-		Spacing:      result.Spacing,
-		VisibleCount: result.VisibleCount,
-		PaddingPct:   schedulePaddingPct,
-	}
-	style.GuardEmptyItems(&vd)
+	vd := style.ViewData{Text: ctx.LayoutRows(schedulePaddingPct, specs)}
+	modekit.GuardEmptyItems(&vd)
 	return vd
 }

@@ -1,0 +1,58 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/style"
+)
+
+// Plasma style declarations for 128x296 panels.
+
+var MonoSlow128x296Style = def{
+	Panel:  style.ID{Cap: style.MonoSlow, W: 128, H: 296},
+	Params: params{BuildFn: buildMonoSlow128x296},
+}
+
+// buildMonoSlow128x296 builds the mono-slow-128x296 style, 128x296, for
+// a 1-bit e-paper panel with slow refresh: the still, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildMonoSlow128x296(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleSlow128x296Style = def{
+	Panel:  style.ID{Cap: style.GrayscaleSlow, W: 128, H: 296},
+	Params: params{BuildFn: buildGrayscaleSlow128x296},
+}
+
+// buildGrayscaleSlow128x296 builds the grayscale-slow-128x296 style, 128x296, for
+// a grayscale e-paper panel with slow refresh: the still, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildGrayscaleSlow128x296(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorSlow128x296Style = def{
+	Panel:  style.ID{Cap: style.ColorSlow, W: 128, H: 296},
+	Params: params{BuildFn: buildColorSlow128x296},
+}
+
+// buildColorSlow128x296 builds the color-slow-128x296 style, 128x296, for
+// a color e-paper panel with slow refresh: the still, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildColorSlow128x296(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}

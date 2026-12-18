@@ -53,7 +53,7 @@ func TestProperty14_BorderOccupiesPerimeterBandAndInsetsBody(t *testing.T) {
 			t.Fatal("expected non-nil sprite")
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		outputSize := img.Bounds().Dx()
 
 		// With no glow, glowRadius = 0. The border occupies outerInset=0 to innerInset=effectiveBorderWidth.
@@ -138,7 +138,7 @@ func TestProperty15_BorderSkippedWhenWidthIsZero(t *testing.T) {
 			t.Fatal("expected non-nil sprite")
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		bounds := img.Bounds()
 
 		for py := bounds.Min.Y; py < bounds.Max.Y; py++ {
@@ -212,8 +212,8 @@ func TestProperty16_BorderWidthClampingIdempotence(t *testing.T) {
 			t.Fatal("expected non-nil sprites")
 		}
 
-		imgExcessive := resultExcessive.Image.(*image.RGBA)
-		imgClamped := resultClamped.Image.(*image.RGBA)
+		imgExcessive := resultExcessive.Image
+		imgClamped := resultClamped.Image
 
 		boundsE := imgExcessive.Bounds()
 		boundsC := imgClamped.Bounds()
@@ -273,7 +273,7 @@ func TestProperty9_GlowOpacityLinearFalloffAndBrightnessModulation(t *testing.T)
 			t.Fatal("expected non-nil sprite")
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		outputSize := img.Bounds().Dx()
 		center := float64(outputSize) / 2.0
 		shapeRadius := float64(diameter) / 2.0
@@ -361,7 +361,7 @@ func TestProperty9_GlowSuppressedWhenBrightnessZero(t *testing.T) {
 			t.Fatal("expected non-nil sprite")
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		outputSize := img.Bounds().Dx()
 		center := float64(outputSize) / 2.0
 		shapeRadius := float64(diameter) / 2.0
@@ -423,7 +423,7 @@ func TestProperty10_GlowContourFollowsShapePerimeter(t *testing.T) {
 			t.Fatal("expected non-nil sprite")
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		outputSize := img.Bounds().Dx()
 		center := float64(outputSize) / 2.0
 		shapeRadius := float64(diameter) / 2.0

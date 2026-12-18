@@ -52,8 +52,12 @@
 // device's major:minor number, so /dev/root and /dev/mapper aliases resolve.
 // The counters are read every second (source.RateIntervalMS), independent of
 // refresh_ms, and each device keeps a minute of rate history while the mode is
-// active. The first second after activation has no rates yet. Styles that
-// show rates set Params.UsesRates, so only they redraw on every rate tick.
+// active. The first second after activation has no rates yet.
+//
+// The mode, not the styles, judges each mount: source.ViewOf ranks them (root
+// first, then most used), gives each its source.Pressure against the
+// WarnFill/CritFill thresholds, and picks the focus mount. Styles only map
+// pressure to color and place the rows.
 //
 // # Styles: one def and one function per panel
 //

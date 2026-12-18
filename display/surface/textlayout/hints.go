@@ -2,32 +2,13 @@ package textlayout
 
 import (
 	"image"
+	"log"
 	"strings"
-	"unicode/utf8"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/surface/tierselect"
-)
-
-const (
-	// Default font metrics for the built-in 5×7 bitmap font.
-	GlyphWidth   = 5
-	GlyphHeight  = 7
-	GlyphAdvance = 6
-	RowHeight    = 10
-)
-
-// Capability constants for TextHints.Capability.
-// These mirror style.Capability values, defined here to avoid a circular import
-// between textlayout and style. Drivers set TextHints.Capability using these.
-const (
-	CapMonoSlow      = 0 // 1-bit, slow refresh (e-paper mono)
-	CapMonoFast      = 1 // 1-bit, fast refresh (OLED mono)
-	CapGrayscaleSlow = 2 // Multi-level luminance, slow refresh (grayscale e-paper)
-	CapGrayscaleFast = 3 // Multi-level luminance, fast refresh (grayscale LED matrix)
-	CapColorSlow     = 4 // RGB, slow refresh (color e-paper)
-	CapColorFast     = 5 // RGB, fast refresh (color TFT)
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -39,26 +20,21 @@ const (
 )
 
 // TextHints describes per-display text layout and scrolling guidance.
-// It is screen-level metadata, independent of chipset.
+// It is screen-level metadata, independent of chipset. Font metrics are not
+// part of it: they come from the Catalog (see [TextHints.Baseline]).
 type TextHints struct {
 	PixelWidth  int
 	PixelHeight int
-
-	GlyphWidth   int
-	GlyphHeight  int
-	GlyphAdvance int
-	RowHeight    int
 
 	SupportsVerticalScroll   bool
 	SupportsHorizontalScroll bool
 	SupportsAutoScroll       bool
 	PreferEventRefresh       bool
 
-	// Capability encodes the panel's hardware capability level as a single ordered int.
-	// Values correspond to style.Capability constants (MonoSlow=0 through ColorFast=5).
-	// Used by EvaluateFitness for compatibility checks: a style requiring a higher
-	// capability than the panel provides is Unsupported.
-	Capability int
+	// Capability is the panel's colour depth and refresh class. EvaluateFitness
+	// uses it for compatibility checks: a style requiring a higher capability
+	// than the panel provides is Unsupported.
+	Capability panelcap.Capability
 
 	DefaultTickerDirection string
 	DefaultLineMode        string
@@ -66,7 +42,7 @@ type TextHints struct {
 	// Catalog provides tier-based font metrics for styles that need layout
 	// calculations (GlyphWidth, GlyphHeight, GlyphAdvance, RowHeight per tier).
 	// Styles query Catalog.Get(tier) instead of calling BestFontFor or
-	// accessing fonts directly.
+	// accessing fonts directly. Only [Resolve] builds it.
 	Catalog tiercatalog.Catalog
 
 	// PanelProduct is the normalized name of the active panel product
@@ -81,6 +57,74 @@ type TextHints struct {
 	PPI float64
 }
 
+// Baseline returns the metrics of the catalog's normal tier: the body-text
+// face of the region, which the renderer also draws rows with when a row
+// names no font. A zero catalog yields the default face's metrics.
+func (h TextHints) Baseline() tiercatalog.Entry {
+	return h.Catalog.Entry(tiercatalog.TierNormal)
+}
+
+// HintSpec is what [Resolve] needs: the region's size and pixel density, and
+// the base hints carrying the panel's capability and scrolling flags.
+type HintSpec struct {
+	Width, Height int
+	PPI           float64
+	Base          TextHints
+}
+
+// DefaultBase is the base hints for a target that reports none: the SH1106
+// OLED's, mono with fast refresh (Capability MonoFast) and full scrolling.
+func DefaultBase() TextHints {
+	return TextHints{
+		SupportsVerticalScroll:   true,
+		SupportsHorizontalScroll: true,
+		SupportsAutoScroll:       true,
+		Capability:               panelcap.MonoFast,
+		DefaultTickerDirection:   TickerDirectionVertical,
+		DefaultLineMode:          LineModeTruncate,
+	}
+}
+
+// Resolve returns the hints for a region of spec's size and density: spec's
+// base with the size, PPI and line defaults filled in, and the region's tier
+// catalog. It is the only place a catalog is built (Req 2.1).
+//
+// The catalog is built best-effort (AllowRelaxedMinChars): a region too narrow
+// for LegibilityMinChars characters gets the true metrics of a real, narrow
+// font rather than a zero catalog whose default metrics belong to no font the
+// renderer draws with. Callers can consult Catalog.Relaxed.
+func Resolve(spec HintSpec) TextHints {
+	h := spec.Base
+	h.PixelWidth, h.PixelHeight, h.PPI = spec.Width, spec.Height, spec.PPI
+	if h.DefaultTickerDirection == "" {
+		h.DefaultTickerDirection = TickerDirectionVertical
+	}
+	if h.DefaultLineMode == "" {
+		h.DefaultLineMode = LineModeTruncate
+	}
+	h.Catalog = tiercatalog.Catalog{}
+	if h.PixelWidth <= 0 || h.PixelHeight <= 0 {
+		return h
+	}
+	cat, err := tiercatalog.Build(tiercatalog.Params{
+		PixelWidth:           h.PixelWidth,
+		PixelHeight:          h.PixelHeight,
+		MinChars:             tiercatalog.LegibilityMinChars,
+		PPI:                  h.PPI,
+		AllowRelaxedMinChars: true,
+	})
+	if err != nil {
+		// With relaxation the only failure left is an empty font registry, a
+		// broken build rather than a small panel. The zero catalog still yields
+		// the default face's metrics.
+		log.Printf("textlayout: tiercatalog build failed for %dx%d @ %.1f PPI: %v (styles will fall back to the default face)",
+			h.PixelWidth, h.PixelHeight, h.PPI, err)
+		return h
+	}
+	h.Catalog = cat
+	return h
+}
+
 // BoundsProvider is the minimal interface needed to resolve text hints from a display target.
 type BoundsProvider interface {
 	Bounds() image.Rectangle
@@ -92,127 +136,34 @@ type TextHintProvider interface {
 	TextHints() TextHints
 }
 
-// ResolveTextHints returns target-specific hints when available,
-// falling back to defaults sized to the target bounds.
+// ResolveTextHints returns the hints for a whole target: its own base hints
+// when hintFn reports them, otherwise [DefaultBase], resolved at the target's
+// size.
 func ResolveTextHints(target BoundsProvider, hintFn ...func() TextHints) TextHints {
-	if target == nil {
-		return DefaultTextHints(image.Rect(0, 0, 240, 240))
+	bounds := image.Rect(0, 0, 240, 240)
+	if target != nil {
+		bounds = target.Bounds()
 	}
-	if len(hintFn) > 0 && hintFn[0] != nil {
-		return Normalize(hintFn[0](), target.Bounds())
+	base := DefaultBase()
+	if target != nil && len(hintFn) > 0 && hintFn[0] != nil {
+		base = hintFn[0]()
 	}
-	return DefaultTextHints(target.Bounds())
+	return Resolve(HintSpec{Width: bounds.Dx(), Height: bounds.Dy(), PPI: base.PPI, Base: base})
 }
 
-// DefaultTextHints returns conservative defaults sized to bounds.
-// Defaults match the SH1106 OLED: mono, fast refresh (Capability = MonoFast = 1).
+// DefaultTextHints returns [DefaultBase] resolved at bounds' size, with no
+// known pixel density.
 func DefaultTextHints(bounds image.Rectangle) TextHints {
-	h := TextHints{
-		PixelWidth:               bounds.Dx(),
-		PixelHeight:              bounds.Dy(),
-		GlyphWidth:               GlyphWidth,
-		GlyphHeight:              GlyphHeight,
-		GlyphAdvance:             GlyphAdvance,
-		RowHeight:                RowHeight,
-		SupportsVerticalScroll:   true,
-		SupportsHorizontalScroll: true,
-		SupportsAutoScroll:       true,
-		PreferEventRefresh:       false,
-		Capability:               CapMonoFast, // MonoFast — matches style.MonoFast iota value
-		DefaultTickerDirection:   TickerDirectionVertical,
-		DefaultLineMode:          LineModeTruncate,
-	}
-	// Auto-build tier catalog from bounds dimensions.
-	if bounds.Dx() > 0 && bounds.Dy() > 0 {
-		cat, err := tiercatalog.Build(tiercatalog.Params{
-			PixelWidth:  bounds.Dx(),
-			PixelHeight: bounds.Dy(),
-			MinChars:    10,
-		})
-		if err == nil {
-			h.Catalog = cat
-		}
-	}
-	return h
+	return Resolve(HintSpec{Width: bounds.Dx(), Height: bounds.Dy(), Base: DefaultBase()})
 }
 
-// Normalize fills zero-value fields in h from bounds.
-// If h.Catalog is not already populated and the resolved pixel dimensions are
-// non-zero, a tier catalog is built from those dimensions so that the returned
-// hints are always ready for tier-based font selection, regardless of whether
-// the caller used DefaultTextHints or a HintProvider.
-func Normalize(h TextHints, bounds image.Rectangle) TextHints {
-	h.PixelWidth = firstPositive(h.PixelWidth, bounds.Dx())
-	h.PixelHeight = firstPositive(h.PixelHeight, bounds.Dy())
-	h.GlyphWidth = firstPositive(h.GlyphWidth, GlyphWidth)
-	h.GlyphHeight = firstPositive(h.GlyphHeight, GlyphHeight)
-	h.GlyphAdvance = firstPositive(h.GlyphAdvance, GlyphAdvance)
-	h.RowHeight = firstPositive(h.RowHeight, RowHeight)
-	if h.DefaultTickerDirection == "" {
-		h.DefaultTickerDirection = TickerDirectionVertical
-	}
-	if h.DefaultLineMode == "" {
-		h.DefaultLineMode = LineModeTruncate
-	}
-	if h.Catalog.PixelWidth() <= 0 && h.PixelWidth > 0 && h.PixelHeight > 0 {
-		cat, err := tiercatalog.Build(tiercatalog.Params{
-			PixelWidth:           h.PixelWidth,
-			PixelHeight:          h.PixelHeight,
-			MinChars:             10,
-			AllowRelaxedMinChars: true,
-		})
-		if err == nil {
-			h.Catalog = cat
-		}
-	}
-	return h
-}
-
-// WithFont returns a copy of h with glyph metrics updated from face.
-// Pixel dimensions and scroll capabilities are preserved unchanged.
-func WithFont(h TextHints, face font.Face) TextHints {
-	if face == nil {
-		return h
-	}
-	m := face.Metrics()
-	h.GlyphWidth = m.GlyphWidth
-	h.GlyphHeight = m.GlyphHeight
-	h.GlyphAdvance = m.GlyphAdvance
-	h.RowHeight = m.RowHeight
-	return h
-}
-
-// MaxCharsPerRow returns how many monospace glyphs fit in the usable row width.
-func MaxCharsPerRow(h TextHints, horizontalPadding int) int {
-	usable := h.PixelWidth - horizontalPadding*2
-	if h.GlyphAdvance <= 0 || usable <= 0 {
-		return 0
-	}
-	return usable / h.GlyphAdvance
-}
-
-// MaxVisibleRows returns how many rows fit in the usable vertical space.
-func MaxVisibleRows(h TextHints, verticalPadding int) int {
-	usable := h.PixelHeight - verticalPadding*2
-	if h.RowHeight <= 0 || usable <= 0 {
-		return 0
-	}
-	return usable / h.RowHeight
-}
-
-func firstPositive(value, fallback int) int {
-	if value > 0 {
-		return value
-	}
-	return fallback
-}
-
-// TruncateASCII is Truncate with a renderable marker: if the trimmed result
-// exceeds max runes it returns the leading runes followed by "...", for a total of
-// exactly max runes. Use it only where an overflow indicator is itself the
-// feature (the ticker's user-selectable "truncate" line mode); everywhere else a
-// clipped line carries no information and should instead be sized down to fit
-// (StyleContext.FitTier) or hard-clipped without a marker (layout.Metrics.Clip).
+// TruncateASCII shortens s to at most max runes with a renderable marker: if
+// the trimmed result is longer it returns the leading runes followed by
+// "...", for a total of exactly max runes. Use it only where an overflow
+// indicator is itself the feature (the ticker's user-selectable "truncate"
+// line mode); everywhere else a clipped line carries no information and
+// should instead be sized down to fit (StyleContext.FitTier) or hard-clipped
+// without a marker (layout.Metrics.Clip).
 //
 // A max too small to hold the marker returns a plain prefix; max <= 0 returns "".
 func TruncateASCII(s string, max int) string {
@@ -229,24 +180,6 @@ func TruncateASCII(s string, max int) string {
 		return string(runes[:max])
 	}
 	return string(runes[:max-len(marker)]) + marker
-}
-
-// Truncate returns s trimmed of surrounding whitespace. If the trimmed
-// result exceeds max runes, it returns the first max-1 runes followed
-// by a single ellipsis (U+2026).
-//
-// Deprecated: do not use Truncate for text that will be drawn. The bitmap fonts
-// carry no U+2026 glyph, so the ellipsis renders as a tofu box, and a line cut
-// mid-value tells a glance nothing. Size the row down with StyleContext.FitTier,
-// shed low-value fields, or hard-clip with layout.Metrics.Clip. It remains only
-// for callers that have not yet been migrated.
-func Truncate(s string, max int) string {
-	s = strings.TrimSpace(s)
-	if utf8.RuneCountInString(s) <= max {
-		return s
-	}
-	runes := []rune(s)
-	return string(runes[:max-1]) + "\u2026"
 }
 
 // Face returns a catalog-validated font.Face for the given family and tier.

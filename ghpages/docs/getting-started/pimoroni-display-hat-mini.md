@@ -40,12 +40,7 @@ The display is wired to SPI0 chip-select CE1, so the panel opens `SPI0.1` automa
 
 This is a HAT with a fixed pinout — the GPIOs below are wired on the board and need no configuration.
 
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| SPI SCLK / MOSI / CS | SPI0 (CE1, GPIO7) | Display data; the SPI device is `SPI0.1` |
-| DC (Data/Command) | GPIO9 | High = data, Low = command. Shares the pin with SPI0 MISO, which the write-only display does not use |
-| Backlight | GPIO13 | High = on |
-| RST (Reset) | GPIO23 | Not wired on the HAT; reset is handled by the controller's SPI software reset |
+--8<-- "_generated/pins/pimoroni-display-hat-mini.md"
 
 The HAT has no reset line, so CyberHUD relies on the ST7789's software reset during initialization. The RST entry is an unused-GPIO stand-in that the driver requires. If another HAT or device uses GPIO23, point `display.rst` at a different free GPIO. The onboard RGB LED (GPIO17, GPIO27, GPIO22) is not used by CyberHUD.
 

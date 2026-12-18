@@ -7,7 +7,8 @@
 //
 //  1. Registry-based dispatch: a style.NewRegistry[GpioSnapshot] holding the
 //     resolution-specific styles; style.ResolveStyle picks the one that fits
-//     each region.
+//     each region. The snapshot carries the colors the policy resolves to, so
+//     styles never read the policy.
 //  2. LayoutBridge: each resolution style constructs a layout.NewLayoutBridge
 //     to compute the content area, border inset, and available pixel dimensions
 //     for consistent sprite placement across all panel geometries.
@@ -17,16 +18,13 @@
 //  4. SuppressOnSlow: mono-slow styles configure the Compositor with
 //     widgets.SuppressOnSlow to exclude non-static-safe widgets (sparklines)
 //     from rendered output, preserving static-friendly display on e-paper.
-//  5. RenderCacheKey: deterministic change-detection fingerprint encoding both
-//     policy fields and pin states, enabling the display runtime to skip
-//     re-renders when nothing has changed.
-//  6. TierCatalog: tier catalog metrics (via hints.Catalog) provide layout
+//  5. TierCatalog: tier catalog metrics (via hints.Catalog) provide layout
 //     dimensions (GlyphAdvance, RowHeight) for adaptive rendering, with the
 //     registry wrapper handling font resolution through tier declarations.
-//  7. PersistentWidgets: package-level LED and sparkline widget instances
+//  6. PersistentWidgets: package-level LED and sparkline widget instances
 //     reconfigured each frame rather than reallocated, reducing GC pressure
 //     on memory-constrained hardware.
-//  8. FGColor: configurable foreground color theming via sharedcolor.ResolveAccent
+//  7. FGColor: configurable foreground color theming via sharedcolor.ResolveAccent
 //     and sharedcolor.Dim, applied to HIGH/LOW pin state foreground colors
 //     across color and grayscale-fast display categories.
 //

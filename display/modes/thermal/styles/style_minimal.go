@@ -8,6 +8,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/scale"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -17,16 +18,8 @@ import (
 
 // buildMinimalStyle renders a single large centered temperature for the hottest zone.
 // It is the shared BuildFn used by per-resolution styles that want the minimal layout.
-func buildMinimalStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
-	}
-	result := buildMinimal(snapshot, pol, ctx)
-	// Guard: a view needs either a text row or a sprite.
-	if len(result.Sprites) == 0 && (len(result.Items) == 0 || allEmptyItems(result.Items)) {
-		result.Items = []string{"thermal"}
-	}
-	return result
+func buildMinimalStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return guarded(ctx, v, buildMinimal)
 }
 
 // buildMinimal renders the "minimal" style: the highest temperature, as large
@@ -37,28 +30,29 @@ func buildMinimalStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx s
 // factor that still fits. Whole-number scaling keeps every stroke the same
 // width; stretching to fill the box would not. When no face fits at all the
 // reading falls back to a text row.
-func buildMinimal(snap source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func buildMinimal(v source.View, ctx style.StyleContext) style.ViewData {
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
 
-	highest := snap.Zones[0]
-	for _, z := range snap.Zones[1:] {
+	highest := v.Zones[0]
+	for _, z := range v.Zones[1:] {
 		if z.TempC > highest.TempC {
 			highest = z
 		}
 	}
 
-	ec := effectiveCritical(highest, float64(pol.CritThreshold))
-	sev := severity(highest.TempC, float64(pol.WarnThreshold), ec)
+	ec := effectiveCritical(highest, float64(v.CritThreshold))
+	sev := severity(highest.TempC, float64(v.WarnThreshold), ec)
 
-	isColor := pol.FGColor != "none"
+	isColor := v.FGColor != "none"
 	nativeFG := color.RGBA{R: 255, G: 255, B: 255, A: 255}
-	tempColor := resolveAccentForTemp(pol.FGColor, isColor, sev, nativeFG)
+	tempColor := resolveAccentForTemp(v.FGColor, isColor, sev, nativeFG)
 
-	tempText := formatTemp(highest.TempC, pol.Unit)
-	vd := style.ViewData{PaddingPct: 5}
+	tempText := formatTemp(highest.TempC, v.Unit)
+	var vd style.ViewData
 
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	width := bridge.AvailableContentWidth()
 	height := bridge.AvailableContentHeight()
 
@@ -68,11 +62,10 @@ func buildMinimal(snap source.ThermalSnapshot, pol source.Policy, ctx style.Styl
 	}
 
 	// Fallback: a text row in the largest tier that fits, centered.
-	vd.Items = []string{tempText}
-	vd.Colors = []color.Color{tempColor}
-	block := fitTextBlock(ctx, bridge, vd.Items, 0, tiercatalog.TierFull, blockCentered)
-	block.apply(&vd)
-	vd.LineOffsets = []layout.TTYX{block.centerX(tempText)}
+	ln := lines{text: []string{tempText}, colors: []color.Color{tempColor}}
+	block := fitTextBlock(ctx, bridge, ln.text, 0, tiercatalog.TierFull, blockCentered)
+	block.emit(&vd, ln)
+	vd.Text.Rows[0].X = block.centerX(tempText)
 	return vd
 }
 
@@ -80,7 +73,7 @@ func buildMinimal(snap source.ThermalSnapshot, pol source.Policy, ctx style.Styl
 // the largest whole-number factor that still fits, centered in area. Returns
 // nil when no face fits.
 func minimalReading(ctx style.StyleContext, text string, fg color.RGBA, area image.Rectangle) *widgets.Sprite {
-	face := ctx.FitFace("spleen", text, area.Size())
+	face := textsprite.Fit(ctx.Catalog(), "spleen", text, area.Size())
 	if face == nil {
 		return nil
 	}
@@ -112,9 +105,9 @@ func minimalReading(ctx style.StyleContext, text string, fg color.RGBA, area ima
 	}
 	size := img.Bounds().Size()
 	return &widgets.Sprite{
-		Image:    img,
-		Position: image.Pt(area.Min.X+(area.Dx()-size.X)/2, area.Min.Y+(area.Dy()-size.Y)/2),
-		Label:    "thermal-minimal",
+		Image: widgets.RGBA(img),
+		Place: widgets.At(image.Pt(area.Min.X+(area.Dx()-size.X)/2, area.Min.Y+(area.Dy()-size.Y)/2)),
+		Label: "thermal-minimal",
 	}
 }
 

@@ -1,22 +1,26 @@
 name: build-deb
 
+# Packages are built only for releases (D9): a v* tag, or a manual run that
+# names the version.
 on:
   push:
-    branches:
-      - main
     tags:
       - "v*"
-  pull_request:
   workflow_dispatch:
     inputs:
       version:
-        description: "Override package version (defaults to tag without v, or 0.8.0-dev.<run number>)"
+        description: "Package version (defaults to the release tag without its v)"
         required: false
         type: string
 
 jobs:
+  go:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
   build-deb:
     name: Build ${{ matrix.arch }} .deb
+    needs: go
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -26,9 +30,7 @@ jobs:
       contents: read
     env:
       DEBIAN_FRONTEND: noninteractive
-    outputs:
-      package_version: ${{ steps.vars.outputs.version }}
-      package_release: ${{ steps.vars.outputs.release }}
+      ARCH: ${{ matrix.arch }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -39,44 +41,41 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # The Makefile derives the version from the release tag; a manual run
+      # may override it. Either way it must be a valid Debian upstream version.
       - name: Derive package metadata
         id: vars
         shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            version="${{ github.event.inputs.version }}"
-          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            version="${GITHUB_REF_NAME#v}"
-          else
-            version="0.8.0-dev.${GITHUB_RUN_NUMBER}"
+          version="${INPUT_VERSION:-$(make -s print-version)}"
+          if [ -z "$version" ]; then
+            echo "::error::no version: run on a v* tag or pass the version input"
+            exit 1
           fi
-
-          release="1"
-
+          if ! [[ "$version" =~ ^[0-9][A-Za-z0-9.+~]*$ ]]; then
+            echo "::error::invalid package version: $version"
+            exit 1
+          fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "release=${release}" >> "$GITHUB_OUTPUT"
+          echo "release=1" >> "$GITHUB_OUTPUT"
 
       - name: Install packaging dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential debhelper dpkg-dev fakeroot golang-go
-          if [ "${{ matrix.arch }}" = "arm64" ]; then
+          if [ "$ARCH" = "arm64" ]; then
             sudo apt-get install -y crossbuild-essential-arm64
           fi
 
-      - name: Generate code
-        run: make generate
-
-      - name: Run tests
-        run: go test ./...
-
       - name: Build ${{ matrix.arch }} Debian package
+        env:
+          VERSION: ${{ steps.vars.outputs.version }}
+          RELEASE: ${{ steps.vars.outputs.release }}
         run: |
           chmod +x debian/rules debian/cyberhud.config debian/cyberhud.postinst debian/cyberhud.prerm debian/cyberhud.postrm
-          make deb \
-            VERSION="${{ steps.vars.outputs.version }}" \
-            RELEASE="${{ steps.vars.outputs.release }}" \
-            ARCH="${{ matrix.arch }}"
+          make deb VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH"
 
       - name: Upload Debian artifact
         uses: actions/upload-artifact@v7

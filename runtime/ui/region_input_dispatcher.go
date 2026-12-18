@@ -3,9 +3,9 @@ package ui
 import (
 	"log"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/hardware/input"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // RegionInputDispatcher implements region.InputDispatcher. It routes input
@@ -15,9 +15,8 @@ type RegionInputDispatcher struct {
 }
 
 // NewRegionInputDispatcher creates a RegionInputDispatcher with the given
-// input mapper. The renderer parameter is accepted for backward compatibility
-// but is no longer used — action dispatch goes directly through Region.Instance().
-func NewRegionInputDispatcher(renderer *RegionRenderer, inputMapper InputMapper) *RegionInputDispatcher {
+// input mapper.
+func NewRegionInputDispatcher(inputMapper InputMapper) *RegionInputDispatcher {
 	return &RegionInputDispatcher{
 		inputMapper: inputMapper,
 	}
@@ -31,23 +30,24 @@ func NewRegionInputDispatcher(renderer *RegionRenderer, inputMapper InputMapper)
 //  4. If Instance() is nil, discards the action without error.
 //  5. If ActionHandler() returns nil, discards the action without error.
 //  6. Calls HandleAction on the handler and processes the result:
-//     - Navigate: calls region.SetMode with the returned mode ID.
+//     - Navigate: switches the region through lc, so the region's allowed
+//     modes apply (Req 28.7). Without lc (no render loop) it is ignored.
 //     - CursorDelta: the instance updates its own internal scroll state.
 //     - Dirty: the region is implicitly marked for redraw on next render cycle.
-func (d *RegionInputDispatcher) Dispatch(r *region.Region, ev input.Event) {
+func (d *RegionInputDispatcher) Dispatch(r *region.Region, ev input.Event, lc region.LoopControl) {
 	// Only press events trigger actions; release (and any future hold) are ignored.
 	if ev.Type != input.Press {
 		return
 	}
 
 	// Map raw input to a logical action.
-	act := action.None
+	act := modeapi.None
 	if d.inputMapper != nil {
 		act = d.inputMapper(ev)
 	}
 
 	// Discard no-action results.
-	if act == action.None {
+	if act == modeapi.None {
 		return
 	}
 
@@ -63,16 +63,15 @@ func (d *RegionInputDispatcher) Dispatch(r *region.Region, ev input.Event) {
 		return
 	}
 
-	// Invoke the handler. The instance owns cursor and item count internally.
-	// During the legacy adapter transition, cursor is always 0.
-	// Migrated instances will access their own internal scroll state through
-	// their handler implementation, making these parameters informational only.
-	res := handler.HandleAction(act, 0, 0)
+	// Invoke the handler. The instance owns its cursor and item count.
+	res := handler.HandleAction(act)
 
 	// Process the result.
 	if res.Navigate != "" {
-		// Navigate: switch the region to the target mode.
-		if err := r.SetMode(res.Navigate); err != nil {
+		if lc == nil {
+			return
+		}
+		if err := lc.SwitchOnLoop(r, modeapi.ModeID(res.Navigate), modeapi.CauseInput); err != nil {
 			log.Printf("dispatch: navigate to %q failed for region %q: %v", res.Navigate, r.Name(), err)
 		}
 		return

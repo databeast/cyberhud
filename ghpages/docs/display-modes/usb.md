@@ -33,12 +33,7 @@ The layout follows the region size: a full device card with icon, all detail row
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| poll_ms | int | Polling interval in milliseconds for device tree updates | 500 | any positive integer |
-| hold_unplugged_ms | int | How long to keep showing a device after it disconnects (0 = remove immediately) | 0 | any non-negative integer |
-| hide_root_hubs | bool | Whether to hide USB root hub entries from the list | true | true, false |
-| substyle | string | Visual layout for the device; empty picks one for each region | (empty) | empty, minimal |
+--8<-- "_generated/options/usb.md"
 
 Configure options via the CLI:
 

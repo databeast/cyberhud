@@ -12,12 +12,9 @@ The plasma mode renders a lava-lamp-style plasma blob effect by evaluating overl
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `speed` | float | Morph speed multiplier controlling how quickly the plasma blobs shift and evolve over time | 1.0 | any valid float (0.1–10.0 recommended) |
-| `density` | float | Density parameter kept for uniformity across attract modes, does not visibly affect plasma output | 0.5 | any valid float (0.1–1.0) |
-| `cycle_rate` | float | Color palette cycles per second controlling how rapidly the gradient hues rotate through the spectrum | 1.0 | any valid float (0.1–5.0 recommended) |
-| `blob_scale` | float | Spatial frequency multiplier for blob size, higher values produce smaller more numerous blobs | 1.0 | any valid float (0.5–4.0) |
+--8<-- "_generated/options/attract_plasma.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## Policy Fields
 

@@ -7,7 +7,9 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/gauges/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	stylecolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
@@ -26,34 +28,36 @@ type Params struct {
 	PaddingPct int
 	TileGapPx  int
 	Columns    int
-	BuildFn    func(data source.GaugeSet, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
+	BuildFn    func(data source.GaugeSet, opt source.Settings, ctx style.StyleContext, d def) style.ViewData
 }
 
+// def is the declaration form of a gauges style: a named style for one
+// capability, and its layout tweaks.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
-	p    Params
+	id style.ID
+	p  Params
 }
 
-var _ style.Style[source.GaugeSet, source.Policy] = def{}
+var _ style.Style[source.View] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.Requirements() }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(data source.GaugeSet, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(v source.View, ctx style.StyleContext) style.ViewData {
+	data, opt := v.Gauges, v.Settings
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(data, opt, ctx, d)
 	}
-	return buildGaugeView(data, pol, ctx, d)
+	return buildGaugeView(data, opt, ctx, d)
 }
 
-func buildGaugeView(data source.GaugeSet, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	bridge := ctx.Layout(maxInt(d.p.PaddingPct, pol.PaddingPct))
+func buildGaugeView(data source.GaugeSet, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
+	bridge := ctx.Layout(maxInt(d.p.PaddingPct, opt.PaddingPct))
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
 		return style.ViewData{}
 	}
@@ -78,14 +82,15 @@ func buildGaugeView(data source.GaugeSet, pol source.Policy, ctx style.StyleCont
 		rows = 1
 	}
 
-	originX, originY := bridge.ContentOrigin()
-	gap := maxInt(d.p.TileGapPx, pol.TileGapPx)
+	wOriginX, wOriginY := bridge.ContentOrigin()
+	originX, originY := int(wOriginX), int(wOriginY) // world pixels
+	gap := maxInt(d.p.TileGapPx, opt.TileGapPx)
 	tileW := maxInt(1, (bridge.AvailableContentWidth()-gap*(columns-1))/columns)
 	tileH := maxInt(1, (bridge.AvailableContentHeight()-gap*(rows-1))/rows)
 
-	labelTier := resolveLabelTier(pol.LabelTier, d.p.LabelTier)
-	labelFace := ctx.Face(defaultFontFamily, labelTier)
-	labelColor := stylecolor.ResolveAccent(pol.Accent)
+	labelTier := resolveLabelTier(opt.LabelTier, d.p.LabelTier)
+	labelFace := textsprite.Face(ctx.Catalog(), defaultFontFamily, labelTier)
+	labelColor := stylecolor.ResolveAccent(opt.Accent)
 
 	sprites := make([]widgets.Sprite, 0, len(gauges)*2)
 	for i, g := range gauges {
@@ -95,7 +100,7 @@ func buildGaugeView(data source.GaugeSet, pol source.Policy, ctx style.StyleCont
 		y := originY + row*(tileH+gap)
 
 		labelH := 0
-		if pol.ShowLabels && strings.TrimSpace(g.Label) != "" {
+		if opt.ShowLabels && strings.TrimSpace(g.Label) != "" {
 			labelH = labelHeight(labelFace, tileH)
 			if labelH > 0 {
 				label := textlabel.Render(textlabel.Config{
@@ -121,14 +126,14 @@ func buildGaugeView(data source.GaugeSet, pol source.Policy, ctx style.StyleCont
 			barHeight = tileH
 		}
 
-		shape := chooseShape(pol.Shape, g.Shape, d.p.Shape)
+		shape := chooseShape(opt.Shape, g.Shape, d.p.Shape)
 		cfg := progressbar.Config{
 			Style:       shape,
 			Orientation: chooseOrientation(shape, tileW, barHeight),
 			Value:       g.Percent,
 			Bounds:      image.Rect(x, barTop, x+tileW, barTop+barHeight),
-			Foreground:  stylecolor.ResolveAccent(firstNonEmpty(g.Accent, pol.Accent)),
-			Background:  dimBackground(firstNonEmpty(g.Accent, pol.Accent)),
+			Foreground:  stylecolor.ResolveAccent(firstNonEmpty(g.Accent, opt.Accent)),
+			Background:  dimBackground(firstNonEmpty(g.Accent, opt.Accent)),
 			RoundedCaps: shape == progressbar.Linear,
 		}
 		if shape == progressbar.Ring || shape == progressbar.Arc {
@@ -144,14 +149,12 @@ func buildGaugeView(data source.GaugeSet, pol source.Policy, ctx style.StyleCont
 		return placeholderView(ctx, bridge, "gauges empty")
 	}
 
-	return style.ViewData{
-		Sprites:    sprites,
-		PaddingPct: maxInt(d.p.PaddingPct, pol.PaddingPct),
-	}
+	return style.ViewData{Sprites: sprites}
 }
 
 func placeholderView(ctx style.StyleContext, bridge layout.LayoutCalculator, text string) style.ViewData {
-	x, y := bridge.ContentOrigin()
+	wX, wY := bridge.ContentOrigin()
+	x, y := int(wX), int(wY) // world pixels
 	h := ctx.DefaultMetrics().RowHeight()
 	if h <= 0 {
 		h = 10
@@ -159,12 +162,12 @@ func placeholderView(ctx style.StyleContext, bridge layout.LayoutCalculator, tex
 	label := textlabel.Render(textlabel.Config{
 		Text:       text,
 		Bounds:     image.Rect(x, y, x+bridge.AvailableContentWidth(), y+h),
-		Font:       ctx.Face(defaultFontFamily, tiercatalog.TierNormal),
+		Font:       textsprite.Face(ctx.Catalog(), defaultFontFamily, tiercatalog.TierNormal),
 		Alignment:  textlabel.Center,
 		Foreground: stylecolor.Lookup("white"),
 	})
 	if label == nil {
-		return style.ViewData{Items: []string{text}}
+		return modekit.Message(ctx, text)
 	}
 	return style.ViewData{Sprites: []widgets.Sprite{*label}}
 }
@@ -213,6 +216,9 @@ func resolveLabelTier(policyTier string, fallback tiercatalog.Tier) tiercatalog.
 			return fallback
 		}
 		return tiercatalog.TierNormal
+	case "fullsize":
+		// The policy value predates the tier's name; it means TierFull.
+		return tiercatalog.TierFull
 	default:
 		return tiercatalog.Tier(policyTier)
 	}

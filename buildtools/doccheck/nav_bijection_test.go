@@ -205,8 +205,12 @@ func walkMarkdownFiles(t *testing.T, docsRoot string) []string {
 			return err
 		}
 
-		// Skip directories.
+		// Skip directories. _generated/ holds docgen's fragments, which
+		// pages include and the nav never lists.
 		if info.IsDir() {
+			if info.Name() == "_generated" && filepath.Dir(path) == docsRoot {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 

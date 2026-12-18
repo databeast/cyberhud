@@ -26,14 +26,7 @@ The mode supports multiple visual styles that are automatically selected based o
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `endpoint` | string | ZMQ connection endpoint URL where the mode dials to receive messages (e.g. tcp://localhost:5556) | | any valid string |
-| `socket_type` | string | ZeroMQ socket type determining the messaging pattern used to receive data from the endpoint | sub | sub, pull |
-| `topic` | string | Subscription topic filter applied to SUB sockets to select which messages are received (ignored for PULL) | | any valid string |
-| `max_lines` | int | Ring buffer capacity controlling how many message lines are retained and available for display rendering | 24 | 1–1000 |
-| `json_fields` | string | Comma-separated list of JSON field names to extract and display from incoming structured messages | | any valid string |
-| `font` | string | Font selection for text rendering, using auto for automatic best-fit or a registered font ID | auto | any valid string |
+--8<-- "_generated/options/zmq.md"
 
 ## CLI Examples
 

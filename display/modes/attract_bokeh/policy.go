@@ -1,79 +1,46 @@
 package attract_bokeh
 
 import (
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/frameclock"
+	"github.com/databeast/cyberhud/display/modes/attract_bokeh/scene"
 	"github.com/databeast/cyberhud/display/modes/attract_bokeh/source"
+	kit "github.com/databeast/cyberhud/display/modes/attractkit"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
-}
+// Policy is the mode's policy: its own knobs and the kit's effect switches.
+type Policy = kit.PolicyOf[source.Policy]
 
-// GetPolicy returns the current bokeh policy (thread-safe read under RWMutex).
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
+// Mode is the registered mode. Importing the package registers it with the
+// catalog, the command table and the mode factory. It plays continuously,
+// with every kit effect off by default, so it looks as it always has. A slow
+// panel shows the circles at T=0.
+var Mode = kit.NewMode(kit.SpecOf[source.Policy]{
+	ID:         "attract_bokeh",
+	Title:      "Bokeh",
+	Summary:    "Soft out-of-focus light circles drifting with gentle color variation.",
+	Scene:      scene.Scene,
+	Registry:   bokehRegistry,
+	Knobs:      source.Keys,
+	Default:    source.DefaultPolicy,
+	Speed:      speed,
+	Continuous: true,
+	Effects:    kit.NoEffects,
+})
 
-// SetPolicy updates the bokeh policy after normalization (thread-safe write).
-func SetPolicy(p source.Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = source.NormalizePolicy(p)
-}
-
-// bokehSnapshotter implements catalog.PolicySnapshotter for the attract_bokeh mode.
-type bokehSnapshotter struct{}
-
-// SnapshotPolicy returns the current bokeh policy as a JSON-serializable map
-// with snake_case keys.
-func (bokehSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"speed":         p.Speed,
-		"density":       p.Density,
-		"size_variance": p.SizeVariance,
-		"saturation":    p.Saturation,
+// speed is the drift speed; a panel of a few pixels runs it a little slower.
+func speed(p source.Policy, h textlayout.TextHints) frameclock.Speed {
+	if max(h.PixelWidth, h.PixelHeight) <= 16 && min(h.PixelWidth, h.PixelHeight) <= 8 {
+		return frameclock.Speed(min(p.Speed, 0.85))
 	}
+	return frameclock.Speed(p.Speed)
 }
 
-// RestorePolicy applies policy values from a JSON map, using the same
-// normalization path as SetPolicy to ensure all constraints are enforced.
-func (bokehSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
+// GetPolicy returns the current bokeh policy.
+func GetPolicy() Policy { return Mode.GetPolicy() }
 
-	if v, ok := data["speed"]; ok {
-		if f, ok := v.(float64); ok {
-			p.Speed = f
-		}
-	}
-	if v, ok := data["density"]; ok {
-		if f, ok := v.(float64); ok {
-			p.Density = f
-		}
-	}
-	if v, ok := data["size_variance"]; ok {
-		if f, ok := v.(float64); ok {
-			p.SizeVariance = f
-		}
-	}
-	if v, ok := data["saturation"]; ok {
-		if f, ok := v.(float64); ok {
-			p.Saturation = f
-		}
-	}
+// SetPolicy updates the bokeh policy, normalizing it first.
+func SetPolicy(p Policy) { Mode.SetPolicy(p) }
 
-	SetPolicy(p)
-	return nil
-}
-
-func init() {
-	catalog.RegisterSnapshotter("attract_bokeh", bokehSnapshotter{})
-}
+// DefaultPolicy returns the default bokeh policy.
+func DefaultPolicy() Policy { return Mode.DefaultPolicy() }

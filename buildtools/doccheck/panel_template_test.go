@@ -15,10 +15,6 @@ func TestPanelPageTemplate(t *testing.T) {
 	projectRoot := filepath.Join("..", "..")
 	docsDir := filepath.Join(projectRoot, "ghpages", "docs", "getting-started")
 
-	// Discover all registered panels from source.
-	registeredPanels := discoverRegisteredPanels(t, projectRoot)
-	t.Logf("discovered %d registered panels from source", len(registeredPanels))
-
 	// Required sections that must appear in order.
 	requiredSections := []string{
 		"Quick Start",
@@ -27,24 +23,14 @@ func TestPanelPageTemplate(t *testing.T) {
 		"Related Pages",
 	}
 
-	// Panels known to have InputPins defined in source.
-	panelsWithInputs := map[string]bool{
-		"waveshare-1.3-oled-hat":  true,
-		"waveshare-1.3hat":        true,
-		"waveshare-1.44":          true,
-		"waveshare-triple-screen": true,
-		"adafruit-2.13-ssd1680":   true,
-		"adafruit-1.3-tft-bonnet": true,
-		"adafruit-128x64-oled-bonnet": true,
-		"pimoroni-display-hat-mini":   true,
-	}
-
 	// Track which panels have already been validated (for grouped panels
 	// sharing a page, avoid testing the same file twice).
 	validated := make(map[string]bool)
 
-	for panelName := range registeredPanels {
-		docFile := panelDocFilename(panelName)
+	for _, p := range allPanels() {
+		panelName := p.Name
+		expectInputs := p.Inputs.Any()
+		docFile := p.DocPage() + ".md"
 
 		// Skip if we already validated this doc file (grouped panels).
 		if validated[docFile] {
@@ -85,7 +71,6 @@ func TestPanelPageTemplate(t *testing.T) {
 			// Accept "Input Details" or "Buttons & Joystick" as the input section heading.
 			hasInputDetails := indexOfHeading(headings, "Input Details") != -1 ||
 				indexOfHeading(headings, "Buttons & Joystick") != -1
-			expectInputs := panelsWithInputs[panelName]
 
 			if expectInputs && !hasInputDetails {
 				t.Errorf("panel %q has InputPins but page %s is missing \"Input Details\" section",

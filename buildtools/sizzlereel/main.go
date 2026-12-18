@@ -6,7 +6,7 @@
 //
 // Everything the reel shows comes from elsewhere in the repo: the mode list
 // and text from the display catalog, the demo from each mode's
-// snapshots/color-fast-240x240.gif (written by `make gifs`), and the board
+// snapshots/color-fast-240x240.gif (written by `make snapshots`), and the board
 // from an SVG whose rect with id="screen" marks the panel's pixels. FFmpeg
 // rasterises the board and encodes the video; all compositing happens here so
 // every panel pixel lands exactly on a board pixel.
@@ -14,7 +14,7 @@
 // Beside the video it writes a .txt of chapter timestamps (the intro, then
 // each mode from its title card), ready to paste into a YouTube description.
 //
-// Run from the repository root, after `make snapshots gifs`:
+// Run from the repository root, after `make snapshots`:
 //
 //	go run ./buildtools/sizzlereel
 package main

@@ -28,10 +28,7 @@ On non-Linux hosts there is no `/proc/stat` and the mode shows "(no data)".
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| substyle | string | Presentation; empty picks one for each region | (empty) | empty, cores-bars, combined-gauge |
-| font | string | Font selection | auto | registered font ID or auto |
+--8<-- "_generated/options/cpu.md"
 
 The sub-styles are:
 

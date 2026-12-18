@@ -1702,14 +1702,7 @@ Each style automatically selects the best bitmap font for the available panel sp
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `substyle` | string | Presentation; empty picks one for each region | (empty) | empty, bars, focus |
-| `font` | string | Font selection (auto or a registered font ID) | auto | any valid string (auto or a registered font ID) |
-| `refresh_ms` | int | Sampling interval in milliseconds controlling how often filesystems are polled | 5000 | 500–120000 |
-| `unit` | string | Capacity unit style for byte values | auto | auto, si, iec |
-| `show_all` | bool | Include pseudo/virtual filesystems (tmpfs, overlay, ...) | false | true, false |
-| `focus_mount` | string | Mountpoint shown by the focus view | (first mount) | empty, or an absolute mountpoint (e.g. `/`, `/mnt/data`) |
+--8<-- "_generated/options/storage.md"
 
 Configure options via the CLI:
 

@@ -134,10 +134,11 @@ func (d *Decorator) Sprite(s Settings, p decorations.Panel, accent color.RGBA, e
 	}
 	out := *sprite
 	out.Label = "border"
-	out.Z = widgets.ZBackground
+	layer := widgets.LayerBorderBack
 	if s.Layer == Foreground {
-		out.Z = widgets.ZForeground
+		layer = widgets.LayerBorderFront
 	}
+	out = widgets.Framework(out, layer)
 	return &out
 }
 
@@ -148,7 +149,7 @@ func Place(sprites []widgets.Sprite, b *widgets.Sprite) []widgets.Sprite {
 	if b == nil {
 		return sprites
 	}
-	if b.Z == widgets.ZForeground {
+	if b.Layer() == widgets.LayerBorderFront {
 		return append(sprites, *b)
 	}
 	out := make([]widgets.Sprite, 0, len(sprites)+1)

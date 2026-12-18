@@ -8,9 +8,10 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	fontpkg "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
@@ -21,10 +22,6 @@ func validTextHints(t *rapid.T) textlayout.TextHints {
 	return textlayout.TextHints{
 		PixelWidth:   rapid.IntRange(1, 500).Draw(t, "PixelWidth"),
 		PixelHeight:  rapid.IntRange(1, 500).Draw(t, "PixelHeight"),
-		GlyphWidth:   rapid.IntRange(1, 20).Draw(t, "GlyphWidth"),
-		GlyphHeight:  rapid.IntRange(1, 20).Draw(t, "GlyphHeight"),
-		GlyphAdvance: rapid.IntRange(1, 25).Draw(t, "GlyphAdvance"),
-		RowHeight:    rapid.IntRange(1, 30).Draw(t, "RowHeight"),
 	}
 }
 
@@ -35,7 +32,7 @@ func TestProperty1_BorderRectangleCoversPanelEdges(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		hints := validTextHints(t)
 
-		view := BuildView(hints, false)
+		view := BuildView(hints)
 		img := view.Image
 
 		w := hints.PixelWidth
@@ -85,13 +82,9 @@ func TestProperty2_CornerMarkersConditionalOnDimensions(t *testing.T) {
 			hints := textlayout.TextHints{
 				PixelWidth:   rapid.IntRange(8, 500).Draw(t, "PixelWidth"),
 				PixelHeight:  rapid.IntRange(8, 500).Draw(t, "PixelHeight"),
-				GlyphWidth:   rapid.IntRange(1, 20).Draw(t, "GlyphWidth"),
-				GlyphHeight:  rapid.IntRange(1, 20).Draw(t, "GlyphHeight"),
-				GlyphAdvance: rapid.IntRange(1, 25).Draw(t, "GlyphAdvance"),
-				RowHeight:    rapid.IntRange(1, 30).Draw(t, "RowHeight"),
 			}
 
-			view := BuildView(hints, false)
+			view := BuildView(hints)
 			img := view.Image
 
 			w := hints.PixelWidth
@@ -157,13 +150,9 @@ func TestProperty2_CornerMarkersConditionalOnDimensions(t *testing.T) {
 			hints := textlayout.TextHints{
 				PixelWidth:   pw,
 				PixelHeight:  ph,
-				GlyphWidth:   rapid.IntRange(1, 20).Draw(t, "GlyphWidth"),
-				GlyphHeight:  rapid.IntRange(1, 20).Draw(t, "GlyphHeight"),
-				GlyphAdvance: rapid.IntRange(1, 25).Draw(t, "GlyphAdvance"),
-				RowHeight:    rapid.IntRange(1, 30).Draw(t, "RowHeight"),
 			}
 
-			view := BuildView(hints, false)
+			view := BuildView(hints)
 			img := view.Image
 
 			w := hints.PixelWidth
@@ -220,19 +209,15 @@ func TestProperty3_ColorSwatchesOnColorPanels(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:   rapid.IntRange(20, 500).Draw(t, "PixelWidth"),
 			PixelHeight:  rapid.IntRange(20, 500).Draw(t, "PixelHeight"),
-			GlyphWidth:   rapid.IntRange(1, 20).Draw(t, "GlyphWidth"),
-			GlyphHeight:  rapid.IntRange(1, 20).Draw(t, "GlyphHeight"),
-			GlyphAdvance: rapid.IntRange(1, 25).Draw(t, "GlyphAdvance"),
-			RowHeight:    rapid.IntRange(1, 30).Draw(t, "RowHeight"),
 		}
 
 		w := hints.PixelWidth
 		h := hints.PixelHeight
-		rh := hints.RowHeight
+		rh := hints.Baseline().RowHeight
 
 		// Create a fresh image and only draw swatches (isolated test).
 		img := image.NewRGBA(image.Rect(0, 0, w, h))
-		drawColorSwatches(img, hints, false)
+		drawColorSwatches(img, hints)
 
 		swatchWidth := w / swatchCount
 		bandHeight := swatchHeightMultiplier * rh
@@ -304,19 +289,16 @@ func TestProperty4_MonochromeSwatches(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:   rapid.IntRange(20, 500).Draw(t, "PixelWidth"),
 			PixelHeight:  rapid.IntRange(20, 500).Draw(t, "PixelHeight"),
-			GlyphWidth:   rapid.IntRange(1, 20).Draw(t, "GlyphWidth"),
-			GlyphHeight:  rapid.IntRange(1, 20).Draw(t, "GlyphHeight"),
-			GlyphAdvance: rapid.IntRange(1, 25).Draw(t, "GlyphAdvance"),
-			RowHeight:    rapid.IntRange(1, 30).Draw(t, "RowHeight"),
 		}
 
 		w := hints.PixelWidth
 		h := hints.PixelHeight
-		rh := hints.RowHeight
+		rh := hints.Baseline().RowHeight
 
 		// Create a fresh image and only draw swatches (isolated test).
 		img := image.NewRGBA(image.Rect(0, 0, w, h))
-		drawColorSwatches(img, hints, true)
+		hints.Capability = panelcap.MonoFast
+		drawColorSwatches(img, hints)
 
 		swatchWidth := w / monoSwatchCount
 		bandHeight := swatchHeightMultiplier * rh
@@ -378,6 +360,14 @@ func TestProperty4_MonochromeSwatches(t *testing.T) {
 	})
 }
 
+// baselineMetrics is the glyph width, glyph height, advance and row height
+// the pattern lays out with for hints that carry only a size: the baseline
+// tier of an empty catalog.
+func baselineMetrics() (gw, gh, ga, rh int) {
+	b := textlayout.TextHints{}.Baseline()
+	return b.GlyphWidth, b.GlyphHeight, b.GlyphAdvance, b.RowHeight
+}
+
 // TestProperty5_GlyphGridCharacterCount tests that:
 //   - When PixelWidth >= GlyphAdvance and there is room for at least one character
 //     (PixelWidth >= 2*cornerMarkerSize + GlyphAdvance), the glyph grid renders exactly
@@ -387,15 +377,9 @@ func TestProperty5_GlyphGridCharacterCount(t *testing.T) {
 	face := fontpkg.Default()
 
 	t.Run("CharactersRendered", func(t *testing.T) {
+		// The grid is laid out with the hints' baseline metrics.
+		gw, gh, ga, rh := baselineMetrics()
 		rapid.Check(t, func(t *rapid.T) {
-			// Use the font's actual metrics for glyph dimensions to ensure
-			// characters are always visible (font is 5x7).
-			fm := face.Metrics()
-			gw := fm.GlyphWidth  // 5
-			gh := fm.GlyphHeight // 7
-			ga := rapid.IntRange(gw, 25).Draw(t, "GlyphAdvance")
-			rh := rapid.IntRange(gh, 30).Draw(t, "RowHeight")
-
 			// Ensure PixelWidth is large enough for at least one char: >= 2*cornerMarkerSize + ga
 			minWidth := 2*cornerMarkerSize + ga
 			pw := rapid.IntRange(minWidth, 500).Draw(t, "PixelWidth")
@@ -412,15 +396,11 @@ func TestProperty5_GlyphGridCharacterCount(t *testing.T) {
 			ph := rapid.IntRange(minHeight, 500).Draw(t, "PixelHeight")
 
 			hints := textlayout.TextHints{
-				PixelWidth:   pw,
-				PixelHeight:  ph,
-				GlyphWidth:   gw,
-				GlyphHeight:  gh,
-				GlyphAdvance: ga,
-				RowHeight:    rh,
+				PixelWidth:  pw,
+				PixelHeight: ph,
 			}
 
-			view := BuildView(hints, false)
+			view := BuildView(hints)
 			img := view.Image
 
 			// Expected character count per row.
@@ -484,25 +464,18 @@ func TestProperty5_GlyphGridCharacterCount(t *testing.T) {
 	})
 
 	t.Run("NoCharactersWhenTooNarrow", func(t *testing.T) {
+		gw, gh, ga, rh := baselineMetrics()
 		rapid.Check(t, func(t *rapid.T) {
 			// Generate hints where PixelWidth < GlyphAdvance (no character fits at all).
-			ga := rapid.IntRange(2, 25).Draw(t, "GlyphAdvance")
 			pw := rapid.IntRange(1, ga-1).Draw(t, "PixelWidth")
-			gw := rapid.IntRange(1, 20).Draw(t, "GlyphWidth")
-			gh := rapid.IntRange(1, 20).Draw(t, "GlyphHeight")
-			rh := rapid.IntRange(1, 30).Draw(t, "RowHeight")
 			ph := rapid.IntRange(40, 200).Draw(t, "PixelHeight")
 
 			hints := textlayout.TextHints{
-				PixelWidth:   pw,
-				PixelHeight:  ph,
-				GlyphWidth:   gw,
-				GlyphHeight:  gh,
-				GlyphAdvance: ga,
-				RowHeight:    rh,
+				PixelWidth:  pw,
+				PixelHeight: ph,
 			}
 
-			view := BuildView(hints, false)
+			view := BuildView(hints)
 			img := view.Image
 
 			// When PixelWidth < GlyphAdvance, drawGlyphGrid returns early.
@@ -553,15 +526,9 @@ func TestProperty5_GlyphGridCharacterCount(t *testing.T) {
 // - Adjacent rows (alpha and digit) have their top edges separated by exactly RowHeight pixels.
 func TestProperty6_GlyphGridSpacing(t *testing.T) {
 	face := fontpkg.Default()
-	fm := face.Metrics()
+	gw, gh, ga, rh := baselineMetrics()
 
 	rapid.Check(t, func(t *rapid.T) {
-		// Use the font's actual glyph dimensions so characters are visible.
-		gw := fm.GlyphWidth  // 5
-		gh := fm.GlyphHeight // 7
-		ga := rapid.IntRange(gw, 25).Draw(t, "GlyphAdvance")
-		rh := rapid.IntRange(gh, 30).Draw(t, "RowHeight")
-
 		// Need at least 2 chars: width >= 2*cornerMarkerSize + 2*ga
 		minWidth := 2*cornerMarkerSize + 2*ga
 		if minWidth > 500 {
@@ -580,15 +547,11 @@ func TestProperty6_GlyphGridSpacing(t *testing.T) {
 		ph := rapid.IntRange(minHeight, 500).Draw(t, "PixelHeight")
 
 		hints := textlayout.TextHints{
-			PixelWidth:   pw,
-			PixelHeight:  ph,
-			GlyphWidth:   gw,
-			GlyphHeight:  gh,
-			GlyphAdvance: ga,
-			RowHeight:    rh,
+			PixelWidth:  pw,
+			PixelHeight: ph,
 		}
 
-		view := BuildView(hints, false)
+		view := BuildView(hints)
 		img := view.Image
 
 		// Compute gridStartY (same as implementation).
@@ -714,16 +677,12 @@ func TestProperty11_WidgetGuideGridAtCorrectIntervals(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:   rapid.IntRange(10, 500).Draw(t, "PixelWidth"),
 			PixelHeight:  rapid.IntRange(10, 500).Draw(t, "PixelHeight"),
-			GlyphWidth:   rapid.IntRange(1, 20).Draw(t, "GlyphWidth"),
-			GlyphHeight:  rapid.IntRange(1, 20).Draw(t, "GlyphHeight"),
-			GlyphAdvance: rapid.IntRange(1, 25).Draw(t, "GlyphAdvance"),
-			RowHeight:    rapid.IntRange(1, 30).Draw(t, "RowHeight"),
 		}
 
 		w := hints.PixelWidth
 		h := hints.PixelHeight
-		rh := hints.RowHeight
-		ga := hints.GlyphAdvance
+		rh := hints.Baseline().RowHeight
+		ga := hints.Baseline().GlyphAdvance
 
 		img := image.NewRGBA(image.Rect(0, 0, w, h))
 		drawGuideGrid(img, hints)
@@ -783,15 +742,9 @@ func TestProperty12_GuideLineColorIntensity(t *testing.T) {
 // representations of TextHints fields with correct values.
 func TestProperty7_HintSummaryContent(t *testing.T) {
 	face := fontpkg.Default()
-	fm := face.Metrics()
+	gw, gh, ga, rh := baselineMetrics()
 
 	rapid.Check(t, func(t *rapid.T) {
-		// Use font's actual glyph dimensions so characters render correctly.
-		gw := fm.GlyphWidth  // 5
-		gh := fm.GlyphHeight // 7
-		ga := rapid.IntRange(gw, 25).Draw(t, "GlyphAdvance")
-		rh := rapid.IntRange(gh, 30).Draw(t, "RowHeight")
-
 		// Need enough width for at least one label: "PW=X" is 4 chars minimum.
 		// startX = cornerMarkerSize = 4, so need: 4 + 4*ga <= PixelWidth.
 		minWidth := cornerMarkerSize + 4*ga
@@ -809,12 +762,8 @@ func TestProperty7_HintSummaryContent(t *testing.T) {
 		ph := rapid.IntRange(minHeight, 500).Draw(t, "PixelHeight")
 
 		hints := textlayout.TextHints{
-			PixelWidth:   pw,
-			PixelHeight:  ph,
-			GlyphWidth:   gw,
-			GlyphHeight:  gh,
-			GlyphAdvance: ga,
-			RowHeight:    rh,
+			PixelWidth:  pw,
+			PixelHeight: ph,
 		}
 
 		// Render hint summary in isolation on a fresh image.
@@ -900,10 +849,6 @@ func TestProperty8_HintSummaryInsetFromCorners(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:   rapid.IntRange(20, 500).Draw(t, "PixelWidth"),
 			PixelHeight:  rapid.IntRange(20, 500).Draw(t, "PixelHeight"),
-			GlyphWidth:   rapid.IntRange(1, 20).Draw(t, "GlyphWidth"),
-			GlyphHeight:  rapid.IntRange(1, 20).Draw(t, "GlyphHeight"),
-			GlyphAdvance: rapid.IntRange(1, 25).Draw(t, "GlyphAdvance"),
-			RowHeight:    rapid.IntRange(1, 30).Draw(t, "RowHeight"),
 		}
 
 		w := hints.PixelWidth
@@ -945,8 +890,8 @@ func TestProperty9_DeterministicOutputAndStaticFlag(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		hints := validTextHints(t)
 
-		view1 := BuildView(hints, false)
-		view2 := BuildView(hints, false)
+		view1 := BuildView(hints)
+		view2 := BuildView(hints)
 
 		// Images must be byte-identical.
 		if !bytes.Equal(view1.Image.Pix, view2.Image.Pix) {
@@ -962,30 +907,18 @@ func TestProperty9_DeterministicOutputAndStaticFlag(t *testing.T) {
 	})
 }
 
-// TestProperty10_DiscriminatingRenderCacheKey tests that for any two distinct TextHints
-// configurations (differing in at least one of PixelWidth, PixelHeight, GlyphWidth,
-// GlyphHeight, GlyphAdvance, or RowHeight), RenderCacheKey returns different string values.
+// TestProperty10_DiscriminatingRenderCacheKey tests that for any two TextHints
+// differing in PixelWidth or PixelHeight, RenderCacheKey returns different
+// values. (The glyph metrics come from the catalog, which follows the size.)
 func TestProperty10_DiscriminatingRenderCacheKey(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		hints1 := validTextHints(t)
 
-		// Generate a second hints that differs in at least one field.
-		// Pick a random field to modify.
-		field := rapid.IntRange(0, 5).Draw(t, "fieldToModify")
 		hints2 := hints1
-		switch field {
-		case 0:
+		if rapid.Bool().Draw(t, "modifyWidth") {
 			hints2.PixelWidth = hints1.PixelWidth + rapid.IntRange(1, 100).Draw(t, "delta")
-		case 1:
+		} else {
 			hints2.PixelHeight = hints1.PixelHeight + rapid.IntRange(1, 100).Draw(t, "delta")
-		case 2:
-			hints2.GlyphWidth = hints1.GlyphWidth + rapid.IntRange(1, 10).Draw(t, "delta")
-		case 3:
-			hints2.GlyphHeight = hints1.GlyphHeight + rapid.IntRange(1, 10).Draw(t, "delta")
-		case 4:
-			hints2.GlyphAdvance = hints1.GlyphAdvance + rapid.IntRange(1, 10).Draw(t, "delta")
-		case 5:
-			hints2.RowHeight = hints1.RowHeight + rapid.IntRange(1, 10).Draw(t, "delta")
 		}
 
 		sig1 := RenderCacheKey(hints1)
@@ -998,17 +931,15 @@ func TestProperty10_DiscriminatingRenderCacheKey(t *testing.T) {
 }
 
 // TestProperty13_ActionHandlerReturnsZeroResult tests that for any action value
-// (None, Up, Down, Primary, Secondary) and any cursor/itemCount values, HandleAction
-// returns an action.Result with Navigate == "", CursorDelta == 0, Dirty == false, and Refresh == false.
+// (None, Up, Down, Primary, Secondary), HandleAction returns an modeapi.Result
+// with Navigate == "", CursorDelta == 0, Dirty == false, and Refresh == false.
 func TestProperty13_ActionHandlerReturnsZeroResult(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		// Generate random action (0-4 covers None, Up, Down, Primary, Secondary).
-		act := action.Action(rapid.IntRange(0, 4).Draw(t, "action"))
-		cursor := rapid.IntRange(0, 100).Draw(t, "cursor")
-		itemCount := rapid.IntRange(0, 100).Draw(t, "itemCount")
+		act := modeapi.Action(rapid.IntRange(0, 4).Draw(t, "action"))
 
 		h := Handler{}
-		result := h.HandleAction(act, cursor, itemCount)
+		result := h.HandleAction(act)
 
 		if result.Navigate != "" {
 			t.Fatalf("HandleAction(%v): Navigate=%q, want empty", act, result.Navigate)
@@ -1112,13 +1043,9 @@ func TestPixelSpotCheck240x135(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:   240,
 		PixelHeight:  135,
-		GlyphWidth:   5,
-		GlyphHeight:  7,
-		GlyphAdvance: 6,
-		RowHeight:    10,
 	}
 
-	view := BuildView(hints, false)
+	view := BuildView(hints)
 	img := view.Image
 
 	if img == nil {

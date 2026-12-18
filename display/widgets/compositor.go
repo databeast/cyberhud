@@ -11,8 +11,8 @@ type Compositor struct {
 
 // NewCompositor creates a Compositor with the given suppression context and
 // optional suppression rules. Rules are evaluated in order; if any rule
-// returns true for a widget's Descriptor, that widget is skipped entirely
-// without invoking RenderFrame.
+// returns true for a widget, that widget is skipped entirely without
+// invoking RenderFrame.
 func NewCompositor(ctx SuppressionContext, rules ...SuppressionRule) *Compositor {
 	return &Compositor{
 		ctx:   ctx,
@@ -20,7 +20,7 @@ func NewCompositor(ctx SuppressionContext, rules ...SuppressionRule) *Compositor
 	}
 }
 
-// Add invokes RenderFrame on r. If r also implements Described and any
+// Add invokes RenderFrame on r. If r also implements Informer and any
 // configured suppression rule matches, the widget is skipped entirely
 // (RenderFrame is NOT called). Otherwise, RenderFrame is called and
 // non-nil results are appended to the internal sprite slice.
@@ -58,20 +58,19 @@ func (c *Compositor) Sprites() []Sprite {
 	return c.sprites
 }
 
-// suppressed checks whether r implements Described and, if so, evaluates
+// suppressed checks whether r implements Informer and, if so, evaluates
 // all configured suppression rules. Returns true if any rule suppresses
 // the widget (short-circuit OR).
 func (c *Compositor) suppressed(r Renderable) bool {
 	if len(c.rules) == 0 {
 		return false
 	}
-	d, ok := r.(Described)
+	w, ok := r.(Informer)
 	if !ok {
 		return false
 	}
-	desc := d.Describe()
 	for _, rule := range c.rules {
-		if rule(desc, c.ctx) {
+		if rule(w, c.ctx) {
 			return true
 		}
 	}

@@ -9,7 +9,7 @@ import (
 // slogansRegistry is the per-mode StyleRegistry. Registration order:
 // MonoSlow, MonoFast, GrayscaleSlow, GrayscaleFast, ColorSlow, ColorFast, each
 // by panel area; color-fast-240x240 leads its group as the default color style.
-var slogansRegistry = style.NewRegistry[source.Snapshot, source.Policy](
+var slogansRegistry = style.NewRegistry[source.View](
 	// MonoSlow
 	styles.MonoSlow32x128Style,
 	styles.MonoSlow128x32Style,

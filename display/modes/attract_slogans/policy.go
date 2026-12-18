@@ -1,45 +1,13 @@
 package attract_slogans
 
 import (
-	"strings"
 	"sync"
 
-	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/styles"
 	"github.com/databeast/cyberhud/display/wallpaper"
 )
-
-// slogansSnapshotter implements catalog.PolicySnapshotter for the mode.
-type slogansSnapshotter struct{}
-
-func (slogansSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-}
-
-func (slogansSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
-	for key, dst := range map[string]*string{"palette": &p.Palette, "order": &p.Order} {
-		if s, ok := data[key].(string); ok {
-			*dst = s
-		}
-	}
-	if n, ok := cmdutil.ToInt(data["dwell"]); ok {
-		p.Dwell = n
-	}
-	if s, ok := data["file"].(string); ok {
-		p.File = source.SloganFile(s)
-	}
-	for _, k := range source.EffectKeys {
-		if b, ok := data[k.Key()].(bool); ok {
-			k.Set(&p.Effects, b)
-		}
-	}
-	SetPolicy(p)
-	return fileState.err()
-}
 
 // fileState is the slogan list loaded from the policy's file. A file that
 // fails to load leaves the built-in list showing.
@@ -92,56 +60,15 @@ func wallpaperDefault(p decorations.Panel) decorations.Values {
 }
 
 func init() {
-	catalog.RegisterSnapshotter(modeID, slogansSnapshotter{})
 	wallpaper.Decoration.RegisterModeDefault(modeID, wallpaperDefault)
 }
 
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
-}
-
 // GetPolicy returns the current policy.
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
+func GetPolicy() source.Policy { return policy.Get() }
 
-// SetPolicy replaces the policy, normalizing it first.
-func SetPolicy(p source.Policy) {
-	p = normalizePolicy(p)
-	policyState.Lock()
-	policyState.policy = p
-	policyState.Unlock()
-	fileState.load(p.File)
-}
+// SetPolicy replaces the policy, normalizing it first, and reloads the
+// slogan file.
+func SetPolicy(p source.Policy) { policy.Set(p) }
 
 // DefaultPolicy returns the default policy.
 func DefaultPolicy() source.Policy { return source.DefaultPolicy() }
-
-func normalizePolicy(p source.Policy) source.Policy {
-	d := source.DefaultPolicy()
-	p.Palette = strings.ToLower(strings.TrimSpace(p.Palette))
-	if !isAllowed(p.Palette, source.AllowedPalettes) {
-		p.Palette = d.Palette
-	}
-	p.Order = strings.ToLower(strings.TrimSpace(p.Order))
-	if !isAllowed(p.Order, source.AllowedOrders) {
-		p.Order = d.Order
-	}
-	p.Dwell = clampDwell(p.Dwell)
-	p.File = source.SloganFile(strings.TrimSpace(string(p.File)))
-	return p
-}
-
-func isAllowed(value string, allowed []string) bool {
-	for _, a := range allowed {
-		if value == a {
-			return true
-		}
-	}
-	return false
-}

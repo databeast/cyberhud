@@ -1,8 +1,10 @@
 package styles
 
 import (
+	"image/color"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -32,12 +34,11 @@ type itemsConfig struct {
 // bottom), left-aligned, filling from the top of the content area. Colour
 // profiles use [buildColorItemsOnly], which layers a palette on top of this
 // same structure.
-func buildItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.StyleContext, cfg itemsConfig) style.ViewData {
-	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: cfg.paddingPct})
+func buildItemsOnly(snap content.ZMQData, ctx style.StyleContext, cfg itemsConfig) style.ViewData {
+	bridge := ctx.Layout(cfg.paddingPct)
 
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	entry := ctx.Entry(resolveTier(cfg.tier))
@@ -46,11 +47,17 @@ func buildItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.StyleConte
 
 	maxRows := fitRowBudget(bridge.AvailableContentHeight(), rowHeight)
 
-	ox, _ := bridge.ContentOrigin()
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 
 	items, offsets := assembleRows(snap, maxRows, metrics, bridge.AvailableContentWidth(), ox)
 
-	tier := resolveTier(cfg.tier)
+	return style.ViewData{Text: feedBlock(ctx, bridge, items, nil, offsets, resolveTier(cfg.tier), rowHeight, cfg.paddingPct)}
+}
+
+// feedBlock is the feed's rows as a text block, top-anchored, every row in
+// tier's font at rowHeight.
+func feedBlock(ctx style.StyleContext, bridge layout.LayoutCalculator, items []string, colors []color.Color, offsets []style.TTYX, tier tiercatalog.Tier, rowHeight, paddingPct int) style.TextBlock {
 	rowHeights := make([]int, len(items))
 	tiers := make([]tiercatalog.Tier, len(items))
 	for i := range items {
@@ -58,19 +65,11 @@ func buildItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.StyleConte
 		tiers[i] = tier
 	}
 	offsetY, visible := topAnchor(bridge, rowHeights)
-
-	return style.ViewData{
-		Items:        items,
-		Tiers:        tiers,
-		LineOffsets:  offsets,
-		RowHeights:   rowHeights,
-		OffsetY:      offsetY,
-		VisibleCount: visible,
-		PaddingPct:   cfg.paddingPct,
-		// A message feed is a non-interactive tail, not a selectable list. A
-		// negative Cursor keeps it off the renderer's list path (see
-		// ViewData.IsNavigable): a zero Cursor would highlight the first row.
+	rows := modekit.PlacedRows(ctx, items, colors, tiers, offsets)
+	for i := range rows {
+		rows[i].Height = rowHeight
 	}
+	return style.TextBlock{Rows: rows, OffsetY: offsetY, Visible: visible, PaddingPct: paddingPct}
 }
 
 // resolveTier returns the configured tier, defaulting to TierNormal.

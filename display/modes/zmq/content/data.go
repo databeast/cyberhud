@@ -14,8 +14,8 @@ type ZMQData struct {
 	// mode is idle/unconfigured).
 	Endpoint string
 
-	// SocketType is the ZMQ socket pattern, "sub" or "pull".
-	SocketType string
+	// SocketType is the ZMQ socket pattern, SocketSub or SocketPull.
+	SocketType SocketType
 
 	// Topic is the SUB topic filter; empty means "all messages" (and is ignored
 	// for PULL sockets).

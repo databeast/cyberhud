@@ -1,10 +1,6 @@
 package source
 
-import (
-	"strings"
-
-	"github.com/databeast/cyberhud/display/catalog"
-)
+import "github.com/databeast/cyberhud/display/catalog/policykit"
 
 // Policy captures all runtime-configurable parameters for the load mode.
 type Policy struct {
@@ -16,28 +12,8 @@ func DefaultPolicy() Policy {
 	return Policy{Font: "auto"}
 }
 
-// Options returns catalog option definitions for the load mode policy.
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
-	}
-}
-
-// Fingerprint encodes all policy fields into a deterministic string.
-func (p Policy) Fingerprint() string {
-	return p.Font
-}
-
-// ToMap returns the policy as a JSON-serializable map.
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{"font": p.Font}
-}
-
-// NormalizePolicy performs registry-independent policy normalization.
-func NormalizePolicy(p Policy) Policy {
-	p.Font = strings.TrimSpace(p.Font)
-	if p.Font == "" {
-		p.Font = "auto"
-	}
-	return p
+// Keys is the policy's declaration.
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
+		"Font selection (auto or a registered font ID)."),
 }

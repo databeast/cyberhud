@@ -67,6 +67,15 @@ func waitFor(t *testing.T, what string, cond func() bool) {
 	t.Fatalf("timed out waiting for %s; snapshot: %+v", what, SnapshotNow())
 }
 
+// commandPolicy is the default policy running cmd. SetPolicy takes a
+// normalized policy, so tests start from the default rather than a literal
+// whose zero MaxLines would keep no output.
+func commandPolicy(cmd string) Policy {
+	p := DefaultPolicy()
+	p.Command = cmd
+	return p
+}
+
 func texts(s Snapshot) []string {
 	out := make([]string, len(s.Lines))
 	for i, l := range s.Lines {
@@ -76,9 +85,9 @@ func texts(s Snapshot) []string {
 }
 
 func TestRunCapturesStdoutStderrAndExit(t *testing.T) {
-	ResetForTest()
-	t.Cleanup(ResetForTest)
-	SetPolicy(Policy{Command: `/bin/sh -c 'echo out1; echo err1 >&2; exit 3'`})
+	Reset()
+	t.Cleanup(Reset)
+	SetPolicy(commandPolicy(`/bin/sh -c 'echo out1; echo err1 >&2; exit 3'`))
 	Activate()
 
 	waitFor(t, "exit status", func() bool {
@@ -96,9 +105,9 @@ func TestRunCapturesStdoutStderrAndExit(t *testing.T) {
 }
 
 func TestDeactivateStopsProcessAndClears(t *testing.T) {
-	ResetForTest()
-	t.Cleanup(ResetForTest)
-	SetPolicy(Policy{Command: `/bin/sh -c 'echo started; sleep 60'`})
+	Reset()
+	t.Cleanup(Reset)
+	SetPolicy(commandPolicy(`/bin/sh -c 'echo started; sleep 60'`))
 	Activate()
 	waitFor(t, "output", func() bool { return len(SnapshotNow().Lines) == 1 })
 	if !SnapshotNow().Running {
@@ -112,8 +121,8 @@ func TestDeactivateStopsProcessAndClears(t *testing.T) {
 }
 
 func TestNoCommandRunsNothing(t *testing.T) {
-	ResetForTest()
-	t.Cleanup(ResetForTest)
+	Reset()
+	t.Cleanup(Reset)
 	Activate()
 	if s := SnapshotNow(); s.Running || len(s.Lines) != 0 {
 		t.Errorf("empty command should do nothing: %+v", s)
@@ -121,9 +130,9 @@ func TestNoCommandRunsNothing(t *testing.T) {
 }
 
 func TestStartFailureIsReported(t *testing.T) {
-	ResetForTest()
-	t.Cleanup(ResetForTest)
-	SetPolicy(Policy{Command: "/nonexistent/launch-test-binary"})
+	Reset()
+	t.Cleanup(Reset)
+	SetPolicy(commandPolicy("/nonexistent/launch-test-binary"))
 	Activate()
 	waitFor(t, "failure line", func() bool { return len(SnapshotNow().Lines) == 1 })
 	if got := texts(SnapshotNow())[0]; !strings.HasPrefix(got, "[failed:") {
@@ -132,9 +141,11 @@ func TestStartFailureIsReported(t *testing.T) {
 }
 
 func TestRestartOnExit(t *testing.T) {
-	ResetForTest()
-	t.Cleanup(ResetForTest)
-	SetPolicy(Policy{Command: `/bin/sh -c 'echo again'`, OnExit: OnExitRestart, RestartMS: 20})
+	Reset()
+	t.Cleanup(Reset)
+	p := commandPolicy(`/bin/sh -c 'echo again'`)
+	p.OnExit, p.Restart = OnExitRestart, 20*time.Millisecond
+	SetPolicy(p)
 	Activate()
 	waitFor(t, "second run", func() bool {
 		n := 0
@@ -148,12 +159,12 @@ func TestRestartOnExit(t *testing.T) {
 }
 
 func TestCommandChangeRestartsWhenActive(t *testing.T) {
-	ResetForTest()
-	t.Cleanup(ResetForTest)
-	SetPolicy(Policy{Command: `/bin/sh -c 'echo first; sleep 60'`})
+	Reset()
+	t.Cleanup(Reset)
+	SetPolicy(commandPolicy(`/bin/sh -c 'echo first; sleep 60'`))
 	Activate()
 	waitFor(t, "first output", func() bool { return len(SnapshotNow().Lines) == 1 })
-	SetPolicy(Policy{Command: `/bin/sh -c 'echo second; sleep 60'`})
+	SetPolicy(commandPolicy(`/bin/sh -c 'echo second; sleep 60'`))
 	waitFor(t, "second output", func() bool {
 		got := texts(SnapshotNow())
 		return len(got) == 1 && got[0] == "second"
@@ -161,8 +172,8 @@ func TestCommandChangeRestartsWhenActive(t *testing.T) {
 }
 
 func TestLineBufferIsTrimmed(t *testing.T) {
-	ResetForTest()
-	t.Cleanup(ResetForTest)
+	Reset()
+	t.Cleanup(Reset)
 	SetPolicy(Policy{Command: `/bin/sh -c 'for i in 1 2 3 4 5; do echo $i; done'`, MaxLines: 3})
 	Activate()
 	waitFor(t, "exit", func() bool { return !SnapshotNow().Running && len(SnapshotNow().Lines) == 3 })

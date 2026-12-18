@@ -3,6 +3,7 @@ package source
 import (
 	"time"
 
+	"github.com/databeast/cyberhud/display/surface/textfmt"
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
@@ -59,6 +60,60 @@ func (m MountUsage) Percent() float64 {
 type StorageSnapshot struct {
 	Mounts    []MountUsage
 	Timestamp time.Time
+}
+
+// Usage thresholds, as fractions of capacity. Below WarnFill a filesystem is
+// healthy; from WarnFill its pressure rises, reaching full at CritFill. 85% is
+// the common production warning level.
+const (
+	WarnFill = 0.85
+	CritFill = 0.95
+)
+
+// Pressure is how urgently a filesystem needs attention, as the mode judges
+// it: none (Warn false) below WarnFill; from there Level rises from 0 to 1 at
+// CritFill and stays 1 above.
+type Pressure struct {
+	Warn  bool
+	Level float64
+}
+
+// PressureOf judges a fill fraction in [0,1].
+func PressureOf(fill float64) Pressure {
+	if fill < WarnFill {
+		return Pressure{}
+	}
+	return Pressure{Warn: true, Level: min(1, (fill-WarnFill)/(CritFill-WarnFill))}
+}
+
+// MountView is one filesystem as a style shows it: its usage and its
+// pressure.
+type MountView struct {
+	MountUsage
+	Pressure Pressure
+}
+
+// View is what a storage style places. Mounts are ranked by the mode, root
+// first, then most used first, so a style that cannot show them all keeps
+// the leading ones. Focus is the mount the focus view shows; HasFocus is
+// false only with no mounts.
+type View struct {
+	Mounts   []MountView
+	Focus    MountView
+	HasFocus bool
+	Unit     textfmt.ByteUnit
+}
+
+// ViewOf is the view of s under policy p.
+func ViewOf(s StorageSnapshot, p Policy) View {
+	v := View{Unit: p.Unit, Mounts: make([]MountView, len(s.Mounts))}
+	for i, m := range s.Mounts {
+		v.Mounts[i] = MountView{MountUsage: m, Pressure: PressureOf(m.Percent())}
+	}
+	if f, ok := s.Focus(p.FocusMount); ok {
+		v.Focus, v.HasFocus = MountView{MountUsage: f, Pressure: PressureOf(f.Percent())}, true
+	}
+	return v
 }
 
 // Focus returns the mount the user selected for the focus view (the

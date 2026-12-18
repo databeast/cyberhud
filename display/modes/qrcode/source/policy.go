@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 )
 
 const (
@@ -38,19 +38,59 @@ func DefaultPolicy() Policy {
 	return Policy{Dwell: DefaultDwell, ECLevel: ECMedium}
 }
 
-// Options lists the key=value options. The code list is not among them.
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "dwell_ms", Type: "int", Summary: "Milliseconds each code stays up before the next. Slow panels never go below 30000.", Default: "8000"},
-		{Key: "ec_level", Type: "string", Summary: "Error correction: higher survives more damage but draws smaller modules.", Default: "medium", Allowed: AllowedECLevels},
+// dwellCodec is dwell_ms: whole milliseconds from MinDwell to MaxDwell. A
+// stored value outside the range is the default.
+func dwellCodec() policykit.Codec[time.Duration] {
+	c := policykit.DurationMS(MinDwell, MaxDwell)
+	c.Parse = ParseDwellMS
+	c.Normalize = func(d, def time.Duration) time.Duration {
+		if d < MinDwell || d > MaxDwell {
+			return def
+		}
+		return d
+	}
+	return c
+}
+
+// codesCodec persists the code list as a list of plain maps, so it survives
+// a JSON round trip, and drops codes that no longer validate (a hand-edited
+// policy file, say). It has no console form: the add, remove and clear
+// sub-commands edit the list.
+func codesCodec() policykit.Codec[[]Code] {
+	return policykit.Codec[[]Code]{
+		Type: "list",
+		Parse: func(string) ([]Code, error) {
+			return nil, fmt.Errorf("codes are edited with add, remove and clear")
+		},
+		Format: fingerprintCodes,
+		Encode: func(codes []Code) any {
+			out := make([]interface{}, len(codes))
+			for i, c := range codes {
+				fields := make(map[string]interface{}, len(c.Fields))
+				for k, v := range c.Fields {
+					fields[k] = v
+				}
+				out[i] = map[string]interface{}{"label": string(c.Label), "kind": string(c.Kind), "fields": fields}
+			}
+			return out
+		},
+		Decode: func(v any) ([]Code, bool) { return ParseCodes(v), true },
+		Normalize: func(codes, _ []Code) []Code {
+			kept := make([]Code, 0, len(codes))
+			for _, c := range codes {
+				if ValidateCode(c) == nil {
+					kept = append(kept, c)
+				}
+			}
+			return kept
+		},
 	}
 }
 
-// Fingerprint changes when anything that affects rendering changes.
-func (p Policy) Fingerprint() string {
+// fingerprintCodes encodes every code, with its fields in a fixed order.
+func fingerprintCodes(codes []Code) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d|%s", p.Dwell.Milliseconds(), p.ECLevel)
-	for _, c := range p.Codes {
+	for _, c := range codes {
 		fmt.Fprintf(&b, "|%s:%s", c.Label, c.Kind)
 		keys := make([]string, 0, len(c.Fields))
 		for k := range c.Fields {
@@ -64,22 +104,14 @@ func (p Policy) Fingerprint() string {
 	return b.String()
 }
 
-// ToMap is the persisted form. The codes ride along as a list of plain maps so
-// it survives a JSON round trip.
-func (p Policy) ToMap() map[string]interface{} {
-	codes := make([]interface{}, len(p.Codes))
-	for i, c := range p.Codes {
-		fields := make(map[string]interface{}, len(c.Fields))
-		for k, v := range c.Fields {
-			fields[k] = v
-		}
-		codes[i] = map[string]interface{}{"label": string(c.Label), "kind": string(c.Kind), "fields": fields}
-	}
-	return map[string]interface{}{
-		"dwell_ms": int(p.Dwell.Milliseconds()),
-		"ec_level": string(p.ECLevel),
-		"codes":    codes,
-	}
+// Keys is the policy's declaration. The code list is saved with the policy
+// but is not a console key.
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("dwell_ms", dwellCodec(), func(p *Policy) *time.Duration { return &p.Dwell },
+		"Milliseconds each code stays up before the next. Slow panels never go below 30000."),
+	policykit.Field("ec_level", policykit.Enum(ECLow, ECMedium, ECQuartile, ECHigh), func(p *Policy) *ECLevel { return &p.ECLevel },
+		"Error correction: higher survives more damage but draws smaller modules."),
+	policykit.Field("codes", codesCodec(), func(p *Policy) *[]Code { return &p.Codes }, "", policykit.PersistOnly()),
 }
 
 // ParseCodes reads the "codes" value of a persisted policy map.
@@ -109,7 +141,8 @@ func ParseCodes(v interface{}) []Code {
 	return out
 }
 
-// ParseDwellMS parses a dwell_ms value, reporting why it is unacceptable.
+// ParseDwellMS parses a dwell_ms value, reporting why it is unacceptable. It
+// is the console codec's Parse, so the ERR reason stays "must be 2000-600000".
 func ParseDwellMS(v string) (time.Duration, error) {
 	n, err := strconv.Atoi(strings.TrimSpace(v))
 	if err != nil {
