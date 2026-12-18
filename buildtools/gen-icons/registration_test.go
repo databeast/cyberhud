@@ -10,7 +10,7 @@ import (
 )
 
 // TestEmitFaceRegistration verifies that codegen.Emit produces source
-// containing init() calling Register(materialIcons24Face{}) for a 24-pixel
+// containing init() calling RegisterNamed(materialIcons24Face{}) for a 24-pixel
 // icon face, and that the face ID is "material-icons-24".
 //
 
@@ -37,6 +37,7 @@ func TestEmitFaceRegistration(t *testing.T) {
 		RowHeight:    24,
 		GlyphMap:     glyphMap,
 		FallbackChar: '?',
+		Named:        true,
 	}
 
 	var buf bytes.Buffer
@@ -51,8 +52,9 @@ func TestEmitFaceRegistration(t *testing.T) {
 		t.Fatal("generated source does not contain 'func init()'")
 	}
 
-	// Verify Register(materialIcons24Face{}) is called in init().
-	expectedRegister := fmt.Sprintf("Register(%s{})", structName)
+	// Verify RegisterNamed(materialIcons24Face{}) is called in init(): icons
+	// are never chosen by size to set text.
+	expectedRegister := fmt.Sprintf("RegisterNamed(%s{})", structName)
 	if !strings.Contains(src, expectedRegister) {
 		t.Fatalf("generated source does not contain %q", expectedRegister)
 	}

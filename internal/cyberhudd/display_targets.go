@@ -381,10 +381,12 @@ func buildPositions(targets []indexedTarget, geoms []panels.Geometry, multi bool
 			Orientation: g.Orientation,
 			MirrorX:     g.MirrorX,
 			PPI:         g.PPI,
+			// The driver's declared capability, on every screen: a region
+			// takes it over whatever the driver's TextHints report.
+			Capability: g.Capability,
 		}
 		if multi {
 			sp.Controller = it.controller
-			sp.Capability = g.Capability
 		}
 		if hp, ok := it.target.(textlayout.TextHintProvider); ok {
 			sp.HintProvider = hp.TextHints

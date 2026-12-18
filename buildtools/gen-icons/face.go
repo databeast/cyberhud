@@ -60,6 +60,8 @@ func EmitFace(w io.Writer, ttfReader io.Reader, entries []IconEntry, pkg string,
 		RowHeight:    targetHeight,
 		GlyphMap:     glyphMap,
 		FallbackChar: '?',
+		// Icons are symbols, never a face to set text in.
+		Named: true,
 	}
 
 	// Emit face Go source file.

@@ -5,12 +5,12 @@ package font
 // property tests that need to control the registry contents.
 func SnapshotAndClear() func() {
 	facesMu.Lock()
-	saved := faces
-	faces = map[string]Face{}
+	saved, savedNamed := faces, named
+	faces, named = map[string]Face{}, map[string]bool{}
 	facesMu.Unlock()
 	return func() {
 		facesMu.Lock()
-		faces = saved
+		faces, named = saved, savedNamed
 		facesMu.Unlock()
 	}
 }

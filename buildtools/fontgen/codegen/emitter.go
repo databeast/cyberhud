@@ -26,6 +26,11 @@ type EmitConfig struct {
 	// FallbackChar is rendered for unknown codepoints.
 	// Defaults to '?' if zero.
 	FallbackChar rune
+
+	// Named registers the face with RegisterNamed: reached only by ID or
+	// family, never chosen by size to set text. For decorative and symbol
+	// faces.
+	Named bool
 }
 
 // Emit writes a Go source file to w based on the given configuration.
@@ -99,7 +104,11 @@ func emitMapBased(w io.Writer, cfg EmitConfig) error {
 	}
 
 	// init() function.
-	if _, err := fmt.Fprintf(w, "\nfunc init() {\n\tRegister(%s{})\n}\n", cfg.StructName); err != nil {
+	register := "Register"
+	if cfg.Named {
+		register = "RegisterNamed"
+	}
+	if _, err := fmt.Fprintf(w, "\nfunc init() {\n\t%s(%s{})\n}\n", register, cfg.StructName); err != nil {
 		return err
 	}
 

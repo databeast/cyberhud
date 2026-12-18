@@ -29,6 +29,7 @@ func main() {
 		downloadURL  string
 		targetHeight int
 		ranges       string
+		named        bool
 	)
 
 	flag.StringVar(&bdfPath, "bdf", "", "path to BDF file (relative to cloned repo root, or filename for -download)")
@@ -44,16 +45,17 @@ func main() {
 	flag.StringVar(&downloadURL, "download", "", "URL to download BDF file directly (alternative to -clone)")
 	flag.IntVar(&targetHeight, "targetheight", 0, "target glyph height in pixels (ppem) for TTF rasterization")
 	flag.StringVar(&ranges, "ranges", "", "comma-separated low-high codepoint ranges (e.g. \"33-126,65382-65437\")")
+	flag.BoolVar(&named, "named", false, "register the face by name only (RegisterNamed): a decorative face never chosen by size for text")
 
 	flag.Parse()
 
-	if err := run(bdfPath, ttfPath, outPath, fontID, pkg, width, height, advance, rowheight, cloneName, downloadURL, targetHeight, ranges); err != nil {
+	if err := run(bdfPath, ttfPath, outPath, fontID, pkg, width, height, advance, rowheight, cloneName, downloadURL, targetHeight, ranges, named); err != nil {
 		fmt.Fprintf(os.Stderr, "fontgen: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(bdfPath, ttfPath, outPath, fontID, pkg string, width, height, advance, rowheight int, cloneName, downloadURL string, targetHeight int, ranges string) error {
+func run(bdfPath, ttfPath, outPath, fontID, pkg string, width, height, advance, rowheight int, cloneName, downloadURL string, targetHeight int, ranges string, named bool) error {
 	// Validate required flags.
 	if outPath == "" {
 		return fmt.Errorf("missing required flag: -out")
@@ -101,9 +103,9 @@ func run(bdfPath, ttfPath, outPath, fontID, pkg string, width, height, advance, 
 	arrayName := idToIdentifier(fontID) + "Rows"
 
 	if useTTF {
-		return runTTF(ttfPath, outPath, fontID, pkg, width, height, advance, rowheight, targetHeight, parsedRanges, structName, constName, arrayName)
+		return runTTF(ttfPath, outPath, fontID, pkg, width, height, advance, rowheight, targetHeight, parsedRanges, structName, constName, arrayName, named)
 	}
-	return runBDF(bdfPath, outPath, fontID, pkg, width, height, advance, rowheight, cloneName, downloadURL, parsedRanges, structName, constName, arrayName)
+	return runBDF(bdfPath, outPath, fontID, pkg, width, height, advance, rowheight, cloneName, downloadURL, parsedRanges, structName, constName, arrayName, named)
 }
 
 // codepointRange is the internal representation of a parsed range pair.
@@ -147,7 +149,7 @@ func parseRangesFlag(s string) ([]codepointRange, error) {
 }
 
 // runTTF handles the TTF input path.
-func runTTF(ttfPath, outPath, fontID, pkg string, width, height, advance, rowheight, targetHeight int, ranges []codepointRange, structName, constName, arrayName string) error {
+func runTTF(ttfPath, outPath, fontID, pkg string, width, height, advance, rowheight, targetHeight int, ranges []codepointRange, structName, constName, arrayName string, named bool) error {
 	if targetHeight <= 0 {
 		return fmt.Errorf("-targetheight is required when using -ttf")
 	}
@@ -205,6 +207,7 @@ func runTTF(ttfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 		GlyphAdvance: advance,
 		RowHeight:    rowheight,
 		GlyphMap:     glyphMap,
+		Named:        named,
 	}
 
 	if err := codegen.Emit(outFile, emitCfg); err != nil {
@@ -215,7 +218,7 @@ func runTTF(ttfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 }
 
 // runBDF handles the BDF input path.
-func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowheight int, cloneName, downloadURL string, ranges []codepointRange, structName, constName, arrayName string) error {
+func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowheight int, cloneName, downloadURL string, ranges []codepointRange, structName, constName, arrayName string, named bool) error {
 	if bdfPath == "" {
 		return fmt.Errorf("missing required flag: -bdf")
 	}
@@ -299,6 +302,7 @@ func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 		GlyphAdvance: advance,
 		RowHeight:    rowheight,
 		GlyphMap:     glyphMap,
+		Named:        named,
 	}
 
 	if err := codegen.Emit(outFile, emitCfg); err != nil {

@@ -143,7 +143,7 @@ func TestRunMissingRequiredFlags(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := run(tt.bdf, "", tt.out, tt.id, tt.pkg, tt.width, tt.height, tt.advance, tt.rowheight, tt.clone, "", 0, "")
+			err := run(tt.bdf, "", tt.out, tt.id, tt.pkg, tt.width, tt.height, tt.advance, tt.rowheight, tt.clone, "", 0, "", false)
 			if err == nil {
 				t.Fatal("expected error, got nil")
 			}

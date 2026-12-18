@@ -89,7 +89,8 @@ func SelectMulti(catalog tiercatalog.Catalog, reqs []Request) []font.Face {
 // the smallest font ID (lexicographic ascending) is returned for determinism.
 func findFamilyVariant(family string, targetHeight, maxAdvance int) font.Face {
 	var best font.Face
-	for _, f := range font.List() {
+	// A family asked for by name may be a named-only face (the matrix rain).
+	for _, f := range font.ListAll() {
 		if extractFamily(f.ID()) != family {
 			continue
 		}
@@ -112,7 +113,7 @@ func findFamilyVariant(family string, targetHeight, maxAdvance int) font.Face {
 // When multiple variants share the same best height, ties are broken by font ID ascending.
 func closestFamilyVariant(family string, maxHeight, maxAdvance int) font.Face {
 	var best font.Face
-	for _, f := range font.List() {
+	for _, f := range font.ListAll() {
 		if extractFamily(f.ID()) != family {
 			continue
 		}
@@ -132,7 +133,7 @@ func closestFamilyVariant(family string, maxHeight, maxAdvance int) font.Face {
 
 // familyHasAnyVariant checks whether any font in the registry belongs to the given family.
 func familyHasAnyVariant(family string) bool {
-	for _, f := range font.List() {
+	for _, f := range font.ListAll() {
 		if extractFamily(f.ID()) == family {
 			return true
 		}
