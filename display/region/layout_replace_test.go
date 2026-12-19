@@ -26,12 +26,15 @@ func (m *replaceStubMode) RenderCacheKey() uint32         { return 0 }
 // holding a single region, "default", showing mode "clock".
 func newReplaceManager(t *testing.T) (*RegionManager, *[]*replaceStubMode) {
 	t.Helper()
-	screens := []ScreenPosition{{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 480, 800)}}
+	screens := []ScreenPosition{declared(ScreenPosition{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 480, 800)})}
 	vd, err := NewVirtualDisplayFromScreens(screens)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rm := NewRegionManagerWithScreens(vd, screens)
+	rm, err := NewRegionManagerWithScreens(vd, screens)
+	if err != nil {
+		t.Fatal(err)
+	}
 	made := &[]*replaceStubMode{}
 	rm.SetModeFactory(func(mid modeapi.ModeID, _ modeapi.Env) (modeapi.ModeInstance, bool) {
 		id := string(mid)
@@ -156,14 +159,17 @@ func TestReplaceLayoutQueuesWhileLoopOwnsRegions(t *testing.T) {
 
 func TestReplaceLayoutKeepsOtherScreensAndFocus(t *testing.T) {
 	screens := []ScreenPosition{
-		{Index: 0, Name: "left", Bounds: image.Rect(0, 0, 100, 100)},
-		{Index: 1, Name: "right", Bounds: image.Rect(100, 0, 200, 100)},
+		declared(ScreenPosition{Index: 0, Name: "left", Bounds: image.Rect(0, 0, 100, 100)}),
+		declared(ScreenPosition{Index: 1, Name: "right", Bounds: image.Rect(100, 0, 200, 100)}),
 	}
 	vd, err := NewVirtualDisplayFromScreens(screens)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rm := NewRegionManagerWithScreens(vd, screens)
+	rm, err := NewRegionManagerWithScreens(vd, screens)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, s := range screens {
 		if err := rm.Allocate(RegionSpec{Name: s.Name, Bounds: s.Bounds}); err != nil {
 			t.Fatal(err)

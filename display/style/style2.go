@@ -219,22 +219,48 @@ type Resolved[M any] struct {
 	Reason string
 	Decor  Decor
 	Report StyleReport
+
+	// pins collects this frame's noted pins (see StyleContext.NotePin).
+	pins *pinLog
 }
 
 // Context is a context for building the chosen style: the region's, with
-// the resolved decorations.
+// the resolved decorations and the frame's pin collector.
 func (r Resolved[M]) Context(hints textlayout.TextHints) StyleContext {
-	return NewStyleContext(hints, r.Decor)
+	ctx := NewStyleContext(hints, r.Decor)
+	ctx.pins = r.pins
+	return ctx
 }
 
 // Finish completes a view the chosen style built: its report (with the
 // reasons for any pinned fonts) and the decorations it was built with.
 func (r Resolved[M]) Finish(vd ViewData) ViewData {
 	vd.StyleReport = r.Report
-	vd.StyleReport.Pins = vd.Text.Pins()
+	vd.StyleReport.Pins = mergePins(vd.Text.Pins(), r.pins)
 	d := r.Decor
 	vd.Decor = &d
 	return vd
+}
+
+// mergePins is the row pins followed by the noted ones, without repeats.
+func mergePins(rows []string, noted *pinLog) []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(p string) {
+		if !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	for _, p := range rows {
+		add(p)
+	}
+	if noted != nil {
+		for _, p := range noted.reasons {
+			add(p)
+		}
+	}
+	return out
 }
 
 // ResolveStyle chooses the style that draws one region, in one pass: the
@@ -251,6 +277,7 @@ func ResolveStyle[M any](r *Registry[M], hints textlayout.TextHints, mode modeid
 		Style:  s,
 		Reason: reason,
 		Decor:  ResolveDecor(mode, defaults, hints),
+		pins:   &pinLog{},
 		Report: StyleReport{
 			Name:       s.ID().Name(),
 			Reason:     reason,

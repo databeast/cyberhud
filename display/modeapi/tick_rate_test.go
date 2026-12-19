@@ -30,13 +30,14 @@ func TestClampTickIntervalBoundaries(t *testing.T) {
 }
 
 func TestRegisterTickRateIgnoresEmptyIDAndNilProvider(t *testing.T) {
-	RegisterTickRate("", fixedRate(time.Second))
+	RegisterTickRate("", fixedRate(50*time.Millisecond))
 	RegisterTickRate("tick-test-nil-provider", nil)
-	if HasTickRate("") {
-		t.Error("empty mode ID was registered")
+	if got := TickInterval(""); got != DefaultTickInterval {
+		t.Errorf("empty mode ID was registered: TickInterval = %v", got)
 	}
-	if HasTickRate("tick-test-nil-provider") {
-		t.Error("nil provider was registered")
+	// A registered nil provider would panic here.
+	if got := TickInterval("tick-test-nil-provider"); got != DefaultTickInterval {
+		t.Errorf("nil provider was registered: TickInterval = %v", got)
 	}
 }
 

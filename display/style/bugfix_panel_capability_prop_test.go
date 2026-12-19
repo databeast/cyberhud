@@ -388,8 +388,10 @@ func expectedPreservationFitness(reqs style.SurfaceRequirements, hints textlayou
 	}
 	// Capability check: MonoSlow <= any capability, so always passes.
 	if reqs.MinRows > 0 || reqs.MinCharsPerLine > 0 {
-		if style.TextFitness(reqs, hints) == style.Unsupported {
-			return style.Unsupported
+		for _, f := range style.EvaluateFit(reqs, hints).Fails {
+			if f.C == style.MinRows || f.C == style.MinChars || f.C == style.TextBoth {
+				return style.Unsupported
+			}
 		}
 	}
 	meetsPreferred := true

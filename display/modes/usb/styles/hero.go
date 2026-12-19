@@ -7,6 +7,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/usb/source"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/style/fontpin"
 	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -80,7 +81,7 @@ func buildHero(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData 
 	if scale > 3 {
 		scale = 3
 	}
-	glyphSprite := scaledClassGlyph(iconRune, scale, glyphColor)
+	glyphSprite := scaledClassGlyph(ctx, iconRune, scale, glyphColor)
 
 	// ── Layout: glyph top-centered, title under it, accent bar, detail rows ──
 	// Compute the stack height to vertically center the whole group.
@@ -248,7 +249,7 @@ func buildCompactBadge(snapshot source.Snapshot, ctx style.StyleContext, name, s
 
 	var glyphSprite *widgets.Sprite
 	if showGlyph {
-		glyphSprite = scaledClassGlyph(ClassIcon(snapshot.Device.DeviceClass), scale, glyphColor)
+		glyphSprite = scaledClassGlyph(ctx, ClassIcon(snapshot.Device.DeviceClass), scale, glyphColor)
 	} else {
 		glyphH = 0
 	}
@@ -386,11 +387,8 @@ func centeredLine(ctx style.StyleContext, text string, tier tiercatalog.Tier, bo
 // scaledClassGlyph rasterizes the material-icons-24 glyph for iconRune and
 // integer-upscales it by `scale` using nearest-neighbor, producing a crisp
 // blocky glyph. Returns nil if the icon face is unavailable.
-func scaledClassGlyph(iconRune rune, scale int, fg color.RGBA) *widgets.Sprite {
-	face, ok := font.Get("material-icons-24")
-	if !ok {
-		return nil
-	}
+func scaledClassGlyph(ctx style.StyleContext, iconRune rune, scale int, fg color.RGBA) *widgets.Sprite {
+	face := fontpin.Pin(ctx, font.MaterialIcons24ID, "hero device icon").Face
 	m := face.Metrics()
 	gw, gh := m.GlyphWidth, m.GlyphHeight
 	if gw <= 0 || gh <= 0 {

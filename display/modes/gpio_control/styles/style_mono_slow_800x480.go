@@ -133,10 +133,7 @@ func monoSlow800x480Build(snap source.Data, ctx style.StyleContext, d def) style
 	if includeSecondary && len(visibleRows) > len(header) {
 		blockHeight += groupGap
 	}
-	offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := bridge.CenterY(blockHeight)
 
 	// Step 9: Emit ViewData
 	items := make([]string, len(visibleRows))

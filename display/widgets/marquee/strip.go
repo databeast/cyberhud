@@ -42,21 +42,6 @@ func (s *Strip) SetConfig(cfg Config) {
 	s.cfg = cfg
 }
 
-// Source returns the CharSource configured for this strip.
-func (s *Strip) Source() CharSource {
-	return s.cfg.Source
-}
-
-// Speed returns the configured scroll speed in cells per second.
-func (s *Strip) Speed() float64 {
-	return s.cfg.Speed
-}
-
-// Offset returns the current scroll offset in cell units.
-func (s *Strip) Offset() float64 {
-	return s.offset
-}
-
 // Tick advances the scroll position by elapsed time.
 // The offset grows by Speed * elapsed.Seconds(), making the strip move.
 // For vertical strips, the offset wraps when the entire trail has exited

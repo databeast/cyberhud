@@ -117,7 +117,10 @@ func ActivatePanel(config PanelActivationConfig) (*PanelActivation, error) {
 	// Screen positions are passed here so that allocated regions receive correct
 	// TextHints reflecting physical screen geometry. If created before VD, the
 	// manager would hold a nil framebuffer and all SubImage calls would panic.
-	rm := NewRegionManagerWithScreens(vd, config.Screens)
+	rm, err := NewRegionManagerWithScreens(vd, config.Screens)
+	if err != nil {
+		return nil, fmt.Errorf("region: %w", err)
+	}
 	rm.panelProduct = strings.TrimSpace(config.PanelProduct)
 	rm.panelPPI = config.PanelPPI
 	rm.configPPI = config.ConfigPPI

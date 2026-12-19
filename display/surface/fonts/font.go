@@ -29,7 +29,7 @@ var (
 )
 
 // Register publishes a text face: one that size-based selection (List,
-// ByHeight, the tier catalogs) may choose to set ordinary text in.
+// the tier catalogs) may choose to set ordinary text in.
 func Register(face Face) { register(face, false) }
 
 // RegisterNamed publishes a face that is reached only by asking for it: by
@@ -109,57 +109,4 @@ func Default() Face {
 		return nil
 	}
 	return face
-}
-
-// familyPriority returns the tie-breaking priority for a font face based on its ID.
-// Spleen has highest priority (3), then Terminus (2), then Cozette (1), others (0).
-func familyPriority(id string) int {
-	lower := strings.ToLower(id)
-	switch {
-	case strings.HasPrefix(lower, "spleen-"):
-		return 3
-	case strings.HasPrefix(lower, "terminus-"):
-		return 2
-	case strings.HasPrefix(lower, "cozette-"):
-		return 1
-	default:
-		return 0
-	}
-}
-
-// ByHeight returns the best-fit font for the requested pixel height.
-// It selects the largest registered variant whose GlyphHeight does not exceed px.
-// Priority: Spleen > Terminus > Cozette when heights tie.
-// Falls back to smallest variant if px < smallest, largest if px > largest.
-func ByHeight(px int) Face {
-	all := List()
-	if len(all) == 0 {
-		return Default()
-	}
-
-	// Sort by GlyphHeight descending, then by family priority descending,
-	// then by font ID ascending for determinism.
-	sort.Slice(all, func(i, j int) bool {
-		hi := all[i].Metrics().GlyphHeight
-		hj := all[j].Metrics().GlyphHeight
-		if hi != hj {
-			return hi > hj
-		}
-		pi := familyPriority(all[i].ID())
-		pj := familyPriority(all[j].ID())
-		if pi != pj {
-			return pi > pj
-		}
-		return all[i].ID() < all[j].ID()
-	})
-
-	// Find the first face where GlyphHeight <= px.
-	for _, f := range all {
-		if f.Metrics().GlyphHeight <= px {
-			return f
-		}
-	}
-
-	// px is smaller than all registered variants; return the smallest.
-	return all[len(all)-1]
 }

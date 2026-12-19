@@ -5,7 +5,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/menu/source"
 	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 )
@@ -118,10 +117,7 @@ func monoSlow800x480Build(snap source.MenuSnapshot, ctx style.StyleContext, d de
 	if includeSecondary && len(visibleRows) > len(header) {
 		blockHeight += groupGap
 	}
-	offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := bridge.CenterY(blockHeight)
 
 	// Step 10: Emit ViewData
 	return style.ViewData{

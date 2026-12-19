@@ -50,8 +50,8 @@ import (
 //  2. The catalog's own entry for the tier via [tiercatalog.Catalog.Entry], resolved
 //     back to its registered face. Entry cannot fail and its FontID names a real
 //     font, so this covers both an unknown tier and a missing family.
-//  3. [font.ByHeight] against the entry's glyph height, bounded by the catalog's
-//     MaxAdvance so the result still fits the region horizontally.
+//  3. The tallest registered face no taller than the entry's glyph height, bounded
+//     by the catalog's MaxAdvance so the result still fits the region horizontally.
 //  4. [font.Default].
 //
 // Returns (nil, reason) only when the font registry is completely empty, which
@@ -114,10 +114,6 @@ func selectRecovering(catalog tiercatalog.Catalog, req Request) (face font.Face,
 
 // byHeightWithin returns the tallest registered face no taller than targetHeight
 // whose advance fits maxAdvance, or nil when nothing qualifies.
-//
-// font.ByHeight alone is not sufficient here: it ignores advance, so on a narrow
-// region it can return a face too wide to fit, which is the defect the catalog's
-// advance budget exists to prevent.
 func byHeightWithin(targetHeight, maxAdvance int) font.Face {
 	var best font.Face
 	for _, f := range font.List() {

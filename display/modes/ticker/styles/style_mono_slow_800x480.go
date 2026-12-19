@@ -43,10 +43,7 @@ func monoSlow800x480Build(snap source.View, ctx style.StyleContext, d def) style
 
 		// Vertical centering
 		blockHeight := ctx.Entry(emptyTier).RowHeight
-		offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-		if offsetY < 0 {
-			offsetY = 0
-		}
+		offsetY := bridge.CenterY(blockHeight)
 
 		return style.ViewData{
 			Text: style.TextBlock{
@@ -88,10 +85,7 @@ func monoSlow800x480Build(snap source.View, ctx style.StyleContext, d def) style
 
 	// Step 8 (Vertical centering): center the block of lines.
 	blockHeight := len(lines) * rowHeight
-	offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := bridge.CenterY(blockHeight)
 
 	// Step 9 (Emit): build tiers slice (all TierNormal).
 	tiers := make([]tiercatalog.Tier, len(lines))

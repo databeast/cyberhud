@@ -31,7 +31,10 @@ func newOptionsTestServer(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
 	}
-	rm := region.NewRegionManager(vd)
+	rm, err := region.NewRegionManagerWithScreens(vd, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := rm.Allocate(region.RegionSpec{
 		Name: "main", Controller: "st7789",
 		Bounds: image.Rect(0, 0, 240, 240),

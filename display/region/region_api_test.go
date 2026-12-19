@@ -67,7 +67,7 @@ func TestActivatePanel_SingleScreen_NoLayout(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       nil,
 		DefaultMode:  "dashboard",
 		InputEnabled: false,
@@ -130,7 +130,7 @@ func TestActivatePanel_MultiScreen_NoLayout(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen1, screen2},
+		Screens:      []region.ScreenPosition{declared(screen1), declared(screen2)},
 		Layout:       nil,
 		DefaultMode:  "",
 		InputEnabled: false,
@@ -200,7 +200,7 @@ func TestActivatePanel_ExplicitLayout(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       layout,
 		DefaultMode:  "dashboard",
 		InputEnabled: true,
@@ -278,7 +278,7 @@ func TestActivatePanel_InvalidLayout_Error(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:     []region.ScreenPosition{screen},
+		Screens:     []region.ScreenPosition{declared(screen)},
 		Layout:      layout,
 		DefaultMode: "dashboard",
 		AvailModes:  []string{"dashboard", "clock"},
@@ -307,7 +307,7 @@ func TestActivatePanel_EmptyLayout_UsesDefault(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       layout,
 		DefaultMode:  "clock",
 		InputEnabled: false,
@@ -345,7 +345,7 @@ func TestActivatePanel_ModeSwitch_Functional(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       nil,
 		DefaultMode:  "dashboard",
 		InputEnabled: false,
@@ -390,7 +390,7 @@ func TestActivatePanel_InputFocus_DefaultRegion(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       nil,
 		DefaultMode:  "dashboard",
 		InputEnabled: true,
@@ -3517,7 +3517,7 @@ func TestNewVirtualDisplay(t *testing.T) {
 func TestNewVirtualDisplayFromScreens(t *testing.T) {
 	t.Run("single screen", func(t *testing.T) {
 		screens := []region.ScreenPosition{
-			{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 240, 240)},
+			declared(region.ScreenPosition{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 240, 240)}),
 		}
 		vd, err := region.NewVirtualDisplayFromScreens(screens)
 		if err != nil {
@@ -3531,8 +3531,8 @@ func TestNewVirtualDisplayFromScreens(t *testing.T) {
 
 	t.Run("multiple screens side by side", func(t *testing.T) {
 		screens := []region.ScreenPosition{
-			{Index: 0, Name: "left", Bounds: image.Rect(0, 0, 240, 135)},
-			{Index: 1, Name: "right", Bounds: image.Rect(240, 0, 480, 135)},
+			declared(region.ScreenPosition{Index: 0, Name: "left", Bounds: image.Rect(0, 0, 240, 135)}),
+			declared(region.ScreenPosition{Index: 1, Name: "right", Bounds: image.Rect(240, 0, 480, 135)}),
 		}
 		vd, err := region.NewVirtualDisplayFromScreens(screens)
 		if err != nil {
@@ -3546,8 +3546,8 @@ func TestNewVirtualDisplayFromScreens(t *testing.T) {
 
 	t.Run("screens with different heights", func(t *testing.T) {
 		screens := []region.ScreenPosition{
-			{Index: 0, Name: "tall", Bounds: image.Rect(0, 0, 240, 320)},
-			{Index: 1, Name: "short", Bounds: image.Rect(240, 0, 480, 135)},
+			declared(region.ScreenPosition{Index: 0, Name: "tall", Bounds: image.Rect(0, 0, 240, 320)}),
+			declared(region.ScreenPosition{Index: 1, Name: "short", Bounds: image.Rect(240, 0, 480, 135)}),
 		}
 		vd, err := region.NewVirtualDisplayFromScreens(screens)
 		if err != nil {
@@ -3571,7 +3571,7 @@ func TestNewVirtualDisplayFromScreens(t *testing.T) {
 
 	t.Run("screen with zero dimensions returns error", func(t *testing.T) {
 		screens := []region.ScreenPosition{
-			{Index: 0, Name: "bad", Bounds: image.Rect(0, 0, 0, 240)},
+			declared(region.ScreenPosition{Index: 0, Name: "bad", Bounds: image.Rect(0, 0, 0, 240)}),
 		}
 		_, err := region.NewVirtualDisplayFromScreens(screens)
 		if err == nil {

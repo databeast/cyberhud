@@ -261,26 +261,3 @@ func TestEvaluateFitnessBonusNeverCrossesATierBoundary(t *testing.T) {
 	})
 }
 
-func TestTextFitness(t *testing.T) {
-	tall := textlayout.TextHints{PixelWidth: 2000, PixelHeight: 2000}
-	cases := []struct {
-		name  string
-		reqs  style.SurfaceRequirements
-		hints textlayout.TextHints
-		want  style.Fitness
-	}{
-		{"unconstrained", style.SurfaceRequirements{}, tall, style.Full},
-		{"negative constraints count as none", style.SurfaceRequirements{MinRows: -5, MinCharsPerLine: -9}, textlayout.TextHints{}, style.Full},
-		{"one row fits a big panel", style.SurfaceRequirements{MinRows: 1}, tall, style.Full},
-		{"one char fits a big panel", style.SurfaceRequirements{MinCharsPerLine: 1}, tall, style.Full},
-		{"rows no font can fit", style.SurfaceRequirements{MinRows: 100000}, tall, style.Unsupported},
-		{"chars no font can fit", style.SurfaceRequirements{MinCharsPerLine: 100000}, tall, style.Unsupported},
-		{"a zero-height panel fits no rows", style.SurfaceRequirements{MinRows: 1}, textlayout.TextHints{PixelWidth: 100}, style.Unsupported},
-		{"a zero-width panel fits no chars", style.SurfaceRequirements{MinCharsPerLine: 1}, textlayout.TextHints{PixelHeight: 100}, style.Unsupported},
-	}
-	for _, tc := range cases {
-		if got := style.TextFitness(tc.reqs, tc.hints); got != tc.want {
-			t.Errorf("%s: TextFitness = %d, want %d", tc.name, got, tc.want)
-		}
-	}
-}

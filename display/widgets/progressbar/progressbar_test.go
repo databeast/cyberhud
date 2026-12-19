@@ -3961,7 +3961,7 @@ func TestWidgetCaching(t *testing.T) {
 			Background: color.RGBA{R: 0, G: 0, B: 255, A: 255},
 		}
 
-		w := New(cfg, widgets.WithCaching())
+		w := New(cfg)
 		sprite1 := w.RenderFrame()
 		sprite2 := w.RenderFrame()
 
@@ -3984,7 +3984,7 @@ func TestWidgetCaching(t *testing.T) {
 			Background: color.RGBA{R: 0, G: 0, B: 255, A: 255},
 		}
 
-		w := New(cfg, widgets.WithCaching())
+		w := New(cfg)
 		sprite1 := w.RenderFrame()
 
 		// Change config via Configure
@@ -4018,7 +4018,7 @@ func TestWidgetCaching(t *testing.T) {
 			Background:  color.RGBA{R: 0, G: 0, B: 255, A: 255},
 		}
 
-		w := New(cfg, widgets.WithCaching())
+		w := New(cfg)
 		sprite1 := w.RenderFrame()
 
 		// Change only the orientation
@@ -4047,7 +4047,7 @@ func TestWidgetCaching(t *testing.T) {
 			Background: color.RGBA{R: 0, G: 0, B: 255, A: 255},
 		}
 
-		w := New(cfg, widgets.WithCaching())
+		w := New(cfg)
 		sprite1 := w.RenderFrame()
 
 		// Change only the style

@@ -6,20 +6,27 @@ package fontpin
 
 import (
 	"fmt"
+	"sort"
+	"strings"
 
+	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	fonts "github.com/databeast/cyberhud/display/surface/fonts"
-	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
-// Pin returns the metrics of the face id, recording reason as why it is
-// pinned. cat is the region's catalog the pin goes past; the face is used
-// whether or not the catalog would have chosen it, which is the point.
+// Pinned is a face a style uses although the region's catalog did not choose
+// it, with its metrics for layout.
+type Pinned struct {
+	Face    fonts.Face
+	Metrics layout.Metrics // carries the pin reason (Metrics.PinReason)
+}
+
+// Pin returns the face id, recording reason in the view's style report
+// through ctx.NotePin.
 //
 // It panics on an empty reason, and on an id no face is registered under:
 // both are mistakes in the style, not conditions to handle at runtime.
-func Pin(cat tiercatalog.Catalog, id fonts.ID, reason string) layout.Metrics {
-	_ = cat
+func Pin(ctx style.StyleContext, id fonts.ID, reason string) Pinned {
 	if reason == "" {
 		panic(fmt.Sprintf("fontpin: font %q pinned with no reason", id))
 	}
@@ -27,6 +34,49 @@ func Pin(cat tiercatalog.Catalog, id fonts.ID, reason string) layout.Metrics {
 	if !ok {
 		panic(fmt.Sprintf("fontpin: no font registered as %q", id))
 	}
+	ctx.NotePin(reason)
 	m := face.Metrics()
-	return layout.NewMetrics(m.GlyphAdvance, m.GlyphWidth, m.RowHeight, id).WithPin(reason)
+	return Pinned{
+		Face:    face,
+		Metrics: layout.NewMetrics(m.GlyphAdvance, m.GlyphWidth, m.RowHeight, id).WithPin(reason),
+	}
+}
+
+// Families returns every registered face of the named families (faces whose
+// ID starts with a family name), tallest first, recording reason once. Ties
+// in height keep the order the families are named in, then ID order. It reads
+// fonts.ListAll, so families registered by name can be pinned too.
+//
+// It panics on an empty reason.
+func Families(ctx style.StyleContext, reason string, families ...string) []fonts.Face {
+	if reason == "" {
+		panic(fmt.Sprintf("fontpin: families %q pinned with no reason", families))
+	}
+	rank := func(id string) int {
+		id = strings.ToLower(id)
+		for i, f := range families {
+			if strings.HasPrefix(id, strings.ToLower(f)) {
+				return i
+			}
+		}
+		return -1
+	}
+	var out []fonts.Face
+	for _, f := range fonts.ListAll() {
+		if rank(f.ID()) >= 0 {
+			out = append(out, f)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if ha, hb := a.Metrics().GlyphHeight, b.Metrics().GlyphHeight; ha != hb {
+			return ha > hb
+		}
+		if ra, rb := rank(a.ID()), rank(b.ID()); ra != rb {
+			return ra < rb
+		}
+		return a.ID() < b.ID()
+	})
+	ctx.NotePin(reason)
+	return out
 }

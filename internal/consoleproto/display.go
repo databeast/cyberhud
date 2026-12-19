@@ -147,13 +147,17 @@ type ScreenRow struct {
 	Pending     string
 }
 
-// FormatScreens formats a "display screens" response.
-func FormatScreens(rows []ScreenRow) string {
-	if len(rows) == 0 {
+// FormatScreens formats a "display screens" response. orientations are the
+// values "display orientation" accepts; they are sent first, when there are any.
+func FormatScreens(rows []ScreenRow, orientations []string) string {
+	if len(rows) == 0 && len(orientations) == 0 {
 		return okWord + " " + noneHead
 	}
 	var sb strings.Builder
 	sb.WriteString(okWord)
+	if len(orientations) > 0 {
+		fmt.Fprintf(&sb, "\n  orientations=%s", strings.Join(orientations, ","))
+	}
 	for _, s := range rows {
 		fmt.Fprintf(&sb, "\n  screen=%s w=%d h=%d", s.Name, s.W, s.H)
 		if s.Orientation != "" {
@@ -164,6 +168,15 @@ func FormatScreens(rows []ScreenRow) string {
 		}
 	}
 	return sb.String()
+}
+
+// ParseOrientations returns the orientation values a "display screens"
+// response advertises, or nil when it names none.
+func ParseOrientations(resp Response) []string {
+	for _, line := range bodyLines(resp, "orientations=") {
+		return List(Fields(line)["orientations"])
+	}
+	return nil
 }
 
 // ParseScreens parses a "display screens" response.

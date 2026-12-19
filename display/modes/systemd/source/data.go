@@ -126,11 +126,6 @@ type Count struct {
 	Value        float64
 }
 
-// BuildItems returns formatted boot-progress lines for panel rendering.
-func BuildItems() []string {
-	return BuildDefaultItems(PollSnapshot())
-}
-
 // Signature returns a stable key for boot-progress change detection.
 func Signature(p Policy) string { return SignatureOf(PollSnapshot(), p) }
 

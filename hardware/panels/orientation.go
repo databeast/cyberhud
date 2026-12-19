@@ -6,6 +6,10 @@ import (
 	"github.com/databeast/cyberhud/hardware/driver"
 )
 
+// ValidOrientations returns the orientation values a screen accepts. It is
+// driver.ValidOrientations, for callers that may import only this package.
+func ValidOrientations() []string { return driver.ValidOrientations() }
+
 // applyOrientations applies the requested orientation to every screen of a
 // panel definition. all is the orientation for every screen ("" means none);
 // perScreen maps lowercased screen names to an orientation that replaces all

@@ -8,7 +8,7 @@ import (
 )
 
 func TestWaveshare13OLEDHatWifiAlias(t *testing.T) {
-	got, ok := stylealias.Lookup("waveshare-1.3-oled-hat", "wifi")
+	got, ok := stylealias.LookupCompound("waveshare-1.3-oled-hat", "", "wifi")
 	if !ok {
 		t.Fatal("expected wifi style alias for waveshare-1.3-oled-hat")
 	}

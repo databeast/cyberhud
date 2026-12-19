@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // ---------------------------------------------------------------------------
@@ -34,6 +35,7 @@ func TestPNGPanel_ActivatePanel(t *testing.T) {
 		Bounds:       image.Rect(0, 0, 240, 135),
 		Target:       panel,
 		HintProvider: panel.TextHints,
+		Capability:   panelcap.ColorFast,
 	}
 
 	activation, err := region.ActivatePanel(region.PanelActivationConfig{

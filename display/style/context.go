@@ -24,6 +24,34 @@ type StyleContext struct {
 	// decor is the frame's decorations, resolved before the style is built
 	// (see Decor).
 	decor Decor
+
+	// pins collects the reasons noted through NotePin; nil on a context
+	// built without ResolveStyle.
+	pins *pinLog
+}
+
+// pinLog is the reasons for the off-catalog fonts one frame's style used
+// without a text row to carry them.
+type pinLog struct {
+	reasons []string
+}
+
+func (p *pinLog) note(reason string) {
+	for _, r := range p.reasons {
+		if r == reason {
+			return
+		}
+	}
+	p.reasons = append(p.reasons, reason)
+}
+
+// NotePin records why the style uses a font the region's catalog did not
+// choose, for the view's StyleReport.Pins. It is a no-op on a context built
+// without ResolveStyle. Only display/style/fontpin calls it.
+func (ctx StyleContext) NotePin(reason string) {
+	if ctx.pins != nil {
+		ctx.pins.note(reason)
+	}
 }
 
 // WithFrameTime returns a copy of the context carrying the frame's animation

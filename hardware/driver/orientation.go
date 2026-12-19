@@ -51,7 +51,7 @@ func ParseOrientation(s string) (Orientation, error) {
 	case "ccw", "270", "counter-clockwise", "counterclockwise":
 		return OrientationCCW, nil
 	default:
-		return OrientationNormal, fmt.Errorf("unrecognized orientation %q (valid: normal, flip, cw, ccw)", s)
+		return OrientationNormal, fmt.Errorf("unrecognized orientation %q (valid: %s)", s, strings.Join(ValidOrientations(), ", "))
 	}
 }
 
@@ -70,23 +70,9 @@ func (o Orientation) Degrees() int {
 	}
 }
 
-// OrientationFromDegrees returns the orientation for a clockwise rotation in
-// degrees. Any multiple of 360 is accepted; other values are normal.
-func OrientationFromDegrees(deg int) Orientation {
-	switch ((deg % 360) + 360) % 360 {
-	case 90:
-		return OrientationCW
-	case 180:
-		return OrientationFlip
-	case 270:
-		return OrientationCCW
-	default:
-		return OrientationNormal
-	}
-}
-
-// ValidOrientations returns the list of valid orientation string values for
-// documentation and error messages.
+// ValidOrientations returns the valid orientation string values in rotation
+// order (0°, 90°, 180°, 270° clockwise), for documentation, selectors and
+// error messages.
 func ValidOrientations() []string {
-	return []string{"normal", "flip", "cw", "ccw"}
+	return []string{"normal", "cw", "flip", "ccw"}
 }

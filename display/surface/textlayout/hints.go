@@ -34,6 +34,10 @@ type TextHints struct {
 	// Capability is the panel's colour depth and refresh class. EvaluateFitness
 	// uses it for compatibility checks: a style requiring a higher capability
 	// than the panel provides is Unsupported.
+	//
+	// The region overwrites it with the capability its screen declares
+	// (region.ScreenPosition.Capability). Drivers must not set it in
+	// TextHints(); whatever they put here is discarded.
 	Capability panelcap.Capability
 
 	DefaultTickerDirection string
@@ -125,30 +129,10 @@ func Resolve(spec HintSpec) TextHints {
 	return h
 }
 
-// BoundsProvider is the minimal interface needed to resolve text hints from a display target.
-type BoundsProvider interface {
-	Bounds() image.Rectangle
-}
-
 // TextHintProvider is an optional interface display targets can implement
 // to report their own text layout capabilities.
 type TextHintProvider interface {
 	TextHints() TextHints
-}
-
-// ResolveTextHints returns the hints for a whole target: its own base hints
-// when hintFn reports them, otherwise [DefaultBase], resolved at the target's
-// size.
-func ResolveTextHints(target BoundsProvider, hintFn ...func() TextHints) TextHints {
-	bounds := image.Rect(0, 0, 240, 240)
-	if target != nil {
-		bounds = target.Bounds()
-	}
-	base := DefaultBase()
-	if target != nil && len(hintFn) > 0 && hintFn[0] != nil {
-		base = hintFn[0]()
-	}
-	return Resolve(HintSpec{Width: bounds.Dx(), Height: bounds.Dy(), PPI: base.PPI, Base: base})
 }
 
 // DefaultTextHints returns [DefaultBase] resolved at bounds' size, with no

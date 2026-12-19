@@ -2,11 +2,8 @@ package thermal
 
 import (
 	"errors"
-	"image/color"
 
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
-	"github.com/databeast/cyberhud/display/modes/thermal/styles"
-	"github.com/databeast/cyberhud/display/widgets"
 )
 
 type ZoneHistory = source.ZoneHistory
@@ -20,27 +17,6 @@ func NormalizePolicy(p Policy) (Policy, error) {
 	return policy.Normalize(p), nil
 }
 func NewZoneHistory() *ZoneHistory   { return &source.ZoneHistory{} }
-func ToFahrenheit(c float64) float64 { return styles.ToFahrenheit(c) }
-func Severity(tempC, warnThreshold, effectiveCrit float64) int {
-	return styles.Severity(tempC, warnThreshold, effectiveCrit)
-}
-func AccentColor(name string) color.RGBA { return styles.AccentColor(source.FGColor(name)) }
-func ResolveAccentForLabel(accent string, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
-	return styles.ResolveAccentForLabel(source.FGColor(accent), isColor, severityLevel, nativeFG)
-}
-func ResolveAccentForTemp(accent string, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
-	return styles.ResolveAccentForTemp(source.FGColor(accent), isColor, severityLevel, nativeFG)
-}
-func ResolveAccentForBar(accent string, isColor bool, severityLevel int, nativeFG color.RGBA) color.RGBA {
-	return styles.ResolveAccentForBar(source.FGColor(accent), isColor, severityLevel, nativeFG)
-}
-func SeverityColorRGBA(level int) color.RGBA { return styles.SeverityColorRGBA(level) }
-func EffectiveCritical(zone source.ZoneReading, configCrit float64) float64 {
-	return styles.EffectiveCritical(zone, configCrit)
-}
-func ApplyPanelDefaults(p *Policy, isColor bool, width, height int, explicit map[string]bool) {
-	styles.ApplyPanelDefaults((*source.Policy)(p), isColor, width, height, explicit)
-}
 func AllowedStyles() []string { return allowedStyleNames() }
 func Substyles() []string     { return thermalRegistry.Substyles() }
 
@@ -57,14 +33,28 @@ func ThermalRegistryEnumerate() []interface{} {
 var AllowedFGColors = source.FGColors.Allowed
 var AllowedUnits = source.TempUnits.Allowed
 
-func BuildLEDSprite(pol Policy, snap ThermalSnapshot, ledTick, effectiveWidth, effectiveHeight, contentOffsetX, contentOffsetY, fontRowHeight, numTextRows int, isColor bool, nativeFG color.RGBA) *widgets.Sprite {
-	return styles.BuildLEDSprite(pol, snap, ledTick, effectiveWidth, effectiveHeight, contentOffsetX, contentOffsetY, fontRowHeight, numTextRows, isColor, nativeFG)
-}
-func DetermineLEDForeground(pol Policy, snap ThermalSnapshot, isColor bool, nativeFG color.RGBA) color.RGBA {
-	return styles.DetermineLEDForeground(pol, snap, isColor, nativeFG)
-}
 func GetHistory(zoneID int) []float64         { return source.GetHistory(zoneID) }
-func RecordHistory(zoneID int, tempC float64) { source.RecordHistory(zoneID, tempC) }
-func UpdateSnapshot(snap ThermalSnapshot)     { source.UpdateSnapshot(snap) }
-func ResetHistoryState()                      { source.ResetHistory() }
+// recordedZones are the zones RecordHistory has fed, so ResetHistoryState can
+// clear them.
+var recordedZones = map[int]bool{}
+
+func RecordHistory(zoneID int, tempC float64) {
+	recordedZones[zoneID] = true
+	source.RecordHistory(zoneID, tempC)
+}
+
+func UpdateSnapshot(snap ThermalSnapshot) { source.UpdateSnapshot(snap) }
+
+// ResetHistoryState clears every zone history RecordHistory fed, by filling
+// its 64-sample window with zeros, which is what an empty history reads as.
+func ResetHistoryState() {
+	for id := range 32 { // zones the live sampler may have fed
+		recordedZones[id] = true
+	}
+	for id := range recordedZones {
+		for range 64 {
+			source.RecordHistory(id, 0)
+		}
+	}
+}
 func ResetSnapshotState()                     { source.UpdateSnapshot(source.ThermalSnapshot{}) }

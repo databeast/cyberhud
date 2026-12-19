@@ -49,13 +49,9 @@ func GetInstance(id string, env modeapi.Env) (modeapi.ModeInstance, bool) {
 	return factory(env), true
 }
 
-// Factory is the registry as a modeapi.Factory, for the daemon and the
-// snapshot harness to give their regions.
-func Factory(id modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
-	return GetInstance(string(id), env)
-}
-
-// FactoryWithWarnings is Factory with warnings in every instance's Env.
+// FactoryWithWarnings is the registry as a modeapi.Factory, with warnings in
+// every instance's Env, for the daemon and the snapshot harness to give their
+// regions.
 func FactoryWithWarnings(warnings []string) modeapi.Factory {
 	return func(id modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
 		env.Warnings = warnings

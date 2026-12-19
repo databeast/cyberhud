@@ -127,24 +127,11 @@ type Switch[E any] struct {
 	Off    func(*E) *bool
 }
 
-// Key is the switch's policy key, e.g. "glow".
-func (s Switch[E]) Key() string { return s.Option.Key }
-
 // Get reports whether the effect is on in e.
 func (s Switch[E]) Get(e E) bool { return !*s.Off(&e) }
 
 // Set turns the effect on or off in e.
 func (s Switch[E]) Set(e *E, on bool) { *s.Off(e) = !on }
-
-// LookupSwitch returns the switch named key.
-func LookupSwitch[E any](sw []Switch[E], key string) (Switch[E], bool) {
-	for _, s := range sw {
-		if s.Key() == key {
-			return s, true
-		}
-	}
-	return Switch[E]{}, false
-}
 
 // Switches declares a group of effect switches stored in the E at returns,
 // one bool key per switch, in order.

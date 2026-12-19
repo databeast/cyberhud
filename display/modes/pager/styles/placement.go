@@ -88,7 +88,7 @@ func placeSmooth(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style
 		return centeredEmptyView(ctx, bridge, false)
 	}
 
-	face := resolvePageFace(snap.RowHeight)
+	face := resolvePageFace(ctx)
 	if face == nil {
 		return tooSmallView(ctx)
 	}
@@ -148,7 +148,7 @@ func placePage(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style.V
 		return tooSmallView(ctx)
 	}
 
-	page := renderPageImage(snap, bridge, hints)
+	page := renderPageImage(snap, ctx, bridge, hints)
 	if page == nil {
 		return centeredEmptyView(ctx, bridge, true)
 	}
@@ -164,7 +164,7 @@ func placePage(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style.V
 // renderPageImage rasterizes the resolved page lines into a panel-sized image
 // with the frame's fade applied per pixel (a dither dissolve on 1-bit panels, a
 // smooth blend otherwise). Returns nil when there is nothing to draw.
-func renderPageImage(snap source.PagerSnapshot, bridge layout.LayoutCalculator, hints textlayout.TextHints) *image.RGBA {
+func renderPageImage(snap source.PagerSnapshot, ctx style.StyleContext, bridge layout.LayoutCalculator, hints textlayout.TextHints) *image.RGBA {
 	if len(snap.Lines) == 0 {
 		return nil
 	}
@@ -175,7 +175,7 @@ func renderPageImage(snap source.PagerSnapshot, bridge layout.LayoutCalculator, 
 		return nil
 	}
 
-	face := resolvePageFace(snap.RowHeight)
+	face := resolvePageFace(ctx)
 	if face == nil {
 		return nil
 	}
@@ -223,10 +223,7 @@ func centeredEmptyView(ctx style.StyleContext, bridge layout.LayoutCalculator, s
 	text := msg
 	offsetX := bridge.CenterX(runeLen(text), m)
 	blockH := m.RowHeight()
-	offsetY := style.TTYY((bridge.AvailableContentHeight() - blockH) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := bridge.CenterY(blockH)
 
 	return style.ViewData{Text: style.TextBlock{
 		Rows:       modekit.PlacedRows(ctx, []string{text}, nil, []tiercatalog.Tier{tier}, []style.TTYX{offsetX}),
@@ -241,13 +238,14 @@ func tooSmallView(ctx style.StyleContext) style.ViewData {
 	return modekit.Message(ctx, "(too small)")
 }
 
-// resolvePageFace picks the font face for the page sprite, matching the row
-// height the frame was resolved against.
-func resolvePageFace(rowHeight int) font.Face {
-	if rowHeight <= 0 {
-		return font.Default()
+// resolvePageFace picks the font face for the page sprite: the catalog face the
+// layout measured with, falling back to the default face for an empty catalog.
+// The frame's RowHeight stays the row pitch; it does not select the face.
+func resolvePageFace(ctx style.StyleContext) font.Face {
+	if face, ok := font.Get(ctx.Entry(tiercatalog.TierNormal).FontID); ok {
+		return face
 	}
-	return font.ByHeight(rowHeight)
+	return font.Default()
 }
 
 // runeLen counts runes so centering is correct for multi-byte content.

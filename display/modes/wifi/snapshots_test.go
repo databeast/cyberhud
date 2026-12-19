@@ -22,7 +22,7 @@ var walkAway = []int{-45, -52, -60, -67, -74, -81, -88, 0, 0, -71, -58, -47}
 
 // storyWifi is reading i of the story.
 func storyWifi(i int) source.WifiData {
-	d := source.MockWifiData()
+	d := wifi.MockWifiData()
 	dbm := walkAway[i]
 	if dbm == 0 {
 		return source.WifiData{
@@ -49,23 +49,23 @@ func snapshotMode() snapshot.Mode {
 		Styles: snapshot.FromRegistry(wifi.WifiRegistryExported),
 		Reset: func() {
 			wifi.SetPolicy(source.DefaultPolicy())
-			source.ResetTestWifiState()
+			wifi.ResetTestWifiState()
 		},
 		Prepare: func(snapshot.StyleInfo) func() {
 			return func() {
-				source.SetTestWifiState(source.MockWifiData())
+				wifi.SetTestWifiState(wifi.MockWifiData())
 				wifi.SetPolicy(source.DefaultPolicy())
 			}
 		},
 		GIFs: []snapshot.GIFSpec{{Style: "color-fast-240x240", Options: []snapshot.SnapshotOption{
 			snapshot.WithFrameCount(framesPerReading * len(walkAway)),
 			snapshot.WithPreRender(func() {
-				source.SetTestWifiState(storyWifi(0))
+				wifi.SetTestWifiState(storyWifi(0))
 				wifi.SetPolicy(source.DefaultPolicy())
 			}),
 			snapshot.WithBeforeFrame(func(frame int) {
 				if frame > 0 && frame%framesPerReading == 0 {
-					source.SetTestWifiState(storyWifi(min(frame/framesPerReading, len(walkAway)-1)))
+					wifi.SetTestWifiState(storyWifi(min(frame/framesPerReading, len(walkAway)-1)))
 				}
 			}),
 		}}},

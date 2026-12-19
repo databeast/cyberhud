@@ -1551,6 +1551,28 @@ func glyphAdvanceOrDefault(hintAdvance int) int {
 	return defaultAdvance
 }
 
+func TestCenterY(t *testing.T) {
+	lb := layout.NewLayoutBridge(textlayout.TextHints{PixelWidth: 100, PixelHeight: 100}, layout.BridgeConfig{})
+	if got := lb.AvailableContentHeight(); got != 100 {
+		t.Fatalf("setup: AvailableContentHeight = %d, want 100", got)
+	}
+	cases := []struct {
+		name  string
+		block int
+		want  layout.TTYY
+	}{
+		{"shorter", 40, 30},
+		{"odd remainder", 41, 29},
+		{"equal", 100, 0},
+		{"taller", 150, 0},
+	}
+	for _, c := range cases {
+		if got := lb.CenterY(c.block); got != c.want {
+			t.Errorf("%s: CenterY(%d) = %d, want %d", c.name, c.block, got, c.want)
+		}
+	}
+}
+
 // rowHeightOrDefault is the drawn row height when positive, otherwise
 // defaultRowHeight.
 func rowHeightOrDefault(hintRowHeight int) int {

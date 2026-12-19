@@ -37,6 +37,30 @@ func TestNewStyleContextExposesTheHintsItWasBuiltFrom(t *testing.T) {
 	}
 }
 
+func TestNotePinReachesTheReportThroughResolvedFinish(t *testing.T) {
+	r := newReg(named("only", style.Full))
+	hints := textlayout.TextHints{Capability: style.MonoSlow}
+
+	res := style.ResolveStyle(r, hints, "clock", "")
+	ctx := res.Context(hints)
+	ctx.NotePin("icons")
+	ctx.NotePin("text")
+	ctx.NotePin("icons")
+	got := res.Finish(style.ViewData{}).StyleReport.Pins
+	if want := []string{"icons", "text"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("Pins = %q, want %q", got, want)
+	}
+
+	// The next frame starts with a fresh collector.
+	next := style.ResolveStyle(r, hints, "clock", "")
+	if pins := next.Finish(style.ViewData{}).StyleReport.Pins; len(pins) != 0 {
+		t.Errorf("next frame Pins = %q, want none", pins)
+	}
+
+	// A bare context drops notes.
+	style.NewStyleContext(hints, style.NoDecor()).NotePin("ignored")
+}
+
 func TestFrameTimeIsCarriedByACopy(t *testing.T) {
 	ctx := style.NewStyleContext(textlayout.TextHints{}, style.NoDecor())
 	if !ctx.FrameTime().IsZero() {

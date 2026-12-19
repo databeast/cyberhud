@@ -77,40 +77,6 @@ func SnapshotNow() Snapshot {
 	return snapshotLocked()
 }
 
-func Seed(s Snapshot, p Policy) {
-	state.Lock()
-	defer state.Unlock()
-	state.connected = s.Connected
-	state.port = s.Port
-	state.baud = s.Baud
-	state.lines = append([]string(nil), s.Lines...)
-	state.partial = ""
-	state.pendingCR = false
-	state.lastError = s.LastError
-	state.errCategory = s.ErrorCategory
-	state.seq = s.Sequence
-	state.scrollOffset = s.ScrollOffset
-	state.policy = p
-	state.updatedAt = state.now()
-}
-
-func Reset() {
-	state.Lock()
-	defer state.Unlock()
-	state.connected = false
-	state.port = ""
-	state.baud = 0
-	state.lines = nil
-	state.partial = ""
-	state.pendingCR = false
-	state.lastError = ""
-	state.errCategory = ErrNone
-	state.seq = 0
-	state.scrollOffset = 0
-	state.policy = DefaultPolicy()
-	state.updatedAt = state.now()
-}
-
 func snapshotLocked() Snapshot {
 	lines := append([]string(nil), state.lines...)
 

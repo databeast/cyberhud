@@ -544,10 +544,7 @@ func buildMonoSlow800x480Style(data source.View, ctx style.StyleContext, d style
 		}
 	}
 
-	offsetY := style.TTYY((layout.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := layout.CenterY(blockHeight)
 
 	// Build Items and Tiers from visible rows.
 	items := make([]string, len(visibleRows))

@@ -24,7 +24,7 @@ type Region struct {
 	Controller string
 	Current    string    // current mode ID
 	Modes      []ModeRef // available modes, in advertised order
-	// Orientation is how the region's content is turned: normal, flip, cw or
+	// Orientation is how the region's content is turned: normal, cw, flip or
 	// ccw. The daemon omits it for normal.
 	Orientation string
 }
@@ -138,9 +138,6 @@ type Option struct {
 	Allowed []string
 }
 
-// isEnum reports whether the option should render as a select.
-func (o Option) isEnum() bool { return len(o.Allowed) > 0 }
-
 // RegionGeom is one region's placement rectangle in virtual-display coordinates,
 // from "display geometry".
 type RegionGeom struct {
@@ -232,12 +229,29 @@ type Screen struct {
 	Pending     string
 }
 
-// Orientations are the values "display orientation" accepts, with labels.
-var Orientations = []struct{ Value, Label string }{
-	{"normal", "0°"},
-	{"cw", "90° cw"},
-	{"flip", "180°"},
-	{"ccw", "90° ccw"},
+// orientationLabels are the display labels of the orientation values the
+// daemon advertises. A value without a label is shown as itself.
+var orientationLabels = map[string]string{
+	"normal": "0°",
+	"cw":     "90° cw",
+	"flip":   "180°",
+	"ccw":    "90° ccw",
+}
+
+// OrientationOption is one entry of an orientation select.
+type OrientationOption struct{ Value, Label string }
+
+// orientationOptions pairs each advertised orientation value with its label.
+func orientationOptions(values []string) []OrientationOption {
+	out := make([]OrientationOption, 0, len(values))
+	for _, v := range values {
+		label, ok := orientationLabels[v]
+		if !ok {
+			label = v
+		}
+		out = append(out, OrientationOption{Value: v, Label: label})
+	}
+	return out
 }
 
 // Wanted is the orientation the screen will have after a restart.

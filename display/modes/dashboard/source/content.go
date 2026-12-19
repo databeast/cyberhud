@@ -34,13 +34,8 @@ type View struct {
 // BuildDashboardContent resolves current system state into a DashboardContent.
 // Host facts (hostname, uptime, IP) and the health roll-up come from the shared
 // runtime/host package, the build version from internal/version, and the wifi
-// SSID is dashboard-specific. If a
-// test override is set (via SetTestDashboardContent), returns that instead.
+// SSID is dashboard-specific.
 func BuildDashboardContent() DashboardContent {
-	if data, ok := getTestOverride(); ok {
-		return data
-	}
-
 	ip := host.PrimaryIP()
 	if ip == "" {
 		ip = "(no network)"

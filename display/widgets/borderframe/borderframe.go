@@ -158,143 +158,83 @@ func drawTile(dst *image.RGBA, name string, x, y int) {
 	draw.Draw(dst, image.Rect(x, y, x+tileSize, y+tileSize), tile, image.Point{}, draw.Over)
 }
 
-// Sign produces a deterministic uint64 hash of a Config for render cache memoization.
-// When all new fields are at Go zero-value, this produces the same hash as the
-// pre-enhancement Sign (only Bounds + TileSet are hashed). Non-zero fields are
-// written to the hasher to maintain backward compatibility.
+// Sign produces a deterministic uint64 hash of every Config field, for render
+// cache memoization. Strings are length-prefixed and every field is written
+// whatever its value, so no two configs that differ hash the same by
+// construction.
 func Sign(cfg Config) uint64 {
 	h := fnv.New64a()
-	// Original fields — always hashed for backward compatibility.
-	binary.Write(h, binary.LittleEndian, int32(cfg.Bounds.Min.X))
-	binary.Write(h, binary.LittleEndian, int32(cfg.Bounds.Min.Y))
-	binary.Write(h, binary.LittleEndian, int32(cfg.Bounds.Max.X))
-	binary.Write(h, binary.LittleEndian, int32(cfg.Bounds.Max.Y))
-	h.Write([]byte(cfg.TileSet))
-
-	// New fields — only hashed when non-zero to preserve backward-compatible hash.
-	if cfg.Theme != "" {
-		h.Write([]byte(cfg.Theme))
+	str := func(s string) {
+		binary.Write(h, binary.LittleEndian, int32(len(s)))
+		h.Write([]byte(s))
 	}
-	if cfg.ColorTint != (color.RGBA{}) {
-		h.Write([]byte{cfg.ColorTint.R, cfg.ColorTint.G, cfg.ColorTint.B, cfg.ColorTint.A})
-	}
-	if cfg.Background != (color.RGBA{}) {
-		h.Write([]byte{cfg.Background.R, cfg.Background.G, cfg.Background.B, cfg.Background.A})
-	}
-	if len(cfg.GradientStops) > 0 {
-		for _, stop := range cfg.GradientStops {
-			var buf [8]byte
-			binary.LittleEndian.PutUint64(buf[:], math.Float64bits(stop.Position))
-			h.Write(buf[:])
-			h.Write([]byte{stop.Color.R, stop.Color.G, stop.Color.B, stop.Color.A})
-		}
-	}
-	if cfg.GlowRadius != 0 {
-		binary.Write(h, binary.LittleEndian, int32(cfg.GlowRadius))
-	}
-	if cfg.GlowColor != (color.RGBA{}) {
-		h.Write([]byte{cfg.GlowColor.R, cfg.GlowColor.G, cfg.GlowColor.B, cfg.GlowColor.A})
-	}
-	if cfg.PulseCycle != 0 {
-		binary.Write(h, binary.LittleEndian, int64(cfg.PulseCycle))
-	}
-	if cfg.ScanSpeed != 0 {
-		binary.Write(h, binary.LittleEndian, int32(cfg.ScanSpeed))
-	}
-	if cfg.ScanLength != 0 {
-		binary.Write(h, binary.LittleEndian, int32(cfg.ScanLength))
-	}
-	if cfg.CornerAccent {
-		h.Write([]byte{1})
-	}
-	if cfg.CornerFlash {
-		h.Write([]byte{1})
-	}
-	if cfg.FlashDuration != 0 {
-		binary.Write(h, binary.LittleEndian, int64(cfg.FlashDuration))
-	}
-	if cfg.FlashInterval != 0 {
-		binary.Write(h, binary.LittleEndian, int64(cfg.FlashInterval))
-	}
-	if cfg.InnerBorder {
-		h.Write([]byte{1})
-	}
-	if cfg.InnerOffset != 0 {
-		binary.Write(h, binary.LittleEndian, int32(cfg.InnerOffset))
-	}
-	if cfg.InnerColor != (color.RGBA{}) {
-		h.Write([]byte{cfg.InnerColor.R, cfg.InnerColor.G, cfg.InnerColor.B, cfg.InnerColor.A})
-	}
-	if cfg.InnerTileSet != "" {
-		h.Write([]byte(cfg.InnerTileSet))
-	}
-	if cfg.SegmentReveal {
-		h.Write([]byte{1})
-	}
-	if cfg.RevealSpeed != 0 {
-		binary.Write(h, binary.LittleEndian, int32(cfg.RevealSpeed))
-	}
-	if cfg.RevealOrigin != 0 {
-		binary.Write(h, binary.LittleEndian, int32(cfg.RevealOrigin))
-	}
-	if cfg.NotchInterval != 0 {
-		binary.Write(h, binary.LittleEndian, int32(cfg.NotchInterval))
-	}
-	if cfg.NotchLength != 0 {
-		binary.Write(h, binary.LittleEndian, int32(cfg.NotchLength))
-	}
-	if cfg.Opacity != nil {
-		h.Write([]byte{1})
-		var buf [8]byte
-		binary.LittleEndian.PutUint64(buf[:], math.Float64bits(*cfg.Opacity))
-		h.Write(buf[:])
-	}
-	if cfg.ShowBorder != nil {
-		h.Write([]byte{1})
-		if *cfg.ShowBorder {
+	rgba := func(c color.RGBA) { h.Write([]byte{c.R, c.G, c.B, c.A}) }
+	i32 := func(v int) { binary.Write(h, binary.LittleEndian, int32(v)) }
+	i64 := func(v time.Duration) { binary.Write(h, binary.LittleEndian, int64(v)) }
+	flag := func(b bool) {
+		if b {
 			h.Write([]byte{1})
 		} else {
 			h.Write([]byte{0})
 		}
 	}
 
+	i32(cfg.Bounds.Min.X)
+	i32(cfg.Bounds.Min.Y)
+	i32(cfg.Bounds.Max.X)
+	i32(cfg.Bounds.Max.Y)
+	str(cfg.TileSet)
+	str(cfg.Theme)
+	rgba(cfg.ColorTint)
+	rgba(cfg.Background)
+	i32(len(cfg.GradientStops))
+	for _, stop := range cfg.GradientStops {
+		binary.Write(h, binary.LittleEndian, math.Float64bits(stop.Position))
+		rgba(stop.Color)
+	}
+	i32(cfg.GlowRadius)
+	rgba(cfg.GlowColor)
+	i64(cfg.PulseCycle)
+	i32(cfg.ScanSpeed)
+	i32(cfg.ScanLength)
+	flag(cfg.CornerAccent)
+	flag(cfg.CornerFlash)
+	i64(cfg.FlashDuration)
+	i64(cfg.FlashInterval)
+	flag(cfg.InnerBorder)
+	i32(cfg.InnerOffset)
+	rgba(cfg.InnerColor)
+	str(cfg.InnerTileSet)
+	flag(cfg.SegmentReveal)
+	i32(cfg.RevealSpeed)
+	i32(int(cfg.RevealOrigin))
+	i32(cfg.NotchInterval)
+	i32(cfg.NotchLength)
+	flag(cfg.Opacity != nil)
+	if cfg.Opacity != nil {
+		binary.Write(h, binary.LittleEndian, math.Float64bits(*cfg.Opacity))
+	}
+	flag(cfg.ShowBorder != nil)
+	if cfg.ShowBorder != nil {
+		flag(*cfg.ShowBorder)
+	}
+
 	return h.Sum64()
 }
 
-// signWithState extends the public Sign hash with quantized animation state.
-// When all animation state is zero (no animations active), this returns the same
-// value as Sign(cfg).
+// signWithState extends Sign with the widget state the render reads: the exact
+// animation values and the static-mode switch. Tick changes none of it while
+// no animation is configured, so a still frame keeps hitting the cache.
 func (w *Widget) signWithState(cfg Config) uint64 {
-	base := Sign(cfg)
-
-	// Only incorporate animation state when animations are active.
-	if !hasAnimation(cfg) {
-		return base
-	}
-
-	// Quantize animation state values.
-	pulseQ := int64(w.anim.pulsePhase * 100)   // 1/100th precision
-	scanQ := int64(w.anim.scanPosition)        // pixel precision
-	flashQ := int64(w.cornerFlashAlpha() * 10) // 1/10th precision
-	revealQ := int64(w.anim.revealedTiles)     // tile count
-
-	// If all quantized state is zero, return base hash unchanged.
-	if pulseQ == 0 && scanQ == 0 && flashQ == 10 && revealQ == 0 {
-		// flashQ == 10 means alpha 1.0 (no modulation), which is "zero state" for flash.
-		// However, if hasAnimation is true, there IS animation configured, so we should
-		// still hash the state to differentiate frames.
-	}
-
-	// XOR with a hash of the animation state to extend the base.
-	ah := fnv.New64a()
-	binary.Write(ah, binary.LittleEndian, pulseQ)
-	binary.Write(ah, binary.LittleEndian, scanQ)
-	binary.Write(ah, binary.LittleEndian, flashQ)
-	binary.Write(ah, binary.LittleEndian, revealQ)
-	stateHash := ah.Sum64()
-
-	// XOR the state hash into the base.
-	return base ^ stateHash
+	h := fnv.New64a()
+	binary.Write(h, binary.LittleEndian, Sign(cfg))
+	binary.Write(h, binary.LittleEndian, math.Float64bits(w.anim.pulsePhase))
+	binary.Write(h, binary.LittleEndian, math.Float64bits(w.anim.scanPosition))
+	binary.Write(h, binary.LittleEndian, int64(w.anim.flashElapsed))
+	binary.Write(h, binary.LittleEndian, int64(w.anim.revealedTiles))
+	binary.Write(h, binary.LittleEndian, w.anim.revealDone)
+	binary.Write(h, binary.LittleEndian, w.staticMode)
+	return h.Sum64()
 }
 
 // Compile-time interface assertions.
@@ -315,17 +255,11 @@ type Widget struct {
 // New creates a borderframe widget instance satisfying widgets.Renderable.
 // The returned value also implements Informer.
 func New(cfg Config, opts ...widgets.Option) *Widget {
-	set := widgets.ApplyOptions(opts...)
-
 	w := &Widget{
 		cfg:  cfg,
-		opts: set,
+		opts: widgets.ApplyOptions(opts...),
 	}
-
-	if set.CachingEnabled {
-		w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, w.signWithState)
-	}
-
+	w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, w.signWithState)
 	return w
 }
 

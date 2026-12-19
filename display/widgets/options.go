@@ -2,24 +2,15 @@ package widgets
 
 // OptionSet holds common optional parameters for widget constructors.
 // When no options are applied, all fields retain their zero values,
-// which represent sensible defaults (no caching, no label override).
+// which represent sensible defaults (no label override).
 type OptionSet struct {
-	CachingEnabled bool
-	LabelOverride  string
+	LabelOverride string
 }
 
 // Option is a functional option that configures an OptionSet.
 // Widget constructors accept variadic ...Option parameters after
 // the required Config argument.
 type Option func(*OptionSet)
-
-// WithCaching returns an Option that enables render caching on the
-// widget. When applied, the widget constructor wraps the render path
-// in a cachedRenderer (via NewRenderCache) that skips re-rendering
-// when the configuration signature has not changed.
-func WithCaching() Option {
-	return func(o *OptionSet) { o.CachingEnabled = true }
-}
 
 // WithLabel returns an Option that overrides the widget's default
 // sprite label with the provided string. This affects the Label field

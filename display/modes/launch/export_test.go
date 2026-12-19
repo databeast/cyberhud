@@ -8,11 +8,20 @@ import (
 // Registry exposes the style registry to the snapshot tests.
 func Registry() *style.Registry[source.Snapshot] { return launchRegistry }
 
-// SetSnapshotForTest installs a fixed output state without starting a process.
-func SetSnapshotForTest(s Snapshot, p Policy) { source.Seed(s, p) }
+// SetSnapshotForTest makes BuildView render a fixed output state without
+// starting a process. The policy only supplies the command shown.
+func SetSnapshotForTest(s Snapshot, p Policy) {
+	fixed := Snapshot{
+		Sequence: s.Sequence,
+		Command:  p.Command,
+		Running:  s.Running,
+		Lines:    append([]source.Line(nil), s.Lines...),
+	}
+	snapshotNow = func() Snapshot { return fixed }
+}
 
-// ResetForTest stops any process and clears the mode's state.
-func ResetForTest() { source.Reset() }
+// ResetForTest restores BuildView's live process state.
+func ResetForTest() { snapshotNow = source.SnapshotNow }
 
 const testCommand = "/usr/local/bin/build-watch --target all"
 

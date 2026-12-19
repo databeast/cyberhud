@@ -2,8 +2,6 @@ package cmdutil
 
 import (
 	"fmt"
-	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -234,51 +232,6 @@ func UniversalKeys() []string {
 	return out
 }
 
-// AllowedValidator returns a KeyValidator that accepts only values present in the
-// allowed list (case-insensitive comparison). The error message lists allowed values.
-func AllowedValidator(allowed []string) KeyValidator {
-	return func(value string) string {
-		lower := strings.ToLower(strings.TrimSpace(value))
-		for _, a := range allowed {
-			if strings.ToLower(a) == lower {
-				return ""
-			}
-		}
-		sorted := make([]string, len(allowed))
-		copy(sorted, allowed)
-		sort.Strings(sorted)
-		return fmt.Sprintf("must be one of [%s]", strings.Join(sorted, ", "))
-	}
-}
-
-// SubstyleValidator returns a KeyValidator for a mode's substyle key: empty
-// (automatic) or one of the mode's sub-styles, case-insensitively.
-func SubstyleValidator(substyles []string) KeyValidator {
-	allowed := AllowedValidator(substyles)
-	return func(value string) string {
-		if strings.TrimSpace(value) == "" {
-			return ""
-		}
-		if reason := allowed(value); reason != "" {
-			return reason + " (or empty for automatic)"
-		}
-		return ""
-	}
-}
-
-// BoolValidator returns a KeyValidator that accepts boolean-like strings
-// (true/false/yes/no/on/off/1/0).
-func BoolValidator() KeyValidator {
-	return func(value string) string {
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case "true", "false", "yes", "no", "on", "off", "1", "0":
-			return ""
-		default:
-			return "must be true or false"
-		}
-	}
-}
-
 // ParseBool parses boolean-like strings. Returns the parsed value and
 // whether the input was recognized (true/yes/on/1 → true; false/no/off/0 → false).
 func ParseBool(s string) (bool, bool) {
@@ -326,81 +279,4 @@ func ToFloat64(v interface{}) (float64, bool) {
 func ToBool(v interface{}) (bool, bool) {
 	b, ok := v.(bool)
 	return b, ok
-}
-
-// FloatRangeValidator returns a KeyValidator that accepts float values within
-// the inclusive range [min, max].
-func FloatRangeValidator(min, max float64) KeyValidator {
-	return func(value string) string {
-		f, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
-		if err != nil {
-			return "must be a number"
-		}
-		if f < min || f > max {
-			return fmt.Sprintf("must be in [%.1f, %.1f]", min, max)
-		}
-		return ""
-	}
-}
-
-// FontValidator returns a KeyValidator that accepts "auto" or any non-empty
-// font ID, rejecting only the empty string.
-func FontValidator() KeyValidator {
-	return func(value string) string {
-		if strings.TrimSpace(value) == "" {
-			return "must be \"auto\" or a registered font ID"
-		}
-		return ""
-	}
-}
-
-// IntRangeValidator returns a KeyValidator that accepts integer values in
-// [min, max].
-func IntRangeValidator(min, max int) KeyValidator {
-	return func(value string) string {
-		n, err := strconv.Atoi(strings.TrimSpace(value))
-		if err != nil {
-			return "must be an integer"
-		}
-		if n < min || n > max {
-			return fmt.Sprintf("must be in [%d, %d]", min, max)
-		}
-		return ""
-	}
-}
-
-// IntValidator returns a KeyValidator that accepts integer strings,
-// optionally constrained to a minimum value.
-func IntValidator(min int) KeyValidator {
-	return func(value string) string {
-		value = strings.TrimSpace(value)
-		n := 0
-		negative := false
-		if len(value) == 0 {
-			return "must be an integer"
-		}
-		start := 0
-		if value[0] == '-' {
-			negative = true
-			start = 1
-		} else if value[0] == '+' {
-			start = 1
-		}
-		if start >= len(value) {
-			return "must be an integer"
-		}
-		for i := start; i < len(value); i++ {
-			if value[i] < '0' || value[i] > '9' {
-				return "must be an integer"
-			}
-			n = n*10 + int(value[i]-'0')
-		}
-		if negative {
-			n = -n
-		}
-		if n < min {
-			return fmt.Sprintf("must be >= %d", min)
-		}
-		return ""
-	}
 }

@@ -7,20 +7,10 @@ import (
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
-// GatherWifiState reads the wireless interface's state with a fresh
-// Gatherer.
-func GatherWifiState() WifiData {
-	return new(Gatherer).GatherWifiState()
-}
-
 // GatherWifiState reads the wireless interface's state (host.Wifi) into
 // WifiData. With no wireless interface it reports Unavailable, and with one
 // that is not associated, Disconnected; it never panics.
 func (g *Gatherer) GatherWifiState() WifiData {
-	if data, ok := getTestOverride(); ok {
-		return data
-	}
-
 	l, err := host.Wifi()
 	if err != nil {
 		if err != host.ErrNoWifi {

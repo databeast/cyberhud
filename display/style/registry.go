@@ -71,21 +71,6 @@ func RegisterAliases(product string, modes map[string]string) {
 	}
 }
 
-// Lookup returns the alias style name for the given product and mode.
-// Returns ("", false) if no alias is registered or inputs are invalid.
-func Lookup(product, mode string) (string, bool) {
-	key := keyFor(product, mode)
-	if key.product == "" || key.mode == "" {
-		return "", false
-	}
-
-	mu.RLock()
-	defer mu.RUnlock()
-
-	s, ok := aliases[key]
-	return s, ok
-}
-
 // LookupCompound resolves aliases for multi-screen panels.
 // Tries "product/screen" compound key first, then falls back to product-only.
 // Returns ("", false) if neither key has a registered alias.
@@ -110,42 +95,6 @@ func LookupCompound(product, screen, mode string) (string, bool) {
 	defer mu.RUnlock()
 	s, ok := aliases[key]
 	return s, ok
-}
-
-// AliasEntry is a single (mode, style) pair for enumeration.
-type AliasEntry struct {
-	Mode  string
-	Style string
-}
-
-// AliasesForProduct returns all aliases registered for the given product.
-// Results are sorted lexicographically by Mode ID (byte-value comparison).
-// Returns nil if product is empty/whitespace or has no registrations.
-func AliasesForProduct(product string) []AliasEntry {
-	p := normalizeName(product)
-	if p == "" {
-		return nil
-	}
-
-	mu.RLock()
-	defer mu.RUnlock()
-
-	var entries []AliasEntry
-	for key, styleName := range aliases {
-		if key.product == p && key.screen == "" {
-			entries = append(entries, AliasEntry{Mode: key.mode, Style: styleName})
-		}
-	}
-
-	if len(entries) == 0 {
-		return nil
-	}
-
-	sort.Slice(entries, func(i, j int) bool {
-		return entries[i].Mode < entries[j].Mode
-	})
-
-	return entries
 }
 
 // DecorationDefaulter is implemented by a style whose design includes

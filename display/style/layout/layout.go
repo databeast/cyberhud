@@ -351,6 +351,13 @@ func (lb LayoutCalculator) CenterBlockY(rowHeights []int, spacing int) TTYY {
 	}
 	blockHeight += spacing * (len(rowHeights) - 1)
 
+	return lb.CenterY(blockHeight)
+}
+
+// CenterY returns the vertical offset to center a block of blockHeight pixels
+// within the available content height: (AvailableContentHeight - blockHeight)/2,
+// or 0 when the block is taller than the content area.
+func (lb LayoutCalculator) CenterY(blockHeight int) TTYY {
 	offset := (lb.availableContentHeight - blockHeight) / 2
 	if offset < 0 {
 		return 0

@@ -27,29 +27,12 @@ func TestCapabilityOrderingAndNames(t *testing.T) {
 		if i > 0 && !(ordered[i-1].c < tc.c) {
 			t.Errorf("%s must rank above %s", tc.name, ordered[i-1].name)
 		}
-		parsed, err := style.ParseCapability(tc.name)
-		if err != nil || parsed != tc.c {
-			t.Errorf("ParseCapability(%q) = %v, %v", tc.name, parsed, err)
-		}
 	}
 	if got := style.Capability(42).String(); got != "capability(42)" {
 		t.Errorf("unknown capability prints %q", got)
 	}
 	if got := style.Capability(-1).String(); got != "capability(-1)" {
 		t.Errorf("negative capability prints %q", got)
-	}
-}
-
-func TestParseCapabilityRejectsUnknownNames(t *testing.T) {
-	for _, bad := range []string{"", "color", "bogus", "mono_slow", " mono-slow"} {
-		got, err := style.ParseCapability(bad)
-		if err == nil {
-			t.Errorf("ParseCapability(%q) accepted", bad)
-			continue
-		}
-		if got != style.MonoSlow {
-			t.Errorf("ParseCapability(%q) = %v alongside its error, want the documented MonoSlow", bad, got)
-		}
 	}
 }
 

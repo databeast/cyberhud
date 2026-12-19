@@ -7,23 +7,6 @@ import (
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
-// BuildItems returns system information rows for the display panel.
-func BuildItems() []string {
-	items := []string{
-		"Host: " + host.Hostname(),
-		"OS: " + host.OSArch(),
-		"Uptime: " + Uptime(),
-	}
-	ips := host.IPv4s()
-	if len(ips) == 0 {
-		return append(items, "IP: (none)")
-	}
-	for _, ip := range ips {
-		items = append(items, "IP: "+ip)
-	}
-	return items
-}
-
 // Uptime is the system uptime (host.Uptime) formatted, or "n/a" when the host
 // cannot report one.
 func Uptime() string {

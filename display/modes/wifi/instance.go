@@ -32,7 +32,7 @@ func (i *instance) BuildView() style.ViewData {
 	if !ok {
 		return style.PlainText("error")
 	}
-	return buildView(hints, i.gatherer.GatherWifiState())
+	return buildView(hints, gatherWifi(&i.gatherer))
 }
 
 func init() {

@@ -16,12 +16,6 @@ const (
 	ByteUnitIEC ByteUnit = "iec"
 )
 
-// ByteUnitNames lists every ByteUnit as its wire string, for option metadata
-// and validators.
-func ByteUnitNames() []string {
-	return []string{string(ByteUnitAuto), string(ByteUnitSI), string(ByteUnitIEC)}
-}
-
 // Bytes renders a byte count as a short human-readable string in the given
 // unit. An unrecognized unit is treated as ByteUnitAuto.
 //

@@ -7,12 +7,6 @@ import (
 	"pgregory.net/rapid"
 )
 
-// substyleValues is every value the substyle key takes: "" (automatic) and
-// each of the registry's sub-styles.
-func substyleValues() []string {
-	return append([]string{""}, templateRegistry.Substyles()...)
-}
-
 // =============================================================================
 //
 // For any of the registry's sub-styles, applying it via the console command and then

@@ -105,7 +105,7 @@ func BuildPinReport(def Definition) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "OK pin report\n")
 	fmt.Fprintf(&sb, "  panel=%s controller=%s\n", def.Name, def.ControllerName())
-	if def.controllerKnown() && def.Capability().Mono() {
+	if def.controllerKnown() && def.Primary().Geometry().Capability.Mono() {
 		sb.WriteString("  display_mode=monochrome\n")
 	}
 	if len(assignments) == 0 {

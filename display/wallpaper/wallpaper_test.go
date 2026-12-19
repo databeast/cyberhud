@@ -156,6 +156,23 @@ func TestKeysAndDefaults(t *testing.T) {
 	}
 }
 
+func TestUseSetsTheTypeAsAStyleDefaultAndMerges(t *testing.T) {
+	const mode = "wallpaper-test-use"
+	t.Cleanup(func() { Decoration.Clear(mode) })
+	d := decorations.Merge(Use("gradient"), decorations.Defaults{"other": decorations.Static(nil)})
+	if d.For("other") == nil {
+		t.Fatal("Merge dropped the other decoration's default")
+	}
+	got := Resolve(mode, d.For(Name), fast)
+	if got.Type != "gradient" {
+		t.Errorf("Use(gradient) resolved type %q", got.Type)
+	}
+	Decoration.Set(mode, "wallpaper", "grid")
+	if got := Resolve(mode, d.For(Name), fast); got.Type != "grid" {
+		t.Errorf("an explicit setting beats the style default: %q", got.Type)
+	}
+}
+
 func TestPlacePutsTheWallpaperFirst(t *testing.T) {
 	style := []widgets.Sprite{{Label: "a", Z: -1}}
 	got := Place(style, Sprites(with("grid"), fast, amber, t0))

@@ -173,31 +173,3 @@ func clock() time.Time {
 	}
 	return fn()
 }
-
-// Seed installs a fixed snapshot and policy for tests.
-func Seed(s Snapshot, p Policy) {
-	state.Lock()
-	defer state.Unlock()
-	state.loaded = s.Loaded
-	state.source = s.Source
-	state.lastError = s.LastError
-	state.fetchedAt = s.FetchedAt
-	state.events = append([]Event(nil), s.Events...)
-	state.calName = s.CalendarName
-	state.seq = s.Sequence
-	state.policy = p
-}
-
-// Reset returns state to defaults.
-func Reset() {
-	state.Lock()
-	defer state.Unlock()
-	state.loaded = false
-	state.source = ""
-	state.lastError = ""
-	state.fetchedAt = time.Time{}
-	state.events = nil
-	state.calName = ""
-	state.seq = 0
-	state.policy = DefaultPolicy()
-}

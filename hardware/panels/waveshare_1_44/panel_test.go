@@ -80,7 +80,7 @@ func TestPanelDefinitionFields(t *testing.T) {
 	if def.Primary().Wiring.BL != panels.GPIO24 {
 		t.Errorf("BLPin = %q, want %q", def.Primary().Wiring.BL, panels.GPIO24)
 	}
-	if def.Capability().Mono() {
+	if def.Primary().Geometry().Capability.Mono() {
 		t.Errorf("Monochrome = true, want false")
 	}
 }

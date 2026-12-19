@@ -92,7 +92,7 @@ func TestCaching_SameConfigReturnsCachedSprite(t *testing.T) {
 		Diameter:   10,
 	}
 
-	w := New(cfg, widgets.WithCaching())
+	w := New(cfg)
 
 	sprite1 := w.RenderFrame()
 	sprite2 := w.RenderFrame()
@@ -117,7 +117,7 @@ func TestCaching_DifferentConfigReRenders(t *testing.T) {
 		Diameter:   10,
 	}
 
-	w := New(cfg, widgets.WithCaching())
+	w := New(cfg)
 
 	sprite1 := w.RenderFrame()
 	if sprite1 == nil {
@@ -193,7 +193,7 @@ func TestTick_NoAnimationSkipsTick(t *testing.T) {
 		},
 	}
 
-	w := New(cfg, widgets.WithCaching())
+	w := New(cfg)
 	var animated widgets.Animated = w
 
 	sprite1 := w.RenderFrame()

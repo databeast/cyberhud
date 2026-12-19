@@ -137,11 +137,11 @@ func TestParseModesWithOptions(t *testing.T) {
 	if fit.Key != "fit" || fit.Type != "string" || fit.Default != "scale" {
 		t.Errorf("fit option mismatch: %+v", fit)
 	}
-	if !fit.isEnum() || len(fit.Allowed) != 3 || fit.Allowed[0] != "truncate" || fit.Allowed[2] != "stretch" {
+	if len(fit.Allowed) != 3 || fit.Allowed[0] != "truncate" || fit.Allowed[2] != "stretch" {
 		t.Errorf("fit allowed mismatch: %+v", fit.Allowed)
 	}
 
-	if img.Options[1].Key != "auto_scroll_ms" || img.Options[1].Type != "int" || img.Options[1].isEnum() {
+	if img.Options[1].Key != "auto_scroll_ms" || img.Options[1].Type != "int" || len(img.Options[1].Allowed) > 0 {
 		t.Errorf("int option mismatch: %+v", img.Options[1])
 	}
 	if img.Options[2].Key != "show_border" || img.Options[2].Type != "bool" {

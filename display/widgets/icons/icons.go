@@ -37,14 +37,6 @@ func Get(name string) (*image.RGBA, bool) {
 	return img, ok
 }
 
-// Reset clears all entries from the icon registry, enabling test isolation.
-// After Reset(), Get(name) returns (nil, false) for all previously registered names.
-func Reset() {
-	mu.Lock()
-	registry = make(map[string]*image.RGBA)
-	mu.Unlock()
-}
-
 // Names returns all registered icon names sorted in lexicographic ascending order.
 // Returns a non-nil empty slice if no icons are registered.
 func Names() []string {

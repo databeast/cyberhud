@@ -22,20 +22,14 @@ type Widget struct {
 
 // New creates an LED widget instance satisfying widgets.Renderable.
 // The returned value also implements Informer and Animated.
-// When WithCaching is provided, the render path is wrapped in a 2-slot ring
-// buffer cache that checks sign(cfg) before re-rendering.
+// The render path is wrapped in a 2-slot ring buffer cache that checks
+// sign(cfg) before re-rendering.
 func New(cfg Config, opts ...widgets.Option) *Widget {
-	set := widgets.ApplyOptions(opts...)
-
 	w := &Widget{
 		cfg:  cfg,
-		opts: set,
+		opts: widgets.ApplyOptions(opts...),
 	}
-
-	if set.CachingEnabled {
-		w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
-	}
-
+	w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
 	return w
 }
 

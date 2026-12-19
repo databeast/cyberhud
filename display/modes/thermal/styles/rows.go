@@ -142,9 +142,6 @@ func (b textBlock) rowTop(i int) int {
 	return b.bridge.TTYToPixel(0, b.offsetY).Y + i*b.m.RowHeight()
 }
 
-// rowHeight is the block's row pitch in pixels.
-func (b textBlock) rowHeight() int { return b.m.RowHeight() }
-
 // blockBottom returns the world y just below the last row that fits.
 func (b textBlock) blockBottom() int { return b.rowTop(b.rows) }
 

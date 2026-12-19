@@ -3,7 +3,7 @@ package tests_test
 import (
 	"testing"
 
-	"github.com/databeast/cyberhud/display/modes/dashboard"
+	"github.com/databeast/cyberhud/display/modes/dashboard/source"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"pgregory.net/rapid"
 )
@@ -18,7 +18,7 @@ func TestProperty_FieldLengthConstraints(t *testing.T) {
 		// --- WifiSSID constraint: len ≤ 32 ---
 		// On non-Linux (Windows), getWifiSSID always returns "(no wifi)"
 		// which trivially satisfies ≤ 32. Verify the invariant holds.
-		ssid := dashboard.GetWifiSSIDExported()
+		ssid := source.GetWifiSSID()
 		if len(ssid) > 32 {
 			t.Fatalf("WifiSSID length %d exceeds 32: %q", len(ssid), ssid)
 		}
@@ -32,7 +32,7 @@ func TestProperty_FieldLengthConstraints(t *testing.T) {
 			PanelProduct: panelProduct,
 			ScreenName:   screenName,
 		}
-		panelName := dashboard.GetPanelNameExported(hints)
+		panelName := source.GetPanelName(hints)
 		if len(panelName) > 64 {
 			t.Fatalf("ActivePanelName length %d exceeds 64 for product=%q screen=%q: got %q",
 				len(panelName), panelProduct, screenName, panelName)

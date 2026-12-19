@@ -60,9 +60,3 @@ func ParseVerb(s string) (Verb, bool) {
 	}
 	return "", false
 }
-
-// IsVerb reports whether s names a verb the daemon accepts.
-func IsVerb(s string) bool {
-	_, ok := ParseVerb(s)
-	return ok
-}

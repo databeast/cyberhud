@@ -4,7 +4,6 @@ import (
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 )
@@ -145,10 +144,7 @@ func monoSlowPoster800x480(v source.View, ctx style.StyleContext, d styleDef) st
 	if includeSecondary && len(visibleRows) > len(header) {
 		blockHeight += groupGap
 	}
-	offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := bridge.CenterY(blockHeight)
 
 	// Step 9 (Emit): the solved rows and their block.
 	return style.ViewData{

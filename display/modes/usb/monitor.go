@@ -2,7 +2,6 @@ package usb
 
 import (
 	"log"
-	"strings"
 	"sync"
 	"time"
 
@@ -105,23 +104,4 @@ func forceRescan() {
 	case monitorState.events <- struct{}{}:
 	default:
 	}
-}
-
-func displayName(info source.DeviceInfo) string {
-	name := strings.TrimSpace(info.Manufacturer + " " + info.Product)
-	if name != "" {
-		return name
-	}
-	if info.Product != "" {
-		return info.Product
-	}
-	return "Unknown USB Device"
-}
-
-func safeValue(v, fallback string) string {
-	v = strings.TrimSpace(v)
-	if v == "" {
-		return fallback
-	}
-	return v
 }

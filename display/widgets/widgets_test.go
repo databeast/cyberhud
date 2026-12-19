@@ -4,9 +4,6 @@ import (
 	"fmt"
 	"image"
 	"testing"
-
-	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
 // ---------------------------------------------------------------------------
@@ -356,98 +353,6 @@ func TestCompositor_NoOverlapEnforcement(t *testing.T) {
 	sprites := comp.Sprites()
 	if len(sprites) != 2 {
 		t.Fatalf("expected 2 sprites (no collision detection), got %d", len(sprites))
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Source: placement_test.go
-// ---------------------------------------------------------------------------
-
-// testBridge creates a LayoutBridge with known dimensions for placement tests.
-// With PaddingPct=0 and 200x150 panel:
-//   - contentOriginX = 0, contentOriginY = 0 (no title bar, no inset)
-//   - availableContentWidth = 200
-//   - availableContentHeight = 150
-func testBridge() layout.LayoutCalculator {
-	hints := textlayout.TextHints{
-		PixelWidth:   200,
-		PixelHeight:  150,
-	}
-	cfg := layout.BridgeConfig{
-		PaddingPct: 0,
-	}
-	return layout.NewLayoutBridge(hints, cfg)
-}
-
-func TestPlaceTopRight(t *testing.T) {
-	bridge := testBridge()
-
-	// Normal case: element fits
-	got := PlaceTopRight(bridge, 40, 20)
-	want := image.Rectangle{
-		Min: image.Point{X: 0 + 200 - 40, Y: 0},
-		Max: image.Point{X: 0 + 200, Y: 0 + 20},
-	}
-	if got != want {
-		t.Errorf("PlaceTopRight(40, 20) = %v, want %v", got, want)
-	}
-
-	// Overflow: element too wide
-	got = PlaceTopRight(bridge, 210, 20)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceTopRight(210, 20) = %v, want empty rect", got)
-	}
-
-	// Overflow: element too tall
-	got = PlaceTopRight(bridge, 40, 200)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceTopRight(40, 200) = %v, want empty rect", got)
-	}
-}
-
-func TestPlaceBottom(t *testing.T) {
-	bridge := testBridge()
-
-	// Normal case: element fits
-	got := PlaceBottom(bridge, 30)
-	want := image.Rectangle{
-		Min: image.Point{X: 0, Y: 0 + 150 - 30},
-		Max: image.Point{X: 0 + 200, Y: 0 + 150},
-	}
-	if got != want {
-		t.Errorf("PlaceBottom(30) = %v, want %v", got, want)
-	}
-
-	// Overflow: element too tall
-	got = PlaceBottom(bridge, 200)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceBottom(200) = %v, want empty rect", got)
-	}
-}
-
-func TestPlaceBottomRight(t *testing.T) {
-	bridge := testBridge()
-
-	// Normal case: element fits
-	got := PlaceBottomRight(bridge, 50, 25)
-	want := image.Rectangle{
-		Min: image.Point{X: 0 + 200 - 50, Y: 0 + 150 - 25},
-		Max: image.Point{X: 0 + 200, Y: 0 + 150},
-	}
-	if got != want {
-		t.Errorf("PlaceBottomRight(50, 25) = %v, want %v", got, want)
-	}
-
-	// Overflow: element too wide
-	got = PlaceBottomRight(bridge, 210, 25)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceBottomRight(210, 25) = %v, want empty rect", got)
-	}
-
-	// Overflow: element too tall
-	got = PlaceBottomRight(bridge, 50, 200)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceBottomRight(50, 200) = %v, want empty rect", got)
 	}
 }
 

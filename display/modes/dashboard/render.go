@@ -9,6 +9,10 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
+// buildContent gathers the content BuildView renders. Tests replace it with
+// fixed content.
+var buildContent = source.BuildDashboardContent
+
 // BuildView returns the full dashboard view result using registry-based dispatch.
 // It resolves system state internally via buildSnapshot, normalizes the policy,
 // dispatches to the active style, and injects Title and Hint chrome.
@@ -26,6 +30,6 @@ func BuildView(hints textlayout.TextHints, now time.Time) style.ViewData {
 	}
 
 	// Build the snapshot from OS queries; the policy resolves to its accent.
-	v := source.View{DashboardContent: source.BuildDashboardContent(), Accent: GetPolicy().ColorAccent.RGBA()}
+	v := source.View{DashboardContent: buildContent(), Accent: GetPolicy().ColorAccent.RGBA()}
 	return res.Finish(res.Style.Build(v, ctx))
 }

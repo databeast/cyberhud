@@ -91,13 +91,6 @@ func GetHistory(zoneID int) []float64 {
 	return h.History()
 }
 
-// ResetHistory clears all zone histories.
-func ResetHistory() {
-	historyState.Lock()
-	defer historyState.Unlock()
-	historyState.zones = make(map[int]*zoneHistory)
-}
-
 // loopState holds the lifecycle state for the background sampling goroutine.
 var loopState struct {
 	sync.Mutex

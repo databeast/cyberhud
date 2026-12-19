@@ -102,9 +102,7 @@ func TestIntegration_EndToEnd(t *testing.T) {
 
 	// --- Step 6: Emit face file using codegen.Emit ---
 	faceID := "material-icons-24"
-	structName := idToIdentifier(faceID) + "Face"
-	constName := idToIdentifier(faceID) + "ID"
-	arrayName := idToIdentifier(faceID)
+	structName, constName, arrayName := faceNames(faceID)
 
 	emitCfg := codegen.EmitConfig{
 		PackageName:  "font",

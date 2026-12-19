@@ -34,7 +34,10 @@ func newGeometryTestServer(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
 	}
-	rm := region.NewRegionManager(vd)
+	rm, err := region.NewRegionManagerWithScreens(vd, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	specs := []region.RegionSpec{
 		{Name: "main", Controller: "st7789", Bounds: image.Rect(0, 0, 240, 240), Modes: []string{"clock"}, DefaultMode: "clock"},
 		{Name: "aux", Controller: "st7735s", Bounds: image.Rect(240, 0, 320, 120), Modes: []string{"clock"}, DefaultMode: "clock"},

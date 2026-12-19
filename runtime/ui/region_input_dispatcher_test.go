@@ -58,7 +58,10 @@ func regionShowing(name string, inst modeapi.ModeInstance) *region.Region {
 	if err != nil {
 		panic(err)
 	}
-	rm := region.NewRegionManager(vd)
+	rm, err := region.NewRegionManagerWithScreens(vd, nil)
+	if err != nil {
+		panic(err)
+	}
 	rm.SetModeValidator(func(string) bool { return true })
 	if err := rm.Allocate(region.RegionSpec{Name: name, Bounds: vd.Bounds(), DefaultMode: inst.ID()}); err != nil {
 		panic(err)

@@ -4,7 +4,6 @@ import (
 	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
@@ -98,10 +97,7 @@ func posterBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.V
 	if includeSecondary && len(visibleRows) > len(header) {
 		blockHeight += groupGap
 	}
-	offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := bridge.CenterY(blockHeight)
 
 	return style.ViewData{Text: style.TextBlock{Rows: rows, OffsetY: offsetY, Visible: len(rows), PaddingPct: posterPaddingPct}}
 }

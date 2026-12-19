@@ -1062,6 +1062,15 @@ func TestBuildPositions_FallbackNameForUnnamedVirtual(t *testing.T) {
 // with a mock DrawTarget and config produced via buildPositions results in
 // one default region with correct bounds.
 
+// withCapability declares a capability on every screen, as a panel
+// definition does in production, so the positions reach ActivatePanel.
+func withCapability(positions []region.ScreenPosition) []region.ScreenPosition {
+	for i := range positions {
+		positions[i].Capability = panelcap.MonoSlow
+	}
+	return positions
+}
+
 func TestDaemonWiring_ActivatePanelWithMockTarget(t *testing.T) {
 	// Set up a mock draw target with known bounds (240x135).
 	target := &sizedDrawTarget{bounds: image.Rect(0, 0, 240, 135)}
@@ -1080,7 +1089,7 @@ func TestDaemonWiring_ActivatePanelWithMockTarget(t *testing.T) {
 
 	// Construct PanelActivationConfig matching the daemon wiring pattern.
 	config := region.PanelActivationConfig{
-		Screens:      positions,
+		Screens:      withCapability(positions),
 		Layout:       nil, // no explicit layout → default generation
 		DefaultMode:  "dashboard",
 		InputEnabled: true,
@@ -1152,7 +1161,7 @@ func TestDaemonWiring_SinglePanelNoLayout_Region0FullBounds(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      positions,
+		Screens:      withCapability(positions),
 		Layout:       nil,
 		DefaultMode:  "clock",
 		InputEnabled: true,
@@ -1221,7 +1230,7 @@ func TestDaemonWiring_NoInputFlag_NilEventsAndDisabled(t *testing.T) {
 	_ = events               // unused, just for documentation
 
 	config := region.PanelActivationConfig{
-		Screens:      positions,
+		Screens:      withCapability(positions),
 		Layout:       nil,
 		DefaultMode:  "dashboard",
 		InputEnabled: enableInput, // false when noinput flag is set

@@ -19,20 +19,14 @@ type Widget struct {
 
 // New creates a textbox widget instance satisfying widgets.Renderable.
 // The returned value also implements widgets.Informer.
-// When WithCaching is provided, the render path is wrapped in a render cache.
-// When WithLabel is provided, the sprite label is overridden.
+// The render path is wrapped in a render cache, so an unchanged config reuses
+// its sprite. When WithLabel is provided, the sprite label is overridden.
 func New(cfg Config, opts ...widgets.Option) *Widget {
-	optSet := widgets.ApplyOptions(opts...)
-
 	w := &Widget{
 		cfg:  cfg,
-		opts: optSet,
+		opts: widgets.ApplyOptions(opts...),
 	}
-
-	if optSet.CachingEnabled {
-		w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
-	}
-
+	w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
 	return w
 }
 

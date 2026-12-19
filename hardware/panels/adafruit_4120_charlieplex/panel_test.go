@@ -55,8 +55,8 @@ func TestPanelDefinitionMetadata(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Get returned error: %v", err)
 		}
-		if def.Capability().Mono() {
-			t.Errorf("Capability().Mono() = true, want false")
+		if def.Primary().Geometry().Capability.Mono() {
+			t.Errorf("Capability.Mono() = true, want false")
 		}
 	})
 

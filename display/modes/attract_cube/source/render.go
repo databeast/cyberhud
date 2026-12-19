@@ -7,8 +7,7 @@ import (
 	"math"
 	"sort"
 
-	"github.com/fogleman/gg"
-	"golang.org/x/image/draw"
+	"github.com/databeast/cyberhud/display/widgets/ggrender"
 )
 
 type vec3 struct{ x, y, z float64 }
@@ -94,17 +93,15 @@ func absInt(n int) int {
 }
 
 func renderFrame(width, height int, seconds float64, base color.RGBA, grayscale bool) *image.RGBA {
-	const supersample = 2
-	dc := gg.NewContext(width*supersample, height*supersample)
-	dc.Scale(supersample, supersample)
+	canvas := ggrender.NewCanvas(width, height, ggrender.Supersample(2))
 	if grayscale {
-		dc.SetRGB(0.02, 0.02, 0.02)
+		canvas.Clear(ggrender.RGBA(0.02, 0.02, 0.02, 1))
 	} else {
-		dc.SetRGB(0.008, 0.025, 0.039)
+		canvas.Clear(ggrender.RGBA(0.008, 0.025, 0.039, 1))
 	}
-	dc.Clear()
 
 	rotated, projected := project(width, height, seconds)
+	segments := edgeSegments(projected)
 	size := math.Min(float64(width), float64(height)) * cubeScale
 
 	// Broad, low-opacity strokes form a soft halo beneath the translucent cube.
@@ -112,9 +109,7 @@ func renderFrame(width, height int, seconds float64, base color.RGBA, grayscale 
 		{14, 0.012}, {9, 0.018}, {5, 0.035}, {2.5, 0.06},
 	} {
 		r, g, b := tinted(base, 0.16, 0.86, 1)
-		dc.SetRGBA(r, g, b, layer.alpha)
-		dc.SetLineWidth(math.Max(0.5, size*layer.width/100))
-		strokeEdges(dc, projected)
+		canvas.StrokeSegments(segments, math.Max(0.5, size*layer.width/100), ggrender.RGBA(r, g, b, layer.alpha))
 	}
 
 	type faceDepth struct {
@@ -131,29 +126,21 @@ func renderFrame(width, height int, seconds float64, base color.RGBA, grayscale 
 	sort.SliceStable(ordered, func(i, j int) bool { return ordered[i].depth < ordered[j].depth })
 	for _, face := range ordered {
 		indices := faces[face.index]
-		dc.MoveTo(projected[indices[0]].x, projected[indices[0]].y)
-		for _, i := range indices[1:] {
-			dc.LineTo(projected[i].x, projected[i].y)
+		poly := make([]ggrender.Point, len(indices))
+		for n, i := range indices {
+			poly[n] = ggrender.Point{X: projected[i].x, Y: projected[i].y}
 		}
-		dc.ClosePath()
 		// Face-dependent opacity keeps overlapping surfaces legible.
 		r, g, b := tinted(base, 0.05, 0.75, 0.92)
-		dc.SetRGBA(r, g, b, 0.105+0.025*float64(face.index%3))
-		dc.Fill()
+		canvas.FillPolygon(poly, ggrender.RGBA(r, g, b, 0.105+0.025*float64(face.index%3)))
 	}
 
 	r, g, b := tinted(base, 0.24, 0.91, 1)
-	dc.SetRGBA(r, g, b, 0.8)
-	dc.SetLineWidth(math.Max(0.7, size*0.012))
-	strokeEdges(dc, projected)
+	canvas.StrokeSegments(segments, math.Max(0.7, size*0.012), ggrender.RGBA(r, g, b, 0.8))
 	r, g, b = tinted(base, 0.78, 1, 1)
-	dc.SetRGBA(r, g, b, 0.7)
-	dc.SetLineWidth(math.Max(0.3, size*0.004))
-	strokeEdges(dc, projected)
+	canvas.StrokeSegments(segments, math.Max(0.3, size*0.004), ggrender.RGBA(r, g, b, 0.7))
 
-	result := image.NewRGBA(image.Rect(0, 0, width, height))
-	draw.CatmullRom.Scale(result, result.Bounds(), dc.Image(), dc.Image().Bounds(), draw.Src, nil)
-	return result
+	return canvas.Downsample()
 }
 
 func project(width, height int, seconds float64) (rotated [8]vec3, projected [8]point) {
@@ -169,12 +156,13 @@ func project(width, height int, seconds float64) (rotated [8]vec3, projected [8]
 	return
 }
 
-func strokeEdges(dc *gg.Context, points [8]point) {
-	for _, edge := range edges {
-		dc.MoveTo(points[edge[0]].x, points[edge[0]].y)
-		dc.LineTo(points[edge[1]].x, points[edge[1]].y)
+func edgeSegments(points [8]point) []ggrender.Segment {
+	segs := make([]ggrender.Segment, len(edges))
+	for i, edge := range edges {
+		a, b := points[edge[0]], points[edge[1]]
+		segs[i] = ggrender.Segment{A: ggrender.Point{X: a.x, Y: a.y}, B: ggrender.Point{X: b.x, Y: b.y}}
 	}
-	dc.Stroke()
+	return segs
 }
 
 func rotate(v vec3, seconds float64) vec3 {

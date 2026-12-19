@@ -22,12 +22,6 @@ func sourceSnapshot() source.GaugeSet {
 	return source.CloneGaugeSet(state.snap)
 }
 
-func sourceVersion() uint64 {
-	state.RLock()
-	defer state.RUnlock()
-	return state.version
-}
-
 func bumpVersion() {
 	state.Lock()
 	state.version++

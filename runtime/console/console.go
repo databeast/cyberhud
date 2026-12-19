@@ -19,7 +19,7 @@
 //	display modes                           – list available modes per region
 //	display set <region> <mode> [key=value ...] – set region mode with optional config
 //	display config <region> [key=value ...]  – query or configure the active mode
-//	display orientation <screen|region> <o>  – orient a screen or turn one region (normal|flip|cw|ccw)
+//	display orientation <screen|region> <o>  – orient a screen or turn one region (normal|cw|flip|ccw)
 //	display next <region>                    – switch region to next mode
 //	display prev <region>                    – switch region to previous mode
 //	display <mode> [args...]                – mode-specific data commands (ticker, image, etc.)
@@ -127,7 +127,7 @@ const (
 	msgAbsent               = "absent"
 )
 
-const msgDisplayOrientationUsage = "ERR usage: display orientation <screen|region> <normal|flip|cw|ccw>"
+var msgDisplayOrientationUsage = "ERR usage: display orientation <screen|region> <" + strings.Join(driver.ValidOrientations(), "|") + ">"
 
 // Server listens on a Unix domain socket and answers queries about the
 // cyberhud hardware state.
@@ -911,6 +911,7 @@ func (s *Server) listDisplayGeometry() string {
 // Format:
 //
 //	OK
+//	  orientations=normal,cw,flip,ccw
 //	  screen=<name> w=<W> h=<H>
 func (s *Server) listDisplayScreens() string {
 	orients := map[string]region.ScreenOrientation{}
@@ -927,7 +928,7 @@ func (s *Server) listDisplayScreens() string {
 		}
 		rows = append(rows, row)
 	}
-	return consoleproto.FormatScreens(rows)
+	return consoleproto.FormatScreens(rows, driver.ValidOrientations())
 }
 
 func (s *Server) listDisplayModes() string {

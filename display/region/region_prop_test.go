@@ -67,7 +67,7 @@ func TestProperty9_DefaultLayoutProducesCorrectSingleRegion(t *testing.T) {
 
 		// Build PanelActivationConfig with Layout: nil (no explicit layout).
 		config := region2.PanelActivationConfig{
-			Screens:      []region2.ScreenPosition{screen},
+			Screens:      []region2.ScreenPosition{declared(screen)},
 			Layout:       nil,
 			DefaultMode:  defaultMode,
 			InputEnabled: inputEnabled,
@@ -134,12 +134,12 @@ func TestProperty9_DefaultLayoutMultiScreen_CoverFullArea(t *testing.T) {
 			w := rapid.IntRange(32, 400).Draw(t, "screenWidth")
 			name := fmt.Sprintf("%s_%d", rapid.StringMatching(`[a-z]{3,8}`).Draw(t, "screenName"), i)
 
-			screens[i] = region2.ScreenPosition{
+			screens[i] = declared(region2.ScreenPosition{
 				Index:  i,
 				Name:   name,
 				Bounds: image.Rect(x, 0, x+w, h),
 				Target: &mockPropTarget{bounds: image.Rect(0, 0, w, h)},
-			}
+			})
 			// Assign a mode for each screen from available modes.
 			screenModes[name] = availModes[i%numModes]
 			x += w
@@ -3769,7 +3769,7 @@ func TestProperty4_TickIntervalDerivationCorrectness(t *testing.T) {
 			}).Draw(t, "modeID")
 
 			// Only check modes that are not registered
-			if modeapi.HasTickRate(modeID) {
+			if modeapi.TickInterval(modeID) != modeapi.DefaultTickInterval {
 				return // skip — mode happens to be registered
 			}
 
@@ -3826,11 +3826,11 @@ func TestProperty1_VirtualDisplayBoundsFromLayoutEqualsMinBoundingRect(t *testin
 			h := rapid.IntRange(1, 500).Draw(t, "height")
 
 			bounds := image.Rect(originX, originY, originX+w, originY+h)
-			screens[i] = region2.ScreenPosition{
+			screens[i] = declared(region2.ScreenPosition{
 				Index:  i,
 				Name:   rapid.StringMatching(`[a-zA-Z0-9]{1,16}`).Draw(t, "name"),
 				Bounds: bounds,
-			}
+			})
 
 			if bounds.Max.X > expectedMaxX {
 				expectedMaxX = bounds.Max.X
@@ -3858,11 +3858,11 @@ func TestProperty2_VirtualDisplaySingleScreenDefaultBounds(t *testing.T) {
 		h := rapid.IntRange(1, 500).Draw(t, "height")
 
 		screens := []region2.ScreenPosition{
-			{
+			declared(region2.ScreenPosition{
 				Index:  0,
 				Name:   rapid.StringMatching(`[a-zA-Z0-9]{1,16}`).Draw(t, "name"),
 				Bounds: image.Rect(0, 0, w, h),
-			},
+			}),
 		}
 
 		vd, err := region2.NewVirtualDisplayFromScreens(screens)
@@ -3898,11 +3898,11 @@ func TestProperty3_VirtualDisplayMultiScreenDefaultBounds(t *testing.T) {
 		maxHeight := 0
 
 		for i := 0; i < numScreens; i++ {
-			screens[i] = region2.ScreenPosition{
+			screens[i] = declared(region2.ScreenPosition{
 				Index:  i,
 				Name:   rapid.StringMatching(`[a-zA-Z0-9]{1,16}`).Draw(t, "name"),
 				Bounds: image.Rect(cumulativeX, 0, cumulativeX+defs[i].w, defs[i].h),
-			}
+			})
 
 			if screens[i].Bounds.Min.X != cumulativeX {
 				t.Fatalf("screen %d X origin = %d, want %d", i, screens[i].Bounds.Min.X, cumulativeX)
@@ -4052,7 +4052,6 @@ func TestPaddingProperty5_TextHintsNonDimensionFieldsPreserved(t *testing.T) {
 			SupportsHorizontalScroll: supportsHScroll,
 			SupportsAutoScroll:       supportsAutoScroll,
 			PreferEventRefresh:       preferEventRefresh,
-			Capability:               capability,
 			DefaultTickerDirection:   tickerDir,
 			DefaultLineMode:          lineMode,
 		}
@@ -4063,8 +4062,9 @@ func TestPaddingProperty5_TextHintsNonDimensionFieldsPreserved(t *testing.T) {
 		// Create a ScreenPosition whose bounds contain the region and has a HintProvider.
 		screen := region2.ScreenPosition{
 			Index:  0,
-			Name:   "test-screen",
-			Bounds: bounds,
+			Name:       "test-screen",
+			Bounds:     bounds,
+			Capability: capability, // the screen declares it; the provider does not
 			HintProvider: func() textlayout.TextHints {
 				return screenHints
 			},

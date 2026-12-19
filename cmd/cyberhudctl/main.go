@@ -15,6 +15,11 @@ import (
 	"github.com/databeast/cyberhud/internal/consoleproto"
 )
 
+// orientationChoices is the orientation values joined as a|b|c.
+func orientationChoices() string {
+	return strings.Join(panels.ValidOrientations(), "|")
+}
+
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
@@ -153,7 +158,7 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  Presets: 2-horizontal (left/right), 2-vertical (top/bottom), 3-largetop, 3-largebottom,")
 	fmt.Fprintln(w, "           3-largeleft, 3-largeright, 4-cross (2x2), 4-column")
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Display orientation (normal|flip|cw|ccw):")
+	fmt.Fprintf(w, "Display orientation (%s):\n", orientationChoices())
 	fmt.Fprintln(w, "  cyberhudctl [flags] display orientation <screen> <orientation>  # a screen change that swaps width and height waits for a restart")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display orientation <region> <orientation>  # turn one region now; save with freeze layout")
 	fmt.Fprintln(w)
@@ -303,7 +308,7 @@ func protocolCommand(args []string) (string, bool, error) {
 			return "display layout " + strings.ToLower(strings.TrimSpace(args[2])) + " " + strings.ToLower(strings.TrimSpace(args[3])), false, nil
 		case "orientation":
 			if len(args) != 4 {
-				return "", false, errors.New("usage: display orientation <screen|region> <normal|flip|cw|ccw>")
+				return "", false, errors.New("usage: display orientation <screen|region> <" + orientationChoices() + ">")
 			}
 			return "display orientation " + strings.ToLower(strings.TrimSpace(args[2])) + " " + strings.ToLower(strings.TrimSpace(args[3])), false, nil
 		case "set":

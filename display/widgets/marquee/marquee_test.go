@@ -86,9 +86,9 @@ func TestIntegration_MarqueeComposition(t *testing.T) {
 	// Create a gradient color slice (green trailing to black)
 	accent := color.RGBA{R: 0, G: 255, B: 0, A: 255}
 	trailLen := 8
-	colors := stylecolor.Gradient(accent, trailLen)
-	if len(colors) != trailLen {
-		t.Fatalf("Gradient returned %d colors, want %d", len(colors), trailLen)
+	colors := make([]color.RGBA, trailLen)
+	for i := range colors {
+		colors[i] = stylecolor.Scale(accent, float64(trailLen-1-i)/float64(trailLen-1))
 	}
 
 	// Create strip bounds: one column wide, tall enough for several cells

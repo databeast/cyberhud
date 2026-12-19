@@ -15,7 +15,7 @@ func TestDashboardStylePins(t *testing.T) {
 }
 
 // mockContent shows the mock dashboard content.
-func mockContent() { source.SetTestDashboardContent(source.MockDashboardContent()) }
+func mockContent() { SetTestDashboardContent(MockDashboardContent()) }
 
 // framesPerReading paces the story GIF: two readings a second at 33 ms frames.
 const framesPerReading = 15
@@ -31,17 +31,17 @@ func snapshotMode() snapshot.Mode {
 		Styles: snapshot.FromRegistry(dashboardRegistry),
 		Reset: func() {
 			ResetPolicy()
-			source.ResetTestDashboardContent()
+			ResetTestDashboardContent()
 		},
 		Prepare: func(snapshot.StyleInfo) func() { return mockContent },
 		GIFs: []snapshot.GIFSpec{
 			{Style: "color-fast-800x480", Options: []snapshot.SnapshotOption{snapshot.WithPreRender(mockContent)}},
 			{Style: "color-fast-240x240", Options: []snapshot.SnapshotOption{
 				snapshot.WithFrameCount(framesPerReading * len(healthStory)),
-				snapshot.WithPreRender(func() { source.SetTestDashboardContent(storyContent(0)) }),
+				snapshot.WithPreRender(func() { SetTestDashboardContent(storyContent(0)) }),
 				snapshot.WithBeforeFrame(func(frame int) {
 					if frame > 0 && frame%framesPerReading == 0 {
-						source.SetTestDashboardContent(storyContent(min(frame/framesPerReading, len(healthStory)-1)))
+						SetTestDashboardContent(storyContent(min(frame/framesPerReading, len(healthStory)-1)))
 					}
 				}),
 			}},
@@ -78,7 +78,7 @@ var healthStory = []host.Health{
 
 // storyContent is reading i of the health story.
 func storyContent(i int) source.DashboardContent {
-	c := source.MockDashboardContent()
+	c := MockDashboardContent()
 	c.Health = healthStory[i]
 	return c
 }

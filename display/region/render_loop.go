@@ -48,18 +48,8 @@ type PerRegionTicker struct {
 //
 //   - [WithRenderer] — sets the per-region renderer
 //   - [WithInputDispatcher] — sets the input event dispatcher
-//   - [WithTickInterval] — sets the global frame tick interval
 //   - [WithTickRateResolver] — enables per-region deadline scheduling
 type RenderLoopOption func(*RenderLoop)
-
-// WithTickInterval returns a [RenderLoopOption] that sets the global frame
-// tick interval to d. The tick interval determines how frequently all regions
-// are rendered when no [TickRateResolver] is configured. The default is 1000ms.
-func WithTickInterval(d time.Duration) RenderLoopOption {
-	return func(rl *RenderLoop) {
-		rl.tick = d
-	}
-}
 
 // WithRenderer returns a [RenderLoopOption] that sets the [Renderer] used to
 // draw each region's content every frame. The renderer r is called once per

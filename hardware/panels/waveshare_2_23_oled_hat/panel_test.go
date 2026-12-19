@@ -22,7 +22,7 @@ func TestI2CPanelDefinition(t *testing.T) {
 	if def.Primary().Controller != "ssd1305" {
 		t.Errorf("Controller = %q, want %q", def.Primary().Controller, "ssd1305")
 	}
-	if !def.Capability().Mono() {
+	if !def.Primary().Geometry().Capability.Mono() {
 		t.Errorf("Monochrome = false, want true")
 	}
 	if def.Primary().Driver.Width != 128 {
@@ -63,7 +63,7 @@ func TestSPIPanelDefinition(t *testing.T) {
 	if def.Primary().Controller != "ssd1305" {
 		t.Errorf("Controller = %q, want %q", def.Primary().Controller, "ssd1305")
 	}
-	if !def.Capability().Mono() {
+	if !def.Primary().Geometry().Capability.Mono() {
 		t.Errorf("Monochrome = false, want true")
 	}
 	if def.Primary().Driver.Width != 128 {

@@ -59,11 +59,12 @@ func billboardBuild(v source.View, ctx style.StyleContext, p Params) style.ViewD
 	layer := image.NewRGBA(image.Rect(0, 0, w, ht))
 	var block image.Rectangle // the text's own extent, for the beam
 	var cellH, unit int
-	if set, ok := fitText(f.Final, box.Size(), maxScale); ok && p.Form != FormMarquee {
+	native := nativeFaces(ctx)
+	if set, ok := fitText(native, f.Final, box.Size(), maxScale); ok && p.Form != FormMarquee {
 		block = drawSetting(layer, set, f, box, pal)
 		cellH, unit = set.c.cellH(), set.c.scale
 	} else {
-		c := marqueeFace(box.Dy())
+		c := marqueeFace(native, box.Dy())
 		block = drawMarquee(layer, c, f, box, pal)
 		cellH, unit = c.cellH(), 1
 	}

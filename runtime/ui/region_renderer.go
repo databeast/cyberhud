@@ -26,10 +26,6 @@ import (
 	hostport "github.com/databeast/cyberhud/runtime"
 )
 
-// defaultFontFamily is the family preference used when a declared tier is absent
-// from the region's catalog and must be resolved through tierselect.
-const defaultFontFamily = "spleen"
-
 // RegionRenderer implements region.Renderer. It renders a region's content by
 // calling the Region's active ModeInstance directly.
 type RegionRenderer struct {
@@ -51,6 +47,57 @@ type RegionRenderer struct {
 	// decor holds each region's decoration state across frames.
 	decorMu sync.Mutex
 	decor   map[*region.Region]*regionDecor
+	// reservedLogged records, per region, the sprite labels already logged
+	// for a reserved depth. Guarded by decorMu.
+	reservedLogged map[*region.Region]map[string]bool
+}
+
+// dropReservedSprites returns the style's sprites without those at depths
+// reserved for the framework's decorations, logging each offending sprite
+// once per region and label. The slice belongs to the mode, which may hand
+// the same one back every frame, so it is never modified: a clean view is
+// returned as it is, and only a view with a reserved sprite is copied.
+func (rr *RegionRenderer) dropReservedSprites(r *region.Region, mode, style string, sprites []widgets.Sprite) []widgets.Sprite {
+	var kept []widgets.Sprite // nil until the first reserved sprite
+	for i, s := range sprites {
+		if !s.Z.Reserved() {
+			if kept != nil {
+				kept = append(kept, s)
+			}
+			continue
+		}
+		if kept == nil {
+			kept = make([]widgets.Sprite, i, len(sprites)-1)
+			copy(kept, sprites[:i])
+		}
+		if rr.firstReservedLog(r, s.Label) {
+			rr.logf("sprite: region=%s mode=%s style=%s label=%q dropped: depth %d is reserved for framework decorations",
+				r.Name(), mode, style, s.Label, s.Z)
+		}
+	}
+	if kept == nil {
+		return sprites
+	}
+	return kept
+}
+
+// firstReservedLog reports whether label is new for r, and records it.
+func (rr *RegionRenderer) firstReservedLog(r *region.Region, label string) bool {
+	rr.decorMu.Lock()
+	defer rr.decorMu.Unlock()
+	if rr.reservedLogged == nil {
+		rr.reservedLogged = map[*region.Region]map[string]bool{}
+	}
+	seen := rr.reservedLogged[r]
+	if seen == nil {
+		seen = map[string]bool{}
+		rr.reservedLogged[r] = seen
+	}
+	if seen[label] {
+		return false
+	}
+	seen[label] = true
+	return true
 }
 
 // regionDecor is one region's decoration state: the live border frame, and
@@ -123,6 +170,7 @@ func (rr *RegionRenderer) decorate(r *region.Region, inst modeapi.ModeInstance, 
 func (rr *RegionRenderer) Forget(r *region.Region) {
 	rr.decorMu.Lock()
 	delete(rr.decor, r)
+	delete(rr.reservedLogged, r)
 	rr.decorMu.Unlock()
 }
 
@@ -188,6 +236,10 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 	// the first. The row budget now travels the other way, from the style to the
 	// renderer, as ViewData.VisibleCount.
 	v := inst.BuildView()
+
+	// Depths at the extremes of the range belong to the framework's
+	// decorations, added below; a style's sprite there is dropped.
+	v.Sprites = rr.dropReservedSprites(r, inst.ID(), v.StyleReport.Name, v.Sprites)
 
 	// The framework's decorations (wallpaper, border frame), configured per
 	// mode by the wallpaper_* and border_* keys.

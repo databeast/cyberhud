@@ -74,9 +74,6 @@ var EffectKeys = []EffectKey{
 		Off: func(e *Effects) *bool { return &e.NoBrackets }},
 }
 
-// LookupEffect returns the effect switch named key.
-func LookupEffect(key string) (EffectKey, bool) { return policykit.LookupSwitch(EffectKeys, key) }
-
 // Policy captures all runtime-configurable parameters for the systemd mode.
 type Policy struct {
 	ColorAccent Accent // boot-in-progress color accent

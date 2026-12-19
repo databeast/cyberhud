@@ -58,8 +58,8 @@ func TestScheduleStylePins(t *testing.T) {
 
 // seedShowcase installs the showcase calendar and its policy together.
 func seedShowcase() {
-	snap, p := showcaseSnapshot()
-	source.Seed(snap, p)
+	snap, _ := showcaseSnapshot()
+	seedSnapshot(snap)
 }
 
 // framesPerReading paces the story GIF: two readings a second at 33 ms frames.
@@ -67,8 +67,8 @@ const framesPerReading = 15
 
 // seedStory installs reading i of the story.
 func seedStory(i int) {
-	snap, p := storySnapshot(i)
-	source.Seed(snap, p)
+	snap, _ := storySnapshot(i)
+	seedSnapshot(snap)
 }
 
 // snapshotMode is schedule's snapshots: every style over the showcase
@@ -79,7 +79,7 @@ func snapshotMode() snapshot.Mode {
 	return snapshot.Mode{
 		ID:      "schedule",
 		Styles:  snapshot.FromRegistry(scheduleRegistry),
-		Reset:   source.Reset,
+		Reset:   resetSnapshot,
 		Prepare: func(snapshot.StyleInfo) func() { return seedShowcase },
 		GIFs: []snapshot.GIFSpec{{Style: "color-fast-240x240", Options: []snapshot.SnapshotOption{
 			snapshot.WithFrameCount(framesPerReading * storyReadings),

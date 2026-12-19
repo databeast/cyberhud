@@ -1,9 +1,16 @@
 package bdf
 
 import (
+	"io"
 	"strings"
 	"testing"
 )
+
+// Parse reads r with the default configuration (ASCII 32-126), the case most
+// tests below exercise through ParseWithConfig.
+func Parse(r io.Reader) (*Font, error) {
+	return ParseWithConfig(r, ParseConfig{})
+}
 
 // minimalBDF is a minimal valid BDF file with one ASCII glyph (space, codepoint 32).
 const minimalBDF = `STARTFONT 2.1

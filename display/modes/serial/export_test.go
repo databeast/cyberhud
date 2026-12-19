@@ -9,16 +9,28 @@ import (
 
 func Registry() *style.Registry[source.View] { return serialRegistry }
 
-// SetSnapshotForTest sets the policy, then seeds the monitor's state; setting
-// the policy afterwards would reset the seeded lines on a port change.
+// SetSnapshotForTest sets the policy, then makes BuildView render the given
+// monitor state without opening a port.
 func SetSnapshotForTest(s Snapshot, p Policy) {
 	policy.Set(p)
-	source.Seed(s, policy.Get())
+	snap := s
+	snap.Lines = append([]string(nil), s.Lines...)
+	snap.AutoSelect = policy.Get().AutoSelect
+	snap.LineColors = nil
+	if len(snap.Lines) > 0 {
+		snap.LineColors = make([][]source.ColorSegment, len(snap.Lines))
+		for i, line := range snap.Lines {
+			_, snap.LineColors[i] = source.ParseLine(line)
+		}
+	}
+	snap.Throughput = [32]int{}
+	snap.UpdatedAt = time.Now()
+	snapshotNow = func() Snapshot { return snap }
 }
 
 func ResetForTest() {
 	policy.Set(DefaultPolicy())
-	source.Reset()
+	snapshotNow = source.SnapshotNow
 }
 
 // testPolicy is the policy the snapshots show the console in.

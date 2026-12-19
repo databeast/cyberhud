@@ -5,7 +5,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/marquee"
@@ -17,16 +16,6 @@ type stripSet struct {
 	panelWidth  int              // hints.PixelWidth when strips were created (for invalidation)
 	pixelHeight int              // hints.PixelHeight when strips were created
 	lastTickAt  time.Time        // Wall-clock time of last Tick invocation
-}
-
-// textPixelWidth returns the rendered pixel width of text for a given font.
-// It computes the width as the number of runes multiplied by the font's GlyphAdvance.
-// Returns 0 for empty text.
-func textPixelWidth(text string, face font.Face) int {
-	if face == nil {
-		face = font.Default()
-	}
-	return utf8.RuneCountInString(text) * face.Metrics().GlyphAdvance
 }
 
 // ensureStrips creates or recreates Strip instances if needed.

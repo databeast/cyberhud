@@ -4,6 +4,9 @@ import (
 	"image"
 	"strings"
 	"testing"
+
+	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 func TestNewVirtualDisplayNormalizesOriginAndRejectsEmpty(t *testing.T) {
@@ -33,10 +36,20 @@ func TestNewVirtualDisplayNormalizesOriginAndRejectsEmpty(t *testing.T) {
 	}
 }
 
+// declared returns s with a capability, MonoSlow when it has none. Every screen
+// that reaches NewVirtualDisplayFromScreens must declare one, so tests build
+// their screens through this.
+func declared(s ScreenPosition) ScreenPosition {
+	if !s.Capability.Valid() {
+		s.Capability = panelcap.MonoSlow
+	}
+	return s
+}
+
 func TestNewVirtualDisplayFromScreensUsesFarthestEdges(t *testing.T) {
 	vd, err := NewVirtualDisplayFromScreens([]ScreenPosition{
-		{Name: "a", Bounds: image.Rect(0, 0, 100, 50)},
-		{Name: "b", Bounds: image.Rect(120, 10, 200, 90)},
+		declared(ScreenPosition{Name: "a", Bounds: image.Rect(0, 0, 100, 50)}),
+		declared(ScreenPosition{Name: "b", Bounds: image.Rect(120, 10, 200, 90)}),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -51,14 +64,41 @@ func TestNewVirtualDisplayFromScreensErrors(t *testing.T) {
 		t.Error("no screens: expected an error")
 	}
 	_, err := NewVirtualDisplayFromScreens([]ScreenPosition{
-		{Name: "ok", Bounds: image.Rect(0, 0, 10, 10)},
-		{Name: "flat", Bounds: image.Rect(0, 0, 10, 0)},
+		declared(ScreenPosition{Name: "ok", Bounds: image.Rect(0, 0, 10, 10)}),
+		declared(ScreenPosition{Name: "flat", Bounds: image.Rect(0, 0, 10, 0)}),
 	})
 	if err == nil {
 		t.Fatal("zero-height screen: expected an error")
 	}
 	if want := `"flat"`; !strings.Contains(err.Error(), want) {
 		t.Errorf("error %q should name the offending screen %s", err, want)
+	}
+}
+
+func TestNewVirtualDisplayFromScreensRejectsUnsetCapability(t *testing.T) {
+	_, err := NewVirtualDisplayFromScreens([]ScreenPosition{
+		declared(ScreenPosition{Name: "ok", Bounds: image.Rect(0, 0, 10, 10)}),
+		{Name: "bare", Bounds: image.Rect(10, 0, 20, 10)},
+	})
+	if err == nil {
+		t.Fatal("screen without a capability: expected an error")
+	}
+	if want := `"bare"`; !strings.Contains(err.Error(), want) {
+		t.Errorf("error %q should name the offending screen %s", err, want)
+	}
+}
+
+func TestRegionInColorFastScreenResolvesColorFastWithoutProviderCapability(t *testing.T) {
+	provider := func() textlayout.TextHints {
+		h := textlayout.DefaultBase()
+		h.Capability = panelcap.Unset // the driver reports no capability
+		return h
+	}
+	bounds := image.Rect(0, 0, 100, 50)
+	screens := []ScreenPosition{{Name: "main", Bounds: bounds, Capability: panelcap.ColorFast, HintProvider: provider}}
+	r := NewRegionWithScreens("r", bounds, nil, screens, "", 0, 0)
+	if got := r.TextHints().Capability; got != panelcap.ColorFast {
+		t.Fatalf("capability = %v, want ColorFast", got)
 	}
 }
 

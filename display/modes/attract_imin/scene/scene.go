@@ -58,7 +58,7 @@ func drawImIn(c *kit.Canvas) {
 	active := int(tt/0.9) % (cols * rows)
 
 	small := c.Small()
-	t := kit.TypeAtMost(max(8, ph/7))
+	t := c.TypeAtMost(max(8, ph/7))
 	for i := 0; i < cols*rows; i++ {
 		r := image.Rect(gap+(i%cols)*(pw+gap), gap+(i/cols)*(ph+gap), gap+(i%cols)*(pw+gap)+pw, gap+(i/cols)*(ph+gap)+ph)
 		kit.Fill(c.Back, r, c.Mix(pal.BG, pal.Dim, 0.28))
@@ -124,7 +124,7 @@ func drawImIn(c *kit.Canvas) {
 	// The line that ends the montage.
 	in := kit.Span(c.P, 0.8, 0.84)
 	n := len(words.line)
-	big := kit.TypeForCols(n, c.W*70/100, max(8, c.H*34/100))
+	big := c.TypeForCols(n, c.W*70/100, max(8, c.H*34/100))
 	plate := image.Rect(c.W/2-big.Width(n)/2-gap*3, c.H/2-big.H()/2-gap*2, c.W/2+big.Width(n)/2+gap*3, c.H/2+big.H()/2+gap*2)
 	if small {
 		plate = image.Rect(c.W/4, c.H/3, c.W*3/4, c.H*2/3)

@@ -49,25 +49,6 @@ type ConfigChange struct {
 	Reshaped []string
 }
 
-// FreezePolicies writes the policies section.
-func (f *ConfigFile) FreezePolicies(p map[string]json.RawMessage) error {
-	return f.Apply(ConfigChange{Policies: p})
-}
-
-// FreezeLayout writes display.layout, removing it for an empty layout.
-func (f *ConfigFile) FreezeLayout(l map[string][]region.SliceConfig) error {
-	if l == nil {
-		l = map[string][]region.SliceConfig{}
-	}
-	return f.Apply(ConfigChange{Layout: l})
-}
-
-// FreezeOrientation writes display.orientation and drops the layouts of the
-// reshaped screens.
-func (f *ConfigFile) FreezeOrientation(o map[string]string, reshaped []string) error {
-	return f.Apply(ConfigChange{Orientation: o, Reshaped: reshaped})
-}
-
 // Apply makes the change in one write: it reads the file (an empty object if
 // there is none), changes the keys, saves the old file as <config>.bak when
 // it can, and rewrites the file in place. The daemon may write its own config

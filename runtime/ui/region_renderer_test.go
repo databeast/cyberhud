@@ -1,13 +1,16 @@
 package ui
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"os"
 	"strings"
 	"testing"
 
+	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/display/wallpaper"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface"
@@ -291,6 +294,108 @@ func TestRegionRenderer_SpriteOutOfBounds_Clipped(t *testing.T) {
 	}
 }
 
+// --- Tests: Reserved sprite depths (Requirement 11.5) ---
+
+// reservedSpritesInstance is a mode whose view carries one sprite at each
+// depth the framework reserves for its decorations, plus the decorations.
+type reservedSpritesInstance struct {
+	mockInstance
+	sprites []widgets.Sprite
+}
+
+func (m *reservedSpritesInstance) BuildView() style.ViewData {
+	decor := style.NoDecor()
+	decor.Border = border.Settings{Enabled: true, Layer: border.Background, Theme: "sharp", Color: "white", Animation: border.AnimNone}
+	decor.Wallpaper = wallpaper.Settings{Type: "grid", Color: "white", Intensity: 100}
+	// The same slice every frame, as a mode that keeps its view may hand
+	// back: the renderer must not modify it.
+	return style.ViewData{
+		Sprites:     m.sprites,
+		Decor:       &decor,
+		StyleReport: style.StyleReport{Name: "reserved-test"},
+	}
+}
+
+func TestRegionRenderer_ReservedDepthSpritesDroppedAndLoggedOnce(t *testing.T) {
+	magenta := color.RGBA{R: 0xFF, G: 0x00, B: 0xFF, A: 0xFF}
+	img := image.NewRGBA(image.Rect(0, 0, 128, 128))
+	for i := 0; i < len(img.Pix); i += 4 {
+		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = magenta.R, magenta.G, magenta.B, magenta.A
+	}
+	labels := map[string]widgets.Layer{
+		"rogue-wallpaper":  widgets.LayerWallpaper,
+		"rogue-background": widgets.LayerBorderBack,
+		"rogue-foreground": widgets.LayerBorderFront,
+	}
+	var sprites []widgets.Sprite
+	for label, layer := range labels {
+		sprites = append(sprites, widgets.Framework(widgets.Sprite{Image: img, Place: widgets.At(image.Point{}), Label: label}, layer))
+	}
+
+	inst := &reservedSpritesInstance{mockInstance: mockInstance{id: "reserved-test"}, sprites: sprites}
+	r := regionShowing("reserved", inst)
+
+	var lines []string
+	rr := NewRegionRenderer(nil, WithLogf(func(format string, args ...any) {
+		lines = append(lines, fmt.Sprintf(format, args...))
+	}))
+
+	for frame := 0; frame < 2; frame++ {
+		if err := rr.Render(r, nil); err != nil {
+			t.Fatalf("Render() frame %d: %v", frame, err)
+		}
+	}
+
+	// The mode's own slice is untouched: every sprite still there, at its
+	// reserved depth, with its image.
+	if len(inst.sprites) != len(labels) {
+		t.Fatalf("mode's sprite slice has %d sprites after rendering, want %d", len(inst.sprites), len(labels))
+	}
+	for _, s := range inst.sprites {
+		if _, ok := labels[s.Label]; !ok || !s.Z.Reserved() || s.Image == nil {
+			t.Errorf("renderer modified the mode's sprite %+v", s)
+		}
+	}
+
+	fb := r.Surface().FrameBuffer()
+	b := fb.Bounds()
+	var ring, interior int
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			px := fb.RGBAAt(x, y)
+			if px == magenta {
+				t.Fatalf("a reserved-depth sprite was drawn: pixel (%d,%d) = %v", x, y, px)
+			}
+			if px == colBackground {
+				continue
+			}
+			if x < 8 || y < 8 || x >= b.Max.X-8 || y >= b.Max.Y-8 {
+				ring++
+			} else {
+				interior++
+			}
+		}
+	}
+	if ring == 0 {
+		t.Error("the mode's border was not drawn")
+	}
+	if interior == 0 {
+		t.Error("the mode's wallpaper was not drawn")
+	}
+
+	for label := range labels {
+		n := 0
+		for _, l := range lines {
+			if strings.Contains(l, "dropped") && strings.Contains(l, fmt.Sprintf("label=%q", label)) {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("label %q logged %d times over two renders, want 1; lines: %q", label, n, lines)
+		}
+	}
+}
+
 // --- Tests: No Mode-Name Literals in Renderer (Requirement 3.2) ---
 
 func TestRendererNoModeNameLiterals(t *testing.T) {
@@ -347,7 +452,7 @@ func TestIntegration_NoPaddingOnRegion_240x320(t *testing.T) {
 	// Construct a Region with bounds (0,0)-(240,320).
 	// After refactor: no paddingPct, content starts at bridge.ContentOrigin() X=0 with width=240.
 	bounds := image.Rect(0, 0, 240, 320)
-	surf := surface.NewWithLog(bounds)
+	surf := surface.New(bounds)
 
 	// --- Render items ---
 	rr := NewRegionRenderer(nil)
@@ -358,45 +463,19 @@ func TestIntegration_NoPaddingOnRegion_240x320(t *testing.T) {
 	items := []string{"Hello", "World"}
 	rr.renderItems(surf, rowView{Items: items}, testBridge(bounds), colorCap)
 
-	// --- Verify draw log ---
-	log := surf.DrawLog()
-	if len(log) == 0 {
-		t.Fatal("draw log is empty after renderItems")
-	}
-
-	var textCalls []surface.DrawCall
-	var rectCalls []surface.DrawCall
-	for _, call := range log {
-		switch call.Type {
-		case "text":
-			textCalls = append(textCalls, call)
-		case "rect":
-			rectCalls = append(rectCalls, call)
+	// --- Verify the drawn pixels ---
+	// With PaddingPct=0 the row backgrounds start at X=0 and span the full 240px
+	// width, so some row is painted at both its first and its last column.
+	fb := surf.FrameBuffer()
+	spanning := false
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		if fb.RGBAAt(0, y).A != 0 && fb.RGBAAt(239, y).A != 0 {
+			spanning = true
+			break
 		}
 	}
-
-	// Verify text calls have X = 0 (LayoutBridge with PaddingPct=0 → ContentOrigin X=0).
-	if len(textCalls) == 0 {
-		t.Fatal("no text draw calls recorded")
-	}
-	for i, call := range textCalls {
-		if call.X != 0 {
-			t.Fatalf("text call %d: X = %d, want 0", i, call.X)
-		}
-	}
-
-	// Verify rect calls (row backgrounds) start at X=0 with width=240 (full bounds).
-	if len(rectCalls) == 0 {
-		t.Fatal("no rect draw calls recorded")
-	}
-	for i, call := range rectCalls {
-		if call.Rect.Min.X != 0 {
-			t.Fatalf("rect call %d: Min.X = %d, want 0", i, call.Rect.Min.X)
-		}
-		gotWidth := call.Rect.Dx()
-		if gotWidth != 240 {
-			t.Fatalf("rect call %d: width = %d, want 240", i, gotWidth)
-		}
+	if !spanning {
+		t.Fatal("no row background spans X=0..239")
 	}
 }
 
@@ -444,15 +523,26 @@ func TestResolveTextFitFonts_SelectsFittingFont(t *testing.T) {
 	}
 }
 
-// highlightRects returns the row rects renderItems filled with the cursor colour.
-func highlightRects(log []surface.DrawCall) []image.Rectangle {
-	var out []image.Rectangle
-	for _, call := range log {
-		if call.Type == "rect" && call.Color == colHighlight {
-			out = append(out, call.Rect)
+// highlightBands returns the number of separate vertical bands of rows that
+// renderItems filled with the cursor colour, read from the drawn pixels.
+func highlightBands(surf *surface.Surface) int {
+	fb := surf.FrameBuffer()
+	b := fb.Bounds()
+	bands, inBand := 0, false
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		lit := false
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if fb.RGBAAt(x, y) == colHighlight {
+				lit = true
+				break
+			}
 		}
+		if lit && !inBand {
+			bands++
+		}
+		inBand = lit
 	}
-	return out
+	return bands
 }
 
 // An unset Cursor must never highlight a row, even on the list path (reached here
@@ -460,20 +550,20 @@ func highlightRects(log []surface.DrawCall) []image.Rectangle {
 // selected row 0.
 func TestRenderItems_UnsetCursorDrawsNoHighlight(t *testing.T) {
 	bounds := image.Rect(0, 0, 240, 320)
-	surf := surface.NewWithLog(bounds)
+	surf := surface.New(bounds)
 	rr := NewRegionRenderer(nil)
 	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, TopRow: 1}, testBridge(bounds), colorCap)
-	if hl := highlightRects(surf.DrawLog()); len(hl) != 0 {
-		t.Fatalf("unset Cursor drew %d highlight rects", len(hl))
+	if n := highlightBands(surf); n != 0 {
+		t.Fatalf("unset Cursor drew %d highlight bands", n)
 	}
 }
 
 func TestRenderItems_CursorAtHighlightsOneRow(t *testing.T) {
 	bounds := image.Rect(0, 0, 240, 320)
-	surf := surface.NewWithLog(bounds)
+	surf := surface.New(bounds)
 	rr := NewRegionRenderer(nil)
 	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, Cursor: style.CursorAt(1)}, testBridge(bounds), colorCap)
-	if hl := highlightRects(surf.DrawLog()); len(hl) != 1 {
-		t.Fatalf("CursorAt(1) drew %d highlight rects, want 1", len(hl))
+	if n := highlightBands(surf); n != 1 {
+		t.Fatalf("CursorAt(1) drew %d highlight bands, want 1", n)
 	}
 }

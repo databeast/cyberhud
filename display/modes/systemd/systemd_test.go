@@ -17,27 +17,7 @@ import (
 	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
-func TestBuildItemsLoadingAndTransition(t *testing.T) {
-	systemd.ResetStateForTest()
-	systemd.SetProbesForTest(
-		func() string { return "multi-user.target" },
-		sequence([]string{"basic.target", "network-online.target"}),
-		func() bool { return false },
-		func() (int, int) { return 2, 8 },
-	)
-
-	items := systemd.BuildItems()
-	if len(items) < 2 || items[0] != "Booting...." || items[1] != "Loading: basic.target" {
-		t.Fatalf("first BuildItems()=%v", items)
-	}
-
-	items = systemd.BuildItems()
-	if len(items) < 2 || items[1] != "Loaded: basic.target : Loading: network-online.target" {
-		t.Fatalf("second BuildItems()=%v", items)
-	}
-}
-
-func TestBuildItemsBootComplete(t *testing.T) {
+func TestReachedMultiUserFollowsProbe(t *testing.T) {
 	systemd.ResetStateForTest()
 	systemd.SetProbesForTest(
 		func() string { return "multi-user.target" },
@@ -45,26 +25,8 @@ func TestBuildItemsBootComplete(t *testing.T) {
 		func() bool { return true },
 		func() (int, int) { return 8, 8 },
 	)
-	items := systemd.BuildItems()
-	if len(items) != 1 || items[0] != "Boot Complete" {
-		t.Fatalf("BuildItems()=%v, want [Boot Complete]", items)
-	}
 	if !source.ReachedMultiUser() {
 		t.Fatal("ReachedMultiUser()=false, want true")
-	}
-}
-
-func TestBuildItemsDesiredFallbackWhenNoLoading(t *testing.T) {
-	systemd.ResetStateForTest()
-	systemd.SetProbesForTest(
-		func() string { return "graphical.target" },
-		func() string { return "" },
-		func() bool { return false },
-		func() (int, int) { return 1, 5 },
-	)
-	items := systemd.BuildItems()
-	if len(items) < 2 || items[1] != "Loading: graphical.target" {
-		t.Fatalf("BuildItems()=%v", items)
 	}
 }
 
@@ -153,18 +115,18 @@ func TestEffectSwitchesThroughCommandAndSnapshot(t *testing.T) {
 	// Every effect is on by default and in the query line.
 	resp := command(t)
 	for _, k := range source.EffectKeys {
-		if !strings.Contains(resp, k.Key()+"=true") {
-			t.Errorf("query %q missing %s=true", resp, k.Key())
+		if !strings.Contains(resp, k.Option.Key+"=true") {
+			t.Errorf("query %q missing %s=true", resp, k.Option.Key)
 		}
 	}
 
 	for _, k := range source.EffectKeys {
-		resp = command(t, k.Key()+"=false")
-		if !strings.Contains(resp, k.Key()+"=false") {
-			t.Fatalf("%s=false: response %q", k.Key(), resp)
+		resp = command(t, k.Option.Key+"=false")
+		if !strings.Contains(resp, k.Option.Key+"=false") {
+			t.Fatalf("%s=false: response %q", k.Option.Key, resp)
 		}
 		if k.Get(systemd.GetPolicy().Effects) {
-			t.Fatalf("%s=false did not switch the effect off", k.Key())
+			t.Fatalf("%s=false did not switch the effect off", k.Option.Key)
 		}
 	}
 	if resp = command(t, "grid=maybe"); !strings.HasPrefix(resp, "ERR") {
@@ -174,8 +136,8 @@ func TestEffectSwitchesThroughCommandAndSnapshot(t *testing.T) {
 	// The policy snapshot round-trips every switch.
 	snap := catalog.Snapshotter("systemd").SnapshotPolicy()
 	for _, k := range source.EffectKeys {
-		if v, ok := snap[k.Key()].(bool); !ok || v {
-			t.Fatalf("snapshot %s = %v, want false", k.Key(), snap[k.Key()])
+		if v, ok := snap[k.Option.Key].(bool); !ok || v {
+			t.Fatalf("snapshot %s = %v, want false", k.Option.Key, snap[k.Option.Key])
 		}
 	}
 	systemd.SetPolicy(systemd.DefaultPolicy())
@@ -184,7 +146,7 @@ func TestEffectSwitchesThroughCommandAndSnapshot(t *testing.T) {
 	}
 	for _, k := range source.EffectKeys {
 		if k.Get(systemd.GetPolicy().Effects) {
-			t.Fatalf("restored %s is on, want off", k.Key())
+			t.Fatalf("restored %s is on, want off", k.Option.Key)
 		}
 	}
 }
@@ -199,8 +161,8 @@ func TestEffectSwitchesAreCatalogOptions(t *testing.T) {
 		opts[o.Key] = o.Type + "/" + o.Default
 	}
 	for _, k := range source.EffectKeys {
-		if opts[k.Key()] != "bool/true" {
-			t.Errorf("option %s = %q, want bool/true", k.Key(), opts[k.Key()])
+		if opts[k.Option.Key] != "bool/true" {
+			t.Errorf("option %s = %q, want bool/true", k.Option.Key, opts[k.Option.Key])
 		}
 	}
 }
@@ -211,8 +173,11 @@ func TestEffectSwitchesHideDecoration(t *testing.T) {
 	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 320, 240))
 	hints.Capability = panelcap.ColorFast // a panel whose style draws brackets
 	p := systemd.DefaultPolicy()
-	k, _ := source.LookupEffect("brackets")
-	k.Set(&p.Effects, false)
+	for _, k := range source.EffectKeys {
+		if k.Option.Key == "brackets" {
+			k.Set(&p.Effects, false)
+		}
+	}
 	systemd.SetPolicy(p)
 	labels := spriteLabels(systemd.BuildView(hints).Sprites)
 	if labels["greeble-brackets"] {

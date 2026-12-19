@@ -33,6 +33,7 @@ func Stage(sc Scene, f Frame, ctx style.StyleContext, fx Effects) style.ViewData
 	c.P, c.T, c.Seed = f.P, f.T, f.Seed
 	c.Depth = ctx.Cap().Depth()
 	c.At = FrameTime(ctx)
+	c.Faces = sceneFaces(ctx)
 	sc.Draw(c)
 	vd.Accent = sharedcolor.AccentOf(c.Pal.Accent)
 

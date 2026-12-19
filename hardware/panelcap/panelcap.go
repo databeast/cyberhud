@@ -96,9 +96,6 @@ func (c Capability) Distance(to Capability) int {
 	return d
 }
 
-// Span is the largest possible Distance between two capabilities.
-func Span() int { return int(Max - Min) }
-
 // Satisfies reports whether a panel of capability c meets a requirement of req.
 func (c Capability) Satisfies(req Capability) bool { return c >= req }
 
@@ -141,15 +138,4 @@ func (c Capability) String() string {
 	default:
 		return fmt.Sprintf("capability(%d)", int(c))
 	}
-}
-
-// Parse parses a kebab-case capability name. An unrecognised name returns
-// MonoSlow and an error.
-func Parse(s string) (Capability, error) {
-	for _, c := range All {
-		if c.String() == s {
-			return c, nil
-		}
-	}
-	return MonoSlow, fmt.Errorf("unrecognized capability: %q", s)
 }

@@ -115,18 +115,6 @@ func (d Definition) ControllerName() string {
 	return string(d.Primary().Controller)
 }
 
-// Capability is what the panel's primary screen can show, from the driver
-// registry. It is MonoSlow when the controller has no registered driver.
-func (d Definition) Capability() panelcap.Capability {
-	if d.Multi() {
-		return panelcap.MonoSlow // as the "virtual" controller always reported
-	}
-	if meta, ok := driver.Get(string(d.Primary().Controller)); ok {
-		return meta.Capability
-	}
-	return panelcap.MonoSlow
-}
-
 // controllerKnown reports whether the panel's controller has a registered
 // driver.
 func (d Definition) controllerKnown() bool {
@@ -142,16 +130,6 @@ func (d Definition) controllerKnown() bool {
 func (d Definition) RetainsWithoutPower() bool {
 	meta, ok := driver.Get(string(d.Primary().Controller))
 	return ok && meta.RetainsWithoutPower
-}
-
-// WithExcluded is screens with modes excluded on every one of them.
-func WithExcluded(modes []string, screens ...Screen) []Screen {
-	out := make([]Screen, len(screens))
-	for i, s := range screens {
-		s.Policy.Excluded = append(append([]string(nil), s.Policy.Excluded...), modes...)
-		out[i] = s
-	}
-	return out
 }
 
 // Geometry is what the runtime and the region layer know of a screen: its

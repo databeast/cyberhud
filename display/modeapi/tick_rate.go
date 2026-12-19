@@ -38,14 +38,6 @@ func RegisterTickRate(modeID string, p TickRateProvider) {
 	providers[modeID] = p
 }
 
-// HasTickRate reports whether a provider is registered for modeID.
-func HasTickRate(modeID string) bool {
-	providersMu.RLock()
-	defer providersMu.RUnlock()
-	_, ok := providers[modeID]
-	return ok
-}
-
 // TickInterval returns the render interval of the mode with the given ID: its
 // provider's preferred interval clamped to [MinTickInterval, MaxTickInterval]
 // (so zero and negative answers get the minimum, not the default), or

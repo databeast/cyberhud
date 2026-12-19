@@ -3,6 +3,7 @@ package textlabel
 import (
 	"encoding/binary"
 	"hash/fnv"
+	"math"
 )
 
 // sign produces a deterministic uint64 hash of a Config for render cache memoization.
@@ -29,6 +30,10 @@ func sign(cfg Config) uint64 {
 	if cfg.Font != nil {
 		h.Write([]byte(cfg.Font.ID()))
 	}
+
+	// Hash Fade and FadeStyle
+	binary.Write(h, binary.LittleEndian, math.Float64bits(float64(cfg.Fade)))
+	binary.Write(h, binary.LittleEndian, int32(cfg.FadeStyle))
 
 	return h.Sum64()
 }

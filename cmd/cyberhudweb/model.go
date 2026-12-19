@@ -11,6 +11,9 @@ type State struct {
 	// daemon does not report them, and the controls are then not shown.
 	Screens []Screen
 	Presets []string
+	// Orientations are the values the daemon advertised for "display
+	// orientation", in the order it listed them.
+	Orientations []string
 }
 
 // RegionByID returns the region with the given addressing ID (e.g. "main.0"),
@@ -99,6 +102,7 @@ func (c *Client) FetchState() (*State, error) {
 	st := &State{Regions: regions, Geometry: geo}
 	if resp, ok := query(c, "display screens"); ok {
 		st.Screens = screensFrom(consoleproto.ParseScreens(resp))
+		st.Orientations = consoleproto.ParseOrientations(resp)
 	}
 	if resp, ok := query(c, "display presets"); ok {
 		st.Presets = consoleproto.ParsePresets(resp)

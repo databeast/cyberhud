@@ -81,32 +81,28 @@ type RegionDefinition struct {
 	Modes      []catalog.Definition
 }
 
-// NewRegionManager creates a RegionManager backed by the given VirtualDisplay.
-// The vd parameter is the framebuffer from which Region surfaces will be carved as
-// zero-copy sub-images. The returned manager has no regions allocated and no mode
-// validator configured (all modes are accepted by default).
-func NewRegionManager(vd *VirtualDisplay) *RegionManager {
-	return &RegionManager{
-		vd:     vd,
-		byName: make(map[string]*Region),
-		wake:   make(chan struct{}, 1),
-		gate:   newModeGate(),
-	}
-}
-
 // NewRegionManagerWithScreens creates a RegionManager backed by the given
 // VirtualDisplay and physical screen positions. The vd parameter is the framebuffer
 // for Region surface allocation. The screens parameter provides hardware screen
 // geometry so that Regions allocated through this manager resolve TextHints from
 // hardware drivers instead of using degraded defaults.
-func NewRegionManagerWithScreens(vd *VirtualDisplay, screens []ScreenPosition) *RegionManager {
+//
+// It returns an error if any screen declares no capability, the same check
+// [NewVirtualDisplayFromScreens] makes, so a manager never resolves a region's
+// capability from a screen that has none.
+func NewRegionManagerWithScreens(vd *VirtualDisplay, screens []ScreenPosition) (*RegionManager, error) {
+	for _, s := range screens {
+		if !s.Capability.Valid() {
+			return nil, fmt.Errorf("region manager: screen %q declares no capability", s.Name)
+		}
+	}
 	return &RegionManager{
 		vd:      vd,
 		screens: screens,
 		byName:  make(map[string]*Region),
 		wake:    make(chan struct{}, 1),
 		gate:    newModeGate(),
-	}
+	}, nil
 }
 
 // SetModeValidator configures the mode validation function used by Allocate and

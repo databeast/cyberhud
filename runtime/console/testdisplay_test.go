@@ -47,7 +47,10 @@ func newTestDisplay(t fataler, regions ...testRegion) *region.RegionManager {
 	if err != nil {
 		t.Fatalf("virtual display: %v", err)
 	}
-	rm := region.NewRegionManager(vd)
+	rm, err := region.NewRegionManagerWithScreens(vd, nil)
+	if err != nil {
+		t.Fatalf("region manager: %v", err)
+	}
 	rm.SetModeFactory(func(id modeapi.ModeID, _ modeapi.Env) (modeapi.ModeInstance, bool) {
 		return &stubMode{id: string(id)}, true
 	})

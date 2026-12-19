@@ -16,7 +16,7 @@ type Overrides struct {
 	Rotate             string // "true", "false", or "" (unset)
 	XOffset            int
 	YOffset            int
-	Orientation        string            // orientation: "normal", "flip", "cw", "ccw" — applies to all screens
+	Orientation        string            // orientation: "normal", "cw", "flip", "ccw" — applies to all screens
 	ScreenOrientations map[string]string // per-screen orientations keyed by screen name
 	DCPin              string
 	RSTPin             string

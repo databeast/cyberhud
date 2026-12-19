@@ -1,7 +1,6 @@
 package region
 
 import (
-	"errors"
 	"log"
 	"strings"
 	"time"
@@ -256,10 +255,4 @@ func (rl *RenderLoop) handOff(r *Region, now time.Time) {
 	if err := rl.SwitchOnLoop(r, next, modeapi.CauseBootHandoff); err != nil {
 		log.Printf("region %q: boot handoff to %q failed: %v", r.Name(), next, err)
 	}
-}
-
-// IsSwitchError reports whether err is a *modeapi.SwitchError of kind k.
-func IsSwitchError(err error, k modeapi.SwitchErrKind) bool {
-	var se *modeapi.SwitchError
-	return errors.As(err, &se) && se.Kind == k
 }

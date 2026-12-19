@@ -92,7 +92,7 @@ func drawFlyThrough(c *kit.Canvas) {
 				kit.Fill(c.Back, image.Rect(cur[0].X, cur[0].Y, cur[2].X, cur[2].Y), c.Tint(pal.Warn, 0.12*near))
 			}
 			if !c.Small() && half > float64(c.H)/10 && half < float64(c.H) {
-				t := kit.TypeAtMost(max(8, int(half)/5))
+				t := c.TypeAtMost(max(8, int(half)/5))
 				kit.TextC(c.Fore, t, words.gate, ox, oy-t.H()/2, pal.Hi)
 			}
 			if z < 1.0 {
@@ -111,7 +111,7 @@ func drawFlyThrough(c *kit.Canvas) {
 		rad := int(k * float64(c.W+c.H))
 		kit.Disc(c.Fore, cx, cy, rad, c.Tint(pal.Hi, 0.9))
 		if !c.Small() && k > 0.4 {
-			big := kit.TypeForCols(len(words.core), c.W*80/100, max(8, c.H*12/100))
+			big := c.TypeForCols(len(words.core), c.W*80/100, max(8, c.H*12/100))
 			kit.TextC(c.Fore, big, words.core, cx, cy-big.H()/2, pal.BG)
 		}
 		return

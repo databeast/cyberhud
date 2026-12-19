@@ -366,34 +366,6 @@ func renderHeader(img *image.RGBA, hints textlayout.TextHints, face font.Face, l
 	}
 }
 
-// renderSampleBody draws rows of sample characters in the showcased font.
-func renderSampleBody(img *image.RGBA, hints textlayout.TextHints, face font.Face, layout pageLayout, fg color.RGBA) {
-	m := face.Metrics()
-	if m.GlyphAdvance <= 0 || m.RowHeight <= 0 {
-		return
-	}
-
-	maxChars := hints.PixelWidth / m.GlyphAdvance
-	samples := []string{sampleUpper, sampleLower, sampleDigits, sampleSymbols}
-
-	y := layout.bodyY
-	for row := 0; row < layout.bodyRows; row++ {
-		sampleIdx := row % len(samples)
-		line := samples[sampleIdx]
-
-		if len(line) > maxChars {
-			line = line[:maxChars]
-		}
-
-		x := 0
-		for _, ch := range line {
-			renderGlyph(img, face, ch, x, y, fg)
-			x += m.GlyphAdvance
-		}
-		y += m.RowHeight
-	}
-}
-
 func renderTierRows(img *image.RGBA, hints textlayout.TextHints, rows []tierRow, active tierRow, layout pageLayout, fg color.RGBA) {
 	if len(rows) == 0 {
 		return

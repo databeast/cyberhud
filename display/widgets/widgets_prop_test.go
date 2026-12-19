@@ -518,11 +518,10 @@ func TestProperty11_SuppressionRuleORComposition(t *testing.T) {
 // --- From: options_prop_test.go ---
 // ---------------------------------------------------------------------------
 
-// For any widget constructed with WithCaching(), calling RenderFrame() twice with
-// an unchanged configuration SHALL return the same *Sprite pointer on the second
+// For any widget, calling RenderFrame() twice with an unchanged configuration SHALL return the same *Sprite pointer on the second
 // call (cache hit), without re-executing the underlying render logic.
 
-func TestProperty13_WithCachingMemoization(t *testing.T) {
+func TestProperty13_CachingMemoization(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		// Generate a valid LED configuration (diameter >= 3 ensures non-nil render)
 		diameter := rapid.IntRange(3, 64).Draw(rt, "diameter")
@@ -553,8 +552,7 @@ func TestProperty13_WithCachingMemoization(t *testing.T) {
 			Background: bg,
 		}
 
-		// Create widget with caching enabled
-		w := led.New(cfg, widgets.WithCaching())
+		w := led.New(cfg)
 
 		// First render — populates the cache
 		sprite1 := w.RenderFrame()
@@ -572,7 +570,7 @@ func TestProperty13_WithCachingMemoization(t *testing.T) {
 		ptr1 := unsafe.Pointer(sprite1)
 		ptr2 := unsafe.Pointer(sprite2)
 		if ptr1 != ptr2 {
-			rt.Fatalf("WithCaching: second call returned different pointer (%v != %v); expected cache hit",
+			rt.Fatalf("caching: second call returned different pointer (%v != %v); expected cache hit",
 				ptr1, ptr2)
 		}
 	})

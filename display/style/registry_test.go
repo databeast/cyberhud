@@ -137,14 +137,14 @@ func TestAliasRegistrationNormalizesAndLooksUp(t *testing.T) {
 	for _, tc := range []struct{ product, mode string }{
 		{p, "clock"}, {strings.ToUpper(p), "CLOCK"}, {" " + p + " ", " clock "},
 	} {
-		got, ok := style.Lookup(tc.product, tc.mode)
+		got, ok := style.LookupCompound(tc.product, "", tc.mode)
 		if !ok || got != "color-fast" {
-			t.Errorf("Lookup(%q,%q) = %q, %v; want color-fast", tc.product, tc.mode, got, ok)
+			t.Errorf("LookupCompound(%q,%q) = %q, %v; want color-fast", tc.product, tc.mode, got, ok)
 		}
 	}
 	for _, miss := range [][2]string{{p, "wifi"}, {p + "x", "clock"}, {"", "clock"}, {p, ""}, {"  ", "  "}} {
-		if got, ok := style.Lookup(miss[0], miss[1]); ok || got != "" {
-			t.Errorf("Lookup(%q,%q) = %q, %v; want a miss", miss[0], miss[1], got, ok)
+		if got, ok := style.LookupCompound(miss[0], "", miss[1]); ok || got != "" {
+			t.Errorf("LookupCompound(%q,%q) = %q, %v; want a miss", miss[0], miss[1], got, ok)
 		}
 	}
 }
@@ -154,13 +154,13 @@ func TestAliasRegistrationPanicsOnBlankPartsAndKeepsFirst(t *testing.T) {
 	for _, args := range [][3]string{{"", "clock", "x"}, {p, "", "x"}, {p, "clock", "   "}, {"/left", "clock", "x"}} {
 		mustPanic(t, func() { style.RegisterAlias(args[0], args[1], args[2]) })
 	}
-	if got := style.AliasesForProduct(p); got != nil {
-		t.Fatalf("blank parts registered %v", got)
+	if got, ok := style.LookupCompound(p, "", "clock"); ok {
+		t.Fatalf("blank parts registered %q", got)
 	}
 
 	style.RegisterAlias(p, "clock", "first")
 	style.RegisterAlias(p, "CLOCK", "second")
-	if got, _ := style.Lookup(p, "clock"); got != "first" {
+	if got, _ := style.LookupCompound(p, "", "clock"); got != "first" {
 		t.Fatalf("alias = %q, want the first registration to stand", got)
 	}
 }
@@ -170,7 +170,7 @@ func TestRegisterAliasesIsDeterministicWhenKeysCollideAfterNormalizing(t *testin
 	for i := 0; i < 30; i++ {
 		p := aliasProduct(t) + "-" + string(rune('a'+i%26)) + string(rune('a'+i/26))
 		style.RegisterAliases(p, map[string]string{"CLOCK": "upper", "clock": "lower", " Clock ": "spaced"})
-		got, _ := style.Lookup(p, "clock")
+		got, _ := style.LookupCompound(p, "", "clock")
 		results = append(results, got)
 	}
 	for _, r := range results {
@@ -180,25 +180,20 @@ func TestRegisterAliasesIsDeterministicWhenKeysCollideAfterNormalizing(t *testin
 	}
 }
 
-func TestRegisterAliasesAndAliasesForProduct(t *testing.T) {
+func TestRegisterAliasesRegistersEachModeForItsProductOnly(t *testing.T) {
 	p := aliasProduct(t)
 	style.RegisterAliases(p, map[string]string{"menu": "m", "Clock": "c", "dashboard": "d"})
 	style.RegisterAlias(p+"/left", "clock", "compound-only")
 	style.RegisterAlias(p+"2", "clock", "other-product")
 
-	got := style.AliasesForProduct(" " + strings.ToUpper(p) + " ")
-	want := []style.AliasEntry{
-		{Mode: "clock", Style: "c"},
-		{Mode: "dashboard", Style: "d"},
-		{Mode: "menu", Style: "m"},
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("AliasesForProduct = %v, want %v (sorted by mode, this product only)", got, want)
-	}
-	for _, none := range []string{"", "   ", p + "-unregistered"} {
-		if got := style.AliasesForProduct(none); got != nil {
-			t.Errorf("AliasesForProduct(%q) = %v, want nil", none, got)
+	for mode, want := range map[string]string{"clock": "c", "dashboard": "d", "menu": "m"} {
+		got, ok := style.LookupCompound(" "+strings.ToUpper(p)+" ", "", mode)
+		if !ok || got != want {
+			t.Errorf("LookupCompound(%q) = %q, %v; want %q", mode, got, ok, want)
 		}
+	}
+	if got, ok := style.LookupCompound(p+"-unregistered", "", "clock"); ok {
+		t.Errorf("unregistered product resolved to %q", got)
 	}
 }
 

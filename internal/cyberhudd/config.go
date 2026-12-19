@@ -36,7 +36,7 @@ type fileDisplayConfig struct {
 	//   - a plain orientation string applied to every screen, e.g. "flip"; or
 	//   - an object mapping screen names to per-screen orientations, e.g.
 	//     {"main": "normal", "left-aux": "cw", "right-aux": "ccw"}.
-	// Valid orientation values: "normal", "flip", "cw", "ccw".
+	// Valid orientation values: "normal", "cw", "flip", "ccw".
 	// Written by "freeze orientation".
 	Orientation *orientationField `json:"orientation,omitempty"`
 

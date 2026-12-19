@@ -87,7 +87,8 @@ func templateFuncs() template.FuncMap {
 	return template.FuncMap{
 		// lower is used to make case-insensitive comparisons in templates.
 		"lower": strings.ToLower,
-		// orientations lists the values the orientation select offers.
-		"orientations": func() []struct{ Value, Label string } { return Orientations },
+		// orientations lists the values the orientation select offers: the
+		// ones the daemon advertised, each with its label.
+		"orientations": orientationOptions,
 	}
 }

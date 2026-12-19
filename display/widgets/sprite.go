@@ -1,8 +1,6 @@
 package widgets
 
 import (
-	"errors"
-	"fmt"
 	"image"
 	"image/draw"
 )
@@ -10,8 +8,8 @@ import (
 // Sprite is a positioned bitmap element used for rendering.
 // Modes include Sprites in their view state for compositing onto surfaces.
 //
-// Build one with NewSprite. Its Image is premultiplied RGBA (every channel at
-// most the alpha), which the type cannot enforce; a test checks every
+// Build one as a struct literal. Its Image is premultiplied RGBA (every channel
+// at most the alpha), which the type cannot enforce; a test checks every
 // widget's output for it.
 type Sprite struct {
 	Image *image.RGBA // Pixel data; nil means skip.
@@ -35,7 +33,8 @@ type Sprite struct {
 	//
 	// The extremes of the range are reserved for the framework's decorations
 	// (wallpaper, border frame), which must sit beneath or above everything a
-	// style draws. NewSprite refuses them; see Framework.
+	// style draws. The region renderer drops a style sprite at one (and logs
+	// it); see Framework.
 	Z ZDepth
 }
 
@@ -97,35 +96,6 @@ const (
 // Reserved reports whether z is one of the framework decorations' depths.
 func (z ZDepth) Reserved() bool {
 	return z == zWallpaper || z == zBackground || z == zForeground
-}
-
-// SpriteOption sets one of a sprite's optional fields.
-type SpriteOption func(*Sprite)
-
-// Labelled names the sprite, for diagnostics.
-func Labelled(label string) SpriteOption { return func(s *Sprite) { s.Label = label } }
-
-// WithZ sets the sprite's depth.
-func WithZ(z ZDepth) SpriteOption { return func(s *Sprite) { s.Z = z } }
-
-// ErrReservedDepth is NewSprite's error for a depth only the framework's
-// decorations may use.
-var ErrReservedDepth = errors.New("widgets: sprite depth is reserved for the framework's decorations")
-
-// NewSprite is a sprite of img at place. It fails on a nil image and on a
-// reserved depth; a depth is never clamped into range.
-func NewSprite(img *image.RGBA, place Placement, opts ...SpriteOption) (Sprite, error) {
-	if img == nil {
-		return Sprite{}, errors.New("widgets: sprite with no image")
-	}
-	s := Sprite{Image: img, Place: place}
-	for _, o := range opts {
-		o(&s)
-	}
-	if s.Z.Reserved() {
-		return Sprite{}, fmt.Errorf("%w: %d", ErrReservedDepth, s.Z)
-	}
-	return s, nil
 }
 
 // Layer is one of the framework decorations' layers.

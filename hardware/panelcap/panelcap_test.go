@@ -33,10 +33,6 @@ func TestPredicates(t *testing.T) {
 		if got := tc.c.Depth(); got != tc.depth {
 			t.Errorf("%v: Depth() = %v, want %v", tc.c, got, tc.depth)
 		}
-		parsed, err := Parse(tc.name)
-		if err != nil || parsed != tc.c {
-			t.Errorf("Parse(%q) = %v, %v; want %v", tc.name, parsed, err, tc.c)
-		}
 	}
 }
 
@@ -56,14 +52,11 @@ func TestInvalid(t *testing.T) {
 			t.Errorf("%d: Valid() = true", int(c))
 		}
 	}
-	if _, err := Parse("bogus"); err == nil {
-		t.Error("Parse(bogus) returned no error")
-	}
 }
 
 func TestOrdering(t *testing.T) {
-	if got := ColorFast.Distance(MonoSlow); got != Span() {
-		t.Errorf("Distance across the range = %d, want Span() = %d", got, Span())
+	if got := ColorFast.Distance(MonoSlow); got != int(Max-Min) {
+		t.Errorf("Distance across the range = %d, want %d", got, int(Max-Min))
 	}
 	if got := MonoFast.Distance(GrayscaleFast); got != 2 {
 		t.Errorf("MonoFast.Distance(GrayscaleFast) = %d, want 2", got)

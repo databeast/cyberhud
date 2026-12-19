@@ -154,9 +154,9 @@ func drawCard(c *kit.Canvas, ct cardText) {
 	}
 
 	u := max(1, c.H/100)
-	kickT := kit.TypeAtMost(16 * u / 5)
-	titleT := kit.TypeForCols(len([]rune(ct.title)), c.W*9/10, 64*u/5)
-	bodyT := kit.TypeAtMost(24 * u / 5)
+	kickT := c.TypeAtMost(16 * u / 5)
+	titleT := c.TypeForCols(len([]rune(ct.title)), c.W*9/10, 64*u/5)
+	bodyT := c.TypeAtMost(24 * u / 5)
 	lines := wrapWords(ct.body, colsFor(bodyT, c.W*8/10))
 
 	gapKick, gapRule, ruleH, lead := 4*u, 5*u, max(2, u/2), 2*u

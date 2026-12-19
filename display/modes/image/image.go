@@ -98,19 +98,6 @@ func Clear() {
 	SetPolicy(DefaultPolicy())
 }
 
-// BuildItems returns text items for the image mode panel.
-func BuildItems() []string {
-	info := Info()
-	if info == noImage {
-		return []string{info}
-	}
-	return []string{
-		fmt.Sprintf("Image: %s", info),
-		"",
-		"(full-panel rendering)",
-	}
-}
-
 // handleSet is the "image set <file|base64> <data>" sub-command; args are the
 // words after "set".
 func handleSet(args []string) string {

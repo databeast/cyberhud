@@ -76,7 +76,10 @@ func newGoldenServer(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
 	}
-	rm := region.NewRegionManager(vd)
+	rm, err := region.NewRegionManagerWithScreens(vd, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	// The daemon installs the registry as the validator (ActivatePanel), so an
 	// unregistered mode is reported as unknown rather than not allowed.
 	rm.SetModeValidator(displaymodes.IsKnownInstance)

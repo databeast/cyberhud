@@ -3,7 +3,6 @@ package font_test
 import (
 	"image"
 	"image/color"
-	"strings"
 	"testing"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
@@ -126,115 +125,6 @@ func TestProp_DrawGlyphPixelFidelity(t *testing.T) {
 					t.Fatalf("pixel (%d,%d) was modified but shouldn't be: got %v, original %v (ch=%q, pos=(%d,%d))",
 						px, py, got, orig, ch, x, y)
 				}
-			}
-		}
-	})
-}
-
-// --- From: font_prop_test.go ---
-
-// For any requested pixel height (positive integer), the ByHeight function returns
-// a registered font variant such that:
-// (a) the variant's GlyphHeight is the largest among all registered variants that
-//     does not exceed the requested height, AND
-// (b) when multiple variants share that GlyphHeight, the variant from the highest-priority
-//     family (Spleen > Terminus > Cozette) is selected.
-// (c) If the requested height is smaller than all registered variants, the smallest
-//     variant is returned.
-// (d) If larger than all, the largest is returned.
-
-func familyPriority(id string) int {
-	lower := strings.ToLower(id)
-	switch {
-	case strings.HasPrefix(lower, "spleen-"):
-		return 3
-	case strings.HasPrefix(lower, "terminus-"):
-		return 2
-	case strings.HasPrefix(lower, "cozette-"):
-		return 1
-	default:
-		return 0
-	}
-}
-
-func TestByHeightSelectionInvariant(t *testing.T) {
-	rapid.Check(t, func(t *rapid.T) {
-		px := rapid.IntRange(1, 200).Draw(t, "px")
-
-		result := font.ByHeight(px)
-		if result == nil {
-			t.Fatal("ByHeight returned nil")
-		}
-
-		all := font.List()
-		if len(all) == 0 {
-			t.Skip("no fonts registered")
-		}
-
-		resultHeight := result.Metrics().GlyphHeight
-		resultPriority := familyPriority(result.ID())
-
-		// Determine the set of faces with GlyphHeight <= px.
-		var bestHeight int
-		hasFitting := false
-		for _, f := range all {
-			h := f.Metrics().GlyphHeight
-			if h <= px {
-				if !hasFitting || h > bestHeight {
-					bestHeight = h
-					hasFitting = true
-				}
-			}
-		}
-
-		if hasFitting {
-			// (a) The result's GlyphHeight must be the largest that does not exceed px.
-			if resultHeight != bestHeight {
-				t.Fatalf("px=%d: result height=%d, want largest fitting height=%d (id=%q)",
-					px, resultHeight, bestHeight, result.ID())
-			}
-
-			// (b) Among all faces at bestHeight, the result has highest family priority.
-			var maxPriorityAtHeight int
-			for _, f := range all {
-				if f.Metrics().GlyphHeight == bestHeight {
-					p := familyPriority(f.ID())
-					if p > maxPriorityAtHeight {
-						maxPriorityAtHeight = p
-					}
-				}
-			}
-			if resultPriority < maxPriorityAtHeight {
-				t.Fatalf("px=%d: result priority=%d (id=%q), want max priority=%d at height=%d",
-					px, resultPriority, result.ID(), maxPriorityAtHeight, bestHeight)
-			}
-		} else {
-			// (c) No face fits: result must be the smallest registered variant.
-			smallestHeight := all[0].Metrics().GlyphHeight
-			for _, f := range all {
-				h := f.Metrics().GlyphHeight
-				if h < smallestHeight {
-					smallestHeight = h
-				}
-			}
-			if resultHeight != smallestHeight {
-				t.Fatalf("px=%d: no fitting face; result height=%d, want smallest=%d (id=%q)",
-					px, resultHeight, smallestHeight, result.ID())
-			}
-
-			// Among all faces at the smallest height, highest priority wins.
-			var maxPriorityAtSmallest int
-			for _, f := range all {
-				if f.Metrics().GlyphHeight == smallestHeight {
-					p := familyPriority(f.ID())
-					if p > maxPriorityAtSmallest {
-						maxPriorityAtSmallest = p
-					}
-				}
-			}
-			if resultPriority < maxPriorityAtSmallest {
-				t.Fatalf("px=%d: fallback priority=%d (id=%q), want max priority=%d at height=%d",
-					px, resultPriority, result.ID(), maxPriorityAtSmallest, smallestHeight)
 			}
 		}
 	})

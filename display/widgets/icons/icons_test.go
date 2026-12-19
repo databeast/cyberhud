@@ -475,6 +475,14 @@ func TestBuiltinIconsExist(t *testing.T) {
 	}
 }
 
+// Reset empties the icon registry, so each Names() test starts from a known
+// state.
+func Reset() {
+	mu.Lock()
+	registry = make(map[string]*image.RGBA)
+	mu.Unlock()
+}
+
 // --- Unit Tests: Names() edge cases ---
 
 // TestNames_EmptyRegistry verifies that Names() returns a non-nil empty slice

@@ -8,7 +8,7 @@ import (
 )
 
 func TestPanelStyleAlias(t *testing.T) {
-	name, ok := style.Lookup("waveshare-3.5-lcd-a", "attract_waveform")
+	name, ok := style.LookupCompound("waveshare-3.5-lcd-a", "", "attract_waveform")
 	if !ok || waveformRegistry.Lookup(name) == nil {
 		t.Fatalf("unresolved panel style alias %q", name)
 	}

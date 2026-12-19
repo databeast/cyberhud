@@ -1,12 +1,10 @@
-package cyberhudd
+package serial
 
 import (
 	"image"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/modeapi"
-	"github.com/databeast/cyberhud/display/modes/serial"
-	"github.com/databeast/cyberhud/display/modes/serial/source"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
@@ -21,20 +19,10 @@ func (*matrixRenderInstance) ID() string                     { return "serial" }
 func (*matrixRenderInstance) Activate()                      {}
 func (*matrixRenderInstance) Deactivate()                    {}
 func (*matrixRenderInstance) ActionHandler() modeapi.Handler { return nil }
-func (i *matrixRenderInstance) BuildView() style.ViewData    { return serial.BuildView(i.hints) }
-
-// seedSerial sets the serial policy, then seeds the monitor's state; setting
-// the policy afterwards would reset the seeded lines.
-func seedSerial(s serial.Snapshot) {
-	serial.SetPolicy(serial.DefaultPolicy())
-	source.Seed(s, serial.DefaultPolicy())
-}
+func (i *matrixRenderInstance) BuildView() style.ViewData    { return BuildView(i.hints) }
 
 func TestMatrixSerialRendersThroughRegion(t *testing.T) {
-	t.Cleanup(func() {
-		serial.SetPolicy(serial.DefaultPolicy())
-		source.Reset()
-	})
+	t.Cleanup(ResetForTest)
 	for _, tt := range []struct {
 		product string
 		w, h    int
@@ -45,7 +33,7 @@ func TestMatrixSerialRendersThroughRegion(t *testing.T) {
 		{"adafruit-4120-charlieplex", 16, 8, style.GrayscaleFast},
 	} {
 		t.Run(tt.product, func(t *testing.T) {
-			seedSerial(serial.Snapshot{Lines: []string{"ABC"}})
+			SetSnapshotForTest(Snapshot{Lines: []string{"ABC"}}, DefaultPolicy())
 			bounds := image.Rect(0, 0, tt.w, tt.h)
 			hints := textlayout.TextHints{PixelWidth: tt.w, PixelHeight: tt.h, Capability: tt.cap}
 			factory := func(_ modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {

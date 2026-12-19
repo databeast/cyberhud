@@ -97,13 +97,3 @@ func EvaluateFitness(reqs SurfaceRequirements, hints textlayout.TextHints) Fitne
 	return EvaluateFit(reqs, hints).Fitness
 }
 
-// TextFitness evaluates whether any font can satisfy the text-level
-// constraints declared in reqs within the panel dimensions from hints.
-// Returns Unsupported if no font can satisfy the constraints, Full otherwise.
-// Returns Full (no-op) when both MinRows and MinCharsPerLine are 0.
-func TextFitness(reqs SurfaceRequirements, hints textlayout.TextHints) Fitness {
-	if len(textFails(reqs, hints)) > 0 {
-		return Unsupported
-	}
-	return Full
-}

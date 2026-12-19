@@ -19,10 +19,6 @@ const (
 	ColorFast     = panelcap.ColorFast     // RGB, fast refresh (color TFT)
 )
 
-// ParseCapability parses a kebab-case capability string into its Capability constant.
-// Returns (MonoSlow, error) for unrecognized values.
-func ParseCapability(s string) (Capability, error) { return panelcap.Parse(s) }
-
 // IsFastPanel reports whether the panel in hints refreshes fast enough to
 // animate. Slow (e-paper) panels get the settled frame only.
 func IsFastPanel(hints textlayout.TextHints) bool {

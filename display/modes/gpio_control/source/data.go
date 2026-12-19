@@ -36,3 +36,4 @@ func BuildItems(pins []gpiomgr.PinState) []string {
 	}
 	return items
 }
+

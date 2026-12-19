@@ -97,7 +97,7 @@ func TestHyperPixelPanelRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if def.Primary().Controller != "wayland" || def.Primary().Driver.Width != 480 || def.Primary().Driver.Height != 800 || def.Capability().Mono() {
+	if def.Primary().Controller != "wayland" || def.Primary().Driver.Width != 480 || def.Primary().Driver.Height != 800 || def.Primary().Geometry().Capability.Mono() {
 		t.Errorf("definition = %+v", def)
 	}
 	if def.PPI < 230 || def.PPI > 236 {

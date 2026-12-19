@@ -2,7 +2,6 @@ package console_test
 
 import (
 	"encoding/json"
-	"image"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -24,12 +23,15 @@ func newFreezeLayoutServer(t *testing.T, configPath string) string {
 	if runtime.GOOS == "windows" {
 		sockPath = filepath.Join(t.TempDir(), "f.sock")
 	}
-	screens := []region.ScreenPosition{{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 480, 800)}}
+	screens := mainScreens()
 	vd, err := region.NewVirtualDisplayFromScreens(screens)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rm := region.NewRegionManagerWithScreens(vd, screens)
+	rm, err := region.NewRegionManagerWithScreens(vd, screens)
+	if err != nil {
+		t.Fatal(err)
+	}
 	rm.SetModeFactory(func(id modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
 		inst, ok := displaymodes.GetInstance(string(id), env)
 		if !ok {

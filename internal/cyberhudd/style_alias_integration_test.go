@@ -18,15 +18,14 @@ var aliasSubstyle = regexp.MustCompile(`^(?:mono|grayscale|color)-(?:slow|fast)-
 // publishes. Each mode's own tests check its aliases resolve and fit.
 func TestPanelStyleAliases(t *testing.T) {
 	for _, panel := range panels.All() {
-		products := []string{panel.Name}
+		screens := []string{""}
 		for _, screen := range panel.Screens {
-			products = append(products, panel.Name+"/"+screen.Name)
+			screens = append(screens, screen.Name)
 		}
-		for _, product := range products {
-			for _, alias := range style.AliasesForProduct(product) {
-				def, ok := catalog.Describe(alias.Mode)
+		for _, screen := range screens {
+			for _, def := range catalog.Definitions() {
+				aliasStyle, ok := style.LookupCompound(panel.Name, screen, def.ID)
 				if !ok {
-					t.Errorf("%s: alias references unknown mode %q", product, alias.Mode)
 					continue
 				}
 				var subs []string
@@ -36,8 +35,8 @@ func TestPanelStyleAliases(t *testing.T) {
 						break
 					}
 				}
-				if m := aliasSubstyle.FindStringSubmatch(alias.Style); m != nil && !slices.Contains(subs, m[1]) {
-					t.Errorf("%s: mode %q alias %q has sub-style %q, not one of %v", product, alias.Mode, alias.Style, m[1], subs)
+				if m := aliasSubstyle.FindStringSubmatch(aliasStyle); m != nil && !slices.Contains(subs, m[1]) {
+					t.Errorf("%s/%s: mode %q alias %q has sub-style %q, not one of %v", panel.Name, screen, def.ID, aliasStyle, m[1], subs)
 				}
 			}
 		}

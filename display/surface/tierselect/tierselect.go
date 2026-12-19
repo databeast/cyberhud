@@ -73,16 +73,6 @@ func Select(catalog tiercatalog.Catalog, req Request) font.Face {
 		req.Family, req.Tier, targetHeight, len(font.List())))
 }
 
-// SelectMulti resolves multiple tier+family requests in one call.
-// Returns a slice of exactly len(reqs) faces, one per request.
-func SelectMulti(catalog tiercatalog.Catalog, reqs []Request) []font.Face {
-	result := make([]font.Face, len(reqs))
-	for i, req := range reqs {
-		result[i] = Select(catalog, req)
-	}
-	return result
-}
-
 // findFamilyVariant looks for an exact family match at the given target height
 // that also satisfies GlyphAdvance ≤ maxAdvance (width constraint).
 // When multiple variants of the same family share the target height, the one with

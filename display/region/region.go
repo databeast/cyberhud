@@ -269,14 +269,10 @@ func (r *Region) resolveTextHints() textlayout.TextHints {
 		base := textlayout.DefaultBase()
 		if containingScreen.HintProvider != nil {
 			base = containingScreen.HintProvider()
-			// The screen's declared capability wins; a provider that sets one
-			// is the fallback for screens built without it.
-			base.Capability = containingScreen.Capability.Or(base.Capability.Or(panelcap.MonoSlow))
-		} else {
-			// No HintProvider: default flags, with the screen's own capability
-			// from the driver registry.
-			base.Capability = containingScreen.Capability.Or(base.Capability)
 		}
+		// The screen's declared capability is the only source; whatever the
+		// provider reported is overwritten.
+		base.Capability = containingScreen.Capability
 		hints := textlayout.Resolve(textlayout.HintSpec{Width: width, Height: height, PPI: ppi, Base: base})
 		return r.applyProductIdentity(hints, containingScreen)
 	}
@@ -295,7 +291,7 @@ func (r *Region) resolveTextHints() textlayout.TextHints {
 		spanned[i] = s.Capability
 	}
 	base := textlayout.DefaultBase()
-	base.Capability = panelcap.Lowest(spanned...).Or(panelcap.MonoSlow)
+	base.Capability = panelcap.Lowest(spanned...)
 	hints := textlayout.Resolve(textlayout.HintSpec{Width: width, Height: height, PPI: ppi, Base: base})
 	return r.applyProductIdentity(hints, nil)
 }

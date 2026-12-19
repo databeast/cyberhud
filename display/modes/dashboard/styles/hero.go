@@ -23,6 +23,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
 	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/style/fontpin"
 	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
@@ -76,7 +77,7 @@ func buildColorHero(data source.View, ctx style.StyleContext, _ styleDef) style.
 	iconSize := titleH
 
 	x := ox
-	sprites, x = placeIconInBand(sprites, font.IconComputer, iconSize, accent, x, oy, titleH)
+	sprites, x = placeIconInBand(ctx, sprites, font.IconComputer, iconSize, accent, x, oy, titleH)
 	if lbl := textlabel.Render(textlabel.Config{
 		Text:       data.Hostname,
 		Bounds:     image.Rect(x, oy, ox+cw, oy+titleH),
@@ -123,7 +124,7 @@ func buildColorHero(data source.View, ctx style.StyleContext, _ styleDef) style.
 			tint = dimmed
 		}
 		fx := ox
-		sprites, fx = placeIconInBand(sprites, f.icon, fieldIconSize, tint, fx, rowY, bodyH)
+		sprites, fx = placeIconInBand(ctx, sprites, f.icon, fieldIconSize, tint, fx, rowY, bodyH)
 		valColor := white
 		if f.accent {
 			valColor = accent
@@ -161,7 +162,7 @@ func placeHealth(ctx style.StyleContext, h host.Health, x, top, bottom, w int, a
 	// Headline: STATUS: <verdict>, verdict tinted by severity.
 	statusColor := severityColor(h.Overall, accent)
 	iconX := x
-	out, iconX = placeIconInBand(out, severityIcon(h.Overall), headH, statusColor, iconX, y, headH)
+	out, iconX = placeIconInBand(ctx, out, severityIcon(h.Overall), headH, statusColor, iconX, y, headH)
 	if lbl := textlabel.Render(textlabel.Config{
 		Text:       "STATUS: " + h.StatusWord(),
 		Bounds:     image.Rect(iconX, y, x+w, y+headH),
@@ -198,8 +199,8 @@ func placeHealth(ctx style.StyleContext, h host.Health, x, top, bottom, w int, a
 // top-left corner. Returns the updated sprite slice and the x-cursor positioned
 // just after the icon plus a gap, ready for the label. When the glyph can't be
 // built, x advances by nothing and the label simply starts at x.
-func placeIconInBand(sprites []widgets.Sprite, r rune, size int, tint color.RGBA, x, bandY, bandH int) ([]widgets.Sprite, int) {
-	g := iconGlyph(r, size, tint)
+func placeIconInBand(ctx style.StyleContext, sprites []widgets.Sprite, r rune, size int, tint color.RGBA, x, bandY, bandH int) ([]widgets.Sprite, int) {
+	g := iconGlyph(ctx, r, size, tint)
 	if g == nil {
 		return sprites, x
 	}
@@ -214,14 +215,11 @@ func placeIconInBand(sprites []widgets.Sprite, r rune, size int, tint color.RGBA
 // fg. It integer-scales the 24px face to the nearest size that fits, mirroring
 // the usb mode's class-glyph technique. Returns nil if the icon face is
 // unavailable or size is non-positive.
-func iconGlyph(r rune, size int, fg color.RGBA) *widgets.Sprite {
+func iconGlyph(ctx style.StyleContext, r rune, size int, fg color.RGBA) *widgets.Sprite {
 	if size <= 0 {
 		return nil
 	}
-	face, ok := font.Get("material-icons-24")
-	if !ok {
-		return nil
-	}
+	face := fontpin.Pin(ctx, font.MaterialIcons24ID, "hero device icon").Face
 	m := face.Metrics()
 	gw, gh := m.GlyphWidth, m.GlyphHeight
 	if gw <= 0 || gh <= 0 {

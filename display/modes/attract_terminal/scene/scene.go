@@ -40,7 +40,7 @@ func drawTerminal(c *kit.Canvas) {
 		return
 	}
 	area := image.Rect(m, m, c.W-m, c.H-m)
-	t := kit.TypeForCols(38, area.Dx(), max(8, area.Dy()/9))
+	t := c.TypeForCols(38, area.Dx(), max(8, area.Dy()/9))
 	step := t.H() + max(1, t.H()/5)
 	y := area.Min.Y
 	if !c.Small() {

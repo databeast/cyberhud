@@ -33,16 +33,13 @@ type Widget struct {
 }
 
 // New creates a sparkline Widget_Instance satisfying Renderable and Informer.
-// It accepts optional functional options such as WithCaching and WithLabel.
+// It accepts optional functional options such as WithLabel.
 func New(cfg Config, opts ...widgets.Option) *Widget {
-	optSet := widgets.ApplyOptions(opts...)
 	w := &Widget{
 		cfg:  cfg,
-		opts: optSet,
+		opts: widgets.ApplyOptions(opts...),
 	}
-	if optSet.CachingEnabled {
-		w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
-	}
+	w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
 	return w
 }
 

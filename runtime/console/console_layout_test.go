@@ -13,8 +13,15 @@ import (
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/region"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"github.com/databeast/cyberhud/runtime/console"
 )
+
+// mainScreens is the one 480x800 screen the console tests share. It declares
+// a capability, which a display requires of every screen.
+func mainScreens() []region.ScreenPosition {
+	return []region.ScreenPosition{{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 480, 800), Capability: panelcap.MonoSlow}}
+}
 
 // newLayoutTestServer starts a console server over one 480x800 screen named
 // "main" with a single region showing the clock mode.
@@ -25,12 +32,15 @@ func newLayoutTestServer(t *testing.T) string {
 		sockPath = filepath.Join(t.TempDir(), "l.sock")
 	}
 
-	screens := []region.ScreenPosition{{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 480, 800)}}
+	screens := mainScreens()
 	vd, err := region.NewVirtualDisplayFromScreens(screens)
 	if err != nil {
 		t.Fatalf("NewVirtualDisplayFromScreens: %v", err)
 	}
-	rm := region.NewRegionManagerWithScreens(vd, screens)
+	rm, err := region.NewRegionManagerWithScreens(vd, screens)
+	if err != nil {
+		t.Fatal(err)
+	}
 	rm.SetModeFactory(func(id modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
 		inst, ok := displaymodes.GetInstance(string(id), env)
 		if !ok {
@@ -65,7 +75,7 @@ func newLayoutTestServer(t *testing.T) string {
 func TestConsoleServer_DisplayScreens(t *testing.T) {
 	sock := newLayoutTestServer(t)
 	lines := sendAndDrain(t, sock, "display screens")
-	if len(lines) != 2 || strings.TrimSpace(lines[1]) != "screen=main w=480 h=800" {
+	if len(lines) != 3 || strings.TrimSpace(lines[1]) != "orientations=normal,cw,flip,ccw" || strings.TrimSpace(lines[2]) != "screen=main w=480 h=800" {
 		t.Fatalf("got %q", lines)
 	}
 }

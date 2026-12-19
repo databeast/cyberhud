@@ -197,15 +197,3 @@ func computeMinMax(history []float64) (min, max float64) {
 	}
 	return min, max
 }
-
-// colorToRGBA converts a color.Color to color.RGBA for use with widget configs.
-func colorToRGBA(c color.Color) color.RGBA {
-	if c == nil {
-		return color.RGBA{R: 255, G: 255, B: 255, A: 255}
-	}
-	if rgba, ok := c.(color.RGBA); ok {
-		return rgba
-	}
-	r, g, b, a := c.RGBA()
-	return color.RGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(b >> 8), A: uint8(a >> 8)}
-}

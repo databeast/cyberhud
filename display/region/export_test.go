@@ -1,11 +1,35 @@
 package region
 
 import (
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modeapi"
 )
+
+// NewRegionManager creates a RegionManager with no screens, for tests.
+// Production code builds the manager with NewRegionManagerWithScreens.
+func NewRegionManager(vd *VirtualDisplay) *RegionManager {
+	rm, err := NewRegionManagerWithScreens(vd, nil)
+	if err != nil {
+		panic(err) // unreachable: there are no screens to reject
+	}
+	return rm
+}
+
+// IsSwitchError reports whether err is a *modeapi.SwitchError of kind k.
+func IsSwitchError(err error, k modeapi.SwitchErrKind) bool {
+	var se *modeapi.SwitchError
+	return errors.As(err, &se) && se.Kind == k
+}
+
+// WithTickInterval sets the global frame tick interval to d.
+func WithTickInterval(d time.Duration) RenderLoopOption {
+	return func(rl *RenderLoop) {
+		rl.tick = d
+	}
+}
 
 // SetModeForTesting switches r to mode at once, without a RegionManager, for
 // tests that drive a bare Region. Production code switches through

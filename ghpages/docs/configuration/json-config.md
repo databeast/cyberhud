@@ -414,7 +414,7 @@ For panels mounted upside-down or rotated, use the `orientation` map to correct 
 }
 ```
 
-Valid orientation values: `"normal"`, `"flip"`, `"cw"`, `"ccw"`.
+Valid orientation values: `"normal"`, `"cw"`, `"flip"`, `"ccw"`.
 
 ### Persisted Mode Policies
 

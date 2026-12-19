@@ -51,9 +51,9 @@ ENDFONT
 
 func TestFullPipelineSpleen5x8(t *testing.T) {
 	// Step 1: Parse the BDF file.
-	font, err := bdf.Parse(strings.NewReader(testBDFSpleen5x8))
+	font, err := bdf.ParseWithConfig(strings.NewReader(testBDFSpleen5x8), bdf.ParseConfig{})
 	if err != nil {
-		t.Fatalf("bdf.Parse failed: %v", err)
+		t.Fatalf("bdf.ParseWithConfig failed: %v", err)
 	}
 
 	// Verify we got the expected glyphs.

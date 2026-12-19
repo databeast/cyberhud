@@ -60,7 +60,7 @@ func TestResolveModesPrefersRegionOverrideAndReturnsACopy(t *testing.T) {
 
 func TestGenerateDefaultLayoutSingleScreenCoversWholeDisplay(t *testing.T) {
 	cfg := PanelActivationConfig{
-		Screens:    []ScreenPosition{{Name: "main", Controller: "st7735", Bounds: image.Rect(0, 0, 160, 80)}},
+		Screens:    []ScreenPosition{declared(ScreenPosition{Name: "main", Controller: "st7735", Bounds: image.Rect(0, 0, 160, 80)})},
 		AvailModes: []string{"clock", "dashboard"},
 	}
 	vd, _ := NewVirtualDisplayFromScreens(cfg.Screens)
@@ -91,8 +91,8 @@ func TestGenerateDefaultLayoutNoScreensIsAnError(t *testing.T) {
 func multiScreenConfig() PanelActivationConfig {
 	return PanelActivationConfig{
 		Screens: []ScreenPosition{
-			{Index: 1, Name: "right", Controller: "c2", Bounds: image.Rect(100, 0, 200, 50)},
-			{Index: 0, Name: "left", Controller: "c1", Bounds: image.Rect(0, 0, 100, 50)},
+			declared(ScreenPosition{Index: 1, Name: "right", Controller: "c2", Bounds: image.Rect(100, 0, 200, 50)}),
+			declared(ScreenPosition{Index: 0, Name: "left", Controller: "c1", Bounds: image.Rect(0, 0, 100, 50)}),
 		},
 		AvailModes:  []string{"clock", "wifi"},
 		ScreenModes: map[string]string{"left": "clock", "right": "wifi"},
@@ -209,7 +209,7 @@ func TestActivatePanelWiresEverythingTogether(t *testing.T) {
 
 func TestActivatePanelUsesExplicitLayoutOverDefault(t *testing.T) {
 	cfg := PanelActivationConfig{
-		Screens:    []ScreenPosition{{Name: "main", Bounds: image.Rect(0, 0, 100, 50)}},
+		Screens:    []ScreenPosition{declared(ScreenPosition{Name: "main", Bounds: image.Rect(0, 0, 100, 50)})},
 		AvailModes: []string{"clock"},
 		Layout: &RegionLayout{Specs: []RegionSpec{
 			{Name: "top", Bounds: image.Rect(0, 0, 100, 25)},
@@ -230,7 +230,7 @@ func TestActivatePanelUsesExplicitLayoutOverDefault(t *testing.T) {
 
 func TestActivatePanelSurfacesLayoutFailures(t *testing.T) {
 	bad := PanelActivationConfig{
-		Screens:    []ScreenPosition{{Name: "main", Bounds: image.Rect(0, 0, 100, 50)}},
+		Screens:    []ScreenPosition{declared(ScreenPosition{Name: "main", Bounds: image.Rect(0, 0, 100, 50)})},
 		AvailModes: []string{"clock"},
 		Layout: &RegionLayout{Specs: []RegionSpec{
 			{Name: "a", Bounds: image.Rect(0, 0, 60, 50)},
@@ -241,12 +241,12 @@ func TestActivatePanelSurfacesLayoutFailures(t *testing.T) {
 		t.Fatalf("overlapping layout: err = %v", err)
 	}
 
-	noModes := PanelActivationConfig{Screens: []ScreenPosition{{Name: "main", Bounds: image.Rect(0, 0, 10, 10)}}}
+	noModes := PanelActivationConfig{Screens: []ScreenPosition{declared(ScreenPosition{Name: "main", Bounds: image.Rect(0, 0, 10, 10)})}}
 	if _, err := ActivatePanel(noModes); err == nil || !strings.Contains(err.Error(), "resolution") {
 		t.Fatalf("no modes: err = %v", err)
 	}
 
-	badScreen := PanelActivationConfig{Screens: []ScreenPosition{{Name: "flat", Bounds: image.Rect(0, 0, 10, 0)}}, AvailModes: []string{"a"}}
+	badScreen := PanelActivationConfig{Screens: []ScreenPosition{declared(ScreenPosition{Name: "flat", Bounds: image.Rect(0, 0, 10, 0)})}, AvailModes: []string{"a"}}
 	if _, err := ActivatePanel(badScreen); err == nil || !strings.Contains(err.Error(), "virtual display") {
 		t.Fatalf("degenerate screen: err = %v", err)
 	}

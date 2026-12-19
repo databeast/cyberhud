@@ -7,9 +7,13 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
+// gatherWifi reads the wireless interface's state through g. Tests replace it
+// with fixed data.
+var gatherWifi = func(g *source.Gatherer) source.WifiData { return g.GatherWifiState() }
+
 // BuildView renders the current wifi state for a region with hints.
 func BuildView(hints textlayout.TextHints) style.ViewData {
-	return buildView(hints, source.GatherWifiState())
+	return buildView(hints, gatherWifi(new(source.Gatherer)))
 }
 
 func buildView(hints textlayout.TextHints, data source.WifiData) style.ViewData {
@@ -24,5 +28,5 @@ func buildView(hints textlayout.TextHints, data source.WifiData) style.ViewData 
 
 // BuildViewWithHints renders WiFi view data with explicit panel hints.
 func BuildViewWithHints(hints textlayout.TextHints) style.ViewData {
-	return buildView(hints, source.GatherWifiState())
+	return buildView(hints, gatherWifi(new(source.Gatherer)))
 }

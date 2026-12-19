@@ -18,6 +18,3 @@ func SetPolicy(p source.Policy) { policy.Set(p) }
 
 // GetPolicy returns a copy of the current policy (thread-safe).
 func GetPolicy() source.Policy { return policy.Get() }
-
-// ResetPolicy resets the dashboard policy to defaults. Used for testing.
-func ResetPolicy() { policy.Set(source.DefaultPolicy()) }

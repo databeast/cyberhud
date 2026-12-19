@@ -27,11 +27,10 @@ import (
 	"image/color"
 	"image/draw"
 	"math"
-	"sort"
-	"strings"
-	"sync"
 	"time"
 
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/style/fontpin"
 	"github.com/databeast/cyberhud/display/surface/raster"
 	"github.com/databeast/cyberhud/hardware/panelcap"
 
@@ -118,6 +117,9 @@ type Canvas struct {
 	// U is the panel's drawing unit: one for a small panel, growing with the
 	// shorter side, so strokes and gaps stay in proportion.
 	U int
+	// Faces are the pixel faces the scene's text is set in, tallest first,
+	// pinned by Stage.
+	Faces []font.Face
 }
 
 // NewCanvas returns an empty canvas for the scene's palette.
@@ -268,29 +270,11 @@ func AbsInt(v int) int {
 	return v
 }
 
-// The faces text is set in: spleen first, then terminus, tallest first.
-var (
-	faceOnce sync.Once
-	faceList []font.Face
-)
-
-func faces() []font.Face {
-	faceOnce.Do(func() {
-		for _, f := range font.List() {
-			id := strings.ToLower(f.ID())
-			if strings.HasPrefix(id, "spleen-") || strings.HasPrefix(id, "terminus-") {
-				faceList = append(faceList, f)
-			}
-		}
-		sort.SliceStable(faceList, func(i, j int) bool {
-			a, b := faceList[i], faceList[j]
-			if a.Metrics().GlyphHeight != b.Metrics().GlyphHeight {
-				return a.Metrics().GlyphHeight > b.Metrics().GlyphHeight
-			}
-			return strings.HasPrefix(strings.ToLower(a.ID()), "spleen-") && !strings.HasPrefix(strings.ToLower(b.ID()), "spleen-")
-		})
-	})
-	return faceList
+// sceneFaces are the faces text is set in: spleen first, then terminus,
+// tallest first. The stage pins them, so the view's style report says why a
+// scene reaches outside the region's catalog.
+func sceneFaces(ctx style.StyleContext) []font.Face {
+	return fontpin.Families(ctx, "scene text is set in pixel fonts at any size for its effect", "spleen", "terminus")
 }
 
 // Type is a face at a whole-number scale.
@@ -316,8 +300,8 @@ func (t Type) Width(n int) int {
 // TypeAtMost is the tallest type no taller than h pixels, blown up to a whole
 // multiple of the tallest face when h allows; the smallest face when none is
 // short enough.
-func TypeAtMost(h int) Type {
-	fs := faces()
+func (c *Canvas) TypeAtMost(h int) Type {
+	fs := c.Faces
 	if len(fs) == 0 {
 		return Type{Face: font.Default(), Scale: 1}
 	}
@@ -335,15 +319,15 @@ func TypeAtMost(h int) Type {
 
 // TypeForCols is the tallest type, no taller than maxH, that sets cols glyphs
 // within width pixels.
-func TypeForCols(cols, width, maxH int) Type {
+func (c *Canvas) TypeForCols(cols, width, maxH int) Type {
 	for h := maxH; h > 0; h-- {
-		t := TypeAtMost(h)
+		t := c.TypeAtMost(h)
 		if t.Width(cols) <= width || t.H() <= 8 {
 			return t
 		}
 		h = t.H() // jump to the next shorter face
 	}
-	return TypeAtMost(8)
+	return c.TypeAtMost(8)
 }
 
 // Text draws s with its top-left at (x, y) and returns its width. Text is
@@ -443,4 +427,4 @@ func Arc(img *image.RGBA, cx, cy, inner, outer int, a0, a1 float64, col color.RG
 
 // Type is the tallest type no taller than pct percent of the panel height, and
 // never shorter than the smallest face.
-func (c *Canvas) Type(pct int) Type { return TypeAtMost(max(8, c.H*pct/100)) }
+func (c *Canvas) Type(pct int) Type { return c.TypeAtMost(max(8, c.H*pct/100)) }

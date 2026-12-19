@@ -2,7 +2,6 @@ package panels
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 )
 
@@ -28,22 +27,6 @@ func (d SPIDevice) String() string { return fmt.Sprintf("SPI%d.%d", d.Bus, d.CS)
 // IsZero reports whether d is the zero value, the platform default SPI0.0.
 func (d SPIDevice) IsZero() bool { return d == SPIDevice{} }
 
-// ParseSPIDevice parses "SPI<bus>.<cs>" (any case).
-func ParseSPIDevice(s string) (SPIDevice, error) {
-	t := strings.ToUpper(strings.TrimSpace(s))
-	rest, ok := strings.CutPrefix(t, "SPI")
-	bus, cs, dot := strings.Cut(rest, ".")
-	if !ok || !dot {
-		return SPIDevice{}, fmt.Errorf("SPI device %q: want SPI<bus>.<cs>", s)
-	}
-	b, err1 := strconv.ParseUint(bus, 10, 8)
-	c, err2 := strconv.ParseUint(cs, 10, 8)
-	if err1 != nil || err2 != nil {
-		return SPIDevice{}, fmt.Errorf("SPI device %q: want SPI<bus>.<cs>", s)
-	}
-	return SPIDevice{Bus: uint8(b), CS: uint8(c)}, nil
-}
-
 // Pin is a GPIO pin name, e.g. "GPIO25"; "" is not wired.
 type Pin string
 
@@ -63,14 +46,6 @@ func (r Rotation) Valid() bool { return r == Rot0 || r == Rot90 || r == Rot180 |
 // Quarter reports whether r turns the panel on its side (90 or 270), so its
 // logical size is the transpose of its hardware size.
 func (r Rotation) Quarter() bool { return r == Rot90 || r == Rot270 }
-
-// ParseRotation is the rotation of deg degrees, an error for any other value.
-func ParseRotation(deg int) (Rotation, error) {
-	if r := Rotation(deg); r.Valid() {
-		return r, nil
-	}
-	return 0, fmt.Errorf("rotation %d: want 0, 90, 180 or 270", deg)
-}
 
 // Position is a screen's top-left corner in the panel's virtual display.
 type Position struct{ X, Y int }
