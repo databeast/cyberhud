@@ -53,7 +53,7 @@ SPI communication uses `/dev/spidev0.0` (CE0).
 | `LEFT` | Joystick left | GPIO5 |
 | `RIGHT` | Joystick right | GPIO26 |
 
-All inputs are active-low with internal pull-ups enabled by the HAT hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, `UP` and `DOWN` switch to the previous and next mode, and the other inputs, in the order listed, run the showing mode's actions.
+All inputs are active-low with internal pull-ups enabled by the HAT hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, `UP` and `DOWN` switch to the previous and next mode, and the other inputs, in the order listed, run the current mode's actions.
 
 ## GPIO13 Pin Conflict
 

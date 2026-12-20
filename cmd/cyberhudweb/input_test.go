@@ -14,7 +14,7 @@ import (
 func inputReplies() map[string][]string {
 	return map[string][]string{
 		"input list":     {`OK {"panel":"waveshare-1.3hat","inputs":[{"id":"UP","label":"Joystick up"},{"id":"OK","label":"Joystick press"}]}`},
-		"input actions":  {`OK {"global":[{"target":"global:next","label":"Next mode"},{"target":"global:pause","label":"Pause / resume"}],"active":[{"target":"active:next_style","label":"Next style"}],"slots":[{"target":"modeAction[0]","label":"Showing mode's action 1"}],"modes":[{"mode":"clock","title":"Clock","actions":[{"target":"clock:next_style","label":"Next style"}]},{"mode":"cpu","title":"CPU","actions":[{"target":"cpu:next_style","label":"Next style"}]}]}`},
+		"input actions":  {`OK {"global":[{"target":"global:next","label":"Next mode"},{"target":"global:pause","label":"Pause / resume"}],"active":[{"target":"active:next_style","label":"Next style"}],"slots":[{"target":"modeAction[0]","label":"Current mode's action 1"}],"modes":[{"mode":"clock","title":"Clock","actions":[{"target":"clock:next_style","label":"Next style"}]},{"mode":"cpu","title":"CPU","actions":[{"target":"cpu:next_style","label":"Next style"}]},{"mode":"gpio-control","title":"GPIO Control","actions":[{"target":"gpio-control:toggle","label":"Toggle pin"},{"target":"gpio-control:next_style","label":"Next style"}]}]}`},
 		"input bindings": {`OK {"panel":"waveshare-1.3hat","gestures":["press","long","double"],"bindings":[{"input":"OK","gesture":"press","target":"modeAction[0]"}]}`},
 	}
 }
@@ -43,11 +43,15 @@ func TestFetchInputBuildsOneRowPerInputAndOneCellPerGesture(t *testing.T) {
 			}
 		}
 	}
-	if !slices.Equal(labels, []string{"Global", "Showing mode", "Showing mode, by position"}) {
+	if !slices.Equal(labels, []string{"Global", "Current mode", "Current mode, by position", "GPIO Control"}) {
 		t.Fatalf("target groups = %v", labels)
 	}
 	if nextStyle != 1 {
 		t.Fatalf("Next style offered %d times, want once however many modes advertise it", nextStyle)
+	}
+	own := v.Groups[3].Options
+	if len(own) != 1 || own[0].Target != "gpio-control:toggle" {
+		t.Fatalf("GPIO Control group = %+v, want only its own toggle, bound to the mode", own)
 	}
 }
 

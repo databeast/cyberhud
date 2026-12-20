@@ -445,7 +445,7 @@ The running panel's inputs, as JSON: each input's ID and label.
 
 ### `input actions`
 
-Every target a binding can name, as JSON: the global actions, each action any mode offers once for the showing mode (`active:<action>`), the showing mode's actions by position (`modeAction[<n>]`), and each mode's own actions in order (`<mode>:<action>`).
+Every target a binding can name, as JSON: the global actions, each action two or more modes share once for the current mode (`active:<action>`), the current mode's actions by position (`modeAction[<n>]`), and each mode's actions in order (`<mode>:<action>`).
 
 ### `input bindings`
 
@@ -462,7 +462,7 @@ cyberhudctl input bind BUT1 long global:pause
 # Double-press the joystick to switch to the clock
 cyberhudctl input bind OK double global:switch:clock
 
-# Press BUT2 for the showing mode's second action
+# Press BUT2 for the current mode's second action
 cyberhudctl input bind BUT2 press 'modeAction[1]'
 ```
 

@@ -37,6 +37,9 @@ func NewServer(fetcher Fetcher) *Server {
 func (s *Server) routes() {
 	static, _ := fs.Sub(staticFS, "static")
 	s.mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
+	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, static, "favicon.ico")
+	})
 	s.mux.HandleFunc("GET /", s.handleIndex)
 	s.mux.HandleFunc("POST /region/{id}/set", s.handleSet)
 	s.mux.HandleFunc("POST /region/{id}/next", s.handleNext)

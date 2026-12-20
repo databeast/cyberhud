@@ -83,7 +83,7 @@ func Register(def Definition) {
 
 // sharedLabelsAgree reports an action of def whose ID another mode also
 // advertises under a different label. An action ID means one thing to a user
-// binding it to whichever mode is showing, so it has one name. The caller
+// binding it to the current mode, so it has one name. The caller
 // holds definitionsMu.
 func sharedLabelsAgree(def Definition) error {
 	for _, other := range definitions {
@@ -101,9 +101,29 @@ func sharedLabelsAgree(def Definition) error {
 	return nil
 }
 
+// SharedActions is every action ID two or more modes advertise, once each,
+// with its label, in catalog order of the first mode that advertises it. A
+// binding to one of these on the current mode works in each mode that
+// advertises it; an action only one mode has belongs to that mode.
+func SharedActions() []action.Def {
+	count := map[action.ID]int{}
+	for _, d := range Definitions() {
+		for _, a := range d.Actions {
+			count[a.ID]++
+		}
+	}
+	var out []action.Def
+	for _, a := range AllActions() {
+		if count[a.ID] > 1 {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
 // AllActions is every action ID any mode advertises, once each, with its
 // label, in catalog order of the first mode that advertises it. A binding to
-// one of these on the showing mode works in every mode that advertises it.
+// one of these on the current mode works in every mode that advertises it.
 func AllActions() []action.Def {
 	seen := map[action.ID]bool{}
 	var out []action.Def

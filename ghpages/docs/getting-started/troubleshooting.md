@@ -42,7 +42,7 @@ If buttons or joystick input is unresponsive:
     cyberhudctl input list
     ```
 
-2. Check that the gesture is bound. An unbound input does nothing, and a `<mode>:<action>` binding works only while that mode is showing:
+2. Check that the gesture is bound. An unbound input does nothing, and a `<mode>:<action>` binding works only while that mode is the current mode:
 
     ```sh
     cyberhudctl input bindings

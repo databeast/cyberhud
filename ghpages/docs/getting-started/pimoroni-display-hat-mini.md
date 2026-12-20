@@ -55,7 +55,7 @@ The four buttons are on fixed GPIOs (active-low, with pull-ups). The HAT has no 
 | `BUT3` | Button X | GPIO16 |
 | `BUT4` | Button Y | GPIO24 |
 
-Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, the buttons, in the order listed, run the showing mode's actions; with no `UP` or `DOWN`, no button switches modes until you bind one to `global:next` or `global:prev`.
+Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, the buttons, in the order listed, run the current mode's actions; with no `UP` or `DOWN`, no button switches modes until you bind one to `global:next` or `global:prev`.
 
 ## Troubleshooting
 

@@ -180,7 +180,7 @@ Perfect for **wall-mounted displays** or **always-on status dashboards**.
 Each mode advertises actions, and you bind your panel's inputs to them. Until you do:
 
 - **Joystick up / down** – Previous / next mode
-- **Other inputs** – The showing mode's actions, in order (for the menu: next entry, previous entry)
+- **Other inputs** – The current mode's actions, in order (for the menu: next item, previous item)
 
 List and change bindings with `cyberhudctl input bindings` and `cyberhudctl input bind`. See [Input Bindings](ghpages/docs/configuration/input-bindings.md).
 

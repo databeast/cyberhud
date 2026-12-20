@@ -54,7 +54,7 @@ The bonnet's inputs are on fixed GPIOs (active-low, with pull-ups):
 | `LEFT` | Joystick left | GPIO27 |
 | `RIGHT` | Joystick right | GPIO23 |
 
-Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, `UP` and `DOWN` switch to the previous and next mode, and the other inputs, in the order listed, run the showing mode's actions.
+Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, `UP` and `DOWN` switch to the previous and next mode, and the other inputs, in the order listed, run the current mode's actions.
 
 ## Troubleshooting
 

@@ -97,8 +97,11 @@ func TestInputVerbListsInputsActionsAndBindings(t *testing.T) {
 	}
 	nextStyle := 0
 	for _, a := range acts.Active {
-		if a.Target == "active:next_style" {
+		switch a.Target {
+		case "active:next_style":
 			nextStyle++
+		case "active:toggle":
+			t.Errorf("active lists gpio-control's own toggle: %+v", acts.Active)
 		}
 	}
 	if nextStyle != 1 {

@@ -64,6 +64,21 @@ func TestAllActionsListsEachIDOnce(t *testing.T) {
 	}
 }
 
+func TestSharedActionsListsOnlyActionsTwoModesOffer(t *testing.T) {
+	Register(Definition{ID: "shared-a-test", Actions: []action.Def{{ID: "shared_both", Label: "Both"}, {ID: "shared_a_only", Label: "A only"}}})
+	Register(Definition{ID: "shared-b-test", Actions: []action.Def{{ID: "shared_both", Label: "Both"}}})
+	ids := map[action.ID]int{}
+	for _, d := range SharedActions() {
+		ids[d.ID]++
+	}
+	if ids["shared_both"] != 1 {
+		t.Errorf("shared_both listed %d times, want once", ids["shared_both"])
+	}
+	if ids["shared_a_only"] != 0 {
+		t.Error("an action only one mode offers is listed as shared")
+	}
+}
+
 func TestActionsReturnsACopyInOrder(t *testing.T) {
 	Register(Definition{ID: "actions-test", Actions: []action.Def{{ID: "first", Label: "First"}, {ID: "second", Label: "Second"}}})
 	got := Actions("Actions-Test")

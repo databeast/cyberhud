@@ -67,14 +67,28 @@ func fetchInput(f Fetcher) *InputView {
 		}
 		v.Rows = append(v.Rows, row)
 	}
-	// Each action once, for whichever mode is showing. Targets tied to one
-	// mode (<mode>:<action>) stay available from cyberhudctl and the config
-	// file, but listing every mode's copy here repeats the same action once
-	// per mode.
+	// Actions modes share are offered once, for the current mode. An action
+	// only one mode has is offered under that mode, bound to it, so the
+	// choice says where it works.
 	v.Groups = append(v.Groups,
 		TargetGroup{Label: "Global", Options: acts.Global},
-		TargetGroup{Label: "Showing mode", Options: acts.Active},
-		TargetGroup{Label: "Showing mode, by position", Options: acts.Slots})
+		TargetGroup{Label: "Current mode", Options: acts.Active},
+		TargetGroup{Label: "Current mode, by position", Options: acts.Slots})
+	shared := map[string]bool{}
+	for _, a := range acts.Active {
+		shared[strings.TrimPrefix(a.Target, "active:")] = true
+	}
+	for _, m := range acts.Modes {
+		var own []consoleproto.ActionInfo
+		for _, a := range m.Actions {
+			if !shared[strings.TrimPrefix(a.Target, m.Mode+":")] {
+				own = append(own, a)
+			}
+		}
+		if len(own) > 0 {
+			v.Groups = append(v.Groups, TargetGroup{Label: m.Title, Options: own})
+		}
+	}
 	return v
 }
 

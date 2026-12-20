@@ -77,7 +77,7 @@ CyberHUD treats the three screens as a single virtual panel. Each screen can dis
 | `BUT1` | KEY1 | GPIO25 |
 | `BUT2` | KEY2 | GPIO26 |
 
-Both inputs are active-low with internal pull-ups enabled by the HAT hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, KEY1 and KEY2 run the showing mode's first and second actions.
+Both inputs are active-low with internal pull-ups enabled by the HAT hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, KEY1 and KEY2 run the current mode's first and second actions.
 
 ## Troubleshooting
 

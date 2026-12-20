@@ -42,13 +42,13 @@ A binding's target is one of:
 | `global:prev` | Switch the focused region to its previous mode |
 | `global:pause` | Pause the display; press again to resume |
 | `global:switch:<mode>` | Switch the focused region to `<mode>`, if the region allows it |
-| `active:<action>` | Run that action on whichever mode is showing; nothing happens in a mode without it |
-| `modeAction[<n>]` | Run action `n` (from 0) of whichever mode is showing |
-| `<mode>:<action>` | Run one of that mode's actions, only while that mode is showing |
+| `active:<action>` | Run that action on the current mode; nothing happens in a mode without it |
+| `modeAction[<n>]` | Run action `n` (from 0) of the current mode |
+| `<mode>:<action>` | Run one of that mode's actions, only while it is the current mode |
 
 Modes share action IDs where they do the same thing. For example, every mode with sub-styles offers `next_style`, so `active:next_style` cycles the style of whatever is on screen. An action ID has one label in every mode that offers it.
 
-Each mode lists its actions in order of importance. `modeAction[0]` is the showing mode's most important action. For a mode with sub-styles, that action is "Next style". Each mode's page lists its action IDs, which you bind as `active:<action>` or `<mode>:<action>`. The daemon reports every target:
+Each mode lists its actions in order of importance. `modeAction[0]` is the current mode's most important action. For a mode with sub-styles, that action is "Next style". Each mode's page lists its action IDs, which you bind as `active:<action>` or `<mode>:<action>`. The daemon reports every target:
 
 ```sh
 cyberhudctl input actions
@@ -64,11 +64,11 @@ Until you save bindings for a panel, the daemon uses a starting set built from t
 
 - `UP` press: previous mode.
 - `DOWN` press: next mode.
-- Every other input, in the order the panel declares them, presses the showing mode's actions in turn: `modeAction[0]`, `modeAction[1]`, and so on.
+- Every other input, in the order the panel declares them, presses the current mode's actions in turn: `modeAction[0]`, `modeAction[1]`, and so on.
 
 ## Changing bindings
 
-Bind and unbind gestures from `cyberhudctl` or the **input bindings** panel of the web UI. The web UI offers the global actions, each showing-mode action once, and the showing mode's actions by position. Targets tied to one mode are available from `cyberhudctl` and the config file. Changes take effect at once. The daemon rejects a binding whose input, gesture, mode or action does not exist, and says which part is wrong.
+Bind and unbind gestures from `cyberhudctl` or the **input bindings** panel of the web UI. The web UI offers the global actions, each action two or more modes share once for the current mode, the current mode's actions by position, and, under each mode's name, the actions only that mode has. Changes take effect at once. The daemon rejects a binding whose input, gesture, mode or action does not exist, and says which part is wrong.
 
 ```sh
 cyberhudctl input bindings                          # the live bindings
