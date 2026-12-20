@@ -173,17 +173,16 @@ Perfect for **wall-mounted displays** or **always-on status dashboards**.
     │ System Info     │
     │ Pin Planner     │
     └─────────────────┘
-  [K1]open [K2]▲ [K3]▼
 ```
 
-Browse modes with joystick/buttons and select with KEY1.
+### On-Display Control (if buttons/joystick present)
 
-### On-Display Menu (if buttons/joystick present)
+Each mode advertises actions, and you bind your panel's inputs to them. Until you do:
 
-- **Joystick/KEY2** – Move cursor up
-- **Joystick Down/KEY3** – Move cursor down
-- **Joystick Press/KEY1** – Select menu item
-- See [Control](README.md#control) for complete key map
+- **Joystick up / down** – Previous / next mode
+- **Other inputs** – The showing mode's actions, in order (for the menu: next entry, previous entry)
+
+List and change bindings with `cyberhudctl input bindings` and `cyberhudctl input bind`. See [Input Bindings](ghpages/docs/configuration/input-bindings.md).
 
 ### Remote Control (CLI or socket)
 
@@ -358,17 +357,16 @@ ls -la /dev/spi* /dev/i2c*
 **Solution:**
 
 1. **Check input pins are wired** – Verify physical connections
-2. **Override if needed** – Use `-input-key1`, `-input-key2`, etc.
-3. **Fall back to display-only** – Use `waveshare-2.2` or `-noinput` flag
+2. **Check the bindings** – `cyberhudctl input bindings`; an unbound input does nothing
+3. **Override pins if needed** – Use `-inputs` with input IDs
+4. **Fall back to display-only** – Use `waveshare-2.2` or `-noinput` flag
 
-Example with custom key pins:
+Example with custom pins:
 
 ```sh
 sudo ./cyberhudd \
   -panel waveshare-1.3hat \
-  -input-key1 GPIO5 \
-  -input-key2 GPIO6 \
-  -input-key3 GPIO13
+  -inputs BUT1=GPIO5,BUT2=GPIO6,BUT3=GPIO13
 ```
 
 ### "STEMMA QT / QWIIC devices not appearing"

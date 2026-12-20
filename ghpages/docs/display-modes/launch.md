@@ -86,10 +86,13 @@ Works on all panels with room for at least two rows of eight characters. The sam
 | ColorFast | Fast-refresh color TFT | Fully supported, stderr in red, status in amber |
 | ColorSlow | Slow-refresh color | Fully supported, redraws as output arrives, stderr in red, status in amber |
 
-| Input | Action |
-|-------|--------|
-| K1 / Primary | Navigate to the dashboard mode |
-| K2 / Secondary | Clear the output buffer |
+## Actions
+
+Launch advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Clear output | `launch:clear` | Discard the buffered output |
 
 !!! warning
     A chatty command redraws the panel on every line. On slow-refresh panels, prefer a command that prints occasionally or use `on_exit=restart` with a long `restart_ms`.

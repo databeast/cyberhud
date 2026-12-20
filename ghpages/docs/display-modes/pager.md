@@ -108,7 +108,15 @@ The pager mode adapts its rendering strategy based on the panel's capability cla
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320) | Fully supported — scroll, typer, or smooth sub-style with monochrome text on color surface |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300) | Fully supported — page-transition mode with static frames between updates |
 
-The pager is non-interactive and does not require buttons or joystick input. All panels are supported regardless of input controls or resolution — the font is automatically fitted to the available display area.
+All panels are supported regardless of input controls or resolution — the font is automatically fitted to the available display area.
+
+## Actions
+
+The pager advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Next style | `pager:next_style` | Switch to the next sub-style; the animation changes on the next frame |
 
 ## Related Pages
 

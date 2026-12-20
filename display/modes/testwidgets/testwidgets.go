@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/modeapi"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -32,15 +31,6 @@ var (
 	colorBackground = color.RGBA{0x00, 0x00, 0x00, 0xFF}
 	colorLabel      = color.RGBA{0xFF, 0xFF, 0x00, 0xFF}
 )
-
-// Handler implements modeapi.Handler for the testwidgets mode (no-op, non-interactive).
-type Handler struct{}
-
-// HandleAction returns a zero-value Result for all actions since the testwidgets
-// mode is non-interactive.
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	return modeapi.Result{}
-}
 
 // galleryEntry returns the entry the gallery shows at instant now.
 func galleryEntry(now time.Time) entry {

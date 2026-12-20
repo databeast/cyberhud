@@ -70,21 +70,14 @@ CyberHUD treats the three screens as a single virtual panel. Each screen can dis
 | RST (Reset) | GPIO23 | Active-low reset |
 | Backlight | GPIO12 | PWM-capable; high = on |
 
-### Input Keys
-
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| KEY1 | GPIO25 | Physical button 1 |
-| KEY2 | GPIO26 | Physical button 2 |
-
 ## Input Details
 
-| Input | GPIO Pin | Description |
-|-------|----------|-------------|
-| KEY1 | GPIO25 | User button 1, active-low |
-| KEY2 | GPIO26 | User button 2, active-low |
+| Input ID | Label | GPIO Pin |
+|----------|-------|----------|
+| `BUT1` | KEY1 | GPIO25 |
+| `BUT2` | KEY2 | GPIO26 |
 
-Both inputs are active-low with internal pull-ups enabled by the HAT hardware.
+Both inputs are active-low with internal pull-ups enabled by the HAT hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, KEY1 and KEY2 run the showing mode's first and second actions.
 
 ## Troubleshooting
 

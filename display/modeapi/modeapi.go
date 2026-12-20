@@ -1,6 +1,6 @@
 // Package modeapi is the contract between display modes and the code that
-// hosts them: the mode instance interface, mode identifiers, and the input
-// action types. The region, the mode registry and the runtime all import it,
+// hosts them: the mode instance interface, mode identifiers, and the Actor
+// interface through which a mode's advertised actions are invoked. The region, the mode registry and the runtime all import it,
 // and it imports none of them, so none of them has to import another to talk
 // about a mode.
 package modeapi
@@ -31,9 +31,7 @@ type ModeInstance interface {
 	// happens after Deactivate returns.
 	Deactivate()
 
-	// ActionHandler returns the input handler for this instance, or nil when
-	// the mode does not respond to input.
-	ActionHandler() Handler
+	// A mode that advertises actions also implements Actor.
 
 	// BuildView produces the rendering output for the current frame.
 	//

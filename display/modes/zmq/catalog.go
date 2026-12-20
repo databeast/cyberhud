@@ -12,6 +12,7 @@ func init() {
 		Summary:  "Live ZeroMQ message stream with JSON field filtering.",
 		Order:    37,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 	policy.Register("Query or set ZMQ display mode options.")
 }

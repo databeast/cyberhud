@@ -50,60 +50,18 @@ The triple-screen panel uses three SPI displays on separate chip-selects:
 
 ## Input Pin Defaults
 
-Panels with onboard buttons or joysticks have these default input pin mappings:
+Panels with onboard buttons or joysticks declare these inputs, by input ID. Override or add a pin with `display.inputs` or `-inputs` (see [Input Bindings](../configuration/input-bindings.md)).
 
-### waveshare-1.3hat (3 buttons + joystick)
-
-| Input | Pin |
-|-------|------|
-| Key1 | GPIO5 |
-| Key2 | GPIO6 |
-| Key3 | GPIO13 |
-| Up | GPIO19 |
-| Down | GPIO21 |
-| Left | GPIO16 |
-| Right | GPIO20 |
-| Press | GPIO26 |
-
-### waveshare-1.44 (3 buttons + joystick)
-
-| Input | Pin |
-|-------|------|
-| Key1 | GPIO21 |
-| Key2 | GPIO20 |
-| Key3 | GPIO16 |
-| Up | GPIO6 |
-| Down | GPIO19 |
-| Left | GPIO5 |
-| Right | GPIO26 |
-| Press | GPIO13 |
-
-### waveshare-1.3-oled-hat (3 buttons + joystick)
-
-| Input | Pin |
-|-------|------|
-| Key1 | GPIO21 |
-| Key2 | GPIO20 |
-| Key3 | GPIO16 |
-| Up | GPIO19 |
-| Down | GPIO6 |
-| Left | GPIO5 |
-| Right | GPIO26 |
-| Press | GPIO13 |
-
-### waveshare-triple-screen (2 buttons)
-
-| Input | Pin |
-|-------|------|
-| Key1 | GPIO25 |
-| Key2 | GPIO26 |
-
-### adafruit-2.13-ssd1680 (2 buttons)
-
-| Input | Pin |
-|-------|------|
-| Key1 | GPIO5 |
-| Key2 | GPIO6 |
+| Panel | `UP` | `DOWN` | `LEFT` | `RIGHT` | `OK` | `BUT1` | `BUT2` | `BUT3` | `BUT4` |
+|-------|------|--------|--------|---------|------|--------|--------|--------|--------|
+| `waveshare-1.3hat` | GPIO6 | GPIO19 | GPIO5 | GPIO26 | GPIO13 | GPIO21 | GPIO20 | GPIO16 | — |
+| `waveshare-1.44` | GPIO6 | GPIO19 | GPIO5 | GPIO26 | GPIO13 | GPIO21 | GPIO20 | GPIO16 | — |
+| `waveshare-1.3-oled-hat` | GPIO6 | GPIO19 | GPIO5 | GPIO26 | GPIO13 | GPIO21 | GPIO20 | GPIO16 | — |
+| `adafruit-1.3-tft-bonnet` | GPIO17 | GPIO22 | GPIO27 | GPIO23 | GPIO4 | GPIO5 | GPIO6 | — | — |
+| `adafruit-128x64-oled-bonnet` | GPIO17 | GPIO22 | GPIO27 | GPIO23 | GPIO4 | GPIO5 | GPIO6 | — | — |
+| `pimoroni-display-hat-mini` | — | — | — | — | — | GPIO5 (A) | GPIO6 (B) | GPIO16 (X) | GPIO24 (Y) |
+| `waveshare-triple-screen` | — | — | — | — | — | GPIO25 | GPIO26 | — | — |
+| `adafruit-2.13-ssd1680` | — | — | — | — | — | GPIO5 | GPIO6 | — | — |
 
 ## SPI Bus Pin Usage
 

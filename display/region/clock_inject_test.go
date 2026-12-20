@@ -20,11 +20,10 @@ type clockedInstance struct {
 	speed       frameclock.Speed
 }
 
-func (c *clockedInstance) ID() string                             { return c.id }
-func (c *clockedInstance) Deactivate()                            {}
-func (c *clockedInstance) ActionHandler() modeapi.Handler         { return nil }
-func (c *clockedInstance) BuildView() style.ViewData              { return style.ViewData{} }
-func (c *clockedInstance) RenderCacheKey() uint32                 { return 0 }
+func (c *clockedInstance) ID() string                { return c.id }
+func (c *clockedInstance) Deactivate()               {}
+func (c *clockedInstance) BuildView() style.ViewData { return style.ViewData{} }
+func (c *clockedInstance) RenderCacheKey() uint32    { return 0 }
 func (c *clockedInstance) Activate() {
 	c.activatedAt = c.clock.Now()
 	if c.speed != 0 {

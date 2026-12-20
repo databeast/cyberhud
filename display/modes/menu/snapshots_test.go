@@ -3,7 +3,7 @@ package menu_test
 import (
 	"testing"
 
-	"github.com/databeast/cyberhud/display/modeapi"
+	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/modes/menu"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/internal/snapshot"
@@ -27,21 +27,21 @@ const framesPerPress = 15
 // frames, and back up to the top.
 func browseGIF(name string) snapshot.GIFSpec {
 	n := len(menu.Items())
-	var presses []modeapi.Action
+	var presses []action.ID
 	for i := 1; i < n; i++ {
-		presses = append(presses, modeapi.Down)
+		presses = append(presses, "next_row")
 	}
 	for i := 1; i < n; i++ {
-		presses = append(presses, modeapi.Up)
+		presses = append(presses, "prev_row")
 	}
 	p := menu.DefaultPolicy()
 	p.Substyle = ""
 	return snapshot.GIFSpec{Style: name, Options: []snapshot.SnapshotOption{
 		snapshot.WithFrameCount(framesPerPress * (len(presses) + 2)),
 		snapshot.WithPreRender(func() { menu.SetPolicy(p) }),
-		snapshot.WithActions(func(frame int) []modeapi.Action {
+		snapshot.WithActions(func(frame int) []action.ID {
 			if i := frame/framesPerPress - 1; frame%framesPerPress == 0 && i >= 0 && i < len(presses) {
-				return []modeapi.Action{presses[i]}
+				return []action.ID{presses[i]}
 			}
 			return nil
 		}),

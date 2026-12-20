@@ -41,6 +41,14 @@ type LoopControl interface {
 	// ForceOnLoop is SwitchOnLoop without the allowed-modes check, for the
 	// shutdown takeover (Req 28.3).
 	ForceOnLoop(r *Region, mode modeapi.ModeID, cause modeapi.SwitchCause) error
+	// StepOnLoop switches r to its next (delta > 0) or previous (delta < 0)
+	// allowed mode, choosing as RegionManager.Next and Prev do.
+	StepOnLoop(r *Region, delta int, cause modeapi.SwitchCause) error
+	// TogglePause pauses the render pipeline, or resumes it when paused, and
+	// reports whether it is now paused.
+	TogglePause() (paused bool)
+	// Resume resumes a paused render pipeline; it does nothing when running.
+	Resume()
 }
 
 // normalizeMode is the canonical form of a mode ID.
@@ -217,6 +225,11 @@ func (rl *RenderLoop) SwitchOnLoop(r *Region, mode modeapi.ModeID, cause modeapi
 // ForceOnLoop implements LoopControl.
 func (rl *RenderLoop) ForceOnLoop(r *Region, mode modeapi.ModeID, cause modeapi.SwitchCause) error {
 	return rl.rm.apply(r, switchReq{mode: string(mode), cause: cause, force: true})
+}
+
+// StepOnLoop implements LoopControl.
+func (rl *RenderLoop) StepOnLoop(r *Region, delta int, cause modeapi.SwitchCause) error {
+	return rl.rm.stepOnLoop(r, delta, cause)
 }
 
 // bootstrap activates the mode of every region that has one but no instance

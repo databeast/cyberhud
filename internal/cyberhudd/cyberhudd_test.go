@@ -24,6 +24,7 @@ import (
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panelcap"
 	"github.com/databeast/cyberhud/hardware/panels"
 	"pgregory.net/rapid"
@@ -244,7 +245,7 @@ func TestGetDisplayProfile(t *testing.T) {
 	if profile.Primary().Driver.Width != 320 || profile.Primary().Driver.Height != 240 {
 		t.Fatalf("unexpected panel size: %+v", profile.Primary().Driver)
 	}
-	if profile.Inputs.Any() {
+	if len(profile.Inputs) != 0 {
 		t.Fatal("waveshare-2.2 should default to no input pins")
 	}
 }
@@ -354,14 +355,7 @@ func TestResolveDisplayProfileAllOverrides(t *testing.T) {
 			RSTPin:     "GPIO11",
 			BLPin:      "GPIO18",
 			BusyPin:    "GPIO24",
-			InputKey1:  "GPIO5",
-			InputKey2:  "GPIO6",
-			InputKey3:  "GPIO13",
-			InputUp:    "GPIO19",
-			InputDown:  "GPIO26",
-			InputLeft:  "GPIO16",
-			InputRight: "GPIO20",
-			InputPress: "GPIO21",
+			Inputs:     map[input.ID]string{"up": "GPIO4", input.But4: "GPIO12"},
 		},
 	)
 	if err != nil {
@@ -388,13 +382,26 @@ func TestResolveDisplayProfileAllOverrides(t *testing.T) {
 	if primary.Primary().Wiring.Busy != "GPIO24" {
 		t.Fatalf("unexpected Busy pin: %q", primary.Primary().Wiring.Busy)
 	}
-	if primary.Inputs.Key1 != "GPIO5" || primary.Inputs.Key2 != "GPIO6" || primary.Inputs.Key3 != "GPIO13" {
-		t.Fatalf("unexpected key overrides: %+v", primary.Inputs)
+	pins := map[input.ID]string{}
+	for _, in := range primary.Inputs {
+		pins[in.ID] = in.Pin
 	}
-	if primary.Inputs.JoyUp != "GPIO19" || primary.Inputs.JoyDown != "GPIO26" ||
-		primary.Inputs.JoyLeft != "GPIO16" || primary.Inputs.JoyRight != "GPIO20" ||
-		primary.Inputs.JoyPressed != "GPIO21" {
-		t.Fatalf("unexpected joystick overrides: %+v", primary.Inputs)
+	if pins[input.Up] != "GPIO4" {
+		t.Fatalf("UP override not applied: %+v", primary.Inputs)
+	}
+	if pins[input.But4] != "GPIO12" {
+		t.Fatalf("BUT4 not added: %+v", primary.Inputs)
+	}
+	if pins[input.Down] != "GPIO19" {
+		t.Fatalf("an input without an override changed: %+v", primary.Inputs)
+	}
+}
+
+func TestResolveDisplayProfileRejectsInputPinUsedTwice(t *testing.T) {
+	// BUT1 (KEY1) is GPIO21 on this panel; moving UP onto it would share a pin.
+	_, err := panels.Resolve("waveshare-1.3hat", panels.Overrides{Inputs: map[input.ID]string{input.Up: "GPIO21"}})
+	if err == nil {
+		t.Fatal("expected an error for two inputs on one pin")
 	}
 }
 
@@ -431,7 +438,7 @@ func TestOLEDProfileMetadata(t *testing.T) {
 	if profile.Primary().Controller != "sh1106" {
 		t.Fatalf("expected sh1106 controller, got %q", profile.Primary().Controller)
 	}
-	if !profile.Inputs.Any() {
+	if len(profile.Inputs) == 0 {
 		t.Fatal("expected OLED HAT profile to include input pins")
 	}
 }
@@ -450,7 +457,7 @@ func TestSSD1680LandscapeProfileMetadata(t *testing.T) {
 	if profile.Primary().Wiring.Busy == "" {
 		t.Fatal("expected SSD1680 profile to include busy pin")
 	}
-	if !profile.Inputs.Any() {
+	if len(profile.Inputs) == 0 {
 		t.Fatal("expected SSD1680 profile to include button pins")
 	}
 }
@@ -472,7 +479,7 @@ func TestWaveshareTripleScreenProfileMetadata(t *testing.T) {
 	if profile.Screens[0].Policy.Default == "" || profile.Screens[1].Policy.Default == "" || profile.Screens[2].Policy.Default == "" {
 		t.Fatalf("expected per-screen defaults to be set, got left=%+v center=%+v right=%+v", profile.Screens[1], profile.Screens[0], profile.Screens[2])
 	}
-	if profile.Inputs.Key1 != "GPIO25" || profile.Inputs.Key2 != "GPIO26" {
+	if len(profile.Inputs) != 2 || profile.Inputs[0].Pin != "GPIO25" || profile.Inputs[1].Pin != "GPIO26" {
 		t.Fatalf("unexpected key mapping: %+v", profile.Inputs)
 	}
 }

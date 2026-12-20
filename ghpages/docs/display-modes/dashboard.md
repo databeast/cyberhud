@@ -24,8 +24,7 @@ Data is sourced from OS APIs at each render cycle: the hostname from the kernel,
 
 On panels with a pixel width below 128, the dashboard automatically selects a compact resolution-specific style that shows only hostname and IP, omitting rows that would be truncated. The style registry holds resolution-specific layouts for all six panel capability classes, and the best-fit style is chosen automatically based on pixel dimensions unless the user explicitly overrides it.
 
-!!! info
-    The dashboard responds to button input when available — pressing the primary button navigates to the menu, and the secondary button forces a refresh.
+The dashboard advertises no actions: it reads live data every frame, so there is nothing to refresh. To reach another mode from it, bind `global:switch:<mode>` or `global:next` (see [Input Bindings](../configuration/input-bindings.md)).
 
 ## Options
 
@@ -77,9 +76,6 @@ The dashboard is the default mode for panels without input controls. It works on
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — full color widgets with status-mapped colors and periodic refresh |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color layout, updates on data change |
 
-!!! tip
-    Even though the dashboard is non-interactive by default, panels with buttons can still use it. The primary button navigates to the menu and the secondary button triggers a data refresh.
-
 ## Related Pages
 
 - [Display Modes](index.md) — overview of all available modes
@@ -89,7 +85,7 @@ The dashboard is the default mode for panels without input controls. It works on
 - [GPIO](gpio.md) — detailed read-only GPIO pin state view
 - [System](system.md) — full system information display
 - [WiFi](wifi.md) — wireless network status (dashboard shows SSID summary)
-- [Menu](menu.md) — interactive mode selection (primary button navigates here)
+- [Menu](menu.md) — interactive mode selection
 - [Cycle](cycle.md) — automatic mode rotation including dashboard
 <!-- snapshot-gallery:start -->
 ## Snapshots

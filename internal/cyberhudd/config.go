@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/runtime/inputbindings"
 )
 
 type fileConfig struct {
@@ -19,6 +20,19 @@ type fileConfig struct {
 	Scan     string                     `json:"scan,omitempty"`
 	Display  fileDisplayConfig          `json:"display"`
 	Policies map[string]json.RawMessage `json:"policies,omitempty"` // modeID → policy JSON
+	// Input is the gesture timing.
+	Input *fileInputConfig `json:"input,omitempty"`
+	// Bindings are the input bindings, keyed by panel name, so one file
+	// holds bindings for panels that are swapped. Written by "freeze
+	// bindings".
+	Bindings map[string]inputbindings.FileTable `json:"bindings,omitempty"`
+}
+
+// fileInputConfig is the gesture timing, in milliseconds. An unset value is
+// the default.
+type fileInputConfig struct {
+	LongPressMS   *int `json:"long_press_ms,omitempty"`
+	DoublePressMS *int `json:"double_press_ms,omitempty"`
 }
 
 type fileDisplayConfig struct {
@@ -57,14 +71,9 @@ type fileDisplayConfig struct {
 	BL   string `json:"bl,omitempty"`
 	Busy string `json:"busy,omitempty"`
 
-	InputKey1  string `json:"input_key1,omitempty"`
-	InputKey2  string `json:"input_key2,omitempty"`
-	InputKey3  string `json:"input_key3,omitempty"`
-	InputUp    string `json:"input_up,omitempty"`
-	InputDown  string `json:"input_down,omitempty"`
-	InputLeft  string `json:"input_left,omitempty"`
-	InputRight string `json:"input_right,omitempty"`
-	InputPress string `json:"input_press,omitempty"`
+	// Inputs overrides or adds the panel's input pins, keyed by input ID
+	// ("UP", "BUT1", ...), for a panel wired by hand.
+	Inputs map[string]string `json:"inputs,omitempty"`
 }
 
 // orientationField represents the display.orientation JSON value, which may
@@ -153,6 +162,9 @@ func walkConfigKeys(prefix string, raw map[string]json.RawMessage, t reflect.Typ
 		if !ok {
 			*out = append(*out, prefix+key)
 			continue
+		}
+		if ft.Kind() == reflect.Pointer {
+			ft = ft.Elem()
 		}
 		if ft.Kind() == reflect.Struct {
 			var sub map[string]json.RawMessage

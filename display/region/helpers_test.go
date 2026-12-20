@@ -94,9 +94,8 @@ func (s *stubInstance) Deactivate() {
 		s.deactivateFn()
 	}
 }
-func (s *stubInstance) ActionHandler() modeapi.Handler { return nil }
-func (s *stubInstance) BuildView() style.ViewData      { return style.ViewData{} }
-func (s *stubInstance) RenderCacheKey() uint32         { return 0 }
+func (s *stubInstance) BuildView() style.ViewData { return style.ViewData{} }
+func (s *stubInstance) RenderCacheKey() uint32    { return 0 }
 func (s *stubInstance) record(ev string) {
 	if s.log != nil {
 		*s.log = append(*s.log, ev)

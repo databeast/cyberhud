@@ -27,15 +27,13 @@ This page documents the complete JSON configuration schema for the CyberHUD daem
     "rst": "",
     "bl": "",
     "busy": "",
-    "input_key1": "",
-    "input_key2": "",
-    "input_key3": "",
-    "input_up": "",
-    "input_down": "",
-    "input_left": "",
-    "input_right": "",
-    "input_press": ""
-  }
+    "inputs": {}
+  },
+  "input": {
+    "long_press_ms": 600,
+    "double_press_ms": 300
+  },
+  "bindings": {}
 }
 ```
 
@@ -48,6 +46,8 @@ This page documents the complete JSON configuration schema for the CyberHUD daem
 | `scan` | Scan | string | yes | I2C scan interval in Go duration format (e.g., `"2s"`, `"500ms"`, `"100ms"`). Controls how often the daemon re-scans I2C buses for connected STEMMA sensors. |
 | `policies` | Policies | map[string]json.RawMessage | yes | Per-mode policy snapshots. Keys are mode IDs (e.g., `"ticker"`, `"attract_bokeh"`), values are JSON objects containing mode-specific policy fields. Populated by the `cyberhudctl freeze policy` command and loaded at daemon startup. |
 | `display` | Display | fileDisplayConfig | yes | Display hardware and GPIO configuration object. See [Display Object Fields](#display-object-fields-filedisplayconfig) below. |
+| `input` | Input | *fileInputConfig | yes | Gesture timing. See [Input Timing Fields](#input-timing-fields-fileinputconfig) below. Written by `cyberhudctl freeze bindings`. |
+| `bindings` | Bindings | map[string]inputbindings.FileTable | yes | Input bindings, keyed by panel name, then input ID, then gesture (`press`, `long`, `double`), with the target as the value (e.g. `{"waveshare-1.3hat": {"UP": {"press": "global:prev"}}}`). Only the running panel's entry is loaded; invalid entries are logged and skipped. When the running panel has no entry, the starting bindings apply. Written by `cyberhudctl freeze bindings`. See [Input Bindings](input-bindings.md). |
 
 ## Display Object Fields (`fileDisplayConfig`)
 
@@ -59,7 +59,7 @@ These fields appear inside the `"display"` object and configure the panel hardwa
 |----------|----------|---------|----------|-------------|
 | `panel` | Profile | string | if `-panel` is set | Panel profile name identifying the display hardware (e.g., `"waveshare-1.3hat"`, `"st7789-320x240"`). There is no default or auto-detection. The Go field is named `Profile` but the JSON key is `panel`. |
 | `disabled` | Disabled | *bool | yes | When `true`, the daemon skips all display initialization and runs in headless mode. Omit or set `false` for normal operation. |
-| `disable_input` | DisableInput | *bool | yes | When `true`, disables button and joystick input handling even if the panel defines input pins. Useful for headless or kiosk deployments. |
+| `disable_input` | DisableInput | *bool | yes | When `true`, disables input handling even if the panel declares inputs. Useful for headless or kiosk deployments. |
 | `ppi` | PPI | *float64 | yes | Pixels-per-inch override for this deployment. When omitted or zero, the panel-level PPI is used. Affects font sizing and layout calculations. |
 
 ### Screen Orientation Fields
@@ -111,18 +111,18 @@ All GPIO pin fields accept a GPIO pin identifier string (e.g., `"GPIO25"`). An e
 
 ### Input Pin Fields
 
-Input pin fields configure GPIO pins for physical buttons and joystick controls. All accept a GPIO pin identifier string.
+| JSON Key | Go Field | Go Type | Optional | Description |
+|----------|----------|---------|----------|-------------|
+| `inputs` | Inputs | map[string]string | yes | Overrides or adds the panel's input pins, keyed by input ID (`UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BUT1` … or a panel's own ID), with a GPIO pin name as the value (e.g. `{"UP": "GPIO21", "BUT1": "GPIO5"}`). An ID the panel does not declare is added. The `-inputs` flag (`UP=GPIO21,BUT1=GPIO5`) overrides it. |
+
+## Input Timing Fields (`fileInputConfig`)
+
+These fields appear inside the top-level `"input"` object.
 
 | JSON Key | Go Field | Go Type | Optional | Description |
 |----------|----------|---------|----------|-------------|
-| `input_key1` | InputKey1 | string | yes | Button 1 (Key1) GPIO pin. Typically mapped to the top or primary action button. |
-| `input_key2` | InputKey2 | string | yes | Button 2 (Key2) GPIO pin. Typically mapped to the middle or secondary action button. |
-| `input_key3` | InputKey3 | string | yes | Button 3 (Key3) GPIO pin. Typically mapped to the bottom or tertiary action button. |
-| `input_up` | InputUp | string | yes | Joystick up direction GPIO pin. |
-| `input_down` | InputDown | string | yes | Joystick down direction GPIO pin. |
-| `input_left` | InputLeft | string | yes | Joystick left direction GPIO pin. |
-| `input_right` | InputRight | string | yes | Joystick right direction GPIO pin. |
-| `input_press` | InputPress | string | yes | Joystick press/center button GPIO pin. Acts as the primary select action in menu navigation. |
+| `long_press_ms` | LongPressMS | *int | yes | How long an input must be held to be a long press, in milliseconds. Default 600. |
+| `double_press_ms` | DoublePressMS | *int | yes | How soon after the first release a second press must come to be a double press, in milliseconds. Default 300. |
 
 ## Default Value Conventions
 

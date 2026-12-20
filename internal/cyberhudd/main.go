@@ -23,6 +23,7 @@
 package cyberhudd
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -42,9 +43,11 @@ import (
 	stemmapkg "github.com/databeast/cyberhud/display/modes/stemma"
 	"github.com/databeast/cyberhud/display/region"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
 	"github.com/databeast/cyberhud/runtime/console"
+	"github.com/databeast/cyberhud/runtime/inputbindings"
 	"periph.io/x/host/v3"
 )
 
@@ -87,14 +90,8 @@ func Main() {
 		"override the e-ink display busy GPIO pin name")
 	displayPPI := flag.Float64("display-ppi", 0,
 		"Override PPI for the display panel (0 = use panel/config default)")
-	inputKey1 := flag.String("input-key1", "", "override GPIO pin name for KEY1")
-	inputKey2 := flag.String("input-key2", "", "override GPIO pin name for KEY2")
-	inputKey3 := flag.String("input-key3", "", "override GPIO pin name for KEY3")
-	inputUp := flag.String("input-up", "", "override GPIO pin name for D-pad up")
-	inputDown := flag.String("input-down", "", "override GPIO pin name for D-pad down")
-	inputLeft := flag.String("input-left", "", "override GPIO pin name for D-pad left")
-	inputRight := flag.String("input-right", "", "override GPIO pin name for D-pad right")
-	inputPress := flag.String("input-press", "", "override GPIO pin name for D-pad press")
+	inputPins := flag.String("inputs", "",
+		"override or add input GPIO pins by input ID, comma-separated (e.g. UP=GPIO21,BUT1=GPIO5)")
 	listPanels := flag.Bool("list-panels", false,
 		"print the built-in panel names, one per line, and exit")
 	bootConfigPanel := flag.String("boot-config", "",
@@ -134,8 +131,7 @@ func Main() {
 		width: displayWidth, height: displayHeight, xOffset: displayXOffset, yOffset: displayYOffset,
 		madctl: displayMADCTL, rotate: displayRotate, ppi: displayPPI,
 		dc: displayDC, rst: displayRST, bl: displayBL, busy: displayBusy,
-		key1: inputKey1, key2: inputKey2, key3: inputKey3,
-		up: inputUp, down: inputDown, left: inputLeft, right: inputRight, press: inputPress,
+		inputs: inputPins,
 	}, seenFlags(), file)
 	if err != nil {
 		log.Fatalf("config: %v", err)
@@ -160,7 +156,7 @@ func Main() {
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 	log.Printf("CYBERHUD DAEMON STARTING")
 	log.Printf("  Panel:       %s (%s, %dx%d)", profile.Name, profile.ControllerName(), profile.Primary().Driver.Width, profile.Primary().Driver.Height)
-	if !rc.Display.NoInput && profile.Inputs.Any() {
+	if !rc.Display.NoInput && len(profile.Inputs) > 0 {
 		log.Printf("  Input:       enabled")
 	} else if !rc.Display.NoInput {
 		log.Printf("  Input:       no pins configured (using passive mode)")
@@ -215,6 +211,18 @@ func Main() {
 		log.Printf("loaded %d mode policies from config", len(rc.Policies))
 	}
 
+	// ── Input bindings ────────────────────────────────────────────────────
+	// The recognizer is armed from the bindings, so it waits to tell
+	// gestures apart only where more than one is bound on an input.
+	var (
+		recognizer *input.Recognizer
+		bindings   *inputbindings.Store
+	)
+	if !headless && len(profile.Inputs) > 0 {
+		recognizer = input.NewRecognizer(rc.Timing)
+		bindings = inputbindings.NewStore(profile.Name, profile.Inputs, loadBindings(rc, profile), recognizer.Arm)
+	}
+
 	// Register the PolicyStore as the centralized policy change listener.
 	// Whenever any mode's CmdHandler applies key=value changes, the updated
 	// policy snapshot is automatically captured in the PolicyStore.
@@ -246,13 +254,21 @@ func Main() {
 		errCh := make(chan error, 1)
 		go func() {
 			defer close(done)
-			errCh <- runDisplayWithRegions(stopUI, profile, !rc.Display.NoInput, *spiDevice, rc.Display.PPI, rc.Display.Layout, policyStore.RestoreInto,
+			errCh <- runDisplayWithRegions(stopUI, profile, !rc.Display.NoInput, recognizer, bindings, *spiDevice, rc.Display.PPI, rc.Display.Layout, policyStore.RestoreInto,
 				func(rm *region.RegionManager, fp *region.FlushPath) { boundCh <- boundDisplay{rm, fp} })
 		}()
 		select {
 		case b := <-boundCh:
 			display, orient = b.rm, b.fp
 			cyclemode.WireControl(modeControl{b.rm})
+			// A policy change from the console or web shows at once, so it
+			// resumes a paused display. Mode and layout switches resume it by
+			// themselves.
+			rm := b.rm
+			catalog.OnPolicyChange = func(modeID string, data json.RawMessage) {
+				policyStore.Set(modeID, data)
+				rm.RequestResume()
+			}
 		case err := <-errCh:
 			if err == nil {
 				err = errors.New("the display stopped before it started")
@@ -274,6 +290,9 @@ func Main() {
 		}
 		return panels.BuildPinReport(profile)
 	}, display, orient, rc.Dump, policyStore, console.NewConfigFile(*configPath))
+	if bindings != nil {
+		consoleServer.SetInputControl(inputControl{bindings, recognizer})
+	}
 	if err := consoleServer.Start(); err != nil {
 		log.Printf("console server: %v", err)
 		close(stopUI)
@@ -291,6 +310,30 @@ func Main() {
 	close(stopUI)
 	waitDisplay(done)
 	log.Printf("shutdown complete")
+}
+
+// inputControl is the console's view of the running panel's input: the live
+// bindings, and the recognizer's gesture timing.
+type inputControl struct {
+	*inputbindings.Store
+	*input.Recognizer
+}
+
+// loadBindings is the panel's bindings: the config file's, with each invalid
+// entry logged and skipped, or the baseline when the file has none for the
+// panel.
+func loadBindings(rc ResolvedConfig, profile panels.Definition) inputbindings.Table {
+	ft, ok := rc.BindingsFor(profile.Name)
+	if !ok {
+		log.Printf("input: no bindings configured for panel %q; using the baseline", profile.Name)
+		return inputbindings.Baseline(profile.Inputs)
+	}
+	table, errs := inputbindings.FromFile(profile.Inputs, ft)
+	for _, err := range errs {
+		log.Printf("WARNING: config bindings.%s: %v (ignored)", profile.Name, err)
+	}
+	log.Printf("input: loaded %d binding(s) for panel %q", len(table), profile.Name)
+	return table
 }
 
 // displayStopTimeout caps how long shutdown waits for the display goroutine to

@@ -38,7 +38,7 @@ const (
 )
 
 // PinAssignment is one GPIO a panel claims and what for: Label is
-// "display_dc", "input_key1" and the like (a multi-screen panel's screens are
+// "display_dc", "input_up" (an input is "input_" and its lowercase ID) and the like (a multi-screen panel's screens are
 // "display0_", "display1_"...), GPIO the pin's name.
 type PinAssignment struct {
 	Label string
@@ -193,14 +193,9 @@ func (d Definition) PinAssignments() []PinAssignment {
 		add(tag+"_busy", string(s.Wiring.Busy))
 	}
 
-	add("input_key1", d.Inputs.Key1)
-	add("input_key2", d.Inputs.Key2)
-	add("input_key3", d.Inputs.Key3)
-	add("input_up", d.Inputs.JoyUp)
-	add("input_down", d.Inputs.JoyDown)
-	add("input_left", d.Inputs.JoyLeft)
-	add("input_right", d.Inputs.JoyRight)
-	add("input_press", d.Inputs.JoyPressed)
+	for _, in := range d.Inputs {
+		add("input_"+strings.ToLower(string(in.ID)), in.Pin)
+	}
 	return assignments
 }
 

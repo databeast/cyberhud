@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 
 	// Side-effect imports to trigger init() registration.
@@ -91,28 +92,26 @@ func TestInputPinAssignments(t *testing.T) {
 		t.Fatalf("panels.Get error: %v", err)
 	}
 
-	checks := []struct {
-		name string
-		got  string
-		want string
-	}{
-		{"Key1", def.Inputs.Key1, panels.GPIO21},
-		{"Key2", def.Inputs.Key2, panels.GPIO20},
-		{"Key3", def.Inputs.Key3, panels.GPIO16},
-		{"JoyUp", def.Inputs.JoyUp, panels.GPIO6},
-		{"JoyDown", def.Inputs.JoyDown, panels.GPIO19},
-		{"JoyLeft", def.Inputs.JoyLeft, panels.GPIO5},
-		{"JoyRight", def.Inputs.JoyRight, panels.GPIO26},
-		{"JoyPressed", def.Inputs.JoyPressed, panels.GPIO13},
+	want := map[input.ID]string{
+		input.Up:    panels.GPIO6,
+		input.Down:  panels.GPIO19,
+		input.OK:    panels.GPIO13,
+		input.But1:  panels.GPIO21,
+		input.But2:  panels.GPIO20,
+		input.But3:  panels.GPIO16,
+		input.Left:  panels.GPIO5,
+		input.Right: panels.GPIO26,
 	}
-	for _, c := range checks {
-		if c.got != c.want {
-			t.Errorf("Inputs.%s = %q, want %q", c.name, c.got, c.want)
+	if len(def.Inputs) != len(want) {
+		t.Fatalf("panel declares %d inputs, want %d: %+v", len(def.Inputs), len(want), def.Inputs)
+	}
+	for _, in := range def.Inputs {
+		if in.Pin != want[in.ID] {
+			t.Errorf("input %s pin = %q, want %q", in.ID, in.Pin, want[in.ID])
 		}
-	}
-
-	if !def.Inputs.Any() {
-		t.Errorf("Inputs.Any() = false, want true")
+		if in.Label == "" {
+			t.Errorf("input %s has no label", in.ID)
+		}
 	}
 }
 
@@ -134,21 +133,21 @@ func TestPinConflictReporting(t *testing.T) {
 	if !strings.Contains(notice, "unavailable") {
 		t.Errorf("notice does not contain \"unavailable\": %q", notice)
 	}
-	if !strings.Contains(notice, "input_press") {
-		t.Errorf("notice does not contain \"input_press\": %q", notice)
+	if !strings.Contains(notice, "input_ok") {
+		t.Errorf("notice does not contain \"input_ok\": %q", notice)
 	}
 
 	report := panels.BuildPinReport(def)
 
-	// GPIO13 connector should show conflict with input_press.
+	// GPIO13 connector should show conflict with the joystick press (OK).
 	if !strings.Contains(report, "3-pin connector GPIO13") {
 		t.Errorf("BuildPinReport missing \"3-pin connector GPIO13\"")
 	}
 	if !strings.Contains(report, "conflict") {
 		t.Errorf("BuildPinReport missing \"conflict\" status")
 	}
-	if !strings.Contains(report, "input_press") {
-		t.Errorf("BuildPinReport missing \"input_press\" conflict reference")
+	if !strings.Contains(report, "input_ok") {
+		t.Errorf("BuildPinReport missing \"input_ok\" conflict reference")
 	}
 
 	// GPIO18 connector should be free.

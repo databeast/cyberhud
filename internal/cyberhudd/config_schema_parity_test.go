@@ -24,6 +24,8 @@ func TestConfigSchemaParity(t *testing.T) {
 	displayKeys := extractJSONKeys(reflect.TypeOf(fileDisplayConfig{}))
 	// display.layout holds region entries, whose keys are documented too.
 	displayKeys = append(displayKeys, extractJSONKeys(reflect.TypeOf(region.SliceConfig{}))...)
+	// The top-level input object's gesture timing keys are documented too.
+	displayKeys = append(displayKeys, extractJSONKeys(reflect.TypeOf(fileInputConfig{}))...)
 
 	// The "display" key is a nested struct in fileConfig, so it appears as a
 	// top-level key. Its children are the displayKeys.

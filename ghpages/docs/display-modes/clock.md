@@ -193,7 +193,7 @@ The clock mode optimizes vertical space automatically:
 
 ## Panel Compatibility
 
-The clock mode is non-interactive and works on all panels regardless of input controls. It does not require buttons, joystick, or any specific resolution — the selected style adapts its rendering to fit the available display area. On monochrome panels, color information is discarded and all text renders in the native foreground color. On slow-refresh panels, the blink_colon feature is automatically suppressed to avoid excessive redraws.
+The clock mode works on all panels regardless of input controls. It does not require inputs or any specific resolution — the selected style adapts its rendering to fit the available display area. On monochrome panels, color information is discarded and all text renders in the native foreground color. On slow-refresh panels, the blink_colon feature is automatically suppressed to avoid excessive redraws.
 
 | Capability | Description | Behavior |
 |---|---|---|
@@ -206,6 +206,14 @@ The clock mode is non-interactive and works on all panels regardless of input co
 
 !!! tip
     Use `show_seconds=false` and `blink_colon=false` on battery-powered setups to reduce redraw frequency from once per second to once per minute.
+
+## Actions
+
+The clock advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Next style | `clock:next_style` | Switch to the next sub-style |
 
 ## Related Pages
 

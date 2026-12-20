@@ -177,7 +177,18 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze policy                    # save all mode policies (daemon-side)")
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze layout                    # save sliced screen layouts to display.layout")
 	fmt.Fprintln(w, "  cyberhudctl [flags] freeze orientation               # save screen orientations to display.orientation")
-	fmt.Fprintln(w, "  cyberhudctl [flags] freeze all                       # save policies, layouts (with region modes) and orientations")
+	fmt.Fprintln(w, "  cyberhudctl [flags] freeze bindings                  # save the input bindings and gesture timing")
+	fmt.Fprintln(w, "  cyberhudctl [flags] freeze all                       # save policies, layouts (with region modes), orientations and bindings")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Input bindings (a gesture on a panel input invokes an action):")
+	fmt.Fprintln(w, "  cyberhudctl [flags] input list                       # the panel's inputs")
+	fmt.Fprintln(w, "  cyberhudctl [flags] input actions                    # every bindable target")
+	fmt.Fprintln(w, "  cyberhudctl [flags] input bindings                   # the live bindings")
+	fmt.Fprintln(w, "  cyberhudctl [flags] input bind <input> <press|long|double> <target>")
+	fmt.Fprintln(w, "  cyberhudctl [flags] input unbind <input> <press|long|double>")
+	fmt.Fprintln(w, "  cyberhudctl [flags] input timing [long=<ms>] [double=<ms>]")
+	fmt.Fprintln(w, "  Targets: global:next, global:prev, global:pause, global:switch:<mode>,")
+	fmt.Fprintln(w, "           <mode>:<action>, modeAction[<n>] (the active mode's action n)")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Mode data commands:")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display ticker set <text>")
@@ -206,6 +217,43 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "Flags:")
 	fmt.Fprintln(w, "  -socket   Unix socket path (default /run/cyberhudd/console.sock)")
 	fmt.Fprintln(w, "  -timeout  socket timeout (default 2s)")
+}
+
+// inputCommand routes "input <sub> ..." to its protocol command.
+func inputCommand(args []string) (string, bool, error) {
+	usage := errors.New("usage: input <list|actions|bindings|bind|unbind|timing> ...")
+	if len(args) == 0 {
+		return "", false, usage
+	}
+	sub := strings.ToLower(args[0])
+	if sub != "timing" {
+		spec, known := inputArgs[sub]
+		if !known {
+			return "", false, usage
+		}
+		if len(args) != spec.n {
+			return "", false, fmt.Errorf("usage: %s", spec.usage)
+		}
+	}
+	parts := make([]string, 0, len(args)+1)
+	parts = append(parts, "input")
+	for _, a := range args {
+		parts = append(parts, strings.TrimSpace(a))
+	}
+	return strings.Join(parts, " "), false, nil
+}
+
+// inputArgs is, for each input sub-command with a fixed argument count, that
+// count (the sub-command included) and its usage line.
+var inputArgs = map[string]struct {
+	n     int
+	usage string
+}{
+	"list":     {1, "input list"},
+	"actions":  {1, "input actions"},
+	"bindings": {1, "input bindings"},
+	"bind":     {4, "input bind <input> <press|long|double> <target>"},
+	"unbind":   {3, "input unbind <input> <press|long|double>"},
 }
 
 // runLocal runs a command protocolCommand marked local, without the daemon.
@@ -372,10 +420,16 @@ func protocolCommand(args []string) (string, bool, error) {
 		if len(args) == 2 && strings.ToLower(args[1]) == "orientation" {
 			return "freeze orientation", false, nil
 		}
+		if len(args) == 2 && strings.ToLower(args[1]) == "bindings" {
+			return "freeze bindings", false, nil
+		}
 		if len(args) == 2 && strings.ToLower(args[1]) == "all" {
 			return "freeze all", false, nil
 		}
-		return "", false, errors.New("usage: freeze | freeze policy | freeze layout | freeze orientation | freeze all")
+		return "", false, errors.New("usage: freeze | freeze policy | freeze layout | freeze orientation | freeze bindings | freeze all")
+
+	case "input":
+		return inputCommand(args[1:])
 
 	case "policy":
 		if len(args) < 2 {

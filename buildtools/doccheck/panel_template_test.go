@@ -10,7 +10,7 @@ import (
 // TestPanelPageTemplate validates Property 4: Panel Page Template Conformance.
 // For each registered panel, it verifies that the documentation page contains
 // required sections in the prescribed order, and that the "Input Details"
-// section is present only when the panel defines InputPins.
+// section is present only when the panel declares inputs.
 func TestPanelPageTemplate(t *testing.T) {
 	projectRoot := filepath.Join("..", "..")
 	docsDir := filepath.Join(projectRoot, "ghpages", "docs", "getting-started")
@@ -29,7 +29,7 @@ func TestPanelPageTemplate(t *testing.T) {
 
 	for _, p := range allPanels() {
 		panelName := p.Name
-		expectInputs := p.Inputs.Any()
+		expectInputs := len(p.Inputs) > 0
 		docFile := p.DocPage() + ".md"
 
 		// Skip if we already validated this doc file (grouped panels).
@@ -73,11 +73,11 @@ func TestPanelPageTemplate(t *testing.T) {
 				indexOfHeading(headings, "Buttons & Joystick") != -1
 
 			if expectInputs && !hasInputDetails {
-				t.Errorf("panel %q has InputPins but page %s is missing \"Input Details\" section",
+				t.Errorf("panel %q declares inputs but page %s is missing \"Input Details\" section",
 					panelName, docFile)
 			}
 			if !expectInputs && hasInputDetails {
-				t.Errorf("panel %q has no InputPins but page %s contains \"Input Details\" section",
+				t.Errorf("panel %q declares no inputs but page %s contains \"Input Details\" section",
 					panelName, docFile)
 			}
 		})

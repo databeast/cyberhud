@@ -13,6 +13,7 @@ func init() {
 		Summary:  "Live serial console monitor with auto-select and configurable port/baud.",
 		Order:    36,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 	policy.Register("Inspect and configure the live serial monitor.")
 }

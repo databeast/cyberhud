@@ -23,7 +23,6 @@ func (i *instance) Activate() {} // testpattern has no background work
 
 func (i *instance) Deactivate() {} // testpattern has no background work
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
 
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()

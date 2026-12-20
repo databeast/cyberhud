@@ -24,6 +24,13 @@
 //	display prev <region>                    – switch region to previous mode
 //	display <mode> [args...]                – mode-specific data commands (ticker, image, etc.)
 //	config dump                             – dump runtime configuration as JSON
+//	input list                              – the running panel's inputs (JSON)
+//	input actions                           – every bindable target: global, slots, mode actions (JSON)
+//	input bindings                          – the live bindings (JSON)
+//	input bind <input> <gesture> <target>   – bind a gesture to a target
+//	input unbind <input> <gesture>          – remove a binding
+//	input timing [long=<ms>] [double=<ms>]  – query or set gesture timing
+//	freeze [policy|layout|orientation|bindings|all] – save live settings to the config file
 //	help [modes]                            – show command help
 //	quit / exit                             – close the connection
 package console
@@ -95,6 +102,7 @@ const (
 	freezePolicy      = "policy"
 	freezeLayout      = "layout"
 	freezeOrientation = "orientation"
+	freezeBindings    = "bindings"
 	freezeAll         = "all"
 )
 
@@ -141,6 +149,7 @@ type Server struct {
 	runtimeConfig func() string
 	policyStore   PolicyStoreAccess
 	config        *ConfigFile
+	input         InputControl // nil when the running panel has no inputs
 	listener      net.Listener
 	wg            sync.WaitGroup
 	stopOnce      sync.Once
@@ -354,6 +363,9 @@ func (s *Server) dispatch(line string) string {
 	case consoleproto.Config:
 		return s.handleConfig(parts[1:])
 
+	case consoleproto.Input:
+		return s.handleInput(parts[1:])
+
 	default:
 		return msgUnknownVerb
 	}
@@ -431,10 +443,12 @@ func (s *Server) handleFreeze(args []string) string {
 		build = s.layoutChange
 	case len(args) == 1 && strings.ToLower(args[0]) == freezeOrientation:
 		build = s.orientationChange
+	case len(args) == 1 && strings.ToLower(args[0]) == freezeBindings:
+		build = s.bindingsChange
 	case len(args) == 1 && strings.ToLower(args[0]) == freezeAll:
 		build = s.allChanges
 	default:
-		return "ERR usage: freeze [policy|layout|orientation|all]"
+		return "ERR usage: freeze [policy|layout|orientation|bindings|all]"
 	}
 	if s.config == nil || s.config.Path() == "" {
 		return "ERR config path not configured"
@@ -469,6 +483,12 @@ func (s *Server) allChanges(c *ConfigChange) string {
 	}
 	if s.orient != nil && len(s.orient.Orientations()) > 0 {
 		if msg := s.orientationChange(c); msg != "" {
+			return msg
+		}
+		saved = true
+	}
+	if s.input != nil {
+		if msg := s.bindingsChange(c); msg != "" {
 			return msg
 		}
 		saved = true
@@ -523,6 +543,16 @@ func (s *Server) layoutChange(c *ConfigChange) string {
 		c.Layout = map[string][]region.SliceConfig{}
 	}
 	return ""
+}
+
+// requestResume resumes a paused display after a change to what it shows
+// that does not pass through the switch queue. Mode and layout switches
+// resume it by themselves; policy changes resume it through the daemon's
+// policy hook.
+func (s *Server) requestResume() {
+	if r, ok := s.display.(interface{ RequestResume() }); ok {
+		r.RequestResume()
+	}
 }
 
 func (s *Server) handleDisplayPolicy(args []string) string {
@@ -650,6 +680,7 @@ func (s *Server) handleDisplay(args []string) string {
 			if err := s.display.SetRegionOrientation(r.Name(), orient); err != nil {
 				return fmt.Sprintf("ERR %v", err)
 			}
+			s.requestResume()
 			// The region's screen is laid out again, which renames a screen's
 			// unsliced region to <screen>.0, so echo the target as given.
 			return fmt.Sprintf("OK region=%s orientation=%s", strings.ToLower(args[1]), orient)
@@ -665,6 +696,7 @@ func (s *Server) handleDisplay(args []string) string {
 		if !applied {
 			return fmt.Sprintf("OK screen=%s pending=%s restart=required", screen, orient)
 		}
+		s.requestResume()
 		return fmt.Sprintf("OK screen=%s orientation=%s", screen, orient)
 	case "layout":
 		if len(args) != 3 {

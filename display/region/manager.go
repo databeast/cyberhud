@@ -59,6 +59,22 @@ type RegionManager struct {
 	// wake nudges a running RenderLoop to apply pending mode changes now
 	// rather than at its next deadline. Buffered; a send never blocks.
 	wake chan struct{}
+	// resumeRequested asks a paused RenderLoop to resume on its next pass
+	// (RequestResume).
+	resumeRequested atomic.Bool
+}
+
+// RequestResume asks a paused RenderLoop to resume, for a change to what the
+// display shows that does not pass through the switch queue (a mode's policy,
+// an orientation). A queued mode or layout change resumes the loop by
+// itself. With no loop running, or a loop that is not paused, it does
+// nothing.
+func (rm *RegionManager) RequestResume() {
+	rm.resumeRequested.Store(true)
+	select {
+	case rm.wake <- struct{}{}:
+	default:
+	}
 }
 
 // RegionStatus is a read-only snapshot of one region state.
@@ -391,6 +407,22 @@ func (rm *RegionManager) step(index int, pick func(*Region) (string, error)) (st
 		return "", fmt.Errorf("region %d is not configured", index)
 	}
 	return rm.stepRegion(r, pick)
+}
+
+// stepOnLoop is Next (delta > 0) or Prev (delta < 0) applied at once, for
+// the render goroutine. It shares the choice of target with Next and Prev.
+func (rm *RegionManager) stepOnLoop(r *Region, delta int, cause modeapi.SwitchCause) error {
+	pick := nextMode
+	if delta < 0 {
+		pick = prevMode
+	}
+	rm.controlMu.Lock()
+	target, err := pick(r)
+	rm.controlMu.Unlock()
+	if err != nil {
+		return err
+	}
+	return rm.apply(r, switchReq{mode: target, cause: cause})
 }
 
 func (rm *RegionManager) stepRegion(r *Region, pick func(*Region) (string, error)) (string, error) {

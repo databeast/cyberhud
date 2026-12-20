@@ -199,7 +199,7 @@ The serial mode optimizes rendering automatically:
 
 ## Panel Compatibility
 
-Works on all panels. The serial mode adapts its rendering to the connected display — on monochrome panels, text renders in the native foreground color without syntax highlighting. On slow-refresh panels, auto-scroll produces static frames that update only when new serial data arrives, avoiding unnecessary redraws. Interactive scrolling requires input controls.
+Works on all panels. The serial mode adapts its rendering to the connected display — on monochrome panels, text renders in the native foreground color without syntax highlighting. On slow-refresh panels, auto-scroll produces static frames that update only when new serial data arrives, avoiding unnecessary redraws.
 
 | Capability | Description | Behavior |
 |---|---|---|
@@ -210,17 +210,15 @@ Works on all panels. The serial mode adapts its rendering to the connected displ
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — full color text with style-dependent accents, smooth scrolling |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color text frame, updates on new data arrival |
 
-| Input | Action |
-|-------|--------|
-| K1 / Primary | Navigate to the dashboard mode |
-| K2 / Up | Scroll up through buffer |
-| K3 / Down | Scroll down through buffer |
-| JOY / Primary | Clear scroll buffer |
+## Actions
 
-The mode functions in read-only auto-scroll on panels without input controls — serial data streams continuously and the display always shows the most recent lines.
+The serial monitor advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-!!! tip
-    Scrolling pauses auto-scroll. New data continues to buffer in the background. Press JOY to clear the buffer and resume auto-scroll at the latest output.
+| Action | Target | Effect |
+|--------|--------|--------|
+| Clear history | `serial:clear` | Clear the retained output |
+
+The display always shows the most recent lines as serial data streams in.
 
 On fast-refresh panels the instrument panel renders continuously (the LED and throughput sparkline animate); on slow-refresh e-paper panels it renders as a static frame that updates only when new serial data arrives.
 

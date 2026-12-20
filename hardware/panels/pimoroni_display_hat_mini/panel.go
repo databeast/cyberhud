@@ -19,6 +19,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
 	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -40,12 +41,11 @@ func init() {
 		}},
 		PPI: panels.CalcPPI(320, 240, 2.0),
 
-		// Button roles: A=select (Key1), B=back (JoyPressed), X=up (Key2), Y=down (Key3).
-		Inputs: panels.InputPins{
-			Key1:       panels.GPIO5,
-			JoyPressed: panels.GPIO6,
-			Key2:       panels.GPIO16,
-			Key3:       panels.GPIO24,
+		Inputs: []input.Input{
+			{ID: input.But1, Label: "Button A", Pin: panels.GPIO5},
+			{ID: input.But2, Label: "Button B", Pin: panels.GPIO6},
+			{ID: input.But3, Label: "Button X", Pin: panels.GPIO16},
+			{ID: input.But4, Label: "Button Y", Pin: panels.GPIO24},
 		},
 	})
 

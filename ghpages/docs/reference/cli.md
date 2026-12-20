@@ -423,6 +423,57 @@ cyberhudctl freeze policy
 
 Saves every mode's current policy state (key=value fields) to the `policies` section of the JSON config. On next startup, the daemon restores these saved policies automatically.
 
+### `freeze bindings`
+
+Persist the running panel's input bindings and gesture timing to the config file.
+
+```bash
+cyberhudctl freeze bindings
+```
+
+Writes the live bindings to `bindings.<panel>`, keeping other panels' entries, and the gesture timing to `input`. `freeze all` includes them.
+
+---
+
+## Input Commands
+
+These commands read and change what the running panel's inputs do. See [Input Bindings](../configuration/input-bindings.md) for targets and gestures.
+
+### `input list`
+
+The running panel's inputs, as JSON: each input's ID and label.
+
+### `input actions`
+
+Every target a binding can name, as JSON: the global actions, the active mode's slots (`modeAction[<n>]`), and each mode's actions in order.
+
+### `input bindings`
+
+The live bindings, as JSON: input, gesture and target for each, and the gestures a binding can use.
+
+### `input bind <input> <press|long|double> <target>`
+
+Bind one gesture on one input to a target. The daemon rejects an input the panel lacks, an unknown gesture, mode or action, and says which part is wrong.
+
+```bash
+# Hold BUT1 to pause the display
+cyberhudctl input bind BUT1 long global:pause
+
+# Double-press the joystick to switch to the clock
+cyberhudctl input bind OK double global:switch:clock
+
+# Press BUT2 for the showing mode's second action
+cyberhudctl input bind BUT2 press 'modeAction[1]'
+```
+
+### `input unbind <input> <press|long|double>`
+
+Remove one binding.
+
+### `input timing [long=<ms>] [double=<ms>]`
+
+Query or set the long-press and double-press times, in milliseconds.
+
 ---
 
 ## Multi-Command Syntax

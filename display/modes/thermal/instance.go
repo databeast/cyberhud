@@ -36,8 +36,6 @@ func (i *instance) Deactivate() {
 	source.Deactivate()
 }
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
-
 func (i *instance) BuildView() style.ViewData {
 	// Hints come from this instance's embedded PanelHints, injected by the
 	// hosting Region before Activate. Falls back to the process-wide store
@@ -55,5 +53,6 @@ func init() {
 		Summary:  "Dedicated thermal monitoring with per-zone temperatures, history graphs, and threshold alerts.",
 		Order:    65,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }

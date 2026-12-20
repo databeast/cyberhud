@@ -21,12 +21,11 @@ type testRegion struct {
 // stubMode is a mode instance that draws nothing.
 type stubMode struct{ id string }
 
-func (m *stubMode) ID() string                     { return m.id }
-func (m *stubMode) Activate()                      {}
-func (m *stubMode) Deactivate()                    {}
-func (m *stubMode) ActionHandler() modeapi.Handler { return nil }
-func (m *stubMode) BuildView() style.ViewData      { return style.ViewData{} }
-func (m *stubMode) RenderCacheKey() uint32         { return 0 }
+func (m *stubMode) ID() string                { return m.id }
+func (m *stubMode) Activate()                 {}
+func (m *stubMode) Deactivate()               {}
+func (m *stubMode) BuildView() style.ViewData { return style.ViewData{} }
+func (m *stubMode) RenderCacheKey() uint32    { return 0 }
 
 type fataler interface {
 	Helper()

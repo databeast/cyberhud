@@ -17,6 +17,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
 	_ "github.com/databeast/cyberhud/hardware/driver/ssd1306"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -33,14 +34,14 @@ func init() {
 			Wiring: panels.Wiring{DC: "", RST: "", Busy: "", BL: ""},
 		}},
 		PPI: panels.CalcPPI(128, 64, 1.3),
-		Inputs: panels.InputPins{
-			Key1:       panels.GPIO5,
-			Key2:       panels.GPIO6,
-			JoyUp:      panels.GPIO17,
-			JoyDown:    panels.GPIO22,
-			JoyLeft:    panels.GPIO27,
-			JoyRight:   panels.GPIO23,
-			JoyPressed: panels.GPIO4,
+		Inputs: []input.Input{
+			{ID: input.Up, Label: "Joystick up", Pin: panels.GPIO17},
+			{ID: input.Down, Label: "Joystick down", Pin: panels.GPIO22},
+			{ID: input.OK, Label: "Joystick press", Pin: panels.GPIO4},
+			{ID: input.But1, Label: "Button A", Pin: panels.GPIO5},
+			{ID: input.But2, Label: "Button B", Pin: panels.GPIO6},
+			{ID: input.Left, Label: "Joystick left", Pin: panels.GPIO27},
+			{ID: input.Right, Label: "Joystick right", Pin: panels.GPIO23},
 		},
 	})
 

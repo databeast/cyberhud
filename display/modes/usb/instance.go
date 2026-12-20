@@ -21,10 +21,9 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                     { return "usb" }
-func (i *instance) Activate()                      {} // usb has no background work
-func (i *instance) Deactivate()                    {} // usb has no background work
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
+func (i *instance) ID() string  { return "usb" }
+func (i *instance) Activate()   {} // usb has no background work
+func (i *instance) Deactivate() {} // usb has no background work
 
 func (i *instance) BuildView() style.ViewData {
 	// Hints come from this instance's embedded PanelHints, from its region.

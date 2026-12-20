@@ -25,7 +25,6 @@ func (i *instance) Activate() {}
 
 func (i *instance) Deactivate() {}
 
-func (i *instance) ActionHandler() modeapi.Handler { return nil }
 
 func (i *instance) BuildView() style.ViewData {
 	if hints, ok := i.Hints(); ok {

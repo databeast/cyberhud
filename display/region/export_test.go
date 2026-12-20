@@ -51,6 +51,16 @@ func (TestingLoopControl) ForceOnLoop(r *Region, mode modeapi.ModeID, _ modeapi.
 	return SetModeForTesting(r, string(mode))
 }
 
+// StepOnLoop is not supported on a bare Region, which has no allowed-mode
+// list to step through.
+func (TestingLoopControl) StepOnLoop(*Region, int, modeapi.SwitchCause) error { return nil }
+
+// TogglePause reports the pipeline as never paused: a bare Region has none.
+func (TestingLoopControl) TogglePause() bool { return false }
+
+// Resume does nothing on a bare Region.
+func (TestingLoopControl) Resume() {}
+
 // TestPerRegionTicker exposes per-region ticker state for the external tests package.
 type TestPerRegionTicker struct {
 	Region   *Region

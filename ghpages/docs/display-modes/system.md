@@ -69,7 +69,7 @@ cyberhudctl display system
 
 ## Panel Compatibility
 
-The system mode is non-interactive and works on all panels. No input controls are required. On monochrome panels, all rows render in the native foreground color and the health glyph alone carries the verdict. The selected style adapts its content density to fit the available display area.
+The system mode works on all panels. No input controls are required. On monochrome panels, all rows render in the native foreground color and the health glyph alone carries the verdict. The selected style adapts its content density to fit the available display area.
 
 | Capability | Description | Behavior |
 |---|---|---|
@@ -79,6 +79,14 @@ The system mode is non-interactive and works on all panels. No input controls ar
 | GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported: accented hostname, health-tinted uptime |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported |
+
+## Actions
+
+The system mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Next style | `system:next_style` | Switch to the next sub-style |
 
 ## Related Pages
 

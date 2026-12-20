@@ -4,6 +4,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
 	_ "github.com/databeast/cyberhud/hardware/driver/ssd1680"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -28,9 +29,9 @@ func init() {
 			Wiring: panels.Wiring{DC: panels.GPIO22, RST: panels.GPIO27, Busy: panels.GPIO17, BL: ""},
 		}},
 		PPI: panels.CalcPPI(122, 250, 2.13),
-		Inputs: panels.InputPins{
-			Key1: panels.GPIO5,
-			Key2: panels.GPIO6,
+		Inputs: []input.Input{
+			{ID: input.But1, Label: "Button (GPIO5)", Pin: panels.GPIO5},
+			{ID: input.But2, Label: "Button (GPIO6)", Pin: panels.GPIO6},
 		},
 	})
 

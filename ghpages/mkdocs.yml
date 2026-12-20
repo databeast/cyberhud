@@ -118,6 +118,7 @@ nav:
       - configuration/index.md
       - JSON Config Examples: configuration/json-config.md
       - Schema Reference: configuration/schema.md
+      - Input Bindings: configuration/input-bindings.md
       - Systemd Integration: configuration/systemd.md
       - Border Frame: configuration/border-frame.md
       - Wallpaper: configuration/wallpaper.md

@@ -19,10 +19,9 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                     { return "launch" }
-func (i *instance) Activate()                      { source.Activate() }
-func (i *instance) Deactivate()                    { source.Deactivate() }
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
+func (i *instance) ID() string  { return "launch" }
+func (i *instance) Activate()   { source.Activate() }
+func (i *instance) Deactivate() { source.Deactivate() }
 
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()

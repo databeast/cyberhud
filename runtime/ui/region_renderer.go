@@ -29,8 +29,6 @@ import (
 // RegionRenderer implements region.Renderer. It renders a region's content by
 // calling the Region's active ModeInstance directly.
 type RegionRenderer struct {
-	inputMapper InputMapper
-
 	// host reports a shutdown under way, for the shutdown takeover. Nil
 	// disables it.
 	host         hostport.HostLifecycle
@@ -191,10 +189,9 @@ func WithLogf(logf func(format string, args ...any)) RegionRendererOption {
 }
 
 // NewRegionRenderer creates a RegionRenderer with the given configuration.
-func NewRegionRenderer(inputMapper InputMapper, opts ...RegionRendererOption) *RegionRenderer {
+func NewRegionRenderer(opts ...RegionRendererOption) *RegionRenderer {
 	rr := &RegionRenderer{
-		inputMapper: inputMapper,
-		logf:        log.Printf,
+		logf: log.Printf,
 	}
 	for _, opt := range opts {
 		opt(rr)

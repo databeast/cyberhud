@@ -22,10 +22,9 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                     { return "wifi" }
-func (i *instance) Activate()                      { i.gatherer.Reset() }
-func (i *instance) Deactivate()                    {} // wifi has no background work
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
+func (i *instance) ID() string  { return "wifi" }
+func (i *instance) Activate()   { i.gatherer.Reset() }
+func (i *instance) Deactivate() {} // wifi has no background work
 
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()

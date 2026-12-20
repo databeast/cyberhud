@@ -61,6 +61,35 @@ func TestModesUseNoFrameworkDepth(t *testing.T) {
 	})
 }
 
+// inputPaths are the packages that name physical inputs or bind them. A mode
+// knows nothing of inputs: it advertises actions, and the bindings that
+// invoke them live outside it (Req 1.1, 1.3).
+var inputPaths = []string{
+	"github.com/databeast/cyberhud/hardware/input",
+	"github.com/databeast/cyberhud/hardware/panels",
+	"github.com/databeast/cyberhud/runtime/inputbindings",
+}
+
+// TestModesImportNoInputPackages fails on an import of a package that names
+// a physical input from any display mode.
+func TestModesImportNoInputPackages(t *testing.T) {
+	walkModeSources(t, func(path string, file *ast.File, _ *token.FileSet) []string {
+		var out []string
+		for _, imp := range file.Imports {
+			p, err := strconv.Unquote(imp.Path.Value)
+			if err != nil {
+				continue
+			}
+			for _, banned := range inputPaths {
+				if p == banned || strings.HasPrefix(p, banned+"/") {
+					out = append(out, path+": imports "+p+" — a mode advertises actions and knows nothing of inputs")
+				}
+			}
+		}
+		return out
+	})
+}
+
 // walkModeSources parses every non-test Go file under the display modes and
 // reports what check finds in each.
 func walkModeSources(t *testing.T, check func(path string, file *ast.File, fset *token.FileSet) []string) {

@@ -17,10 +17,9 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                     { return "image" }
-func (i *instance) Activate()                      {} // image has no background work
-func (i *instance) Deactivate()                    {} // image has no background work
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
+func (i *instance) ID() string  { return "image" }
+func (i *instance) Activate()   {} // image has no background work
+func (i *instance) Deactivate() {} // image has no background work
 
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()

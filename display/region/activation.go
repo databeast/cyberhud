@@ -44,7 +44,9 @@ type PanelActivationConfig struct {
 	RegionModes   map[string][]string
 	ScreenModes   map[string]string
 	ModeValidator func(string) bool
-	Events        <-chan input.Event
+	// Events are the recognised gestures of the panel's inputs; nil when the
+	// panel has no input.
+	Events <-chan input.Gesture
 
 	// PanelProduct is the normalized panel product name (e.g., "waveshare-1.3hat").
 	// Propagated to each Region's TextHints so display modes can resolve style aliases.

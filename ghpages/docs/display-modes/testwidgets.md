@@ -32,7 +32,7 @@ This mode has no configurable options.
 
 ## Panel Compatibility
 
-Test widgets is non-interactive and ignores all input actions. Works on all panels. Useful for verifying widget rendering across different display resolutions and color modes.
+Test widgets advertises no actions. Works on all panels. Useful for verifying widget rendering across different display resolutions and color modes.
 
 ## Related Pages
 

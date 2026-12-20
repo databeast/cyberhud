@@ -105,6 +105,15 @@ The mode has a style for every panel size in each of the six capability classes.
 
 A small panel draws the code at one pixel per module, which a phone reads only at a short distance. A longer payload or a higher `ec_level` makes the code denser, and so smaller on the same panel. On a 128x32 strip a short payload fits, and a WiFi join or a vCard does not scan reliably.
 
+## Actions
+
+The QR code mode advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Next code | `qrcode:next_code` | Show the next code and restart its dwell |
+| Previous code | `qrcode:prev_code` | Show the previous code and restart its dwell |
+
 ## Related Pages
 
 - [Display Modes](index.md) — overview of all available modes

@@ -19,8 +19,7 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                     { return "cpu" }
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
+func (i *instance) ID() string { return "cpu" }
 
 // Activate starts the background utilization sampler.
 func (i *instance) Activate() { source.Activate() }
@@ -44,5 +43,6 @@ func init() {
 		Summary:  "Live per-core CPU load as a wall of bars.",
 		Order:    51,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }

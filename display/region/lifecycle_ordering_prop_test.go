@@ -68,8 +68,6 @@ func (m *lifecycleInstance) Deactivate() {
 	})
 }
 
-func (m *lifecycleInstance) ActionHandler() modeapi.Handler { return nil }
-
 func (m *lifecycleInstance) BuildView() style.ViewData {
 	m.mu.Lock()
 	defer m.mu.Unlock()

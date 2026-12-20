@@ -1,6 +1,6 @@
 # Menu
 
-The interactive on-display menu system. Provides navigation between available modes using hardware buttons. This is the default interactive mode for panels with input controls.
+The on-display menu: a list of the top-level screens with a selection you move with bound inputs. This is the default mode for panels with input controls.
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
@@ -20,7 +20,7 @@ cyberhudctl display set 0 menu
 
 The menu mode renders a vertical list of selectable text entries — one per available top-level screen — with a cursor highlight on the currently selected row. The list items are fixed strings sourced from an internal registry of navigation destinations (STEMMA QT / QWIIC, GPIO Pins, GPIO Control, USB Bench, Serial Monitor, System), and the display is static between input events, redrawing only when the user moves the cursor or selects an entry. When the mode activates, it always starts with the cursor on the first entry and the list scrolled to the top.
 
-The display updates are event-driven: a redraw occurs only when a directional button press moves the cursor up or down, or when the primary button triggers navigation to another mode. There is no periodic refresh — the menu holds its rendered state indefinitely until user input causes a state change.
+The display redraws when an action moves the selection. There is no periodic refresh: the menu holds its rendered state until input changes it.
 
 The data source is the hardcoded list of navigation targets built into the mode. If the items list were ever empty (which cannot occur in normal operation), the mode would display a single "(no menu items)" placeholder row. The cursor position and visible scroll window are tracked internally, with automatic scroll windowing when the list exceeds the panel's visible row count.
 
@@ -71,17 +71,21 @@ Query the current menu settings:
 cyberhudctl display menu
 ```
 
-## Input Actions
+## Actions
 
-| Input | Action |
-|-------|--------|
-| K1 / Primary | Open/select highlighted entry |
-| K2 / Up | Move selection up |
-| K3 / Down | Move selection down |
+The menu advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Next entry | `menu:next_row` | Move the selection down |
+| Previous entry | `menu:prev_row` | Move the selection up |
+| Next style | `menu:next_style` | Switch to the next sub-style |
+
+Opening the selected entry is not yet available as an action. To reach a mode directly, bind `global:switch:<mode>`.
 
 ## Panel Compatibility
 
-The menu mode requires input controls (buttons or joystick) for navigation and selection. Panels without input pins cannot use this mode — they default to the dashboard instead. On monochrome panels, the selection highlight uses inverse video. The menu adapts its item count and font size to the available panel height.
+The menu needs bound inputs to move its selection. Panels without input pins default to the dashboard instead. On monochrome panels, the selection highlight uses inverse video. The menu adapts its item count and font size to the available panel height.
 
 | Capability | Description | Behavior |
 |---|---|---|

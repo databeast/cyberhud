@@ -24,7 +24,7 @@ This mode has no configurable options.
 
 ## Panel Compatibility
 
-Test icons is non-interactive and ignores all input actions. Works on all panels. Useful for verifying icon registration and rendering on any panel type.
+Test icons advertises no actions. Works on all panels. Useful for verifying icon registration and rendering on any panel type.
 
 ## Related Pages
 

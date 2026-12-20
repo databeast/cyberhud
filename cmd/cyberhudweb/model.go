@@ -14,6 +14,8 @@ type State struct {
 	// Orientations are the values the daemon advertised for "display
 	// orientation", in the order it listed them.
 	Orientations []string
+	// Input is the input bindings panel; nil when the panel has no inputs.
+	Input *InputView
 }
 
 // RegionByID returns the region with the given addressing ID (e.g. "main.0"),
@@ -107,6 +109,7 @@ func (c *Client) FetchState() (*State, error) {
 	if resp, ok := query(c, "display presets"); ok {
 		st.Presets = consoleproto.ParsePresets(resp)
 	}
+	st.Input = fetchInput(c)
 	return st, nil
 }
 

@@ -39,8 +39,6 @@ func (i *instance) Deactivate() {
 	source.Deactivate()
 }
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
-
 func (i *instance) BuildView() style.ViewData {
 	hints, _ := i.Hints()
 	return buildView(hints)
@@ -54,5 +52,6 @@ func init() {
 		Summary:  "Filesystem usage per mount with capacity bars and low-space alerts.",
 		Order:    55,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }

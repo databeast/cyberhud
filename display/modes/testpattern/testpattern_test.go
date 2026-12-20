@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/modeapi"
 	fontpkg "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/panelcap"
@@ -926,32 +925,6 @@ func TestProperty10_DiscriminatingRenderCacheKey(t *testing.T) {
 		if sig1 == sig2 {
 			t.Fatalf("RenderCacheKey should differ for different hints:\n  hints1=%+v → %q\n  hints2=%+v → %q",
 				hints1, sig1, hints2, sig2)
-		}
-	})
-}
-
-// TestProperty13_ActionHandlerReturnsZeroResult tests that for any action value
-// (None, Up, Down, Primary, Secondary), HandleAction returns an modeapi.Result
-// with Navigate == "", CursorDelta == 0, Dirty == false, and Refresh == false.
-func TestProperty13_ActionHandlerReturnsZeroResult(t *testing.T) {
-	rapid.Check(t, func(t *rapid.T) {
-		// Generate random action (0-4 covers None, Up, Down, Primary, Secondary).
-		act := modeapi.Action(rapid.IntRange(0, 4).Draw(t, "action"))
-
-		h := Handler{}
-		result := h.HandleAction(act)
-
-		if result.Navigate != "" {
-			t.Fatalf("HandleAction(%v): Navigate=%q, want empty", act, result.Navigate)
-		}
-		if result.CursorDelta != 0 {
-			t.Fatalf("HandleAction(%v): CursorDelta=%d, want 0", act, result.CursorDelta)
-		}
-		if result.Dirty {
-			t.Fatalf("HandleAction(%v): Dirty=true, want false", act)
-		}
-		if result.Refresh {
-			t.Fatalf("HandleAction(%v): Refresh=true, want false", act)
 		}
 	})
 }

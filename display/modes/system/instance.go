@@ -19,10 +19,9 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                     { return "system" }
-func (i *instance) Activate()                      {} // system has no background work
-func (i *instance) Deactivate()                    {} // system has no background work
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
+func (i *instance) ID() string  { return "system" }
+func (i *instance) Activate()   {} // system has no background work
+func (i *instance) Deactivate() {} // system has no background work
 
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()
@@ -40,5 +39,6 @@ func init() {
 		Summary:  "Host, uptime, and IP address information.",
 		Order:    50,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }

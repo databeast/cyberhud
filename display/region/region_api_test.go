@@ -23,12 +23,11 @@ import (
 // but don't care about rendering output.
 type noopInstance struct{ id string }
 
-func (n *noopInstance) ID() string                     { return n.id }
-func (n *noopInstance) Activate()                      {}
-func (n *noopInstance) Deactivate()                    {}
-func (n *noopInstance) ActionHandler() modeapi.Handler { return nil }
-func (n *noopInstance) BuildView() style.ViewData      { return style.ViewData{} }
-func (n *noopInstance) RenderCacheKey() uint32         { return 0 }
+func (n *noopInstance) ID() string                { return n.id }
+func (n *noopInstance) Activate()                 {}
+func (n *noopInstance) Deactivate()               {}
+func (n *noopInstance) BuildView() style.ViewData { return style.ViewData{} }
+func (n *noopInstance) RenderCacheKey() uint32    { return 0 }
 
 // noopModeFactory returns a ModeFactory that always succeeds with a noopInstance.
 func noopModeFactory() region.ModeFactory {
@@ -2558,10 +2557,10 @@ type mockDispatcher struct {
 
 type dispatchedEvent struct {
 	regionName string
-	event      input.Event
+	event      input.Gesture
 }
 
-func (d *mockDispatcher) Dispatch(r *region.Region, ev input.Event, _ region.LoopControl) {
+func (d *mockDispatcher) Dispatch(r *region.Region, ev input.Gesture, _ region.LoopControl) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.events = append(d.events, dispatchedEvent{regionName: r.Name(), event: ev})
@@ -2618,9 +2617,9 @@ func TestRenderLoop_RendersFirstFrameBeforeInput(t *testing.T) {
 	dispatcher := &mockDispatcher{}
 
 	// Pre-load input events BEFORE the loop starts.
-	events := make(chan input.Event, 10)
-	events <- input.Event{Key: input.Key1, Type: input.Press}
-	events <- input.Event{Key: input.Key2, Type: input.Press}
+	events := make(chan input.Gesture, 10)
+	events <- input.Gesture{Input: input.But1, Kind: input.Press}
+	events <- input.Gesture{Input: input.But2, Kind: input.Press}
 
 	rl := region.NewRenderLoop(rm, nil, events,
 		region.WithTickInterval(50*time.Millisecond),
@@ -2804,7 +2803,7 @@ func TestRenderLoop_InputDispatchToActiveRegion(t *testing.T) {
 	// Give input focus to "right".
 	r2.SetInputFocus(true)
 
-	events := make(chan input.Event, 10)
+	events := make(chan input.Gesture, 10)
 
 	rl := region.NewRenderLoop(rm, nil, events,
 		region.WithTickInterval(50*time.Millisecond),
@@ -2815,8 +2814,8 @@ func TestRenderLoop_InputDispatchToActiveRegion(t *testing.T) {
 	go func() {
 		// Wait for the first frame to render, then send events.
 		time.Sleep(20 * time.Millisecond)
-		events <- input.Event{Key: input.Key1, Type: input.Press}
-		events <- input.Event{Key: input.Key2, Type: input.Press}
+		events <- input.Gesture{Input: input.But1, Kind: input.Press}
+		events <- input.Gesture{Input: input.But2, Kind: input.Press}
 		// Let one tick process.
 		time.Sleep(60 * time.Millisecond)
 		rl.Stop()

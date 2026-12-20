@@ -23,6 +23,7 @@ func init() {
 		Summary:  "Tails a file, pipe, or socket with scrolling, typing, or page transitions.",
 		Order:    90,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }
 
@@ -84,8 +85,6 @@ func (i *instance) Deactivate() {
 	}
 	source.ClearActiveReader()
 }
-
-func (i *instance) ActionHandler() modeapi.Handler { return nil }
 
 // BuildView advances the per-frame clock to compute elapsed time, then delegates
 // to buildView, which owns all pager logic and dispatches through the registry.

@@ -40,18 +40,11 @@ func (i *instance) Activate() {
 
 // Deactivate holds nothing to release: the GPIO manager is the daemon's,
 // shared with the gpio mode, and must stay wired for the next instance
-// (clearing it here left a re-activated gpio-control with no pins). Only the
-// cached snapshot, which drives Toggle, is dropped.
-func (i *instance) Deactivate() {
-	source.SetSnapshot(nil)
-}
-
-func (i *instance) ActionHandler() modeapi.Handler { return instanceHandler{i} }
+// (clearing it here left a re-activated gpio-control with no pins).
+func (i *instance) Deactivate() {}
 
 func (i *instance) BuildView() style.ViewData {
 	pins := i.pins()
-	// Update the shared snapshot so the action handler can read it for Toggle.
-	source.SetSnapshot(pins)
 	vd := BuildView(pins, i.hints, i.cursor)
 	// Apply scroll state clamping.
 	ctx := style.NewStyleContext(i.hints, style.NoDecor())

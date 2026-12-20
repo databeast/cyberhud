@@ -72,7 +72,7 @@ This returns all key=value pairs reflecting the active configuration.
 
 ## Panel Compatibility
 
-The GPIO mode is non-interactive (read-only) and works on all panels regardless of input controls or resolution. It does not require buttons or joystick input — it only observes configured GPIO states. On monochrome panels, pin state indicators use on/off pixel patterns instead of color-coded values. On slow-refresh panels, the display updates only when a pin state changes rather than on a continuous timer.
+The GPIO mode is read-only and works on all panels regardless of input controls or resolution. It only observes configured GPIO states. On monochrome panels, pin state indicators use on/off pixel patterns instead of color-coded values. On slow-refresh panels, the display updates only when a pin state changes rather than on a continuous timer.
 
 | Capability | Description | Behavior |
 |---|---|---|
@@ -87,6 +87,15 @@ For interactive pin control (toggling output pins), see [GPIO Control](gpio_cont
 
 !!! tip
     Give the mode a large panel (at least 360×36 pixels of content area) to get the board map: the position of a glowing pad tells you which pin it is, so you can see at a glance which bus is up and which outputs are driven.
+
+## Actions
+
+The GPIO mode advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Next pin | `gpio:next_row` | Move the selection to the next pin |
+| Previous pin | `gpio:prev_row` | Move the selection to the previous pin |
 
 ## Related Pages
 

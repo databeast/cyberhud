@@ -10,27 +10,9 @@ import (
 	"sync"
 
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panelcap"
 )
-
-// InputPins defines optional GPIO input pin assignments for a panel product.
-type InputPins struct {
-	Key1       string
-	Key2       string
-	Key3       string
-	JoyUp      string
-	JoyDown    string
-	JoyLeft    string
-	JoyRight   string
-	JoyPressed string
-}
-
-// Any reports whether any input pin is assigned.
-func (p InputPins) Any() bool {
-	return p.Key1 != "" || p.Key2 != "" || p.Key3 != "" ||
-		p.JoyUp != "" || p.JoyDown != "" || p.JoyLeft != "" ||
-		p.JoyRight != "" || p.JoyPressed != ""
-}
 
 // Screen is one display of a panel product: its controller, how it is wired,
 // the driver configuration handed to the controller's factory, and where it
@@ -82,7 +64,10 @@ type Definition struct {
 	// daemon slices each of the panel's screens into, unless the config gives
 	// the screen a layout. Empty keeps one region per screen.
 	LayoutName string
-	Inputs     InputPins
+	// Inputs are the physical controls the panel's hardware supplies, in the
+	// order the panel presents them. A panel with none declares none. A
+	// panel knows nothing of what its inputs do: that is the user's binding.
+	Inputs []input.Input
 
 	// PPI is the panel's pixels per inch, for screens that declare none.
 	// Zero is undeclared.
@@ -217,6 +202,9 @@ func (d Definition) Validate() error {
 	if positioned != 0 && positioned != len(d.Screens) {
 		errs = append(errs, errors.New("some screens declare a position and some do not"))
 	}
+	if err := input.Validate(d.Inputs); err != nil {
+		errs = append(errs, fmt.Errorf("inputs: %w", err))
+	}
 	if err := errors.Join(errs...); err != nil {
 		return fmt.Errorf("panel %q: %w", d.Name, err)
 	}
@@ -237,6 +225,7 @@ func normalize(def Definition) Definition {
 	for i := range def.Screens {
 		def.Screens[i].Controller = def.Screens[i].Controller.Normal()
 	}
+	def.Inputs = input.Normalize(def.Inputs)
 	return def
 }
 
@@ -253,6 +242,7 @@ func clone(def Definition) Definition {
 		}
 	}
 	def.BootConfig = append([]string(nil), def.BootConfig...)
+	def.Inputs = append([]input.Input(nil), def.Inputs...)
 	return def
 }
 

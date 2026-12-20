@@ -51,7 +51,7 @@ func TestIntegration_CycleAll19Modes_SetMode(t *testing.T) {
 		Screens:     []region.ScreenPosition{{Bounds: bounds, HintProvider: hints, Capability: panelcap.ColorFast}},
 		DefaultMode: modeIDs[0],
 		AvailModes:  modeIDs,
-	}, displaymodes.FactoryWithWarnings(nil), nil)
+	}, displaymodes.FactoryWithWarnings(nil))
 	if err != nil {
 		t.Fatalf("NewDisplay: %v", err)
 	}

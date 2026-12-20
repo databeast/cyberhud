@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"image"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/databeast/cyberhud/display/action"
+	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/frameclock"
 	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
@@ -70,7 +73,7 @@ func newDisplay(t *testing.T, cfg *snapshotConfig, panel *pngpanel.PNGPanel) *ui
 		Screens:     []region.ScreenPosition{screenFor(cfg, panel, bounds)},
 		DefaultMode: cfg.modeID,
 		AvailModes:  []string{cfg.modeID},
-	}, displaymodes.FactoryWithWarnings(cfg.warnings), nil, ui.WithLogf(t.Logf))
+	}, displaymodes.FactoryWithWarnings(cfg.warnings), ui.WithLogf(t.Logf))
 	if err != nil {
 		t.Fatalf("snapshot: display construction failed: %v", err)
 	}
@@ -209,20 +212,23 @@ func runRegion(t *testing.T, cfg *snapshotConfig, d *ui.Display, panel *pngpanel
 	}
 }
 
-// pressActions hands each action to the region's mode as the input
-// dispatcher does (runtime/ui.RegionInputDispatcher): the instance owns its
-// cursor, so it gets no cursor or item count. Navigation is not followed.
-func pressActions(reg *region.Region, acts []modeapi.Action) {
+// pressActions invokes each action on the region's mode as the input
+// dispatcher does (runtime/ui.RegionInputDispatcher): only an ID the mode
+// advertises reaches it.
+func pressActions(reg *region.Region, ids []action.ID) {
 	inst := reg.Instance()
 	if inst == nil {
 		return
 	}
-	h := inst.ActionHandler()
-	if h == nil {
+	actor, ok := inst.(modeapi.Actor)
+	if !ok {
 		return
 	}
-	for _, a := range acts {
-		_ = h.HandleAction(a)
+	advertised := catalog.Actions(inst.ID())
+	for _, id := range ids {
+		if slices.ContainsFunc(advertised, func(d action.Def) bool { return d.ID == id }) {
+			actor.Invoke(id)
+		}
 	}
 }
 

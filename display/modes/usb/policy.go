@@ -68,5 +68,6 @@ func init() {
 		Summary:  "Highlights the most recently connected USB device for bench identification.",
 		Order:    35,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }

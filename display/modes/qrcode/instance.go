@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
@@ -43,10 +44,9 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{RegionClock: displaymodes.NewRegionClock(env), PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                     { return "qrcode" }
-func (i *instance) Activate()                      {} // qrcode has no background work
-func (i *instance) Deactivate()                    {} // qrcode has no background work
-func (i *instance) ActionHandler() modeapi.Handler { return handler{i} }
+func (i *instance) ID() string  { return "qrcode" }
+func (i *instance) Activate()   {} // qrcode has no background work
+func (i *instance) Deactivate() {} // qrcode has no background work
 
 // effectiveDwell is the dwell the panel can honour: a slow panel's refresh is
 // too slow and wearing to change every few seconds.
@@ -115,19 +115,26 @@ func (i *instance) BuildView() style.ViewData {
 	return res.Finish(res.Style.Build(i.frame(hints, i.Clock().Now()), res.Context(hints)))
 }
 
-// handler maps navigation input to stepping through the codes.
-type handler struct{ i *instance }
+// The qrcode mode's actions: step through the codes.
+const (
+	actNextCode action.ID = "next_code"
+	actPrevCode action.ID = "prev_code"
+)
 
-func (h handler) HandleAction(act modeapi.Action) modeapi.Result {
-	switch act {
-	case modeapi.Left, modeapi.Up:
-		h.i.step(-1)
-		return modeapi.Result{Dirty: true}
-	case modeapi.Right, modeapi.Down:
-		h.i.step(1)
-		return modeapi.Result{Dirty: true}
+// actions are the qrcode mode's advertised actions, in priority order.
+var actions = []action.Def{
+	{ID: actNextCode, Label: "Next code"},
+	{ID: actPrevCode, Label: "Previous code"},
+}
+
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	switch id {
+	case actNextCode:
+		i.step(1)
+	case actPrevCode:
+		i.step(-1)
 	}
-	return modeapi.Result{}
 }
 
 // tickRate is the mode's render cadence. The code changes only on a dwell
@@ -151,6 +158,7 @@ func init() {
 		// qrcode has one look, so there is no sub-style to choose; the style
 		// for each region is picked from its size.
 		Options: policy.Options(),
+		Actions: actions,
 	})
 	policy.Register("Query or set QR code options, and add or remove codes.")
 }

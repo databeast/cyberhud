@@ -136,7 +136,7 @@ func TestLayoutContract_RowHeightsAndSpacingHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(nil)
+			rr := NewRegionRenderer()
 			v := contractView(static)
 
 			if static {
@@ -182,7 +182,7 @@ func TestLayoutContract_LineOffsetsHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(nil)
+			rr := NewRegionRenderer()
 			v := contractView(static)
 
 			if static {
@@ -225,7 +225,7 @@ func TestLayoutContract_OffsetY_RespectsContentOrigin(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(nil)
+			rr := NewRegionRenderer()
 			v := contractView(static)
 			v.OffsetY = 10
 			bridge := layout.NewLayoutBridge(textlayout.TextHints{
@@ -262,7 +262,7 @@ func TestLayoutContract_VisibleCountHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(nil)
+			rr := NewRegionRenderer()
 
 			v := rowView{
 				Items:        []string{"AA", "BB", "CC"},

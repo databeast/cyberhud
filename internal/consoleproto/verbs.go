@@ -23,6 +23,7 @@ const (
 	Config  Verb = "config"
 	Policy  Verb = "policy"
 	Freeze  Verb = "freeze"
+	Input   Verb = "input"
 )
 
 // VerbSpec is one verb the daemon accepts: its sub-commands, in the order the
@@ -44,7 +45,8 @@ var Verbs = []VerbSpec{
 	{Verb: Help, Subs: []string{"modes"}, Usage: "help [modes]"},
 	{Verb: Config, Subs: []string{"dump"}, Usage: "config dump"},
 	{Verb: Policy, Subs: []string{"dump"}, Usage: "policy dump"},
-	{Verb: Freeze, Subs: []string{"policy", "layout", "orientation", "all"}, Usage: "freeze [policy|layout|orientation|all]"},
+	{Verb: Freeze, Subs: []string{"policy", "layout", "orientation", "bindings", "all"}, Usage: "freeze [policy|layout|orientation|bindings|all]"},
+	{Verb: Input, Subs: []string{"list", "actions", "bindings", "bind", "unbind", "timing"}, Usage: "input <list|actions|bindings|bind|unbind|timing> ..."},
 	{Verb: Quit, Usage: "quit"},
 	{Verb: Exit, Usage: "exit"},
 }

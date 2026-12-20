@@ -34,7 +34,7 @@ This mode has no configurable options.
 
 ## Panel Compatibility
 
-The test fonts mode is non-interactive and ignores all input actions. Works on all panels. Useful for verifying font rendering on any display type.
+The test fonts mode advertises no actions. Works on all panels. Useful for verifying font rendering on any display type.
 
 ## Related Pages
 

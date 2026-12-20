@@ -46,8 +46,6 @@ func (i *instance) Deactivate() {
 	}
 }
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
-
 func (i *instance) BuildView() style.ViewData {
 	if hints, ok := i.Hints(); ok {
 		return BuildView(i.devices(), hints, icons.Get, i.warnings)
@@ -80,5 +78,6 @@ func init() {
 		Summary:  "Detected STEMMA QT / QWIIC device list or compact device summary.",
 		Order:    30,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }

@@ -92,6 +92,48 @@
     </section>
     {{end}}{{end}}
 
+    {{with .State.Input}}
+    {{$groups := .Groups}}
+    <section class="panel layout-controls input-controls">
+      <h2>input bindings <span class="screen-size">{{.Panel}}</span></h2>
+      <table class="input-table">
+        <thead>
+          <tr><th>input</th>{{range .Gestures}}<th>{{.}}</th>{{end}}</tr>
+        </thead>
+        <tbody>
+          {{range .Rows}}
+          {{$in := .ID}}
+          <tr>
+            <th scope="row" title="{{.ID}}">{{.Label}}</th>
+            {{range .Cells}}
+            {{$t := .Target}}
+            <td>
+              <form method="post" action="/input/bind" class="input-form">
+                <input type="hidden" name="input" value="{{$in}}">
+                <input type="hidden" name="gesture" value="{{.Gesture}}">
+                <input type="hidden" name="orig" value="{{$t}}">
+                <select name="target" aria-label="{{.Gesture}} on {{$in}}">
+                  <option value=""{{if eq $t ""}} selected{{end}}>(none)</option>
+                  {{range $groups}}{{if .Options}}
+                  <optgroup label="{{.Label}}">
+                    {{range .Options}}<option value="{{.Target}}"{{if eq .Target $t}} selected{{end}}>{{.Label}}</option>{{end}}
+                  </optgroup>
+                  {{end}}{{end}}
+                </select>
+                <button type="submit" title="Bind this gesture to the chosen action, or remove its binding with (none)">bind</button>
+              </form>
+            </td>
+            {{end}}
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      <form method="post" action="/freeze/bindings" class="freeze-layout">
+        <button type="submit" title="Write the input bindings and gesture timing to the daemon config file so they survive a restart">save bindings to config</button>
+      </form>
+    </section>
+    {{end}}
+
     <section class="regions">
       <h2>regions</h2>
       {{range .State.Regions}}

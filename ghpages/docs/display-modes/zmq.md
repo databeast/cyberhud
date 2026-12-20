@@ -62,7 +62,7 @@ cyberhudctl display zmq
 
 ## Panel Compatibility
 
-The zmq mode is a text-rendering mode with no interactive controls required. It works across all panel capability classes, adapting its output to the available display surface.
+The zmq mode is a text-rendering mode with no input controls required. It works across all panel capability classes, adapting its output to the available display surface.
 
 | Capability | Description | Behavior |
 |------------|-------------|----------|
@@ -73,7 +73,15 @@ The zmq mode is a text-rendering mode with no interactive controls required. It 
 | ColorFast | Color TFT with fast refresh | Fully supported. Full-color text rendering with automatic layout. |
 | ColorSlow | Color, slow refresh | Fully supported. Static rendering mode avoids unnecessary redraws between messages. |
 
-No input controls (buttons or joystick) are required. The mode has no minimum resolution requirement — content is automatically truncated and fitted to any panel size.
+No input controls are required. The mode has no minimum resolution requirement — content is automatically truncated and fitted to any panel size.
+
+## Actions
+
+The ZMQ monitor advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Clear messages | `zmq:clear` | Empty the message buffer |
 
 ## Related Pages
 

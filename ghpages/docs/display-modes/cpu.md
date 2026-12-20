@@ -71,13 +71,21 @@ cyberhudctl display cpu
 
 ## Panel Compatibility
 
-The cpu mode is non-interactive and works on every panel the system mode supports.
+The cpu mode works on every panel the system mode supports.
 
 | Capability | Behavior |
 |---|---|
 | ColorFast / ColorSlow | Bars and labels colored by load: green at idle, amber at half load, red near saturation |
 | GrayscaleFast / GrayscaleSlow | White bars on a dark track; bar length carries the load |
 | MonoFast / MonoSlow | White bars; bar length carries the load |
+
+## Actions
+
+The cpu mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Next style | `cpu:next_style` | Switch to the next sub-style |
 
 ## Related Pages
 

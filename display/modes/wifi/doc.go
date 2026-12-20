@@ -25,9 +25,6 @@
 //   - Panel hints and fitness evaluation: thread-safe panel hints storage with
 //     a PostApply hook that generates fitness notes via style.FitnessNotes when
 //     the active style changes.
-//   - Action handler: a Handler struct implementing action.Handler for logical
-//     UI input processing (Left/Right cycle styles, Secondary forces refresh,
-//     Primary navigates to menu).
 //   - Platform-aware state gathering: WiFi state reading is isolated behind
 //     build-tag-constrained functions (linux vs !linux) returning a WifiData
 //     struct, enabling graceful degradation on non-Linux systems.

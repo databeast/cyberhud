@@ -55,8 +55,6 @@ func (m *lifecycleMock) Deactivate() {
 	m.deactivateSeq = int(atomic.AddInt32(m.seq, 1))
 }
 
-func (m *lifecycleMock) ActionHandler() modeapi.Handler { return nil }
-
 func (m *lifecycleMock) BuildView() style.ViewData {
 	return style.ViewData{}
 }
@@ -277,9 +275,8 @@ func (m *blockingMock) Deactivate() {
 		<-m.release
 	}
 }
-func (m *blockingMock) ActionHandler() modeapi.Handler { return nil }
-func (m *blockingMock) BuildView() style.ViewData      { return style.ViewData{} }
-func (m *blockingMock) RenderCacheKey() uint32         { return 0 }
+func (m *blockingMock) BuildView() style.ViewData { return style.ViewData{} }
+func (m *blockingMock) RenderCacheKey() uint32    { return 0 }
 
 // A slow Deactivate does not hold up the switch (Req 36.1), and the same mode
 // is not activated again until it has finished (Req 36.3).

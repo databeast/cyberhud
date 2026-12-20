@@ -29,19 +29,22 @@ The following table lists every panel registered in the panel registry (`panels.
 - **Resolution**: Native pixel dimensions (width×height). For multi-screen panels, each screen's resolution is listed.
 - **Color Mode**: `color` for RGB/full-color TFT, `monochrome` for single-bit (B/W or B/W/R e-ink, OLED), `grayscale` for PWM-driven LED matrices.
 - **Refresh**: `continuous` for panels that accept frame updates at any time; `deferred` for e-paper panels that batch updates with a visible refresh cycle.
-- **Inputs**: `keys` = button GPIO pins assigned; `joystick` = directional + press GPIO pins assigned; `keys + joystick` = both; `none` = no onboard input hardware.
+- **Inputs**: `keys` = buttons; `joystick` = directions and press; `keys + joystick` = both; `none` = no onboard input hardware.
 
 ### Input Details
 
-Panels with `InputPins` defined provide physical controls for on-device navigation (menu mode, mode cycling):
+Panels with inputs declare them by input ID. You bind each input's gestures to actions; see [Input Bindings](../configuration/input-bindings.md).
 
-| Panel ID | Keys | Joystick |
-|----------|------|----------|
-| `adafruit-2.13-ssd1680` | Key1, Key2 | — |
-| `waveshare-1.3-oled-hat` | Key1, Key2, Key3 | Up, Down, Left, Right, Press |
-| `waveshare-1.3hat` | Key1, Key2, Key3 | Up, Down, Left, Right, Press |
-| `waveshare-1.44` | Key1, Key2, Key3 | Up, Down, Left, Right, Press |
-| `waveshare-triple-screen` | Key1, Key2 | — |
+| Panel ID | Inputs |
+|----------|--------|
+| `adafruit-1.3-tft-bonnet` | `UP`, `DOWN`, `OK`, `BUT1`, `BUT2`, `LEFT`, `RIGHT` |
+| `adafruit-128x64-oled-bonnet` | `UP`, `DOWN`, `OK`, `BUT1`, `BUT2`, `LEFT`, `RIGHT` |
+| `adafruit-2.13-ssd1680` | `BUT1`, `BUT2` |
+| `pimoroni-display-hat-mini` | `BUT1` … `BUT4` (buttons A, B, X, Y) |
+| `waveshare-1.3-oled-hat` | `UP`, `DOWN`, `OK`, `BUT1`, `BUT2`, `BUT3`, `LEFT`, `RIGHT` |
+| `waveshare-1.3hat` | `UP`, `DOWN`, `OK`, `BUT1`, `BUT2`, `BUT3`, `LEFT`, `RIGHT` |
+| `waveshare-1.44` | `UP`, `DOWN`, `OK`, `BUT1`, `BUT2`, `BUT3`, `LEFT`, `RIGHT` |
+| `waveshare-triple-screen` | `BUT1`, `BUT2` |
 
 ## Planned / Future Hardware Support
 
@@ -80,7 +83,7 @@ Shows the current state of all configured display regions, including active mode
 
 ## Choosing a Panel
 
-- **If your display has buttons or a joystick**, use the matching HAT panel (e.g., `waveshare-1.3hat`). This enables the on-display interactive menu.
+- **If your display has buttons or a joystick**, use the matching HAT panel (e.g., `waveshare-1.3hat`). Its inputs then drive the actions you bind.
 - **If your display has no buttons**, use a display-only panel (e.g., `waveshare-2.2`, `st7789-240x240`). The daemon runs a passive dashboard and you control it via [CLI](cli.md).
 - **If you have multiple displays**, use the `waveshare-triple-screen` panel and address each screen independently. See [Regions](regions.md) for how to target individual screens.
 

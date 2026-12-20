@@ -34,8 +34,6 @@ func (i *instance) Deactivate() {
 	source.Deactivate()
 }
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
-
 func (i *instance) BuildView() style.ViewData {
 	return BuildView(i.hints)
 }

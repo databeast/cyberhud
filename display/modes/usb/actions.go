@@ -1,16 +1,16 @@
 package usb
 
 import (
-	"github.com/databeast/cyberhud/display/modeapi"
+	"github.com/databeast/cyberhud/display/action"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 )
 
-// Handler implements modeapi.Handler for USB bench mode.
-type Handler struct{}
+// actions are the usb mode's advertised actions, in priority order.
+var actions = []action.Def{policykit.NextStyle}
 
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	switch act {
-	case modeapi.Primary:
-		return modeapi.Result{Navigate: "dashboard"}
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	if id == policykit.NextStyle.ID {
+		policy.NextSubstyle()
 	}
-	return modeapi.Result{}
 }

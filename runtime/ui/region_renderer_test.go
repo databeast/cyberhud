@@ -46,7 +46,7 @@ func TestRegionRenderer_SpriteAtPosition(t *testing.T) {
 	surfBounds := image.Rect(0, 0, 64, 64)
 	surf := surface.New(surfBounds)
 
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 
 	spriteColor := color.RGBA{R: 0xFF, G: 0x00, B: 0x00, A: 0xFF}
 	spriteImg := image.NewRGBA(image.Rect(0, 0, 4, 4))
@@ -82,7 +82,7 @@ func TestRegionRenderer_SpriteWithBounds(t *testing.T) {
 	surfBounds := image.Rect(0, 0, 64, 64)
 	surf := surface.New(surfBounds)
 
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 
 	// Create a 2x2 sprite image.
 	spriteColor := color.RGBA{R: 0x00, G: 0xFF, B: 0x00, A: 0xFF}
@@ -122,7 +122,7 @@ func TestRegionRenderer_SpriteNilImageSkipped(t *testing.T) {
 	surf := surface.New(surfBounds)
 	surf.Clear(color.RGBA{0, 0, 0, 255})
 
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 
 	sprites := []widgets.Sprite{
 		{Image: nil, Place: widgets.At(image.Pt(5, 5))},
@@ -220,7 +220,7 @@ func TestRegionRenderer_FallbackView_UnknownMode(t *testing.T) {
 	r := newTestRegion("fallback", 128, 128)
 	// Instance() is nil by default — no SetMode needed.
 
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 
 	err := rr.Render(r, nil)
 	if err != nil {
@@ -233,7 +233,7 @@ func TestRegionRenderer_FallbackView_DoesNotPanic(t *testing.T) {
 	// A fresh region has nil Instance() — Render should skip gracefully.
 	r := newTestRegion("test", 64, 64)
 
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 
 	// Must not panic. Instance is nil → Render returns nil (skip).
 	err := rr.Render(r, nil)
@@ -249,7 +249,7 @@ func TestRegionRenderer_NilSurface_NoError(t *testing.T) {
 	r := newTestRegion("valid", 100, 100)
 	// Instance() is nil by default — no SetMode needed.
 
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 	err := rr.Render(r, nil)
 	if err != nil {
 		t.Fatalf("Render() returned unexpected error: %v", err)
@@ -264,7 +264,7 @@ func TestRegionRenderer_SpriteOutOfBounds_Clipped(t *testing.T) {
 	surf := surface.New(surfBounds)
 	surf.Clear(color.RGBA{0, 0, 0, 255})
 
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 
 	// 8x8 sprite placed at position (28, 28) — only 4x4 pixels are within bounds.
 	spriteColor := color.RGBA{R: 0xFF, G: 0x80, B: 0x00, A: 0xFF}
@@ -299,7 +299,7 @@ func TestRegionRenderer_SpriteOutOfBounds_Clipped(t *testing.T) {
 // reservedSpritesInstance is a mode whose view carries one sprite at each
 // depth the framework reserves for its decorations, plus the decorations.
 type reservedSpritesInstance struct {
-	mockInstance
+	actorInstance
 	sprites []widgets.Sprite
 }
 
@@ -332,11 +332,11 @@ func TestRegionRenderer_ReservedDepthSpritesDroppedAndLoggedOnce(t *testing.T) {
 		sprites = append(sprites, widgets.Framework(widgets.Sprite{Image: img, Place: widgets.At(image.Point{}), Label: label}, layer))
 	}
 
-	inst := &reservedSpritesInstance{mockInstance: mockInstance{id: "reserved-test"}, sprites: sprites}
+	inst := &reservedSpritesInstance{actorInstance: actorInstance{id: "reserved-test"}, sprites: sprites}
 	r := regionShowing("reserved", inst)
 
 	var lines []string
-	rr := NewRegionRenderer(nil, WithLogf(func(format string, args ...any) {
+	rr := NewRegionRenderer(WithLogf(func(format string, args ...any) {
 		lines = append(lines, fmt.Sprintf(format, args...))
 	}))
 
@@ -455,7 +455,7 @@ func TestIntegration_NoPaddingOnRegion_240x320(t *testing.T) {
 	surf := surface.New(bounds)
 
 	// --- Render items ---
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 
 	// renderItems now takes the whole ViewData, so that it can honour the layout
 	// the style solved (per-row heights, spacing, offsets, row budget) instead of
@@ -551,7 +551,7 @@ func highlightBands(surf *surface.Surface) int {
 func TestRenderItems_UnsetCursorDrawsNoHighlight(t *testing.T) {
 	bounds := image.Rect(0, 0, 240, 320)
 	surf := surface.New(bounds)
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, TopRow: 1}, testBridge(bounds), colorCap)
 	if n := highlightBands(surf); n != 0 {
 		t.Fatalf("unset Cursor drew %d highlight bands", n)
@@ -561,7 +561,7 @@ func TestRenderItems_UnsetCursorDrawsNoHighlight(t *testing.T) {
 func TestRenderItems_CursorAtHighlightsOneRow(t *testing.T) {
 	bounds := image.Rect(0, 0, 240, 320)
 	surf := surface.New(bounds)
-	rr := NewRegionRenderer(nil)
+	rr := NewRegionRenderer()
 	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, Cursor: style.CursorAt(1)}, testBridge(bounds), colorCap)
 	if n := highlightBands(surf); n != 1 {
 		t.Fatalf("CursorAt(1) drew %d highlight bands, want 1", n)

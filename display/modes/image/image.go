@@ -13,7 +13,6 @@ import (
 	"sync"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/modeapi"
 )
 
 // Sub-styles of the image mode: how the image is presented.
@@ -33,6 +32,7 @@ func init() {
 		Summary:  "Externally supplied image displayed full-panel with configurable scaling policy.",
 		Order:    80,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 	// The sub-commands reach the policy state, so they are added here rather
 	// than in its Spec.
@@ -53,17 +53,6 @@ var imageState = struct {
 	sync.RWMutex
 	current image.Image
 }{}
-
-// Handler implements modeapi.Handler for image mode.
-type Handler struct{}
-
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	switch act {
-	case modeapi.Primary, modeapi.Secondary:
-		return modeapi.Result{Navigate: "menu"}
-	}
-	return modeapi.Result{}
-}
 
 // SetImage replaces the displayed image with a new one, under policy p.
 func SetImage(img image.Image, p Policy) {

@@ -27,7 +27,6 @@ func (i *instance) Activate() {} // testfonts has no background work
 
 func (i *instance) Deactivate() {} // testfonts has no background work
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
 
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()

@@ -82,14 +82,10 @@ func genFileDisplayConfig(rt *rapid.T) fileDisplayConfig {
 		RST:          rapid.StringMatching(`[A-Z0-9]{0,8}`).Draw(rt, "rst"),
 		BL:           rapid.StringMatching(`[A-Z0-9]{0,8}`).Draw(rt, "bl"),
 		Busy:         rapid.StringMatching(`[A-Z0-9]{0,8}`).Draw(rt, "busy"),
-		InputKey1:    rapid.StringMatching(`[a-z0-9]{0,8}`).Draw(rt, "key1"),
-		InputKey2:    rapid.StringMatching(`[a-z0-9]{0,8}`).Draw(rt, "key2"),
-		InputKey3:    rapid.StringMatching(`[a-z0-9]{0,8}`).Draw(rt, "key3"),
-		InputUp:      rapid.StringMatching(`[a-z0-9]{0,8}`).Draw(rt, "up"),
-		InputDown:    rapid.StringMatching(`[a-z0-9]{0,8}`).Draw(rt, "down"),
-		InputLeft:    rapid.StringMatching(`[a-z0-9]{0,8}`).Draw(rt, "left"),
-		InputRight:   rapid.StringMatching(`[a-z0-9]{0,8}`).Draw(rt, "right"),
-		InputPress:   rapid.StringMatching(`[a-z0-9]{0,8}`).Draw(rt, "press"),
+		Inputs: map[string]string{
+			"UP":   rapid.StringMatching(`GPIO[0-9]{1,2}`).Draw(rt, "up"),
+			"BUT1": rapid.StringMatching(`GPIO[0-9]{1,2}`).Draw(rt, "but1"),
+		},
 	}
 }
 

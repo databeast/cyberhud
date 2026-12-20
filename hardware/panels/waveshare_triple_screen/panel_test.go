@@ -8,6 +8,7 @@ import (
 	"testing/quick"
 
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 
 	_ "github.com/databeast/cyberhud/hardware/driver/st7735s"
@@ -129,19 +130,8 @@ func TestRightAuxScreen(t *testing.T) {
 
 func TestInputPins(t *testing.T) {
 	in := triple(t).Inputs
-	if in.Key1 != panels.GPIO25 || in.Key2 != panels.GPIO26 {
-		t.Errorf("Key1/Key2 = %q/%q, want %q/%q", in.Key1, in.Key2, panels.GPIO25, panels.GPIO26)
-	}
-	for name, pin := range map[string]string{
-		"Key3": in.Key3, "JoyUp": in.JoyUp, "JoyDown": in.JoyDown, "JoyLeft": in.JoyLeft,
-		"JoyRight": in.JoyRight, "JoyPressed": in.JoyPressed,
-	} {
-		if pin != "" {
-			t.Errorf("%s = %q, want empty", name, pin)
-		}
-	}
-	if !in.Any() {
-		t.Errorf("Inputs.Any() = false, want true")
+	if len(in) != 2 || in[0].ID != input.But1 || in[0].Pin != panels.GPIO25 || in[1].ID != input.But2 || in[1].Pin != panels.GPIO26 {
+		t.Errorf("inputs = %+v, want BUT1 on %s and BUT2 on %s", in, panels.GPIO25, panels.GPIO26)
 	}
 }
 
@@ -177,18 +167,6 @@ func TestPinConflicts(t *testing.T) {
 		if !found {
 			t.Errorf("BuildPinReport missing a conflict line for 3-pin connector %s;\nreport:\n%s", gpio, report)
 		}
-	}
-}
-
-func TestProperty_InputPinsAny(t *testing.T) {
-	property := func(pins panels.InputPins) bool {
-		expected := pins.Key1 != "" || pins.Key2 != "" || pins.Key3 != "" ||
-			pins.JoyUp != "" || pins.JoyDown != "" || pins.JoyLeft != "" ||
-			pins.JoyRight != "" || pins.JoyPressed != ""
-		return pins.Any() == expected
-	}
-	if err := quick.Check(property, &quick.Config{MaxCount: 100}); err != nil {
-		t.Errorf("property failed: %v", err)
 	}
 }
 

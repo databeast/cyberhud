@@ -47,8 +47,8 @@ All three screens use RGB565 color format.
 | DC (Data/Command) | GPIO5 | right-aux | High = data, Low = command |
 | RST (Reset) | GPIO23 | right-aux | Active-low reset |
 | Backlight | GPIO12 | right-aux | PWM-capable; high = on |
-| KEY1 | GPIO25 | — | Physical button 1 |
-| KEY2 | GPIO26 | — | Physical button 2 |
+| KEY1 (input `BUT1`) | GPIO25 | — | Physical button 1 |
+| KEY2 (input `BUT2`) | GPIO26 | — | Physical button 2 |
 
 This panel requires **two separate SPI buses**:
 

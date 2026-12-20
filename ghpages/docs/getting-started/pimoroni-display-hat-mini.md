@@ -44,16 +44,18 @@ This is a HAT with a fixed pinout — the GPIOs below are wired on the board and
 
 The HAT has no reset line, so CyberHUD relies on the ST7789's software reset during initialization. The RST entry is an unused-GPIO stand-in that the driver requires. If another HAT or device uses GPIO23, point `display.rst` at a different free GPIO. The onboard RGB LED (GPIO17, GPIO27, GPIO22) is not used by CyberHUD.
 
-## Buttons & Joystick
+## Input Details
 
-The four buttons are on fixed GPIOs (active-low, with pull-ups), usable by the input-driven modes (menu, pager, GPIO control). The HAT has no joystick.
+The four buttons are on fixed GPIOs (active-low, with pull-ups). The HAT has no joystick.
 
-| Button | GPIO Pin | Action |
-|--------|----------|--------|
-| A | GPIO5 | Select (primary) |
-| B | GPIO6 | Back (secondary) |
-| X | GPIO16 | Up |
-| Y | GPIO24 | Down |
+| Input ID | Label | GPIO Pin |
+|----------|-------|----------|
+| `BUT1` | Button A | GPIO5 |
+| `BUT2` | Button B | GPIO6 |
+| `BUT3` | Button X | GPIO16 |
+| `BUT4` | Button Y | GPIO24 |
+
+Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, the buttons, in the order listed, run the showing mode's actions; with no `UP` or `DOWN`, no button switches modes until you bind one to `global:next` or `global:prev`.
 
 ## Troubleshooting
 

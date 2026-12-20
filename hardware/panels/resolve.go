@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/input"
 )
 
 // Overrides defines optional CLI/config overrides applied to a base panel definition.
@@ -22,14 +23,9 @@ type Overrides struct {
 	RSTPin             string
 	BLPin              string
 	BusyPin            string
-	InputKey1          string
-	InputKey2          string
-	InputKey3          string
-	InputUp            string
-	InputDown          string
-	InputLeft          string
-	InputRight         string
-	InputPress         string
+	// Inputs replaces or adds input pins by input ID (the config's
+	// display.inputs), for a panel wired by hand.
+	Inputs map[input.ID]string
 }
 
 // Resolve returns one panel definition with overrides applied. The driver
@@ -87,26 +83,16 @@ func Resolve(name string, o Overrides) (Definition, error) {
 	applyPin(&scr.Wiring.RST, o.RSTPin)
 	applyBLPinOverride(&scr.Wiring.BL, o.BLPin)
 	applyPin(&scr.Wiring.Busy, o.BusyPin)
-	applyTrimmedString(&def.Inputs.Key1, o.InputKey1)
-	applyTrimmedString(&def.Inputs.Key2, o.InputKey2)
-	applyTrimmedString(&def.Inputs.Key3, o.InputKey3)
-	applyTrimmedString(&def.Inputs.JoyUp, o.InputUp)
-	applyTrimmedString(&def.Inputs.JoyDown, o.InputDown)
-	applyTrimmedString(&def.Inputs.JoyLeft, o.InputLeft)
-	applyTrimmedString(&def.Inputs.JoyRight, o.InputRight)
-	applyTrimmedString(&def.Inputs.JoyPressed, o.InputPress)
+	def.Inputs = input.Override(def.Inputs, o.Inputs)
+	if err := input.Validate(def.Inputs); err != nil {
+		return Definition{}, fmt.Errorf("panel %q inputs: %w", def.Name, err)
+	}
 	return def, nil
 }
 
 func trimmedValue(s string) (string, bool) {
 	s = strings.TrimSpace(s)
 	return s, s != ""
-}
-
-func applyTrimmedString(dst *string, value string) {
-	if v, ok := trimmedValue(value); ok {
-		*dst = v
-	}
 }
 
 func applyPin(dst *Pin, value string) {

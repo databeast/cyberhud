@@ -19,6 +19,7 @@ import (
 	"github.com/databeast/cyberhud/hardware/driver"
 	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
+	"github.com/databeast/cyberhud/runtime/inputbindings"
 	"github.com/databeast/cyberhud/runtime/ui"
 )
 
@@ -84,69 +85,28 @@ func initI2CDisplayTarget(i2cBus string, controller string, config driver.Driver
 	return dev, bus, ctrl, nil
 }
 
-func resolveInputConfig(pins panels.InputPins) (input.Config, int) {
-	cfg := input.Config{}
-	detected := 0
-	if pin := pinIn(pins.Key1); pin != nil {
-		cfg.Key1 = pin
-		detected++
+// startInput starts reading the panel's inputs into recognizer, and returns
+// its gestures and a stop function. It returns a nil channel when the panel
+// has no input pin on this host.
+func startInput(profile panels.Definition, recognizer *input.Recognizer) (<-chan input.Gesture, func(), error) {
+	poller, missing, err := input.NewPoller(profile.Inputs, input.HostPins{}, input.DefaultDebounce)
+	if err != nil {
+		return nil, nil, err
 	}
-	if pin := pinIn(pins.Key2); pin != nil {
-		cfg.Key2 = pin
-		detected++
+	for _, in := range missing {
+		log.Printf("input: %s (%s) pin %s not found on this host; ignored", in.ID, in.Label, in.Pin)
 	}
-	if pin := pinIn(pins.Key3); pin != nil {
-		cfg.Key3 = pin
-		detected++
+	if poller.Len() == 0 {
+		log.Printf("input: no input pins found for panel %q; switching to passive mode", profile.Name)
+		return nil, func() {}, nil
 	}
-	if pin := pinIn(pins.JoyUp); pin != nil {
-		cfg.JoyUp = pin
-		detected++
-	}
-	if pin := pinIn(pins.JoyDown); pin != nil {
-		cfg.JoyDown = pin
-		detected++
-	}
-	if pin := pinIn(pins.JoyLeft); pin != nil {
-		cfg.JoyLeft = pin
-		detected++
-	}
-	if pin := pinIn(pins.JoyRight); pin != nil {
-		cfg.JoyRight = pin
-		detected++
-	}
-	if pin := pinIn(pins.JoyPressed); pin != nil {
-		cfg.JoyPressed = pin
-		detected++
-	}
-
-	// Log each declared input pin and whether it was resolved.
-	type namedPin struct {
-		name  string
-		value string
-		found bool
-	}
-	declared := []namedPin{
-		{"Key1", pins.Key1, cfg.Key1 != nil},
-		{"Key2", pins.Key2, cfg.Key2 != nil},
-		{"Key3", pins.Key3, cfg.Key3 != nil},
-		{"JoyUp", pins.JoyUp, cfg.JoyUp != nil},
-		{"JoyDown", pins.JoyDown, cfg.JoyDown != nil},
-		{"JoyLeft", pins.JoyLeft, cfg.JoyLeft != nil},
-		{"JoyRight", pins.JoyRight, cfg.JoyRight != nil},
-		{"JoyPressed", pins.JoyPressed, cfg.JoyPressed != nil},
-	}
-	var parts []string
-	for _, d := range declared {
-		if d.value != "" {
-			parts = append(parts, fmt.Sprintf("%s=%s resolved=%t", d.name, d.value, d.found))
-		}
-	}
-	if len(parts) > 0 {
-		log.Printf("display: input pins %s", strings.Join(parts, " "))
-	}
-
-	return cfg, detected
+	poller.Start()
+	recognizer.Start(poller.Edges())
+	log.Printf("input: %d input(s) initialized", poller.Len())
+	return recognizer.Gestures(), func() {
+		poller.Stop()
+		recognizer.Stop()
+	}, nil
 }
 
 // isEPaperController reports whether the named controller's panel keeps its
@@ -161,7 +121,8 @@ func isEPaperController(controller string) bool {
 
 // runDisplayWithRegions initialises the display using the region-based render
 // system. It constructs PanelActivationConfig, builds the regions and renderer
-// with ui.NewDisplay, wires the InputDispatcher and TickRateResolver,
+// with ui.NewDisplay, feeds the panel's inputs through recognizer and
+// dispatches its gestures by bindings, wires the TickRateResolver,
 // hands the bound RegionManager and FlushPath to bound, and blocks on the
 // RenderLoop until stopCh is closed. An error means initialisation failed and
 // bound was not called. restore applies a mode's saved policy; it runs before
@@ -170,6 +131,8 @@ func runDisplayWithRegions(
 	stopCh <-chan struct{},
 	profile panels.Definition,
 	enableInput bool,
+	recognizer *input.Recognizer,
+	bindings *inputbindings.Store,
 	spiDevice string,
 	configPPI float64,
 	layouts map[string][]region.SliceConfig,
@@ -184,23 +147,16 @@ func runDisplayWithRegions(
 	defer cleanupDisplays()
 
 	// ── Resolve input ─────────────────────────────────────────────────────
-	var events <-chan input.Event
+	var events <-chan input.Gesture
 	inputEnabled := false
-	if enableInput && profile.Inputs.Any() {
-		cfg, detected := resolveInputConfig(profile.Inputs)
-		if detected == 0 {
-			log.Printf("input: no input pins detected for panel %q; switching to passive mode", profile.Name)
-		} else {
-			inputHandler, err := input.New(cfg, 20*time.Millisecond)
-			if err != nil {
-				return err
-			}
-			inputHandler.Start()
-			defer inputHandler.Stop()
-			events = inputHandler.Events()
-			inputEnabled = true
-			log.Printf("input: %d pin(s) initialized (KEY1, KEY2, KEY3, joystick)", detected)
+	if enableInput && len(profile.Inputs) > 0 && recognizer != nil {
+		gestures, stop, err := startInput(profile, recognizer)
+		if err != nil {
+			return err
 		}
+		defer stop()
+		events = gestures
+		inputEnabled = gestures != nil
 	} else if enableInput {
 		log.Printf("input: disabled (no pins configured for this panel)")
 	} else {
@@ -238,8 +194,7 @@ func runDisplayWithRegions(
 		}
 		warnings = notices
 	}
-	inputMapper := ui.BuildInputMapper(inputSet(profile.Inputs))
-	activation, err := ui.NewDisplay(config, displaymodes.FactoryWithWarnings(warnings), inputMapper,
+	activation, err := ui.NewDisplay(config, displaymodes.FactoryWithWarnings(warnings),
 		ui.WithShutdownTakeover(hostLifecycle{}, displaymodes.Systemd))
 	if err != nil {
 		return fmt.Errorf("region activation: %w", err)
@@ -285,7 +240,11 @@ func runDisplayWithRegions(
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 
 	// ── Create RegionInputDispatcher ──────────────────────────────────────
-	dispatcher := ui.NewRegionInputDispatcher(inputMapper)
+	var lookup ui.BindingLookup
+	if bindings != nil {
+		lookup = bindings
+	}
+	dispatcher := ui.NewRegionInputDispatcher(lookup)
 
 	// ── Create TickRateResolver ───────────────────────────────────────────
 	tickResolver := &region.DefaultTickRateResolver{}

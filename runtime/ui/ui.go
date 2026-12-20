@@ -4,9 +4,6 @@ package ui
 
 import (
 	"image/color"
-
-	"github.com/databeast/cyberhud/display/modeapi"
-	"github.com/databeast/cyberhud/hardware/input"
 )
 
 // Colors used throughout the UI.
@@ -18,19 +15,3 @@ var (
 )
 
 const defaultRowHeight = 10
-
-// Action is a logical UI input independent of physical key wiring.
-// Re-exported from display/modeapi.
-type Action = modeapi.Action
-
-// Logical action constants (see display/modeapi for definitions).
-const (
-	ActionNone      = modeapi.None
-	ActionUp        = modeapi.Up
-	ActionDown      = modeapi.Down
-	ActionPrimary   = modeapi.Primary
-	ActionSecondary = modeapi.Secondary
-)
-
-// InputMapper converts a raw input event into a logical action.
-type InputMapper func(input.Event) Action

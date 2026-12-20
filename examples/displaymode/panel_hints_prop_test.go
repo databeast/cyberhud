@@ -3,20 +3,23 @@ package displaymode
 import (
 	"testing"
 
-	"github.com/databeast/cyberhud/display/modeapi"
+	"github.com/databeast/cyberhud/display/action"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"pgregory.net/rapid"
 )
 
-// For any modeapi.Action value not equal to modeapi.Left or modeapi.Right,
-// Handler{}.HandleAction(act) shall return a zero-value modeapi.Result{}.
-func TestPropertyUnhandledActionsReturnZeroResult(t *testing.T) {
+// An action ID the template does not advertise leaves its policy unchanged.
+func TestPropertyUnadvertisedActionsChangeNothing(t *testing.T) {
+	t.Cleanup(func() { SetPolicy(DefaultPolicy()) })
 	rapid.Check(t, func(t *rapid.T) {
-		act := modeapi.Action(rapid.Uint8().Filter(func(a uint8) bool {
-			return modeapi.Action(a) != modeapi.Left && modeapi.Action(a) != modeapi.Right
-		}).Draw(t, "action"))
-
-		if result := (Handler{}).HandleAction(act); result != (modeapi.Result{}) {
-			t.Fatalf("action %d returned non-zero result: %+v", act, result)
+		id := action.ID(rapid.String().Filter(func(s string) bool {
+			return action.ID(s) != policykit.NextStyle.ID
+		}).Draw(t, "id"))
+		SetPolicy(DefaultPolicy())
+		before := GetPolicy()
+		actor{}.Invoke(id)
+		if after := GetPolicy(); after != before {
+			t.Fatalf("Invoke(%q) changed the policy from %+v to %+v", id, before, after)
 		}
 	})
 }

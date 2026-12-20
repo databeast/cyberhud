@@ -17,7 +17,7 @@ If you've ever bought a display HAT and spent an afternoon fighting Python libra
 - **Multi-display** – drive up to 3 panels independently, each with its own mode
 - **Display modes** – dashboard, system info, CPU, load, storage, thermal, WiFi, USB bench, GPIO status and control, STEMMA/I2C device scanner, gauges, clock, QR codes, pager, ticker, schedule, serial monitor, ZMQ message display, image display, on-screen menu, boot progress, mode cycling, and attract-mode screensavers
 - **Runtime control** – switch modes, push text, query state via Unix socket or CLI — from your own scripts or userspace tools, no driver code required
-- **Input handling** – buttons and joystick mapped per-panel, or disabled for passive setups
+- **Input bindings** – each panel declares its buttons and joystick; you bind their press, long press and double press to mode and global actions, or disable input for passive setups
 - **I2C scanning** – auto-detects STEMMA QT / QWIIC sensors and breakouts on I2C buses
 - **GPIO monitoring** – tracks pin state across the 40-pin header
 - **Fallback panels** – if your display doesn't init, it tries alternatives automatically
@@ -135,6 +135,8 @@ cyberhudctl display next main.0                         # cycle to next mode
 cyberhudctl display ticker set "line one | line two"    # push text to ticker mode
 cyberhudctl stemma status                               # show detected STEMMA QT / QWIIC devices
 cyberhudctl gpio status                                 # show GPIO pin state
+cyberhudctl input bindings                              # show what each panel input does
+cyberhudctl input bind BUT1 long global:pause           # hold BUT1 to pause the display
 cyberhudctl gpio pins                                   # pin conflict report
 ```
 
@@ -176,10 +178,11 @@ display/surface/           RGBA drawing surface, font rendering
 display/widgets/           reusable UI components (icons, borders, progress bars)
 hardware/driver/           display controller drivers (ST7789, SSD1680, SH1106, etc.)
 hardware/gpio/             GPIO pin manager
-hardware/input/            button and joystick input handler
+hardware/input/            panel input declarations, pin polling, gesture recognition
 hardware/panels/           panel definitions, override resolution, pin reporting
 runtime/console/           Unix socket server (line protocol)
-runtime/ui/                UI loop, mode engine, input mapping
+runtime/inputbindings/     input bindings: targets, global actions, starting bindings
+runtime/ui/                UI loop, mode engine, input dispatch
 ```
 
 ## Writing a Display Mode

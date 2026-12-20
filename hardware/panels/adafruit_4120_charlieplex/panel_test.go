@@ -79,13 +79,13 @@ func TestPanelDefinitionMetadata(t *testing.T) {
 		}
 	})
 
-	t.Run("Inputs.Any() is false", func(t *testing.T) {
+	t.Run("declares no inputs", func(t *testing.T) {
 		def, err := panels.Get("adafruit-4120-charlieplex")
 		if err != nil {
 			t.Fatalf("Get returned error: %v", err)
 		}
-		if def.Inputs.Any() != false {
-			t.Errorf("Inputs.Any() = true, want false")
+		if len(def.Inputs) != 0 {
+			t.Errorf("Inputs = %+v, want none", def.Inputs)
 		}
 	})
 }

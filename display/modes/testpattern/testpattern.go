@@ -7,7 +7,6 @@ import (
 	"image/draw"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/modeapi"
 	fontpkg "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
@@ -45,15 +44,6 @@ func init() {
 		Summary:  "Fixed diagnostic pattern for screen validation.",
 		Order:    90,
 	})
-}
-
-// Handler implements modeapi.Handler for the test pattern mode (no-op).
-type Handler struct{}
-
-// HandleAction returns a zero-value Result for all actions since the test
-// pattern mode is non-interactive.
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	return modeapi.Result{}
 }
 
 // ViewData holds the rendered test pattern output.

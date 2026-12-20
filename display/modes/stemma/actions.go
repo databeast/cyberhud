@@ -1,28 +1,16 @@
 package stemma
 
-import "github.com/databeast/cyberhud/display/modeapi"
+import (
+	"github.com/databeast/cyberhud/display/action"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
+)
 
-// Handler implements modeapi.Handler for the STEMMA list mode.
-type Handler struct{}
+// actions are the stemma mode's advertised actions, in priority order.
+var actions = []action.Def{policykit.NextStyle}
 
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	return HandleAction(act, 0, 0)
-}
-
-// HandleAction processes an action for the STEMMA list mode.
-// cursor is the current selection index; itemCount is the number of rows shown.
-func HandleAction(a modeapi.Action, cursor, itemCount int) modeapi.Result {
-	switch a {
-	case modeapi.Primary:
-		return modeapi.Result{Navigate: "dashboard"}
-	case modeapi.Up:
-		if cursor > 0 {
-			return modeapi.Result{CursorDelta: -1, Dirty: true}
-		}
-	case modeapi.Down:
-		if cursor < itemCount-1 {
-			return modeapi.Result{CursorDelta: +1, Dirty: true}
-		}
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	if id == policykit.NextStyle.ID {
+		policy.NextSubstyle()
 	}
-	return modeapi.Result{}
 }

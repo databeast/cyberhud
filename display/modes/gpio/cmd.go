@@ -13,6 +13,7 @@ func init() {
 		Summary:  "What the GPIO header is doing: driven and read pins with their levels, and which buses are up.",
 		Order:    40,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 	policy.Register("Query or set GPIO display options.")
 }

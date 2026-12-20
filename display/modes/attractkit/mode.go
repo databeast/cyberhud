@@ -179,7 +179,6 @@ type instance[X any] struct {
 func (i *instance[X]) ID() string                     { return i.mode.spec.ID }
 func (i *instance[X]) Activate()                      {} // frame-driven, no background work
 func (i *instance[X]) Deactivate()                    {} // frame-driven, no background work
-func (i *instance[X]) ActionHandler() modeapi.Handler { return nil }
 
 // now is the frame instant on the region clock, at the knobs' speed.
 func (i *instance[X]) now(hints textlayout.TextHints, p PolicyOf[X]) time.Time {

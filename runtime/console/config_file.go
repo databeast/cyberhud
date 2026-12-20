@@ -10,6 +10,8 @@ import (
 	"sync"
 
 	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/internal/consoleproto"
+	"github.com/databeast/cyberhud/runtime/inputbindings"
 )
 
 // The config file keys the console writes. Every other key in the file is
@@ -19,7 +21,18 @@ const (
 	keyDisplay     = "display"
 	keyLayout      = "layout"
 	keyOrientation = "orientation"
+	keyBindings    = "bindings"
+	keyInput       = "input"
+	keyLongPress   = "long_press_ms"
+	keyDoublePress = "double_press_ms"
 )
+
+// PanelBindings is one panel's input bindings, as "freeze bindings" writes
+// them under bindings.<panel>.
+type PanelBindings struct {
+	Panel string
+	Table inputbindings.FileTable
+}
 
 // ConfigFile is the daemon's config file, as the "freeze" command writes it.
 // Writes are serialised by its lock (Req 34.4) and go through typed changes
@@ -47,6 +60,11 @@ type ConfigChange struct {
 	// Reshaped lists screens whose orientation swaps their width and height:
 	// their display.layout entries are removed, as they would not fit.
 	Reshaped []string
+	// Bindings replaces one panel's entry in the bindings section; other
+	// panels' entries are kept.
+	Bindings *PanelBindings
+	// InputTiming replaces the gesture timing in the input section.
+	InputTiming *consoleproto.InputTiming
 }
 
 // Apply makes the change in one write: it reads the file (an empty object if
@@ -107,6 +125,19 @@ func (c ConfigChange) applyTo(existing map[string]json.RawMessage) error {
 			return err
 		}
 	}
+	if c.Bindings != nil {
+		if err := setSubKey(existing, keyBindings, strings.ToLower(c.Bindings.Panel), c.Bindings.Table); err != nil {
+			return err
+		}
+	}
+	if t := c.InputTiming; t != nil {
+		if err := setSubKey(existing, keyInput, keyLongPress, t.LongMS); err != nil {
+			return err
+		}
+		if err := setSubKey(existing, keyInput, keyDoublePress, t.DoubleMS); err != nil {
+			return err
+		}
+	}
 	if c.Layout == nil && c.Orientation == nil {
 		return nil
 	}
@@ -156,6 +187,20 @@ func dropLayouts(display map[string]json.RawMessage, screens []string) error {
 		return nil
 	}
 	return setJSON(display, keyLayout, layout)
+}
+
+// setSubKey sets m[section][key] to v, keeping the section's other keys.
+func setSubKey(m map[string]json.RawMessage, section, key string, v any) error {
+	sub := map[string]json.RawMessage{}
+	if raw, ok := m[section]; ok {
+		if err := json.Unmarshal(raw, &sub); err != nil {
+			return fmt.Errorf("cannot parse config %s section: %w", section, err)
+		}
+	}
+	if err := setJSON(sub, key, v); err != nil {
+		return err
+	}
+	return setJSON(m, section, sub)
 }
 
 func setJSON(m map[string]json.RawMessage, key string, v any) error {

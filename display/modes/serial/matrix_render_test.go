@@ -15,11 +15,10 @@ type matrixRenderInstance struct {
 	hints textlayout.TextHints
 }
 
-func (*matrixRenderInstance) ID() string                     { return "serial" }
-func (*matrixRenderInstance) Activate()                      {}
-func (*matrixRenderInstance) Deactivate()                    {}
-func (*matrixRenderInstance) ActionHandler() modeapi.Handler { return nil }
-func (i *matrixRenderInstance) BuildView() style.ViewData    { return BuildView(i.hints) }
+func (*matrixRenderInstance) ID() string                  { return "serial" }
+func (*matrixRenderInstance) Activate()                   {}
+func (*matrixRenderInstance) Deactivate()                 {}
+func (i *matrixRenderInstance) BuildView() style.ViewData { return BuildView(i.hints) }
 
 func TestMatrixSerialRendersThroughRegion(t *testing.T) {
 	t.Cleanup(ResetForTest)
@@ -48,7 +47,7 @@ func TestMatrixSerialRendersThroughRegion(t *testing.T) {
 				AvailModes:    []string{"serial"},
 				ModeValidator: func(string) bool { return true },
 				PanelProduct:  tt.product,
-			}, factory, nil, ui.WithLogf(t.Logf))
+			}, factory, ui.WithLogf(t.Logf))
 			if err != nil {
 				t.Fatal(err)
 			}

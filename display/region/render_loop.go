@@ -29,7 +29,7 @@ type InputDispatcher interface {
 	// focus. Implementations typically forward the event to the Region's
 	// active modeapi.ModeInstance action handler, and make the switch a
 	// handler asks for through lc.
-	Dispatch(r *Region, ev input.Event, lc LoopControl)
+	Dispatch(r *Region, g input.Gesture, lc LoopControl)
 }
 
 // PerRegionTicker is a RenderLoop-layer type that tracks the next-fire time for
@@ -87,7 +87,7 @@ func WithTickRateResolver(resolver TickRateResolver) RenderLoopOption {
 type RenderLoop struct {
 	rm               *RegionManager
 	fp               *FlushPath
-	events           <-chan input.Event
+	events           <-chan input.Gesture
 	tick             time.Duration
 	stopCh           chan struct{}
 	stopOnce         sync.Once
@@ -95,6 +95,63 @@ type RenderLoop struct {
 	dispatcher       InputDispatcher
 	tickRateResolver TickRateResolver
 	regionTickers    []*PerRegionTicker
+
+	// paused stops rendering and flushing; the panel keeps its last frame
+	// and every region's clock is held. Input is still read, so an action can
+	// resume it. Only the render goroutine reads or writes it.
+	paused bool
+}
+
+// TogglePause implements LoopControl.
+func (rl *RenderLoop) TogglePause() bool {
+	if rl.paused {
+		rl.Resume()
+	} else {
+		rl.pause()
+	}
+	return rl.paused
+}
+
+func (rl *RenderLoop) pause() {
+	if rl.paused {
+		return
+	}
+	rl.paused = true
+	for _, r := range rl.rm.Regions() {
+		if c := r.Clock(); c != nil {
+			c.Hold()
+		}
+	}
+	log.Printf("render loop: paused")
+}
+
+// Resume implements LoopControl. Every region is due at once, so the change
+// that resumed the loop shows straight away.
+func (rl *RenderLoop) Resume() {
+	if !rl.paused {
+		return
+	}
+	rl.paused = false
+	regions := rl.rm.Regions()
+	for _, r := range regions {
+		if c := r.Clock(); c != nil {
+			c.Release()
+		}
+	}
+	rl.markDue(regions, time.Now())
+	log.Printf("render loop: resumed")
+}
+
+// applyPending applies queued layout and mode changes, resuming a paused
+// loop when any applied or a resume was requested. It reports whether the
+// layout changed, and the regions whose mode changed.
+func (rl *RenderLoop) applyPending() (bool, []*Region) {
+	layout := rl.applyPendingLayouts()
+	changed := rl.rm.applyPendingModes()
+	if rl.rm.resumeRequested.Swap(false) || layout || len(changed) > 0 {
+		rl.Resume()
+	}
+	return layout, changed
 }
 
 // NewRenderLoop creates a new [RenderLoop] that coordinates rendering across
@@ -118,7 +175,7 @@ type RenderLoop struct {
 //   - opts: zero or more [RenderLoopOption] values applied at construction
 //
 // Returns the configured (but not yet running) RenderLoop.
-func NewRenderLoop(rm *RegionManager, fp *FlushPath, events <-chan input.Event, opts ...RenderLoopOption) *RenderLoop {
+func NewRenderLoop(rm *RegionManager, fp *FlushPath, events <-chan input.Gesture, opts ...RenderLoopOption) *RenderLoop {
 	rl := &RenderLoop{
 		rm:     rm,
 		fp:     fp,
@@ -204,8 +261,7 @@ func (rl *RenderLoop) Run() {
 	// region's instance or clears its surface while it is being rendered.
 	rl.rm.acquireForLoop()
 	defer rl.rm.releaseFromLoop()
-	rl.applyPendingLayouts()
-	rl.rm.applyPendingModes()
+	rl.applyPending()
 	rl.bootstrap()
 
 	// Step 1: Initialize per-region tickers before anything else.
@@ -275,27 +331,37 @@ func (rl *RenderLoop) runGlobalTicker() {
 		case <-rl.rm.wake:
 			// A mode change was requested: apply it and show it now rather
 			// than at the next tick.
-			rl.applyPendingLayouts()
-			rl.rm.applyPendingModes()
-			rl.renderFrame()
-			rl.flush()
+			rl.applyPending()
+			if !rl.paused {
+				rl.renderFrame()
+				rl.flush()
+			}
 			rl.processInput()
 		case ev, ok := <-rl.events:
 			// Input wakes the loop: the focused region shows the press now,
-			// not at the next tick (Req 35).
+			// not at the next tick (Req 35). An action that resumed a paused
+			// loop shows every region.
+			wasPaused := rl.paused
 			if r := rl.dispatchInput(rl.receiveInput(ev, ok)); r != nil {
-				rl.applyPendingLayouts()
-				rl.rm.applyPendingModes()
-				rl.safeRender(r)
-				rl.flush()
+				rl.applyPending()
+				switch {
+				case rl.paused:
+				case wasPaused:
+					rl.renderFrame()
+					rl.flush()
+				default:
+					rl.safeRender(r)
+					rl.flush()
+				}
 			}
 		case <-ticker.C:
 			frameStart := time.Now()
 
-			rl.applyPendingLayouts()
-			rl.rm.applyPendingModes()
-			rl.renderFrame()
-			rl.flush()
+			rl.applyPending()
+			if !rl.paused {
+				rl.renderFrame()
+				rl.flush()
+			}
 			rl.processInput()
 
 			// If frame time exceeded tick interval, reset the ticker to avoid
@@ -314,27 +380,33 @@ func (rl *RenderLoop) runGlobalTicker() {
 // flushes once, and processes input.
 func (rl *RenderLoop) runPerRegion() {
 	for {
-		// Compute minimum sleep duration across all region deadlines.
+		// Compute minimum sleep duration across all region deadlines. A
+		// paused loop has no deadline: it sleeps until stop, a request or
+		// input.
 		sleepDur := rl.minSleepDuration()
 
 		var pressed *Region
-		if sleepDur > 0 {
-			timer := time.NewTimer(sleepDur)
+		if rl.paused || sleepDur > 0 {
+			var timer *time.Timer
+			var fire <-chan time.Time
+			if !rl.paused {
+				timer = time.NewTimer(sleepDur)
+				fire = timer.C
+			}
 			select {
 			case <-rl.stopCh:
-				timer.Stop()
+				stopTimer(timer)
 				return
 			case <-rl.rm.wake:
 				// A mode change was requested; handle it now, not at the
 				// next deadline (which may be seconds away).
-				timer.Stop()
 			case ev, ok := <-rl.events:
 				// Input wakes the loop too, and the focused region renders
 				// this pass rather than at its deadline (Req 35).
-				timer.Stop()
 				pressed = rl.dispatchInput(rl.receiveInput(ev, ok))
-			case <-timer.C:
+			case <-fire:
 			}
+			stopTimer(timer)
 		} else {
 			// Check for stop without sleeping.
 			select {
@@ -348,11 +420,11 @@ func (rl *RenderLoop) runPerRegion() {
 
 		// Apply requested mode changes, then re-derive tick intervals for
 		// regions whose mode has changed.
-		if rl.applyPendingLayouts() {
+		layoutChanged, changed := rl.applyPending()
+		if layoutChanged {
 			// The set of regions changed, so the schedule is rebuilt from it.
 			rl.initRegionTickers()
 		}
-		changed := rl.rm.applyPendingModes()
 		rl.rederiveTickIntervals()
 		// A region that just switched mode renders immediately rather than
 		// waiting out the previous mode's interval, and so does one that
@@ -361,11 +433,22 @@ func (rl *RenderLoop) runPerRegion() {
 		if pressed != nil {
 			rl.markDue([]*Region{pressed}, now)
 		}
+		if rl.paused {
+			rl.processInput()
+			continue
+		}
 
 		// Render only regions whose deadline has elapsed.
 		rl.renderDueRegions(now)
 		rl.flush()
 		rl.processInput()
+	}
+}
+
+// stopTimer stops t, if there is one.
+func stopTimer(t *time.Timer) {
+	if t != nil {
+		t.Stop()
 	}
 }
 
@@ -495,13 +578,13 @@ func (rl *RenderLoop) processInput() { rl.dispatchInput(nil) }
 // select already received), then every pending event, to the input-active
 // Region, which it returns (nil if there is none or nothing was dispatched).
 // A closed events channel is dropped so the selects stop waking on it.
-func (rl *RenderLoop) dispatchInput(first *input.Event) *Region {
+func (rl *RenderLoop) dispatchInput(first *input.Gesture) *Region {
 	if rl.events == nil && first == nil {
 		return nil
 	}
 	active := rl.rm.InputActiveRegion()
 	dispatched := false
-	deliver := func(ev input.Event) {
+	deliver := func(ev input.Gesture) {
 		if active != nil && rl.dispatcher != nil {
 			rl.dispatcher.Dispatch(active, ev, rl)
 			dispatched = true
@@ -532,7 +615,7 @@ drain:
 // receiveInput turns a receive from the events channel in a scheduling select
 // into an event to dispatch, or nil when the channel was closed (and is then
 // dropped).
-func (rl *RenderLoop) receiveInput(ev input.Event, ok bool) *input.Event {
+func (rl *RenderLoop) receiveInput(ev input.Gesture, ok bool) *input.Gesture {
 	if !ok {
 		rl.events = nil
 		return nil

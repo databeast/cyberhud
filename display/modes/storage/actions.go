@@ -1,16 +1,16 @@
 package storage
 
 import (
-	"github.com/databeast/cyberhud/display/modeapi"
+	"github.com/databeast/cyberhud/display/action"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 )
 
-// Handler implements modeapi.Handler for the storage display mode.
-// Secondary navigates back to the menu.
-type Handler struct{}
+// actions are the storage mode's advertised actions, in priority order.
+var actions = []action.Def{policykit.NextStyle}
 
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	if act == modeapi.Secondary {
-		return modeapi.Result{Navigate: "menu"}
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	if id == policykit.NextStyle.ID {
+		policy.NextSubstyle()
 	}
-	return modeapi.Result{}
 }

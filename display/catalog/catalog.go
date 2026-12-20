@@ -1,9 +1,12 @@
 package catalog
 
 import (
+	"fmt"
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/databeast/cyberhud/display/action"
 )
 
 // OptionDefinition describes one published configuration option for a display mode.
@@ -24,6 +27,11 @@ type Definition struct {
 	Summary  string
 	Order    int
 	Options  []OptionDefinition
+	// Actions are the mode's advertised actions, in priority order: position
+	// 0 is the mode's primary action. The list does not change at runtime,
+	// and its IDs and order are a published contract that saved bindings
+	// rely on. A mode that advertises actions implements modeapi.Actor.
+	Actions []action.Def
 	// SkipCycle keeps the mode out of next/prev stepping. It stays in a
 	// region's allowed modes, so it can still start there or be set by name.
 	SkipCycle bool
@@ -55,6 +63,10 @@ func Register(def Definition) {
 	}
 	def.Summary = strings.TrimSpace(def.Summary)
 	def.Options = cloneOptions(def.Options)
+	if err := validateActions(def.Actions); err != nil {
+		panic(fmt.Sprintf("catalog: mode %q: %v", def.ID, err))
+	}
+	def.Actions = append([]action.Def(nil), def.Actions...)
 
 	definitionsMu.Lock()
 	defer definitionsMu.Unlock()
@@ -69,8 +81,44 @@ func Describe(mode string) (Definition, bool) {
 	d, ok := definitions[mode]
 	if ok {
 		d.Options = withExtensionOptions(d.Options)
+		d.Actions = append([]action.Def(nil), d.Actions...)
 	}
 	return d, ok
+}
+
+// validateActions reports what is wrong with a mode's action list: an empty
+// ID or label, an ID used twice, or an ID holding ':' or '[', which the
+// binding target syntax ("<mode>:<action>", "modeAction[N]") reserves. A bad
+// list is the mode package's mistake, so Register panics on it.
+func validateActions(defs []action.Def) error {
+	seen := make(map[action.ID]bool, len(defs))
+	for i, d := range defs {
+		switch {
+		case strings.TrimSpace(string(d.ID)) == "":
+			return fmt.Errorf("action %d: empty ID", i)
+		case strings.ContainsAny(string(d.ID), ":["):
+			return fmt.Errorf("action %q: ID must not contain ':' or '['", d.ID)
+		case strings.TrimSpace(d.Label) == "":
+			return fmt.Errorf("action %q: empty label", d.ID)
+		case seen[d.ID]:
+			return fmt.Errorf("action %q: ID used twice", d.ID)
+		}
+		seen[d.ID] = true
+	}
+	return nil
+}
+
+// Actions returns a mode's advertised actions in priority order, or nil for
+// an unknown mode or one that advertises none.
+func Actions(mode string) []action.Def {
+	mode = strings.ToLower(strings.TrimSpace(mode))
+	definitionsMu.RLock()
+	defer definitionsMu.RUnlock()
+	d, ok := definitions[mode]
+	if !ok || len(d.Actions) == 0 {
+		return nil
+	}
+	return append([]action.Def(nil), d.Actions...)
 }
 
 // cloneOptions copies options, including each Allowed list, so that neither the
@@ -97,6 +145,7 @@ func Definitions() []Definition {
 	out := make([]Definition, 0, len(definitions))
 	for _, def := range definitions {
 		def.Options = withExtensionOptions(def.Options)
+		def.Actions = append([]action.Def(nil), def.Actions...)
 		out = append(out, def)
 	}
 	sort.Slice(out, func(i, j int) bool {

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modeapi"
+	"github.com/databeast/cyberhud/display/action"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/hardware/panels/pngpanel"
 )
@@ -96,7 +96,7 @@ type snapshotConfig struct {
 	reset         func()
 	preRender     func()
 	beforeFrame   func(frame int)
-	actions       func(frame int) []modeapi.Action
+	actions       func(frame int) []action.ID
 	frameCount    int
 	frameInterval time.Duration
 	readyWhen     func() bool
@@ -194,12 +194,12 @@ func WithBeforeFrame(fn func(frame int)) SnapshotOption {
 	}
 }
 
-// WithActions sets a callback that returns the input actions pressed before a
+// WithActions sets a callback that returns the actions invoked before a
 // render pass (after WithBeforeFrame's callback), given the 1-based pass
-// number. Each goes to the mode's action handler as a key press would, so a
-// capture can show navigation. A result that navigates to another mode is
-// ignored: the capture stays on the mode under test.
-func WithActions(fn func(frame int) []modeapi.Action) SnapshotOption {
+// number. Each is invoked on the mode as a bound input would invoke it, so a
+// capture can show navigation. An ID the mode does not advertise is skipped,
+// as the dispatcher skips it.
+func WithActions(fn func(frame int) []action.ID) SnapshotOption {
 	return func(cfg *snapshotConfig) {
 		cfg.actions = fn
 	}

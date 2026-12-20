@@ -1,30 +1,33 @@
 package menu
 
-import "github.com/databeast/cyberhud/display/modeapi"
+import (
+	"github.com/databeast/cyberhud/display/action"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
+)
 
-// Handler implements modeapi.Handler for the menu mode.
-type Handler struct{}
+// The menu's actions. The cursor is clamped to the entries by BuildView, so
+// Invoke only moves it. Selecting an entry switches the region to another
+// mode, which a mode cannot do itself; it waits for mode-emitted events.
+const (
+	actNextRow action.ID = "next_row"
+	actPrevRow action.ID = "prev_row"
+)
 
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	return HandleAction(act, 0, 0)
+// actions are the menu's advertised actions, in priority order.
+var actions = []action.Def{
+	{ID: actNextRow, Label: "Next entry"},
+	{ID: actPrevRow, Label: "Previous entry"},
+	policykit.NextStyle,
 }
 
-// HandleAction processes an action for the menu mode.
-// cursor is the current selection index; itemCount is len(Items()).
-func HandleAction(a modeapi.Action, cursor, itemCount int) modeapi.Result {
-	switch a {
-	case modeapi.Up:
-		if cursor > 0 {
-			return modeapi.Result{CursorDelta: -1, Dirty: true}
-		}
-	case modeapi.Down:
-		if cursor < itemCount-1 {
-			return modeapi.Result{CursorDelta: +1, Dirty: true}
-		}
-	case modeapi.Primary, modeapi.Secondary:
-		if cursor >= 0 && cursor < len(Destinations) {
-			return modeapi.Result{Navigate: Destinations[cursor]}
-		}
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	switch id {
+	case actNextRow:
+		i.cursor++
+	case actPrevRow:
+		i.cursor--
+	case policykit.NextStyle.ID:
+		policy.NextSubstyle()
 	}
-	return modeapi.Result{}
 }

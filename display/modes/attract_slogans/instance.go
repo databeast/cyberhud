@@ -29,7 +29,6 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 func (i *instance) ID() string                     { return modeID }
 func (i *instance) Activate()                      {} // frame-driven, no background work
 func (i *instance) Deactivate()                    {} // frame-driven, no background work
-func (i *instance) ActionHandler() modeapi.Handler { return nil }
 
 func (i *instance) BuildView() style.ViewData {
 	if hints, ok := i.Hints(); ok {

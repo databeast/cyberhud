@@ -61,6 +61,10 @@ type Clock struct {
 	clockAnchor  time.Time
 	speed        Speed
 	frame        time.Time
+
+	// held stops the clock at clockAnchor until Release, independent of
+	// speed (the render pipeline's pause).
+	held bool
 }
 
 // New returns a Clock that follows real time at Normal speed.
@@ -95,6 +99,12 @@ func (c *Clock) init() {
 // sample computes the scaled instant for the current source time. Caller holds
 // c.mu.
 func (c *Clock) sample() time.Time {
+	if c.held {
+		if c.clockAnchor.Before(c.frame) {
+			return c.frame
+		}
+		return c.clockAnchor
+	}
 	elapsed := c.source().Sub(c.sourceAnchor)
 	t := c.clockAnchor.Add(time.Duration(float64(elapsed) * float64(c.speed)))
 	// The source is monotonic, but guard anyway: a clock that moved backwards
@@ -145,6 +155,39 @@ func (c *Clock) SetSpeed(s Speed) error {
 	c.sourceAnchor = c.source()
 	c.speed = s
 	return nil
+}
+
+// Hold stops the clock at its current instant until Release, whatever its
+// speed. Holding a held clock is a no-op.
+func (c *Clock) Hold() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.held {
+		return
+	}
+	c.clockAnchor = c.sample()
+	c.sourceAnchor = c.source()
+	c.held = true
+}
+
+// Release restarts a held clock from the instant it was held at, so the time
+// it spent held does not count: an animation resumes where it stopped.
+// Releasing a running clock is a no-op.
+func (c *Clock) Release() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.held {
+		return
+	}
+	c.sourceAnchor = c.source()
+	c.held = false
+}
+
+// Held reports whether the clock is held.
+func (c *Clock) Held() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.held
 }
 
 // Advance moves a manual clock's source forward by d and begins a new frame at

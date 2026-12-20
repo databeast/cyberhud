@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/modeapi"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/internal/snapshot"
 	"github.com/databeast/cyberhud/display/style"
 )
@@ -73,10 +73,16 @@ func TestSubstylePins(t *testing.T) {
 	snapshot.AssertSubstylePins(t, "displaymode", templateRegistry)
 }
 
-func TestHandlerLeftAction(t *testing.T) {
-	result := Handler{}.HandleAction(modeapi.Left)
-	if result != (modeapi.Result{Dirty: true}) {
-		t.Fatalf("HandleAction(Left)=%+v, want {Dirty:true}", result)
+func TestNextStyleActionAdvancesSubstyle(t *testing.T) {
+	t.Cleanup(func() { SetPolicy(DefaultPolicy()) })
+	subs := templateRegistry.Substyles()
+	if len(subs) < 2 {
+		t.Skip("the template needs two sub-styles to step between")
+	}
+	SetPolicy(Policy{Substyle: subs[0]})
+	actor{}.Invoke(policykit.NextStyle.ID)
+	if got := GetPolicy().Substyle; got != subs[1] {
+		t.Fatalf("substyle after next_style = %q, want %q", got, subs[1])
 	}
 }
 

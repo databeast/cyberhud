@@ -15,13 +15,13 @@ type Display struct {
 // NewDisplay activates the panel cfg describes (region.ActivatePanel), gives
 // every region factory to construct its modes with, and builds the renderer
 // the panel's render loop draws with.
-func NewDisplay(cfg region.PanelActivationConfig, factory region.ModeFactory, inputMapper InputMapper, opts ...RegionRendererOption) (*Display, error) {
+func NewDisplay(cfg region.PanelActivationConfig, factory region.ModeFactory, opts ...RegionRendererOption) (*Display, error) {
 	activation, err := region.ActivatePanel(cfg)
 	if err != nil {
 		return nil, err
 	}
 	activation.RegionManager.SetModeFactory(factory)
-	renderer := NewRegionRenderer(inputMapper, opts...)
+	renderer := NewRegionRenderer(opts...)
 	activation.RenderLoop.Apply(region.WithRenderer(renderer))
 	return &Display{PanelActivation: activation, Renderer: renderer}, nil
 }

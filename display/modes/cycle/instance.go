@@ -74,16 +74,6 @@ func (i *cycleInstance) tick() {
 	}
 }
 
-func (i *cycleInstance) ActionHandler() modeapi.Handler { return Handler{} }
-
-// Handler is the action handler for the cycle mode (no-op).
-type Handler struct{}
-
-// HandleAction is a no-op for the cycle mode.
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	return modeapi.Result{}
-}
-
 // BuildView checks the cycle deadline, then returns a static placeholder.
 func (i *cycleInstance) BuildView() style.ViewData {
 	i.tick()

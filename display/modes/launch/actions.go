@@ -1,20 +1,18 @@
 package launch
 
 import (
-	"github.com/databeast/cyberhud/display/modeapi"
+	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/modes/launch/source"
 )
 
-// Handler implements modeapi.Handler for the launch mode.
-type Handler struct{}
+const actClear action.ID = "clear"
 
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	switch act {
-	case modeapi.Primary:
-		return modeapi.Result{Navigate: "dashboard"}
-	case modeapi.Secondary:
+// actions are the launch mode's advertised actions, in priority order.
+var actions = []action.Def{{ID: actClear, Label: "Clear output"}}
+
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	if id == actClear {
 		source.Clear()
-		return modeapi.Result{Dirty: true}
 	}
-	return modeapi.Result{}
 }

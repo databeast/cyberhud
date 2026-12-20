@@ -10,7 +10,7 @@ import (
 
 func TestLogStyleSelection_LogsPinsOncePerChange(t *testing.T) {
 	var lines []string
-	rr := NewRegionRenderer(nil, WithLogf(func(format string, args ...any) {
+	rr := NewRegionRenderer(WithLogf(func(format string, args ...any) {
 		lines = append(lines, fmt.Sprintf(format, args...))
 	}))
 	pinLines := func() []string {

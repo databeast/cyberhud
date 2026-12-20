@@ -38,7 +38,7 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [dashboard](dashboard.md) | Dashboard | Consolidated status overview of STEMMA devices, GPIO, and system health |
 | [gauges](gauges.md) | Gauges | User-supplied progress bars, rings, and dials for personal dashboards |
 | [gpio](gpio.md) | GPIO | Read-only view of GPIO pin states with color coding |
-| [gpio_control](gpio_control.md) | GPIO Control | Interactive GPIO pin toggling via buttons/joystick |
+| [gpio_control](gpio_control.md) | GPIO Control | Interactive GPIO pin toggling from bound inputs |
 | [image](image.md) | Image | Displays a static image on the panel |
 | [launch](launch.md) | Launch | Runs a command while active and shows its stdout and stderr |
 | [load](load.md) | Load | Processes straining the system right now, and why |
@@ -107,7 +107,7 @@ flowchart TD
 
 Not all modes are available on every panel. The available modes depend on:
 
-- **Input controls** — Interactive modes like `menu` and `gpio-control` require buttons or a joystick. Panels without input run in passive mode with `dashboard` as the default.
+- **Input controls** — Modes advertise actions, and you bind your panel's inputs to them (see [Input Bindings](../configuration/input-bindings.md)). Interactive modes like `menu` and `gpio-control` need bound inputs. Panels without input run in passive mode with `dashboard` as the default.
 - **Display capabilities** — Some modes produce content optimized for specific resolutions or color depths.
 - **Panel configuration** — Each panel defines its own ordered list of supported modes.
 

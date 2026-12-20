@@ -21,8 +21,7 @@ func testFlags() daemonFlags {
 		width: i(-1), height: i(-1), xOffset: i(-1), yOffset: i(-1),
 		madctl: s(""), rotate: s(""), ppi: &ppi,
 		dc: s(""), rst: s(""), bl: s(""), busy: s(""),
-		key1: s(""), key2: s(""), key3: s(""),
-		up: s(""), down: s(""), left: s(""), right: s(""), press: s(""),
+		inputs: s(""),
 	}
 }
 
@@ -79,8 +78,8 @@ func TestDumpRoundTripsEverySetting(t *testing.T) {
 		"orientation": {"main": "flip"}, "layout": {"main": [{"x": 0, "y": 0, "w": 10, "h": 10}]},
 		"width": 10, "height": 20, "madctl": "0x20", "rotate": true, "x_offset": 1, "y_offset": 2,
 		"dc": "GPIO1", "rst": "GPIO2", "bl": "GPIO3", "busy": "GPIO4",
-		"input_key1": "a", "input_key2": "b", "input_key3": "c", "input_up": "d",
-		"input_down": "e", "input_left": "f", "input_right": "g", "input_press": "h"}}`
+		"inputs": {"UP": "GPIO5", "BUT1": "GPIO6"}},
+		"input": {"long_press_ms": 700, "double_press_ms": 250}}`
 	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
 		t.Fatal(err)
 	}

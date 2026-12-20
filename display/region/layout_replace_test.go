@@ -16,11 +16,10 @@ type replaceStubMode struct {
 }
 
 func (m *replaceStubMode) ID() string                     { return m.id }
-func (m *replaceStubMode) Activate()                      { m.activated++ }
-func (m *replaceStubMode) Deactivate()                    { m.deactivated++ }
-func (m *replaceStubMode) ActionHandler() modeapi.Handler { return nil }
-func (m *replaceStubMode) BuildView() style.ViewData      { return style.ViewData{} }
-func (m *replaceStubMode) RenderCacheKey() uint32         { return 0 }
+func (m *replaceStubMode) Activate()                 { m.activated++ }
+func (m *replaceStubMode) Deactivate()               { m.deactivated++ }
+func (m *replaceStubMode) BuildView() style.ViewData { return style.ViewData{} }
+func (m *replaceStubMode) RenderCacheKey() uint32    { return 0 }
 
 // newReplaceManager returns a manager over one 480x800 screen named "main"
 // holding a single region, "default", showing mode "clock".

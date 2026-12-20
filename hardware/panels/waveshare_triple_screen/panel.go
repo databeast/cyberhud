@@ -5,6 +5,7 @@ import (
 	"github.com/databeast/cyberhud/hardware/driver"
 	_ "github.com/databeast/cyberhud/hardware/driver/st7735s"
 	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -58,7 +59,10 @@ func init() {
 				},
 			},
 		},
-		Inputs: panels.InputPins{Key1: panels.GPIO25, Key2: panels.GPIO26},
+		Inputs: []input.Input{
+			{ID: input.But1, Label: "KEY1", Pin: panels.GPIO25},
+			{ID: input.But2, Label: "KEY2", Pin: panels.GPIO26},
+		},
 	})
 
 	// Per-screen aliases (compound keys)

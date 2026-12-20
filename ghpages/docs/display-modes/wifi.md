@@ -26,7 +26,7 @@ When no wireless interface is detected the mode displays "WiFi N/A", and when th
 
 The `show_frequency`, `show_channel`, and `show_interface` options add or remove their respective detail rows across every panel. When both frequency and channel are shown they are consolidated onto a single row (for example `Ch 36 (5.2GHz)`) so a height-constrained panel spends one row on radio information rather than two. IP address and link speed are always shown when available.
 
-The mode supports multiple resolution-specific styles organized by panel capability class (MonoSlow, MonoFast, GrayscaleSlow, GrayscaleFast, ColorSlow, ColorFast) with automatic style selection based on panel hints; there is no sub-style to choose. Users can force a refresh with the Secondary button, or navigate to the menu with Primary.
+The mode supports multiple resolution-specific styles organized by panel capability class (MonoSlow, MonoFast, GrayscaleSlow, GrayscaleFast, ColorSlow, ColorFast) with automatic style selection based on panel hints; there is no sub-style to choose.
 
 ## Options
 
@@ -101,7 +101,7 @@ The WiFi mode is fully supported across all six panel capability classes through
 | ColorSlow | Color e-paper with slow refresh | Fully supported. Color layout with accent colors adapted for infrequent refresh. Available at all 17 resolutions. |
 | ColorFast | Color TFT displays with fast refresh | Fully supported. Full color rendering with quality-mapped signal bar colors and configurable foreground accent. Available at all 17 resolutions. |
 
-The mode does not require physical input controls — Secondary forces a refresh and Primary navigates to menu, but these are optional conveniences. WiFi status displays correctly on headless panels without any input hardware.
+The mode advertises no actions and needs no input hardware. It reads WiFi status every frame.
 
 ## Related Pages
 

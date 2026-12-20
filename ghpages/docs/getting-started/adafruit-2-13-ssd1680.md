@@ -42,12 +42,12 @@ SPI communication uses `/dev/spidev0.0` (CE0).
 
 ## Input Details
 
-| Input | GPIO Pin | Location / Label |
-|-------|----------|-----------------|
-| KEY1 | GPIO5 | Button 1 |
-| KEY2 | GPIO6 | Button 2 |
+| Input ID | Label | GPIO Pin |
+|----------|-------|----------|
+| `BUT1` | Button (GPIO5) | GPIO5 |
+| `BUT2` | Button (GPIO6) | GPIO6 |
 
-Both inputs are active-low with internal pull-ups enabled by the bonnet hardware. These buttons can be used for mode switching, menu navigation, or user-defined actions via CyberHUD's input mapping.
+Both inputs are active-low with internal pull-ups enabled by the bonnet hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, they run the showing mode's first and second actions.
 
 ## Troubleshooting
 

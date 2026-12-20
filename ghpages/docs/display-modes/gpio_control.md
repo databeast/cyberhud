@@ -1,6 +1,6 @@
 # GPIO Control
 
-The GPIO Control mode provides an interactive interface for toggling output pins directly from the display. Navigate through configured pins using button or joystick input, and press the primary button to flip output levels between high and low — all without leaving the panel.
+The GPIO Control mode lets you toggle output pins from the display. Move the selection through the configured pins and flip the selected output between high and low, using the inputs you bind to its actions.
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
@@ -20,12 +20,12 @@ cyberhudctl display set 0 gpio_control
 
 The GPIO Control mode presents a navigable list of all configured GPIO pins as text rows (or LED grid cells), with a visible cursor highlighting the currently selected pin. The display updates on the standard 1-second render-loop tick, reflecting any external pin-state changes, and redraws immediately when the user moves the cursor or toggles a pin.
 
-Data is sourced from the same hardware GPIO manager as the read-only GPIO mode — only pins declared in your configuration file appear. When no GPIO pins are configured or the GPIO subsystem is unavailable, the mode shows an empty view. The mode requires physical input controls (buttons or joystick) for navigation and toggling; panels without input hardware can display the pin list but cannot interact with it.
+Data is sourced from the same hardware GPIO manager as the read-only GPIO mode — only pins declared in your configuration file appear. When no GPIO pins are configured or the GPIO subsystem is unavailable, the mode shows an empty view. Panels without input hardware can display the pin list but cannot interact with it.
 
-Navigation uses up/down directional input to move the cursor through the pin list; pressing the primary button flips the selected output pin's logic level (high → low or low → high). Input pins appear in the view for monitoring purposes but are not actionable — toggling them has no effect. When the pin count exceeds the visible area the view scrolls automatically to keep the cursor within the viewport.
+The next and previous pin actions move the selection through the pin list, and the toggle action flips the selected output pin's level (high to low or low to high). When the pin count exceeds the visible area the view scrolls to keep the selection in view.
 
 !!! note
-    Only output pins can be toggled. Input pins appear in the view for monitoring purposes but the primary button action is ignored for them.
+    Only output pins can be toggled. Input pins appear in the view for monitoring, and the toggle action leaves them alone.
 
 ## Styles
 
@@ -105,19 +105,22 @@ The grid style arranges pins as LED indicators in a row-major grid with double-s
 - **Cursor highlight** — the selected cell gets a decorative border frame overlay. If the panel's cell size is smaller than 16×16 pixels, the border is omitted but navigation still works.
 - **Scrolling** — when pins exceed the visible grid, the view scrolls to keep the cursor in view.
 
-## Input Actions
+## Actions
 
-| Input | Action |
-|-------|--------|
-| Up / K2 | Move selection up (previous item or grid cell) |
-| Down / K3 | Move selection down (next item or grid cell) |
-| Primary / K1 | Toggle selected output pin |
+GPIO Control advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
 
-Navigation is linear (±1) in all styles — including the grid, where up/down moves through the row-major sequence.
+| Action | Target | Effect |
+|--------|--------|--------|
+| Toggle pin | `gpio-control:toggle` | Flip the selected output pin; an input pin is left alone |
+| Next pin | `gpio-control:next_row` | Move the selection to the next pin or grid cell |
+| Previous pin | `gpio-control:prev_row` | Move the selection to the previous pin or grid cell |
+| Next style | `gpio-control:next_style` | Switch to the next sub-style |
+
+Moving the selection is linear in all styles, including the grid, where it steps through the row-major sequence.
 
 ## Panel Compatibility
 
-GPIO Control requires input controls (buttons or joystick) for pin selection and toggling. Panels without input support cannot use this mode — use the read-only [GPIO](gpio.md) mode instead. On monochrome panels, the selection cursor and pin states are rendered using inverse video or underline rather than color highlights.
+GPIO Control needs bound inputs for pin selection and toggling. Panels without input support cannot use this mode — use the read-only [GPIO](gpio.md) mode instead. On monochrome panels, the selection cursor and pin states are rendered using inverse video or underline rather than color highlights.
 
 | Capability | Description | Behavior |
 |---|---|---|

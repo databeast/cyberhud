@@ -30,7 +30,6 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 func (i *instance) ID() string                     { return "systemd" }
 func (i *instance) Activate()                      {} // systemd has no background work
 func (i *instance) Deactivate()                    {} // systemd has no background work
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
 
 func (i *instance) BuildView() style.ViewData {
 	if hints, ok := i.Hints(); ok {

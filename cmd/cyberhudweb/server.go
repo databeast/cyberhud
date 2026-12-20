@@ -48,6 +48,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /orientation", s.handleOrientation)
 	s.mux.HandleFunc("POST /region/{id}/orientation", s.handleRegionOrientation)
 	s.mux.HandleFunc("POST /freeze/orientation", s.handleFreezeOrientation)
+	s.mux.HandleFunc("POST /input/bind", s.handleInputBind)
+	s.mux.HandleFunc("POST /freeze/bindings", s.handleFreezeBindings)
 }
 
 // ServeHTTP lets Server satisfy http.Handler (used by httptest).

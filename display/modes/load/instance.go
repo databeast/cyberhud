@@ -25,8 +25,7 @@ func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{PanelHints: displaymodes.NewPanelHints(env), RegionClock: displaymodes.NewRegionClock(env)}
 }
 
-func (i *instance) ID() string                     { return "load" }
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
+func (i *instance) ID() string { return "load" }
 
 // Activate starts the background process sampler.
 func (i *instance) Activate() { source.Activate() }

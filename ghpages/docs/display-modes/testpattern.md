@@ -32,7 +32,7 @@ This mode has no configurable options.
 
 ## Panel Compatibility
 
-The test pattern is non-interactive and ignores all input actions. Works on all panels. Useful for validating display configuration on any panel type.
+The test pattern advertises no actions. Works on all panels. Useful for validating display configuration on any panel type.
 
 ## Related Pages
 

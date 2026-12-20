@@ -2605,9 +2605,13 @@ The thermal mode works on all panels regardless of input controls. It does not r
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — color-mapped temperature (blue→green→red gradient) with animated graph |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color temperature frame, updates at refresh interval |
 
-On panels with joystick or button inputs, a physical control provides quick access to the menu:
+## Actions
 
-- **Secondary** — navigate to the menu
+The thermal mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Target | Effect |
+|--------|--------|--------|
+| Next style | `thermal:next_style` | Switch to the next sub-style |
 
 !!! tip
     Use `refresh_ms=5000` or higher on battery-powered setups to reduce sampling frequency and save power.

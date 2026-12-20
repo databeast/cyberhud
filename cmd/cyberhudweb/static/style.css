@@ -215,6 +215,22 @@ button:disabled { opacity: 0.55; cursor: default; }
   background: rgba(79,209,197,0.10);
 }
 
+/* input bindings table */
+.input-controls h2 .screen-size { color: var(--muted); font-weight: 400; margin-left: 8px; }
+.input-table { border-collapse: collapse; margin-bottom: 10px; }
+.input-table th,
+.input-table td { padding: 4px 10px 4px 0; text-align: left; vertical-align: middle; }
+.input-table thead th { color: var(--muted); font-weight: 400; }
+.input-form { display: flex; align-items: center; gap: 6px; }
+.input-form select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 8px;
+}
+
 /* category jump chips */
 .cat-jump {
   display: flex;

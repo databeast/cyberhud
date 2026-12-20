@@ -45,8 +45,6 @@ func (i *instance) Activate() {
 // gpio mode with no pins).
 func (i *instance) Deactivate() {}
 
-func (i *instance) ActionHandler() modeapi.Handler { return instanceHandler{i} }
-
 func (i *instance) BuildView() style.ViewData {
 	pins := i.pins()
 	vd := BuildView(pins, i.hints, i.warnings)

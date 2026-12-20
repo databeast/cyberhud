@@ -44,7 +44,6 @@ func (i *instance) Activate() {} // testwidgets has no background work
 
 func (i *instance) Deactivate() {} // testwidgets has no background work
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
 
 // selection returns the entry to show now and whether to label it.
 func (i *instance) selection() (entry, bool) {

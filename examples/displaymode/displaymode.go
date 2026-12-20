@@ -1,6 +1,7 @@
 package displaymode
 
 import (
+	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modeapi"
@@ -8,8 +9,8 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// Compile-time check: Handler implements modeapi.Handler.
-var _ modeapi.Handler = Handler{}
+// Compile-time check: actor implements modeapi.Actor.
+var _ modeapi.Actor = actor{}
 
 // Policy captures the runtime-configurable parameters for the template mode.
 type Policy struct {
@@ -48,16 +49,22 @@ func BuildView(hints textlayout.TextHints) ViewData {
 	return convertFromStyleViewData(res.Finish(res.Style.Build(Snapshot{}, res.Context(hints))))
 }
 
-// Handler implements modeapi.Handler for the template display mode.
-type Handler struct{}
+// actions are the template's advertised actions, in priority order: position
+// 0 is the primary action. A mode with a substyle key puts NextStyle first.
+// The list is fixed, and its IDs and order are a published contract that
+// users' saved bindings rely on. The mode knows nothing about what invokes
+// an action.
+var actions = []action.Def{policykit.NextStyle}
 
-// HandleAction processes logical UI inputs. Left/Right return Dirty=true.
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	switch act {
-	case modeapi.Left, modeapi.Right:
-		return modeapi.Result{Dirty: true}
-	default:
-		return modeapi.Result{}
+// actor is the template's modeapi.Actor. A real mode implements Invoke on its
+// instance, where its state (a cursor, a selection) lives.
+type actor struct{}
+
+// Invoke is called only with an ID from actions. The mode decides what the
+// action means in its current state.
+func (actor) Invoke(id action.ID) {
+	if id == policykit.NextStyle.ID {
+		policy.NextSubstyle()
 	}
 }
 
@@ -68,6 +75,7 @@ func init() {
 		Summary: "Skeleton template demonstrating all display mode framework patterns.",
 		Order:   999,
 		Options: policy.Options(),
+		Actions: actions,
 	})
 	policy.Register("Query or set template display mode options.")
 }

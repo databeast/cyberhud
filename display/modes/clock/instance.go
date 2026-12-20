@@ -30,8 +30,6 @@ func (i *instance) Activate() {} // clock has no background work
 
 func (i *instance) Deactivate() {} // clock has no background work
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
-
 func (i *instance) BuildView() style.ViewData {
 	// Hints come from this instance, not from a global. Falls back to the legacy
 	// store only for instances built outside a Region (tooling and tests).

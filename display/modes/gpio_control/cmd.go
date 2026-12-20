@@ -12,6 +12,7 @@ func init() {
 		Summary:  "Interactive mode for toggling GPIO pins. Navigate with up/down, toggle with primary button.",
 		Order:    42,
 		Options:  policy.Options(),
+		Actions:  actions,
 	})
 	policy.Register("Query or set GPIO control mode configuration")
 }

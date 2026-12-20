@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
+	"github.com/databeast/cyberhud/runtime/inputbindings"
 )
 
 // ResolvedConfig is the daemon's effective configuration: the command-line
@@ -20,6 +22,17 @@ type ResolvedConfig struct {
 	Scan     time.Duration
 	Display  DisplayConfig
 	Policies map[string]json.RawMessage // mode ID → saved policy, from the file
+	// Timing is the gesture timing, from the file; unset values are defaults.
+	Timing input.Timing
+	// Bindings are the saved input bindings by panel name, from the file.
+	// They change while the daemon runs, so Dump leaves them out.
+	Bindings map[string]inputbindings.FileTable
+}
+
+// BindingsFor is the saved bindings for panel, and whether the file has any.
+func (c ResolvedConfig) BindingsFor(panel string) (inputbindings.FileTable, bool) {
+	ft, ok := c.Bindings[strings.ToLower(strings.TrimSpace(panel))]
+	return ft, ok
 }
 
 // DisplayConfig is the display part of ResolvedConfig. An int of -1 means
@@ -42,13 +55,9 @@ type DisplayConfig struct {
 	Layout             map[string][]region.SliceConfig
 
 	DC, RST, BL, Busy string
-	Inputs            InputPins
-}
-
-// InputPins are the input GPIO pin overrides.
-type InputPins struct {
-	Key1, Key2, Key3             string
-	Up, Down, Left, Right, Press string
+	// Inputs are the input pin overrides by input ID: the -inputs flag, else
+	// display.inputs.
+	Inputs map[input.ID]string
 }
 
 // daemonFlags are the parsed command-line flags that ResolvedConfig merges.
@@ -61,8 +70,25 @@ type daemonFlags struct {
 	madctl, rotate                  *string
 	ppi                             *float64
 	dc, rst, bl, busy               *string
-	key1, key2, key3                *string
-	up, down, left, right, press    *string
+	inputs                          *string
+}
+
+// parseInputPins parses the -inputs flag: comma-separated ID=PIN pairs.
+func parseInputPins(s string) (map[input.ID]string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil, nil
+	}
+	out := map[input.ID]string{}
+	for _, pair := range strings.Split(s, ",") {
+		id, pin, ok := strings.Cut(pair, "=")
+		id, pin = strings.TrimSpace(id), strings.TrimSpace(pin)
+		if !ok || id == "" || pin == "" {
+			return nil, fmt.Errorf("-inputs: %q is not ID=PIN", strings.TrimSpace(pair))
+		}
+		out[input.ID(id).Normal()] = pin
+	}
+	return out, nil
 }
 
 // seenFlags returns the names of the flags given on the command line.
@@ -88,12 +114,13 @@ func resolveConfig(f daemonFlags, seen map[string]bool, file *fileConfig) (Resol
 			XOffset: *f.xOffset, YOffset: *f.yOffset,
 			MADCTL: *f.madctl, Rotate: *f.rotate,
 			DC: *f.dc, RST: *f.rst, BL: *f.bl, Busy: *f.busy,
-			Inputs: InputPins{
-				Key1: *f.key1, Key2: *f.key2, Key3: *f.key3,
-				Up: *f.up, Down: *f.down, Left: *f.left, Right: *f.right, Press: *f.press,
-			},
 		},
 	}
+	pins, err := parseInputPins(*f.inputs)
+	if err != nil {
+		return c, err
+	}
+	c.Display.Inputs = pins
 	if file == nil {
 		return c, nil
 	}
@@ -143,14 +170,12 @@ func resolveConfig(f daemonFlags, seen map[string]bool, file *fileConfig) (Resol
 	str("display-rst", &d.RST, fd.RST)
 	str("display-bl", &d.BL, fd.BL)
 	str("display-busy", &d.Busy, fd.Busy)
-	str("input-key1", &d.Inputs.Key1, fd.InputKey1)
-	str("input-key2", &d.Inputs.Key2, fd.InputKey2)
-	str("input-key3", &d.Inputs.Key3, fd.InputKey3)
-	str("input-up", &d.Inputs.Up, fd.InputUp)
-	str("input-down", &d.Inputs.Down, fd.InputDown)
-	str("input-left", &d.Inputs.Left, fd.InputLeft)
-	str("input-right", &d.Inputs.Right, fd.InputRight)
-	str("input-press", &d.Inputs.Press, fd.InputPress)
+	if !seen["inputs"] && len(fd.Inputs) > 0 {
+		d.Inputs = make(map[input.ID]string, len(fd.Inputs))
+		for id, pin := range fd.Inputs {
+			d.Inputs[input.ID(id).Normal()] = strings.TrimSpace(pin)
+		}
+	}
 
 	// Orientation and layout exist only in the file.
 	if o := fd.Orientation; o != nil {
@@ -161,6 +186,20 @@ func resolveConfig(f daemonFlags, seen map[string]bool, file *fileConfig) (Resol
 	}
 	d.Layout = fd.Layout
 	c.Policies = file.Policies
+	if in := file.Input; in != nil {
+		if in.LongPressMS != nil {
+			c.Timing.Long = time.Duration(*in.LongPressMS) * time.Millisecond
+		}
+		if in.DoublePressMS != nil {
+			c.Timing.Double = time.Duration(*in.DoublePressMS) * time.Millisecond
+		}
+	}
+	if len(file.Bindings) > 0 {
+		c.Bindings = make(map[string]inputbindings.FileTable, len(file.Bindings))
+		for panel, ft := range file.Bindings {
+			c.Bindings[strings.ToLower(strings.TrimSpace(panel))] = ft
+		}
+	}
 	return c, nil
 }
 
@@ -180,14 +219,7 @@ func (c ResolvedConfig) PanelOverrides() panels.Overrides {
 		RSTPin:             d.RST,
 		BLPin:              d.BL,
 		BusyPin:            d.Busy,
-		InputKey1:          d.Inputs.Key1,
-		InputKey2:          d.Inputs.Key2,
-		InputKey3:          d.Inputs.Key3,
-		InputUp:            d.Inputs.Up,
-		InputDown:          d.Inputs.Down,
-		InputLeft:          d.Inputs.Left,
-		InputRight:         d.Inputs.Right,
-		InputPress:         d.Inputs.Press,
+		Inputs:             d.Inputs,
 	}
 }
 
@@ -209,19 +241,26 @@ func (c ResolvedConfig) Dump() string {
 			RST:        d.RST,
 			BL:         d.BL,
 			Busy:       d.Busy,
-			InputKey1:  d.Inputs.Key1,
-			InputKey2:  d.Inputs.Key2,
-			InputKey3:  d.Inputs.Key3,
-			InputUp:    d.Inputs.Up,
-			InputDown:  d.Inputs.Down,
-			InputLeft:  d.Inputs.Left,
-			InputRight: d.Inputs.Right,
-			InputPress: d.Inputs.Press,
 		},
 		// Policies are left out: they change while the daemon runs, and
 		// "policy dump" reports the current ones.
 	}
+	if c.Timing.Long > 0 || c.Timing.Double > 0 {
+		fc.Input = &fileInputConfig{}
+		if c.Timing.Long > 0 {
+			fc.Input.LongPressMS = ptr(int(c.Timing.Long / time.Millisecond))
+		}
+		if c.Timing.Double > 0 {
+			fc.Input.DoublePressMS = ptr(int(c.Timing.Double / time.Millisecond))
+		}
+	}
 	fd := &fc.Display
+	if len(d.Inputs) > 0 {
+		fd.Inputs = make(map[string]string, len(d.Inputs))
+		for id, pin := range d.Inputs {
+			fd.Inputs[string(id)] = pin
+		}
+	}
 	if d.Disabled {
 		fd.Disabled = ptr(true)
 	}

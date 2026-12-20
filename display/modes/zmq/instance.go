@@ -31,8 +31,6 @@ func (i *instance) Deactivate() {
 	content.Deactivate()
 }
 
-func (i *instance) ActionHandler() modeapi.Handler { return Handler{} }
-
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()
 	if !ok {

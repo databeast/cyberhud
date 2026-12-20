@@ -36,21 +36,35 @@ If your display doesn't initialize or shows nothing:
 
 If buttons or joystick input is unresponsive:
 
-1. Verify the correct panel is loaded — different displays use different input pins:
+1. Verify the correct panel is loaded, and that it reports the inputs you expect:
 
     ```sh
-    cyberhudctl display status
+    cyberhudctl input list
     ```
 
-2. Check for GPIO pin conflicts:
+2. Check that the gesture is bound. An unbound input does nothing, and a `<mode>:<action>` binding works only while that mode is showing:
+
+    ```sh
+    cyberhudctl input bindings
+    ```
+
+3. Check the daemon log for an input whose pin was not found on this host, and for config bindings it skipped as invalid:
+
+    ```sh
+    sudo journalctl -u cyberhudd.service | grep -i input
+    ```
+
+4. Check for GPIO pin conflicts:
 
     ```sh
     cyberhudctl gpio pins
     ```
 
-3. If using custom GPIO wiring, ensure your [configuration file](../configuration/json-config.md) specifies the correct button/joystick pins (`key1`, `key2`, `key3`, `up`, `down`, `left`, `right`, `press`).
+5. If using custom GPIO wiring, set the pins by input ID with `display.inputs` in your [configuration file](../configuration/input-bindings.md#config-file), for example `{"UP": "GPIO21", "BUT1": "GPIO5"}`.
 
-4. You can disable input entirely if not needed:
+6. If the display looks frozen, it may be paused. Any bound action resumes it.
+
+7. You can disable input entirely if not needed:
 
     ```json
     {

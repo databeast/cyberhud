@@ -75,14 +75,7 @@ Given this config file:
 | `-display-rst` | `display.rst` | GPIO pin name |
 | `-display-bl` | `display.bl` | GPIO pin name or `"none"` |
 | `-display-busy` | `display.busy` | GPIO pin name (e-ink only) |
-| `-input-key1` | `display.input_key1` | GPIO pin name |
-| `-input-key2` | `display.input_key2` | GPIO pin name |
-| `-input-key3` | `display.input_key3` | GPIO pin name |
-| `-input-up` | `display.input_up` | GPIO pin name |
-| `-input-down` | `display.input_down` | GPIO pin name |
-| `-input-left` | `display.input_left` | GPIO pin name |
-| `-input-right` | `display.input_right` | GPIO pin name |
-| `-input-press` | `display.input_press` | GPIO pin name |
+| `-inputs` | `display.inputs` | Input pins by input ID: `UP=GPIO21,BUT1=GPIO5` on the command line, `{"UP": "GPIO21", "BUT1": "GPIO5"}` in the file |
 
 ## Per-Panel Minimal Configurations
 
@@ -333,8 +326,7 @@ Supported GPIO overrides:
 | `rst` | Reset pin |
 | `bl` | Backlight pin (`"none"` to disable) |
 | `busy` | E-ink busy pin (e-ink displays only) |
-| `input_key1`, `input_key2`, `input_key3` | Button pins |
-| `input_up`, `input_down`, `input_left`, `input_right`, `input_press` | Joystick pins |
+| `inputs` | Input pins by input ID, e.g. `{"UP": "GPIO21", "BUT1": "GPIO5"}` (see [Input Bindings](input-bindings.md)) |
 
 For detailed Pin Assignments and board-specific assignments, see [Pin Assignments](../reference/pin-assignments.md).
 

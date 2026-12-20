@@ -42,25 +42,18 @@ SPI communication uses `/dev/spidev0.0` (CE0).
 
 ## Input Details
 
-### Buttons
+| Input ID | Label | GPIO Pin |
+|----------|-------|----------|
+| `UP` | Joystick up | GPIO6 |
+| `DOWN` | Joystick down | GPIO19 |
+| `OK` | Joystick press | GPIO13 |
+| `BUT1` | KEY1 | GPIO21 |
+| `BUT2` | KEY2 | GPIO20 |
+| `BUT3` | KEY3 | GPIO16 |
+| `LEFT` | Joystick left | GPIO5 |
+| `RIGHT` | Joystick right | GPIO26 |
 
-| Input | GPIO Pin | Location / Label |
-|-------|----------|-----------------|
-| KEY1 | GPIO5 | Top button |
-| KEY2 | GPIO6 | Middle button |
-| KEY3 | GPIO13 | Bottom button |
-
-### Joystick
-
-| Input | GPIO Pin | Direction |
-|-------|----------|-----------|
-| Joystick Up | GPIO19 | Joystick pushed upward |
-| Joystick Down | GPIO21 | Joystick pushed downward |
-| Joystick Left | GPIO16 | Joystick pushed left |
-| Joystick Right | GPIO20 | Joystick pushed right |
-| Joystick Press | GPIO26 | Joystick pressed inward (center click) |
-
-All inputs are active-low with internal pull-ups enabled by the HAT hardware.
+All inputs are active-low with internal pull-ups enabled by the HAT hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, `UP` and `DOWN` switch to the previous and next mode, and the other inputs, in the order listed, run the showing mode's actions.
 
 ## Troubleshooting
 

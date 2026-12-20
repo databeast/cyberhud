@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/modeapi"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -52,15 +51,6 @@ var (
 		{0xFF, 0x00, 0x00, 0xFF}, // red
 	}
 )
-
-// Handler implements modeapi.Handler for the testfonts mode (no-op, non-interactive).
-type Handler struct{}
-
-// HandleAction returns a zero-value Result for all actions since the testfonts
-// mode is non-interactive.
-func (Handler) HandleAction(act modeapi.Action) modeapi.Result {
-	return modeapi.Result{}
-}
 
 // ViewData holds the rendered font showcase output.
 type ViewData struct {

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
 )
@@ -102,6 +103,40 @@ func (s *State[P]) Update(f func(*P)) {
 	if s.spec.OnChange != nil {
 		s.spec.OnChange(prev, next)
 	}
+}
+
+// substyleKey is the policy key that NextSubstyle advances.
+const substyleKey = "substyle"
+
+// NextStyle is the action a mode with a substyle key advertises first, and
+// handles with NextSubstyle.
+var NextStyle = action.Def{ID: "next_style", Label: "Next style"}
+
+// NextSubstyle advances the policy's "substyle" key to the next value of its
+// allowed list, wrapping from the last to the first. An automatic (empty) or
+// unknown value moves to the first. It runs through Update, so normalization
+// and OnChange apply. It reports false when the policy has no substyle key or
+// the key lists no values.
+func (s *State[P]) NextSubstyle() bool {
+	f, ok := lookup(s.fields, substyleKey)
+	if !ok || len(f.opt.Allowed) == 0 {
+		return false
+	}
+	allowed := f.opt.Allowed
+	s.Update(func(p *P) {
+		next := allowed[0]
+		cur := f.get(*p)
+		for i, v := range allowed {
+			if strings.EqualFold(v, cur) {
+				next = allowed[(i+1)%len(allowed)]
+				break
+			}
+		}
+		if set, r := f.parse(next); r == "" {
+			set(p)
+		}
+	})
+	return true
 }
 
 // Normalize returns p as Set would store it, without storing it.
