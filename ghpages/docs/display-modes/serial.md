@@ -214,9 +214,9 @@ Works on all panels. The serial mode adapts its rendering to the connected displ
 
 The serial monitor advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Clear history | `serial:clear` | Clear the retained output |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Clear | `clear` | Clear the retained output |
 
 The display always shows the most recent lines as serial data streams in.
 

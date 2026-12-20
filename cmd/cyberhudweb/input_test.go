@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,7 +14,7 @@ import (
 func inputReplies() map[string][]string {
 	return map[string][]string{
 		"input list":     {`OK {"panel":"waveshare-1.3hat","inputs":[{"id":"UP","label":"Joystick up"},{"id":"OK","label":"Joystick press"}]}`},
-		"input actions":  {`OK {"global":[{"target":"global:next","label":"Next mode"},{"target":"global:pause","label":"Pause / resume"}],"slots":[{"target":"modeAction[0]","label":"Active mode's action 1"}],"modes":[{"mode":"clock","title":"Clock","actions":[{"target":"clock:next_style","label":"Next style"}]}]}`},
+		"input actions":  {`OK {"global":[{"target":"global:next","label":"Next mode"},{"target":"global:pause","label":"Pause / resume"}],"active":[{"target":"active:next_style","label":"Next style"}],"slots":[{"target":"modeAction[0]","label":"Showing mode's action 1"}],"modes":[{"mode":"clock","title":"Clock","actions":[{"target":"clock:next_style","label":"Next style"}]},{"mode":"cpu","title":"CPU","actions":[{"target":"cpu:next_style","label":"Next style"}]}]}`},
 		"input bindings": {`OK {"panel":"waveshare-1.3hat","gestures":["press","long","double"],"bindings":[{"input":"OK","gesture":"press","target":"modeAction[0]"}]}`},
 	}
 }
@@ -33,11 +34,20 @@ func TestFetchInputBuildsOneRowPerInputAndOneCellPerGesture(t *testing.T) {
 		t.Fatalf("unbound UP press = %q, want empty", got)
 	}
 	var labels []string
+	nextStyle := 0
 	for _, g := range v.Groups {
 		labels = append(labels, g.Label)
+		for _, o := range g.Options {
+			if o.Label == "Next style" {
+				nextStyle++
+			}
+		}
 	}
-	if !slices.Equal(labels, []string{"Global", "Active mode", "Clock"}) {
+	if !slices.Equal(labels, []string{"Global", "Showing mode", "Showing mode, by position"}) {
 		t.Fatalf("target groups = %v", labels)
+	}
+	if nextStyle != 1 {
+		t.Fatalf("Next style offered %d times, want once however many modes advertise it", nextStyle)
 	}
 }
 
@@ -60,6 +70,66 @@ func TestIndexRendersTheInputPanel(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("index lacks %q", want)
 		}
+	}
+}
+
+func TestModeCardsListTheirActions(t *testing.T) {
+	st := twoRegionState()
+	resp, err := responseOf(inputReplies()["input actions"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	attachActions(st.Regions, resp)
+	clock := st.Regions[0].Modes[0]
+	if len(clock.Actions) != 1 || clock.Actions[0] != (ModeAction{ID: "next_style", Label: "Next style"}) {
+		t.Fatalf("clock actions = %+v", clock.Actions)
+	}
+	if len(st.Regions[0].Modes[1].Actions) != 0 {
+		t.Fatalf("dashboard got actions: %+v", st.Regions[0].Modes[1].Actions)
+	}
+
+	rec := httptest.NewRecorder()
+	NewServer(&fakeFetcher{state: st}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	body := rec.Body.String()
+	for _, want := range []string{`<code class="mode-action-id">next_style</code>`, "This mode has no actions to bind."} {
+		if !strings.Contains(body, want) {
+			t.Errorf("index lacks %q", want)
+		}
+	}
+}
+
+func TestOptionsAreGroupedIntoTabs(t *testing.T) {
+	m := ModeRef{ID: "clock", Options: []Option{
+		{Key: "substyle", Type: "string"},
+		{Key: "show_seconds", Type: "bool", Default: "true"},
+		{Key: "border_enabled", Type: "string", Default: "auto", Group: "Border"},
+		{Key: "border_theme", Type: "string", Group: "Border"},
+		{Key: "wallpaper_type", Type: "string", Group: "Wallpaper"},
+	}}
+	var got []string
+	for _, g := range m.FieldGroups() {
+		got = append(got, fmt.Sprintf("%s:%d", g.Name, len(g.Fields)))
+	}
+	if want := []string{"Options:2", "Border:2", "Wallpaper:1"}; !slices.Equal(got, want) {
+		t.Fatalf("groups = %v, want %v", got, want)
+	}
+	if (&ModeRef{}).FieldGroups() != nil {
+		t.Fatal("a mode with no options has tabs")
+	}
+
+	st := twoRegionState()
+	st.Regions[0].Modes[0].Options = m.Options
+	rec := httptest.NewRecorder()
+	NewServer(&fakeFetcher{state: st}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	body := rec.Body.String()
+	for _, want := range []string{`class="opt-tab active" data-tab="Options"`, `data-tab="Border"`, `<legend class="opt-tab-legend">Wallpaper</legend>`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("index lacks %q", want)
+		}
+	}
+	// All tabs stay in the one form, so a single apply sends any change.
+	if n := strings.Count(body, `<input type="hidden" name="mode" value="clock">`); n != 1 {
+		t.Errorf("clock has %d option forms, want 1", n)
 	}
 }
 

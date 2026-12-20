@@ -1,36 +1,15 @@
 package gauges
 
 import (
-	"sync"
-
 	"github.com/databeast/cyberhud/display/modes/gauges/source"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
-// state is the externally supplied gauge payload and a version that changes
-// with it or with the policy, for the render cache key.
-var state = struct {
-	sync.RWMutex
-	snap    source.GaugeSet
-	version uint64
-}{
-	snap: source.GaugeSet{},
-}
+// store is the gauges the user has pushed. It is not saved: a value pushed
+// before a restart would be shown as current when it is not, so the mode
+// starts empty until its source pushes again.
+var store source.Store
 
-func sourceSnapshot() source.GaugeSet {
-	state.RLock()
-	defer state.RUnlock()
-	return source.CloneGaugeSet(state.snap)
-}
-
-func bumpVersion() {
-	state.Lock()
-	state.version++
-	state.Unlock()
-}
-
-func SetSnapshot(s source.GaugeSet) {
-	state.Lock()
-	defer state.Unlock()
-	state.snap = source.CloneGaugeSet(s)
-	state.version++
-}
+// now is the clock the mode stamps a push with and judges staleness by. It is
+// a variable so tests can script it.
+var now = host.Now

@@ -95,6 +95,15 @@ func TestInputVerbListsInputsActionsAndBindings(t *testing.T) {
 	if len(acts.Slots) == 0 || acts.Slots[0].Target != "modeAction[0]" {
 		t.Errorf("slots = %+v, want modeAction[0] first", acts.Slots)
 	}
+	nextStyle := 0
+	for _, a := range acts.Active {
+		if a.Target == "active:next_style" {
+			nextStyle++
+		}
+	}
+	if nextStyle != 1 {
+		t.Errorf("active lists next_style %d times, want once: %+v", nextStyle, acts.Active)
+	}
 
 	var binds consoleproto.InputBindings
 	if err := consoleproto.ParseJSON(send(t, sock, "input bindings"), &binds); err != nil {

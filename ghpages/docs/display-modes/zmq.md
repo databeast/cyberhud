@@ -79,9 +79,9 @@ No input controls are required. The mode has no minimum resolution requirement â
 
 The ZMQ monitor advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Clear messages | `zmq:clear` | Empty the message buffer |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Clear | `clear` | Empty the message buffer |
 
 ## Related Pages
 

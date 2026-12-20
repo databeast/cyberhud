@@ -73,7 +73,7 @@ func (e *BindError) Error() string { return e.Part + ": " + e.Reason }
 
 // Validate reports what is wrong with binding k to t on a panel with inputs:
 // an input the panel lacks, an unknown gesture, an unknown global action,
-// mode or mode action. A slot index past every mode's list is valid; it is
+// mode or mode action, or an active-mode action no mode advertises. A slot index past every mode's list is valid; it is
 // resolved against whichever mode is active.
 func Validate(inputs []input.Input, k Key, t Target) error {
 	if !slices.ContainsFunc(inputs, func(in input.Input) bool { return in.ID == k.Input }) {
@@ -103,6 +103,10 @@ func Validate(inputs []input.Input, k Key, t Target) error {
 	case Slot:
 		if t.Index < 0 {
 			return &BindError{Part: PartSlot, Reason: "index must be >= 0"}
+		}
+	case Active:
+		if !slices.ContainsFunc(catalog.AllActions(), func(d action.Def) bool { return d.ID == t.Action }) {
+			return &BindError{Part: PartAction, Reason: fmt.Sprintf("no mode has action %q", t.Action)}
 		}
 	default:
 		return &BindError{Part: PartTarget, Reason: "no target"}

@@ -109,10 +109,10 @@ A small panel draws the code at one pixel per module, which a phone reads only a
 
 The QR code mode advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Next code | `qrcode:next_code` | Show the next code and restart its dwell |
-| Previous code | `qrcode:prev_code` | Show the previous code and restart its dwell |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next code | `next_code` | Show the next code and restart its dwell |
+| Previous code | `prev_code` | Show the previous code and restart its dwell |
 
 ## Related Pages
 

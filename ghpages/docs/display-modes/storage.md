@@ -1789,9 +1789,9 @@ The storage mode works on all panels regardless of input controls. It does not r
 
 The storage mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Next style | `storage:next_style` | Switch to the next sub-style |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next style | `next_style` | Switch to the next sub-style |
 
 !!! tip
     Use a higher `refresh_ms` on battery-powered or e-ink setups to reduce sampling frequency; disk usage rarely changes second-to-second.

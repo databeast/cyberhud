@@ -92,10 +92,10 @@ For interactive pin control (toggling output pins), see [GPIO Control](gpio_cont
 
 The GPIO mode advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Next pin | `gpio:next_row` | Move the selection to the next pin |
-| Previous pin | `gpio:prev_row` | Move the selection to the previous pin |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next item | `next_row` | Move the selection to the next pin |
+| Previous item | `prev_row` | Move the selection to the previous pin |
 
 ## Related Pages
 

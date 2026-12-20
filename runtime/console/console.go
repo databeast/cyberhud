@@ -1003,6 +1003,7 @@ func optionRows(opts []catalog.OptionDefinition) []consoleproto.OptionRow {
 			Default: o.Default,
 			Summary: o.Summary,
 			Allowed: o.Allowed,
+			Group:   o.Group,
 		})
 	}
 	return out

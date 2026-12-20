@@ -40,6 +40,30 @@ func TestRegisterPanicsOnABadActionList(t *testing.T) {
 	Register(Definition{ID: "badactions-test", Actions: []action.Def{{ID: "go", Label: "a"}, {ID: "go", Label: "b"}}})
 }
 
+func TestRegisterPanicsWhenASharedActionIDHasAnotherLabel(t *testing.T) {
+	Register(Definition{ID: "labels-a-test", Actions: []action.Def{{ID: "labels_shared", Label: "Shared"}}})
+	// Re-registering the same mode with a new label replaces it: no conflict.
+	Register(Definition{ID: "labels-a-test", Actions: []action.Def{{ID: "labels_shared", Label: "Shared"}}})
+	defer func() {
+		if recover() == nil {
+			t.Fatal("Register accepted a second label for a shared action ID")
+		}
+	}()
+	Register(Definition{ID: "labels-b-test", Actions: []action.Def{{ID: "labels_shared", Label: "Different"}}})
+}
+
+func TestAllActionsListsEachIDOnce(t *testing.T) {
+	Register(Definition{ID: "all-a-test", Actions: []action.Def{{ID: "all_one", Label: "One"}, {ID: "all_two", Label: "Two"}}})
+	Register(Definition{ID: "all-b-test", Actions: []action.Def{{ID: "all_two", Label: "Two"}}})
+	count := map[action.ID]int{}
+	for _, d := range AllActions() {
+		count[d.ID]++
+	}
+	if count["all_one"] != 1 || count["all_two"] != 1 {
+		t.Fatalf("AllActions counts = %v, want each ID once", count)
+	}
+}
+
 func TestActionsReturnsACopyInOrder(t *testing.T) {
 	Register(Definition{ID: "actions-test", Actions: []action.Def{{ID: "first", Label: "First"}, {ID: "second", Label: "Second"}}})
 	got := Actions("Actions-Test")

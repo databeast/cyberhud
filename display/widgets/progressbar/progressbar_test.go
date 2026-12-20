@@ -903,11 +903,9 @@ func TestPieCentering(t *testing.T) {
 		er, eg, eb, ea := fg.RGBA()
 		return r == er && g == eg && b == eb && a == ea
 	}
-	isBg := func(x, y int) bool {
-		got := result.Image.At(x, y)
-		r, g, b, a := got.RGBA()
-		er, eg, eb, ea := bg.RGBA()
-		return r == er && g == eg && b == eb && a == ea
+	isClear := func(x, y int) bool {
+		_, _, _, a := result.Image.At(x, y).RGBA()
+		return a == 0
 	}
 
 	// Center pixel (10, 5) should be within the circle → foreground
@@ -915,11 +913,11 @@ func TestPieCentering(t *testing.T) {
 		t.Errorf("center pixel (10,5): expected foreground color")
 	}
 
-	// Corners should be outside the circle → background
+	// Corners should be outside the circle → transparent, not background
 	corners := [][2]int{{0, 0}, {19, 0}, {0, 9}, {19, 9}}
 	for _, c := range corners {
-		if !isBg(c[0], c[1]) {
-			t.Errorf("corner pixel (%d,%d): expected background color", c[0], c[1])
+		if !isClear(c[0], c[1]) {
+			t.Errorf("corner pixel (%d,%d): expected a transparent pixel", c[0], c[1])
 		}
 	}
 

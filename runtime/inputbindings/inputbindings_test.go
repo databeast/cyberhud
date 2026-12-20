@@ -33,6 +33,7 @@ func TestTargetTextRoundTrip(t *testing.T) {
 		{"global:next", inputbindings.GlobalTarget(inputbindings.ActionNext)},
 		{"global:switch:clock", inputbindings.GlobalTarget(inputbindings.SwitchAction("clock"))},
 		{"bindtest:go", inputbindings.ModeTarget(testMode, "go")},
+		{"active:go", inputbindings.ActiveTarget("go")},
 		{"modeAction[3]", inputbindings.SlotTarget(3)},
 	} {
 		got, err := inputbindings.ParseTarget(tc.text)
@@ -49,7 +50,7 @@ func TestTargetTextRoundTrip(t *testing.T) {
 }
 
 func TestParseTargetRejectsMalformedText(t *testing.T) {
-	for _, text := range []string{"", "global:", "modeAction[-1]", "modeAction[x]", "nocolon", ":go", "mode:"} {
+	for _, text := range []string{"", "global:", "active:", "modeAction[-1]", "modeAction[x]", "nocolon", ":go", "mode:"} {
 		if _, err := inputbindings.ParseTarget(text); err == nil {
 			t.Errorf("ParseTarget(%q) accepted", text)
 		}
@@ -80,6 +81,7 @@ func TestValidateNamesTheBadPart(t *testing.T) {
 		{"unknown mode", ok, inputbindings.ModeTarget("nosuchmode", "go"), inputbindings.PartMode},
 		{"unknown mode action", ok, inputbindings.ModeTarget(testMode, "stop"), inputbindings.PartAction},
 		{"negative slot", ok, inputbindings.Target{Kind: inputbindings.Slot, Index: -1}, inputbindings.PartSlot},
+		{"active action no mode has", ok, inputbindings.ActiveTarget("stop"), inputbindings.PartAction},
 		{"no target", ok, inputbindings.Target{}, inputbindings.PartTarget},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -92,6 +94,7 @@ func TestValidateNamesTheBadPart(t *testing.T) {
 		inputbindings.GlobalTarget(inputbindings.ActionPause),
 		inputbindings.GlobalTarget(inputbindings.SwitchAction(testMode)),
 		inputbindings.ModeTarget(testMode, "go"),
+		inputbindings.ActiveTarget("go"),
 		inputbindings.SlotTarget(99), // resolved against whichever mode is active
 	} {
 		if err := inputbindings.Validate(panelInputs, ok, valid); err != nil {

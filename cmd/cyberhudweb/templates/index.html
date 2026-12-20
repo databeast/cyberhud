@@ -217,12 +217,35 @@
             </div>
             {{if .Summary}}<p class="config-mode-summary">{{.Summary}}</p>{{end}}
 
-            {{$fields := .EditFields}}
-            {{if $fields}}
+            <div class="mode-actions">
+              <span class="field-key">actions</span>
+              {{if .Actions}}
+              <ol class="mode-action-list">
+                {{range .Actions}}
+                <li title="bind as active:{{.ID}}"><span class="mode-action-label">{{.Label}}</span> <code class="mode-action-id">{{.ID}}</code></li>
+                {{end}}
+              </ol>
+              {{else}}
+              <p class="config-none">This mode has no actions to bind.</p>
+              {{end}}
+            </div>
+
+            {{$groups := .FieldGroups}}
+            {{if $groups}}
             <form method="post" action="/config" class="config">
               <input type="hidden" name="mode" value="{{.ID}}">
+              {{if gt (len $groups) 1}}
+              <nav class="opt-tabs" role="tablist" aria-label="option groups">
+                {{range $i, $g := $groups}}
+                <button type="button" class="opt-tab{{if eq $i 0}} active{{end}}" data-tab="{{$g.Name}}" role="tab">{{$g.Name}}</button>
+                {{end}}
+              </nav>
+              {{end}}
+              {{range $i, $g := $groups}}
+              <fieldset class="opt-tab-panel" data-tab="{{$g.Name}}">
+                {{if gt (len $groups) 1}}<legend class="opt-tab-legend">{{$g.Name}}</legend>{{end}}
               <div class="config-grid">
-                {{range $fields}}
+                {{range $g.Fields}}
                 <label class="field" title="{{.Summary}}">
                   <span class="field-key">{{.Key}}</span>
                   <input type="hidden" name="orig.{{.Key}}" value="{{.Value}}">
@@ -249,6 +272,8 @@
                 </label>
                 {{end}}
               </div>
+              </fieldset>
+              {{end}}
               <div class="config-actions">
                 <button type="submit">apply options</button>
               </div>

@@ -71,12 +71,16 @@ func (s *Server) inputList() consoleproto.InputList {
 	return out
 }
 
-// inputActions is every bindable target: the global actions, a slot per
-// position of the longest mode list, and each mode's own actions.
+// inputActions is every bindable target: the global actions, each action
+// any mode advertises once for the showing mode, a slot per position of the
+// longest mode list, and each mode's own actions.
 func inputActions() consoleproto.InputActions {
-	out := consoleproto.InputActions{Global: []consoleproto.ActionInfo{}, Slots: []consoleproto.ActionInfo{}, Modes: []consoleproto.ModeActions{}}
+	out := consoleproto.InputActions{Global: []consoleproto.ActionInfo{}, Active: []consoleproto.ActionInfo{}, Slots: []consoleproto.ActionInfo{}, Modes: []consoleproto.ModeActions{}}
 	for _, d := range inputbindings.GlobalActions() {
 		out.Global = append(out.Global, consoleproto.ActionInfo{Target: inputbindings.GlobalTarget(d.ID).String(), Label: d.Label})
+	}
+	for _, d := range catalog.AllActions() {
+		out.Active = append(out.Active, consoleproto.ActionInfo{Target: inputbindings.ActiveTarget(d.ID).String(), Label: d.Label})
 	}
 	longest := 0
 	for _, def := range catalog.Definitions() {
@@ -93,7 +97,7 @@ func inputActions() consoleproto.InputActions {
 	for i := range longest {
 		out.Slots = append(out.Slots, consoleproto.ActionInfo{
 			Target: inputbindings.SlotTarget(i).String(),
-			Label:  fmt.Sprintf("Active mode's action %d", i+1),
+			Label:  fmt.Sprintf("Showing mode's action %d", i+1),
 		})
 	}
 	return out

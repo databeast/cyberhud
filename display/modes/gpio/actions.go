@@ -11,8 +11,8 @@ const (
 
 // actions are the gpio mode's advertised actions, in priority order.
 var actions = []action.Def{
-	{ID: actNextRow, Label: "Next pin"},
-	{ID: actPrevRow, Label: "Previous pin"},
+	{ID: actNextRow, Label: "Next item"},
+	{ID: actPrevRow, Label: "Previous item"},
 }
 
 // Invoke implements modeapi.Actor.

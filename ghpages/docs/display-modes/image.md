@@ -94,9 +94,9 @@ Image mode works on all panels. Image rendering adapts to the panel's pixel dime
 
 The image mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Next style | `image:next_style` | Switch to the next sub-style |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next style | `next_style` | Switch to the next sub-style |
 
 ## Related Pages
 

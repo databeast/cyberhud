@@ -20,8 +20,8 @@ const (
 // actions are the gpio-control mode's advertised actions, in priority order.
 var actions = []action.Def{
 	{ID: actToggle, Label: "Toggle pin"},
-	{ID: actNextRow, Label: "Next pin"},
-	{ID: actPrevRow, Label: "Previous pin"},
+	{ID: actNextRow, Label: "Next item"},
+	{ID: actPrevRow, Label: "Previous item"},
 	policykit.NextStyle,
 }
 

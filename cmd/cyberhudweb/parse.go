@@ -97,6 +97,16 @@ type ModeRef struct {
 	// display strings. For the active mode these come from the region's live
 	// policy; for inactive modes, from the mode's global policy snapshot.
 	Policy map[string]string
+	// Actions are the actions the mode advertises for inputs to invoke, in
+	// its priority order (from "input actions"). Empty when it has none.
+	Actions []ModeAction
+}
+
+// ModeAction is one action a mode advertises: its ID, as bindings name it,
+// and its label.
+type ModeAction struct {
+	ID    string
+	Label string
 }
 
 // Cat returns the mode's category, defaulting to "General" when unset. Used as
@@ -126,6 +136,40 @@ func (m *ModeRef) EditFields() []EditField {
 	return fields
 }
 
+// FieldGroup is one tab of a mode's option editor: the mode's own options,
+// or the options of one framework feature every mode carries.
+type FieldGroup struct {
+	// Name is the tab's label: "Options" for the mode's own, else the
+	// feature's group as the daemon reports it.
+	Name   string
+	Fields []EditField
+}
+
+// ownOptionsTab labels the tab of a mode's own options.
+const ownOptionsTab = "Options"
+
+// FieldGroups is EditFields split into tabs, in the order the daemon lists
+// the options: the mode's own come first, then each feature's. A mode with no
+// own options has no "Options" tab. Nil when the mode advertises no options.
+func (m *ModeRef) FieldGroups() []FieldGroup {
+	var groups []FieldGroup
+	index := map[string]int{}
+	for _, f := range m.EditFields() {
+		name := f.Group
+		if name == "" {
+			name = ownOptionsTab
+		}
+		i, ok := index[name]
+		if !ok {
+			i = len(groups)
+			index[name] = i
+			groups = append(groups, FieldGroup{Name: name})
+		}
+		groups[i].Fields = append(groups[i].Fields, f)
+	}
+	return groups
+}
+
 // Option describes one configurable policy option of a mode. Type is one of
 // string/int/float/bool. Allowed, when non-empty, enumerates the valid values
 // (an enum), which the editor renders as a select; otherwise the editor
@@ -136,6 +180,9 @@ type Option struct {
 	Default string
 	Summary string
 	Allowed []string
+	// Group is the framework feature an option every mode carries belongs to
+	// (e.g. "Border"), as the daemon reports it; empty for the mode's own.
+	Group string
 }
 
 // RegionGeom is one region's placement rectangle in virtual-display coordinates,
@@ -194,7 +241,7 @@ func modesFrom(table []consoleproto.ModeRegion) map[string][]ModeRef {
 		for _, m := range r.Modes {
 			ref := ModeRef{ID: m.ID, Title: m.Title, Category: m.Category, Summary: m.Summary}
 			for _, o := range m.Options {
-				ref.Options = append(ref.Options, Option{Key: o.Key, Type: o.Type, Default: o.Default, Summary: o.Summary, Allowed: o.Allowed})
+				ref.Options = append(ref.Options, Option{Key: o.Key, Type: o.Type, Default: o.Default, Summary: o.Summary, Allowed: o.Allowed, Group: o.Group})
 			}
 			modes = append(modes, ref)
 		}

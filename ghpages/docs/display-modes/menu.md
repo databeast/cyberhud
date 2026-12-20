@@ -75,11 +75,11 @@ cyberhudctl display menu
 
 The menu advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Next entry | `menu:next_row` | Move the selection down |
-| Previous entry | `menu:prev_row` | Move the selection up |
-| Next style | `menu:next_style` | Switch to the next sub-style |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next item | `next_row` | Move the selection down |
+| Previous item | `prev_row` | Move the selection up |
+| Next style | `next_style` | Switch to the next sub-style |
 
 Opening the selected entry is not yet available as an action. To reach a mode directly, bind `global:switch:<mode>`.
 

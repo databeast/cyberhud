@@ -13,6 +13,9 @@ import (
 // catalog folds it into every mode's options, snapshot, and restore, so modes
 // never handle it.
 type PolicyExtension struct {
+	// Group is the extension's name for a human, such as "Border". Every
+	// option it adds carries it as OptionDefinition.Group.
+	Group string
 	// Options returns the extension's option metadata, added to every mode.
 	Options func() []OptionDefinition
 	// Snapshot returns the extension's persisted values for a mode.
@@ -44,11 +47,17 @@ func policyExtensions() []PolicyExtension {
 	return append([]PolicyExtension(nil), extensions...)
 }
 
-// withExtensionOptions returns a mode's options followed by every extension's.
+// withExtensionOptions returns a mode's options followed by every extension's,
+// each tagged with its extension's group.
 func withExtensionOptions(opts []OptionDefinition) []OptionDefinition {
 	out := cloneOptions(opts)
 	for _, ext := range policyExtensions() {
-		out = append(out, cloneOptions(ext.Options())...)
+		for _, o := range cloneOptions(ext.Options()) {
+			if o.Group == "" {
+				o.Group = ext.Group
+			}
+			out = append(out, o)
+		}
 	}
 	return out
 }

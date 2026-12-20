@@ -10,7 +10,8 @@ func init() {
 	displaymodes.RegisterFactory("gauges", newInstance)
 }
 
-// instance implements modeapi.ModeInstance for the gauges mode.
+// instance implements modeapi.ModeInstance for the gauges mode. The gauges
+// are pushed from outside, so it has no sampler to start or stop.
 type instance struct {
 	displaymodes.PanelHints
 }
@@ -25,10 +26,10 @@ func (i *instance) Activate() {}
 
 func (i *instance) Deactivate() {}
 
-
 func (i *instance) BuildView() style.ViewData {
-	if hints, ok := i.Hints(); ok {
-		return BuildView(hints)
+	hints, ok := i.Hints()
+	if !ok {
+		return style.PlainText("error")
 	}
-	return style.PlainText("error")
+	return BuildView(hints)
 }

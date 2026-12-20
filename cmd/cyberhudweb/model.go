@@ -1,6 +1,10 @@
 package main
 
-import "github.com/databeast/cyberhud/internal/consoleproto"
+import (
+	"strings"
+
+	"github.com/databeast/cyberhud/internal/consoleproto"
+)
 
 // State is the combined read model the web UI renders: the list of regions with
 // their current and available modes, plus the virtual-display geometry.
@@ -110,7 +114,33 @@ func (c *Client) FetchState() (*State, error) {
 		st.Presets = consoleproto.ParsePresets(resp)
 	}
 	st.Input = fetchInput(c)
+	if resp, ok := query(c, "input actions"); ok {
+		attachActions(regions, resp)
+	}
 	return st, nil
+}
+
+// attachActions gives each mode of each region the actions the daemon lists
+// for it. A response that does not parse leaves the modes without any.
+func attachActions(regions []Region, resp consoleproto.Response) {
+	var acts consoleproto.InputActions
+	if consoleproto.ParseJSON(resp, &acts) != nil {
+		return
+	}
+	byMode := make(map[string][]ModeAction, len(acts.Modes))
+	for _, m := range acts.Modes {
+		for _, a := range m.Actions {
+			// A mode's target is "<mode>:<action>"; the ID is what follows.
+			id := strings.TrimPrefix(a.Target, m.Mode+":")
+			byMode[m.Mode] = append(byMode[m.Mode], ModeAction{ID: id, Label: a.Label})
+		}
+	}
+	for i := range regions {
+		for j := range regions[i].Modes {
+			m := &regions[i].Modes[j]
+			m.Actions = byMode[strings.ToLower(m.ID)]
+		}
+	}
 }
 
 // daemonError wraps an ERR response from the daemon.

@@ -445,7 +445,7 @@ The running panel's inputs, as JSON: each input's ID and label.
 
 ### `input actions`
 
-Every target a binding can name, as JSON: the global actions, the active mode's slots (`modeAction[<n>]`), and each mode's actions in order.
+Every target a binding can name, as JSON: the global actions, each action any mode offers once for the showing mode (`active:<action>`), the showing mode's actions by position (`modeAction[<n>]`), and each mode's own actions in order (`<mode>:<action>`).
 
 ### `input bindings`
 

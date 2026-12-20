@@ -168,6 +168,19 @@ func TestDispatchModeTargetOnlyWhileThatModeIsActive(t *testing.T) {
 	}
 }
 
+func TestDispatchActiveTargetInvokesTheShowingModeIfItAdvertisesIt(t *testing.T) {
+	r, inst, lc := dispatchFixture()
+	d := NewRegionInputDispatcher(bindings{
+		{Input: input.OK, Gesture: input.Press}:   inputbindings.ActiveTarget("second"),
+		{Input: input.But1, Gesture: input.Press}: inputbindings.ActiveTarget("next_style"), // not advertised here
+	})
+	d.Dispatch(r, press(input.OK), lc)
+	d.Dispatch(r, press(input.But1), lc)
+	if !slices.Equal(inst.invoked, []action.ID{"second"}) {
+		t.Fatalf("invoked = %v, want only [second]", inst.invoked)
+	}
+}
+
 func TestDispatchSlotResolvesAgainstTheActiveMode(t *testing.T) {
 	r, inst, lc := dispatchFixture()
 	d := NewRegionInputDispatcher(bindings{

@@ -14,38 +14,57 @@ func init() {
 		Title:    "Gauges",
 		Category: "Data",
 		Scope:    "any",
-		Summary:  "User-supplied progress bars, rings, and dials rendered as panel widgets.",
+		Summary:  "Values your own scripts push, drawn as bars, dials, rings, lamps, readouts or sparklines.",
 		Order:    85,
 		Options:  policy.Options(),
 	})
-	// The set sub-command reads the policy, so it is added here rather than
+	// The sub-commands read the policy, so they are added here rather than
 	// in the Spec.
 	policy.Subcommand("set", handleSet)
+	policy.Subcommand("update", handleUpdate)
 	policy.Subcommand("get", handleGet)
-	policy.Register("Manage user-supplied gauge data and display policy.")
+	policy.Register("Push gauge values and manage the gauges display policy.")
 }
 
-// handleSet is "gauges set <payload>"; args are the words after "set". An
-// empty payload clears the gauges.
+// handleSet is "gauges set <payload>"; args are the words after "set". It
+// replaces every gauge, and an empty payload clears them.
 func handleSet(args []string) string {
 	payload := strings.TrimSpace(strings.Join(args, " "))
 	if payload == "" {
-		SetSnapshot(source.GaugeSet{})
+		store.Clear()
 		return "OK gauges count=0"
 	}
-	snap, err := source.ParsePayload(payload, PolicySnapshot())
+	gauges, err := source.ParsePayload(payload)
 	if err != nil {
-		return fmt.Sprintf("ERR %s", err.Error())
+		return "ERR " + err.Error()
 	}
-	SetSnapshot(snap)
-	return fmt.Sprintf("OK gauges count=%d", len(snap.Gauges))
+	store.Replace(gauges, now())
+	return fmt.Sprintf("OK gauges count=%d", len(gauges))
 }
 
-// handleGet is "gauges get": the current payload.
-func handleGet([]string) string {
-	data, err := source.SerializeSnapshot(sourceSnapshot())
+// handleUpdate is "gauges update <payload>". It replaces the gauges whose
+// labels the payload names and adds the rest, leaving every other gauge as
+// it was, so a script can push each reading when it changes.
+func handleUpdate(args []string) string {
+	payload := strings.TrimSpace(strings.Join(args, " "))
+	if payload == "" {
+		return "ERR usage: gauges update <payload>"
+	}
+	gauges, err := source.ParsePayload(payload)
 	if err != nil {
-		return fmt.Sprintf("ERR %s", err.Error())
+		return "ERR " + err.Error()
+	}
+	if err := store.Update(gauges, now()); err != nil {
+		return "ERR " + err.Error()
+	}
+	return fmt.Sprintf("OK gauges count=%d", len(store.Snapshot().Gauges))
+}
+
+// handleGet is "gauges get": the gauges as a payload.
+func handleGet([]string) string {
+	data, err := store.Snapshot().JSON()
+	if err != nil {
+		return "ERR " + err.Error()
 	}
 	return "OK\n" + data
 }

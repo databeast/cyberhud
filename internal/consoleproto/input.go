@@ -33,10 +33,13 @@ type ModeActions struct {
 }
 
 // InputActions is the "input actions" response: every target a binding can
-// name. Slots are the active mode's actions by position (modeAction[N]), as
-// many as the longest mode list.
+// name. Active is each action any mode advertises, once, for whichever mode
+// is showing (active:<action>). Slots are the showing mode's actions by
+// position (modeAction[N]), as many as the longest mode list. Modes are each
+// mode's own actions, for a binding tied to one mode (<mode>:<action>).
 type InputActions struct {
 	Global []ActionInfo  `json:"global"`
+	Active []ActionInfo  `json:"active"`
 	Slots  []ActionInfo  `json:"slots"`
 	Modes  []ModeActions `json:"modes"`
 }

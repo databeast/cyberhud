@@ -15,8 +15,8 @@ const (
 
 // actions are the menu's advertised actions, in priority order.
 var actions = []action.Def{
-	{ID: actNextRow, Label: "Next entry"},
-	{ID: actPrevRow, Label: "Previous entry"},
+	{ID: actNextRow, Label: "Next item"},
+	{ID: actPrevRow, Label: "Previous item"},
 	policykit.NextStyle,
 }
 

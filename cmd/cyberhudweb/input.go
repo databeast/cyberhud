@@ -67,12 +67,14 @@ func fetchInput(f Fetcher) *InputView {
 		}
 		v.Rows = append(v.Rows, row)
 	}
+	// Each action once, for whichever mode is showing. Targets tied to one
+	// mode (<mode>:<action>) stay available from cyberhudctl and the config
+	// file, but listing every mode's copy here repeats the same action once
+	// per mode.
 	v.Groups = append(v.Groups,
 		TargetGroup{Label: "Global", Options: acts.Global},
-		TargetGroup{Label: "Active mode", Options: acts.Slots})
-	for _, m := range acts.Modes {
-		v.Groups = append(v.Groups, TargetGroup{Label: m.Title, Options: m.Actions})
-	}
+		TargetGroup{Label: "Showing mode", Options: acts.Active},
+		TargetGroup{Label: "Showing mode, by position", Options: acts.Slots})
 	return v
 }
 

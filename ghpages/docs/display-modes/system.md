@@ -84,9 +84,9 @@ The system mode works on all panels. No input controls are required. On monochro
 
 The system mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Next style | `system:next_style` | Switch to the next sub-style |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next style | `next_style` | Switch to the next sub-style |
 
 ## Related Pages
 

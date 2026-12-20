@@ -39,7 +39,8 @@ func NewRegionInputDispatcher(bindings BindingLookup) *RegionInputDispatcher {
 //  3. A global target runs on the region: next, previous, or switch to a mode
 //     under the region's allowed-mode rules.
 //  4. A mode target is invoked only while that mode is active on the region.
-//  5. A slot target is the active mode's action at that position, if the mode
+//  5. An active target is invoked on the active mode, if it advertises it.
+//  6. A slot target is the active mode's action at that position, if the mode
 //     has one.
 //
 // A mode is only invoked with an ID it advertises.
@@ -67,6 +68,8 @@ func (d *RegionInputDispatcher) Dispatch(r *region.Region, g input.Gesture, lc r
 		if r.CurrentMode() == t.ModeID {
 			invoke(r, t.Action)
 		}
+	case inputbindings.Active:
+		invoke(r, t.Action)
 	case inputbindings.Slot:
 		acts := catalog.Actions(r.CurrentMode())
 		if t.Index < len(acts) {

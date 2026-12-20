@@ -249,6 +249,10 @@ type OptionRow struct {
 	Default string
 	Summary string
 	Allowed []string // sent only when non-empty
+	// Group names the framework feature an option every mode carries belongs
+	// to (e.g. "Border"); sent only when non-empty, and empty for the mode's
+	// own options.
+	Group string
 }
 
 // modeIndent and helpOptionIndent are the indents of mode and option lines.
@@ -336,6 +340,9 @@ func writeOptions(sb *strings.Builder, indent string, opts []OptionRow) {
 		if len(o.Allowed) > 0 {
 			fmt.Fprintf(sb, " allowed=%s", Quote(strings.Join(o.Allowed, ",")))
 		}
+		if o.Group != "" {
+			fmt.Fprintf(sb, " group=%s", Quote(o.Group))
+		}
 	}
 }
 
@@ -347,6 +354,7 @@ func parseOption(line string) OptionRow {
 		Default: f["default"],
 		Summary: f["summary"],
 		Allowed: List(f["allowed"]),
+		Group:   f["group"],
 	}
 }
 

@@ -2609,9 +2609,9 @@ The thermal mode works on all panels regardless of input controls. It does not r
 
 The thermal mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Next style | `thermal:next_style` | Switch to the next sub-style |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next style | `next_style` | Switch to the next sub-style |
 
 !!! tip
     Use `refresh_ms=5000` or higher on battery-powered setups to reduce sampling frequency and save power.

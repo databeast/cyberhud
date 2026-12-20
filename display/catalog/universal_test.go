@@ -36,6 +36,7 @@ func withExtension(t *testing.T) map[string]interface{} {
 
 	restored := map[string]interface{}{}
 	RegisterPolicyExtension(PolicyExtension{
+		Group: "Ext",
 		Options: func() []OptionDefinition {
 			return []OptionDefinition{{Key: "ext_on", Type: "bool", Default: "auto"}}
 		},
@@ -64,6 +65,9 @@ func TestExtensionFoldsIntoOptionsSnapshotAndRestore(t *testing.T) {
 	d, _ := Describe("ext-test-mode")
 	if len(d.Options) != 2 || d.Options[1].Key != "ext_on" {
 		t.Errorf("options should end with the extension's: %+v", d.Options)
+	}
+	if len(d.Options) == 2 && (d.Options[0].Group != "" || d.Options[1].Group != "Ext") {
+		t.Errorf("groups = %q, %q; want the mode's own ungrouped and the extension's in its group", d.Options[0].Group, d.Options[1].Group)
 	}
 
 	snap := Snapshotter("ext-test-mode")

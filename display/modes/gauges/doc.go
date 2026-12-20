@@ -1,34 +1,47 @@
-// Package gauges renders user-supplied numeric data as progress bars, rings,
-// arcs, and dial-style widgets sized for the active panel.
+// Package gauges draws values the user's own scripts push: a printer's nozzle
+// temperature, a battery's charge, a tank level. The HUD reads none of them
+// itself. Each is one gauge, drawn in the type the user chose (a bar, a dial,
+// a ring, a lamp, a bare number, a sparkline) in a grid the user can size.
 //
-// Architecture:
+// Pushing and configuring (cmd.go):
 //
-//   - Catalog registration: mode and command definitions are published via init()
-//     with typed option metadata, summaries, defaults, and allowed-value lists.
-//   - Command handling: the "gauges" verb accepts set/get/policy operations for
-//     pushing data and adjusting policy in a single mode-local command surface.
-//   - Policy definition and normalization: a typed Policy struct carries the
-//     rendering knobs (style, shape, labels, accent, grid size, padding) and is
-//     normalized before rendering.
-//   - Data model: Gauge and GaugeSet provide a canonical internal representation
-//     for one or many values with min/max range metadata and a normalized percent.
-//   - Interface-based style dispatch: a style.NewRegistry[source.View]
-//     holds capability-ordered styles, with the first registered style serving as
-//     the default.
-//   - Panel hints and fitness evaluation: PanelHints keeps per-region geometry
-//     isolated, and style fitness selection chooses the best matching layout for
-//     the active panel.
-//   - Widget sprite compositing: progressbar widgets render the fills and rings,
-//     while textlabel sprites render optional per-gauge labels and empty-state
-//     placeholders.
+//   - "gauges set <payload>" replaces every gauge; an empty payload clears.
+//   - "gauges update <payload>" replaces the gauges it names by label and adds
+//     the rest, leaving the others, so a script pushes each reading as it
+//     changes.
+//   - "gauges get" prints the gauges as a payload.
+//   - "gauges key=value" edits the policy.
 //
-// Practical use cases:
+// A payload is a number, a gauge object, an array of them, or
+// {"gauges": [...]}. A gauge carries label, type, value, min, max, unit, the
+// thresholds warn and crit (reached from below) and warn_low and crit_low
+// (reached from above), accent and status. Anything the parser cannot read is
+// an error naming the gauge; nothing is guessed.
 //
-//   - Home server dashboard: disk usage, CPU load, memory, and temperature.
-//   - Maker bench panel: printer progress, nozzle temperature, enclosure humidity.
-//   - Solar/battery setup: charge percentage, inverter load, battery voltage.
-//   - Aquarium or greenhouse: water level, pump duty cycle, soil moisture.
+// Where the pieces live:
 //
-// Payloads can be supplied directly through the gauges command as a single number,
-// a JSON object, or a JSON array of gauge objects.
+//   - source/data.go parses a payload into Gauges. source/store.go holds them,
+//     with each one's recent values for the sparkline type and the time it
+//     was last pushed. The gauges are not saved: a value from before a restart
+//     would be shown as current.
+//   - source/view.go resolves the store against the policy and the clock into
+//     source.View: ranges applied, thresholds judged into a Level, staleness
+//     decided, the number written out. The mode decides all of that, so a
+//     style only places what it is given.
+//   - source/policy.go declares the policy once (policykit); policy.go and
+//     cmd.go register it.
+//   - registry.go lists a style for every panel capability and size, like the
+//     cpu mode. styles/styles_<W>x<H>.go declare them, one file per size, and
+//     each build function calls the shared engine, gaugeBuild
+//     (styles/engine.go), which a panel can tune with Params or add to.
+//   - styles/grid.go solves the grid; styles/tile.go draws one tile.
+//
+// What a tile draws, in order of what is dropped first when it is too small:
+// the gauge's widget, its number, its label. Bars put the label and number on
+// one row above the bar. Rings and arcs put the number inside the hole when it
+// is big enough to read there.
+//
+// Panels that cannot show color draw every gauge in white. The thresholds
+// show as ticks on the bar, and a gauge past one writes its number with a
+// leading "!" (warning) or "!!" (critical).
 package gauges

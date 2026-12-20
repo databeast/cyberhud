@@ -63,6 +63,35 @@
     });
   });
 
+  // Wire option-group tabs: show one group of a mode's options at a time.
+  // Without this script every group is shown, each under its own legend. The
+  // groups stay in one form, so "apply options" applies a change in any tab.
+  document.querySelectorAll(".config").forEach(function (form) {
+    var tabs = form.querySelectorAll(".opt-tab");
+    if (tabs.length === 0) return;
+    form.classList.add("tabbed");
+    function show(name) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-tab") === name;
+        t.classList.toggle("active", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      form.querySelectorAll(".opt-tab-panel").forEach(function (p) {
+        if (p.getAttribute("data-tab") === name) {
+          p.removeAttribute("hidden");
+        } else {
+          p.setAttribute("hidden", "");
+        }
+      });
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener("click", function () {
+        show(t.getAttribute("data-tab"));
+      });
+    });
+    show(tabs[0].getAttribute("data-tab"));
+  });
+
   // Wire category jump chips: scroll the first card of that category into view.
   document.querySelectorAll(".cat-chip").forEach(function (chip) {
     var id = chip.getAttribute("data-carousel");

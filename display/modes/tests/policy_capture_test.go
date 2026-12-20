@@ -32,7 +32,7 @@ func TestMigratedModesCapturePolicyOnApply(t *testing.T) {
 	}{
 		{verb: "image", args: []string{"fit=stretch"}, wantKey: "fit", wantValue: "stretch"},
 		{verb: "ticker", args: []string{"accent=green"}, wantKey: "accent", wantValue: "green"},
-		{verb: "gauges", args: []string{"shape=ring"}, wantKey: "shape", wantValue: "ring"},
+		{verb: "gauges", args: []string{"type=ring"}, wantKey: "type", wantValue: "ring"},
 		// The framework's border keys are captured through the same chain,
 		// alongside the mode's own keys.
 		{verb: "ticker", args: []string{"accent=amber", "border=true"}, wantKey: "border", wantValue: "true"},

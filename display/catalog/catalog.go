@@ -16,6 +16,11 @@ type OptionDefinition struct {
 	Summary string
 	Default string
 	Allowed []string
+	// Group names the framework feature the option belongs to when every
+	// mode carries it (a policy extension such as the border frame), for a
+	// client to show apart from the mode's own options. Empty for the mode's
+	// own options.
+	Group string
 }
 
 // Definition describes a known display mode.
@@ -70,7 +75,47 @@ func Register(def Definition) {
 
 	definitionsMu.Lock()
 	defer definitionsMu.Unlock()
+	if err := sharedLabelsAgree(def); err != nil {
+		panic(fmt.Sprintf("catalog: mode %q: %v", def.ID, err))
+	}
 	definitions[def.ID] = def
+}
+
+// sharedLabelsAgree reports an action of def whose ID another mode also
+// advertises under a different label. An action ID means one thing to a user
+// binding it to whichever mode is showing, so it has one name. The caller
+// holds definitionsMu.
+func sharedLabelsAgree(def Definition) error {
+	for _, other := range definitions {
+		if other.ID == def.ID {
+			continue // def replaces it
+		}
+		for _, a := range def.Actions {
+			for _, o := range other.Actions {
+				if a.ID == o.ID && a.Label != o.Label {
+					return fmt.Errorf("action %q is labelled %q, but mode %q labels it %q", a.ID, a.Label, other.ID, o.Label)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// AllActions is every action ID any mode advertises, once each, with its
+// label, in catalog order of the first mode that advertises it. A binding to
+// one of these on the showing mode works in every mode that advertises it.
+func AllActions() []action.Def {
+	seen := map[action.ID]bool{}
+	var out []action.Def
+	for _, d := range Definitions() {
+		for _, a := range d.Actions {
+			if !seen[a.ID] {
+				seen[a.ID] = true
+				out = append(out, a)
+			}
+		}
+	}
+	return out
 }
 
 // Describe returns metadata for a known display mode.

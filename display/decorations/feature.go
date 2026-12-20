@@ -54,6 +54,7 @@ func (f *Feature[S]) Register() {
 			Apply: func(mode, key, value string) { f.Set(modeid.ID(mode), key, value) },
 		})
 		catalog.RegisterPolicyExtension(catalog.PolicyExtension{
+			Group:    f.Label(),
 			Options:  f.Options,
 			Snapshot: func(mode string) map[string]interface{} { return f.Snapshot(modeid.ID(mode)) },
 			Restore: func(mode string, data map[string]interface{}) (map[string]interface{}, error) {
@@ -61,6 +62,15 @@ func (f *Feature[S]) Register() {
 			},
 		})
 	})
+}
+
+// Label is the decoration's name for a human: its Name with a capital first
+// letter ("border" is "Border"). Clients group its options under it.
+func (f *Feature[S]) Label() string {
+	if f.Name == "" {
+		return ""
+	}
+	return strings.ToUpper(f.Name[:1]) + f.Name[1:]
 }
 
 func isAuto(v string) bool {

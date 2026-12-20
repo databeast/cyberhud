@@ -9,6 +9,10 @@ import (
 
 // renderPie draws a solid pie (filled circle) swept clockwise from geom.StartAngle.
 // Gradient is ignored per Req 1.6 — the pie always uses solid foreground color.
+//
+// The unfilled part of the disc is drawn in the background color. Pixels
+// outside the circle stay transparent, so a non-black background does not
+// paint the pie's whole bounding square.
 func renderPie(cfg Config, geom RenderGeometry) *image.RGBA {
 	w := cfg.Bounds.Dx()
 	h := cfg.Bounds.Dy()
@@ -48,28 +52,28 @@ func renderPie(cfg Config, geom RenderGeometry) *image.RGBA {
 			dy := float64(y) + 0.5 - cy
 			dist := math.Sqrt(dx*dx + dy*dy)
 
+			// Outside the circle → transparent.
 			if dist > r {
-				// Outside the circle → background.
-				img.SetRGBA(x, y, bg)
+				continue
+			}
+
+			// Compute angle clockwise from 12-o'clock (negative Y axis is 0°).
+			angle := math.Atan2(dx, -dy)
+			// Normalize to [0, 2π).
+			if angle < 0 {
+				angle += 2.0 * math.Pi
+			}
+
+			// Adjust for start offset.
+			angle = angle - startOffset
+			if angle < 0 {
+				angle += 2.0 * math.Pi
+			}
+
+			if angle < sweepAngle {
+				img.SetRGBA(x, y, fg)
 			} else {
-				// Compute angle clockwise from 12-o'clock (negative Y axis is 0°).
-				angle := math.Atan2(dx, -dy)
-				// Normalize to [0, 2π).
-				if angle < 0 {
-					angle += 2.0 * math.Pi
-				}
-
-				// Adjust for start offset.
-				angle = angle - startOffset
-				if angle < 0 {
-					angle += 2.0 * math.Pi
-				}
-
-				if angle < sweepAngle {
-					img.SetRGBA(x, y, fg)
-				} else {
-					img.SetRGBA(x, y, bg)
-				}
+				img.SetRGBA(x, y, bg)
 			}
 		}
 	}

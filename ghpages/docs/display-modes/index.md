@@ -36,7 +36,7 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [cpu](cpu.md) | CPU | Live per-core CPU load as a wall of bars |
 | [cycle](cycle.md) | Cycle | Auto-cycles through configured display modes on one or more regions at a configurable interval |
 | [dashboard](dashboard.md) | Dashboard | Consolidated status overview of STEMMA devices, GPIO, and system health |
-| [gauges](gauges.md) | Gauges | User-supplied progress bars, rings, and dials for personal dashboards |
+| [gauges](gauges.md) | Gauges | Values your own scripts push, drawn as bars, dials, rings, lamps, readouts or sparklines |
 | [gpio](gpio.md) | GPIO | Read-only view of GPIO pin states with color coding |
 | [gpio_control](gpio_control.md) | GPIO Control | Interactive GPIO pin toggling from bound inputs |
 | [image](image.md) | Image | Displays a static image on the panel |

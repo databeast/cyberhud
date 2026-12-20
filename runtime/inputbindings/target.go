@@ -26,6 +26,9 @@ const (
 	// Slot is the Nth action of whichever mode is active when the gesture
 	// occurs.
 	Slot
+	// Active is an action, by ID, of whichever mode is active when the
+	// gesture occurs; nothing happens in a mode that does not advertise it.
+	Active
 )
 
 // Target is what a binding invokes.
@@ -40,10 +43,12 @@ type Target struct {
 	Index int
 }
 
-// The target text forms: "global:<action>", "<mode>:<action>" and
-// "modeAction[<n>]".
+// The target text forms: "global:<action>", "active:<action>",
+// "<mode>:<action>" and "modeAction[<n>]". "global" and "active" are read as
+// these forms, never as mode IDs.
 const (
 	globalPrefix = "global:"
+	activePrefix = "active:"
 	slotPrefix   = "modeAction["
 	slotSuffix   = "]"
 )
@@ -59,11 +64,16 @@ func ModeTarget(mode string, id action.ID) Target {
 // SlotTarget is the target for the active mode's action at index.
 func SlotTarget(index int) Target { return Target{Kind: Slot, Index: index} }
 
+// ActiveTarget is the target for the action id of whichever mode is active.
+func ActiveTarget(id action.ID) Target { return Target{Kind: Active, Action: id} }
+
 // String is the target's text form, which ParseTarget reads back.
 func (t Target) String() string {
 	switch t.Kind {
 	case Global:
 		return globalPrefix + string(t.Action)
+	case Active:
+		return activePrefix + string(t.Action)
 	case Mode:
 		return t.ModeID + ":" + string(t.Action)
 	case Slot:
@@ -91,11 +101,17 @@ func ParseTarget(s string) (Target, error) {
 			return Target{}, &BindError{Part: PartAction, Reason: "empty global action"}
 		}
 		return GlobalTarget(action.ID(id)), nil
+	case strings.HasPrefix(s, activePrefix):
+		id := strings.TrimSpace(s[len(activePrefix):])
+		if id == "" {
+			return Target{}, &BindError{Part: PartAction, Reason: "empty action"}
+		}
+		return ActiveTarget(action.ID(id)), nil
 	}
 	mode, id, ok := strings.Cut(s, ":")
 	mode, id = strings.TrimSpace(mode), strings.TrimSpace(id)
 	if !ok || mode == "" || id == "" {
-		return Target{}, &BindError{Part: PartTarget, Reason: fmt.Sprintf("%q is not global:<action>, <mode>:<action> or modeAction[<n>]", s)}
+		return Target{}, &BindError{Part: PartTarget, Reason: fmt.Sprintf("%q is not global:<action>, active:<action>, <mode>:<action> or modeAction[<n>]", s)}
 	}
 	return ModeTarget(mode, action.ID(id)), nil
 }

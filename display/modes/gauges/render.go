@@ -6,9 +6,10 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// BuildView selects a style and renders the current gauges snapshot.
+// BuildView resolves the style for the panel and builds it from the pushed
+// gauges as they stand at this frame.
 func BuildView(hints textlayout.TextHints) style.ViewData {
 	res := style.ResolveStyle(gaugesRegistry, hints, "gauges", "")
-	v := source.View{Gauges: sourceSnapshot(), Settings: source.SettingsOf(PolicySnapshot())}
+	v := source.Resolve(store.Snapshot(), PolicySnapshot(), now())
 	return res.Finish(res.Style.Build(v, res.Context(hints)))
 }

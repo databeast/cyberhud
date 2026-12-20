@@ -109,12 +109,12 @@ The grid style arranges pins as LED indicators in a row-major grid with double-s
 
 GPIO Control advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Toggle pin | `gpio-control:toggle` | Flip the selected output pin; an input pin is left alone |
-| Next pin | `gpio-control:next_row` | Move the selection to the next pin or grid cell |
-| Previous pin | `gpio-control:prev_row` | Move the selection to the previous pin or grid cell |
-| Next style | `gpio-control:next_style` | Switch to the next sub-style |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Toggle pin | `toggle` | Flip the selected output pin; an input pin is left alone |
+| Next item | `next_row` | Move the selection to the next pin or grid cell |
+| Previous item | `prev_row` | Move the selection to the previous pin or grid cell |
+| Next style | `next_style` | Switch to the next sub-style |
 
 Moving the selection is linear in all styles, including the grid, where it steps through the row-major sequence.
 

@@ -114,9 +114,9 @@ All panels are supported regardless of input controls or resolution — the font
 
 The pager advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-| Action | Target | Effect |
-|--------|--------|--------|
-| Next style | `pager:next_style` | Switch to the next sub-style; the animation changes on the next frame |
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next style | `next_style` | Switch to the next sub-style; the animation changes on the next frame |
 
 ## Related Pages
 
