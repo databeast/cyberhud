@@ -10,6 +10,11 @@ export interface VersionEntry {
  */
 export const versionHistory: VersionEntry[] = [
     {
+        version: "1.0",
+        date: "December 2026",
+        summary: "Wayland support, plus a final cleanup of documentation and code cruft for the 1.0 release.",
+    },
+    {
         version: "0.8",
         date: "December 2026",
         summary: "Core code complete, screeneffects engine implemented, celebrating with a ridiculous number of new thematic attract modes",
