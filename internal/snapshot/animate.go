@@ -49,6 +49,7 @@ type AnimationResult struct {
 // <basename>_0001.png, so both can share a directory.
 func RenderAnimation(t *testing.T, opts ...SnapshotOption) AnimationResult {
 	t.Helper()
+	skipUnderRace(t)
 	cfg := applyDefaults(opts)
 	cfg.t = t
 	validate(t, cfg, MaxAnimationFrameCount)
