@@ -23,7 +23,7 @@ The project Makefile provides the following targets:
 | `run` | Builds then runs the daemon with sudo (supports `DAEMON_FLAGS` for extra arguments) |
 | `run-headless` | Builds then runs the daemon with `-nodisplay` (supply a panel via `DAEMON_FLAGS`, e.g. `DAEMON_FLAGS="-panel waveshare-1.3hat"`) |
 | `all` | `vet`, `test`, then `build` |
-| `race` | Runs `go test -race ./...` (needs `CGO_ENABLED=1`) |
+| `race` | Runs `go test -race ./...` (needs `CGO_ENABLED=1`); snapshot rendering is skipped under `-race`, so CI runs it after a plain `go test ./...` |
 | `check-binary` | Builds the daemon unstripped and fails if test-only symbols (`internal/testkit`, fakes, scripted stories) reached it |
 | `actionlint` | Lints the GitHub workflows with a pinned `actionlint` |
 | `mutate`, `mutate-pkgs` | Mutation testing with `gremlins` on the core pipeline packages; `PKG=./display/style` picks packages, `mutate-pkgs` lists the default set |

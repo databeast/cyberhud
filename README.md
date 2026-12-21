@@ -93,8 +93,8 @@ Requirements: Go 1.27+, SPI enabled on the Pi, user in `gpio`/`spi`/`i2c` groups
 ### Debian package
 
 ```sh
-make deb VERSION=0.8.1
-sudo apt install ./dist/cyberhud_0.8.1-1_arm64.deb
+make deb VERSION=1.0.0
+sudo apt install ./dist/cyberhud_1.0.0-1_arm64.deb
 ```
 
 The `.deb` installs both binaries, a systemd service, and a `cyberhud` system user. The install asks which panel is attached and writes `/etc/cyberhudd.json`; run `sudo dpkg-reconfigure cyberhud` to change it. See [Systemd Integration](ghpages/docs/configuration/systemd.md). The GitHub Actions workflow at `.github/workflows/deb.yml` builds arm64 and amd64 packages automatically on `v*` tags.

@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   go:
-    name: Go vet and test
+    name: Go vet and race test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -28,21 +28,10 @@ jobs:
       - run: make generate
       - run: go vet ./...
       - run: go test ./...
-      - run: make check-binary
-
-  # Not required yet (continue-on-error): existing race findings are fixed first.
-  race:
-    name: Go race detector
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-          cache: true
-      - run: make generate
+      # Snapshot rendering skips itself under -race (internal/snapshot), so
+      # the plain run above is the one that renders snapshots.
       - run: make race
+      - run: make check-binary
 
   website:
     name: Website tests
