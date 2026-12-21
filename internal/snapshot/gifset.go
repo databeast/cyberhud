@@ -56,7 +56,6 @@ func fastCategory(name string) (DisplayCategory, bool) {
 // frame, and a GIF of it would only repeat the PNG.
 func RenderGIFSet(t *testing.T, mode, outputDir string, styles []GIFStyle, opts ...SnapshotOption) {
 	t.Helper()
-	skipUnderRace(t)
 	if len(styles) == 0 {
 		t.Fatalf("snapshot: no GIF styles selected for mode %q", mode)
 	}

@@ -25,10 +25,10 @@ import (
 // Returns the absolute path to the output PNG or calls t.Fatal on error.
 func RenderSnapshot(t *testing.T, opts ...SnapshotOption) string {
 	t.Helper()
-	skipUnderRace(t)
 	cfg := applyDefaults(opts)
 	cfg.t = t
 	validate(t, cfg, MaxFrameCount)
+	skipUnderRace(t)
 
 	runPipeline(t, cfg, nil, func(panel *pngpanel.PNGPanel, fb *image.RGBA) {
 		if err := panel.DrawImage(fb); err != nil {
