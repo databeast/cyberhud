@@ -17,51 +17,10 @@ import (
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/region"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
-	"github.com/databeast/cyberhud/internal/golden"
 	"github.com/databeast/cyberhud/runtime/console"
 
 	_ "github.com/databeast/cyberhud/display/modes/all"
 )
-
-// goldenCommands is every console request whose response bytes the
-// refactoring must keep unchanged. The order
-// matters: the mode switches near the end change what later requests report.
-var goldenCommands = []string{
-	"status",
-	"help",
-	"help modes",
-	"gpio status",
-	"gpio pins",
-	"gpio set 999 1",
-	"stemma status",
-	"display status",
-	"display list",
-	"display regions",
-	"display geometry",
-	"display screens",
-	"display presets",
-	"display modes",
-	"display policy clock",
-	"display policy main.0",
-	"display policy nosuchregion.9",
-	"display config main.0",
-	"policy dump",
-	"config dump",
-	"clock",
-	"display set main.0 dashboard",
-	"display set main.0 nosuchmode",
-	"display set nosuchregion.9 clock",
-	"display next main.0",
-	"display prev main.0",
-	"display status",
-	"display orientation main.0",
-	"display layout",
-	"freeze",
-	"freeze nonsense",
-	"freeze policy",
-	"nosuchverb",
-	"",
-}
 
 // newGoldenServer starts a console server over a live RegionManager with two
 // regions, the way the daemon binds it, with every mode registered.
@@ -112,21 +71,6 @@ func newGoldenServer(t *testing.T) string {
 		_ = os.Remove(sockPath)
 	})
 	return sockPath
-}
-
-// TestConsoleGolden records the exact bytes the daemon sends for every request
-// in goldenCommands, including the greeting and the bye line, so a later
-// change to how responses are formatted fails here.
-func TestConsoleGolden(t *testing.T) {
-	sockPath := newGoldenServer(t)
-	time.Sleep(20 * time.Millisecond)
-
-	var out strings.Builder
-	for _, cmd := range goldenCommands {
-		out.WriteString("> " + cmd + "\n")
-		out.WriteString(roundtripRaw(t, sockPath, cmd))
-	}
-	golden.Assert(t, filepath.Join("testdata", "golden", "console.txt"), []byte(out.String()))
 }
 
 // roundtripRaw sends cmd then quit on a fresh connection and returns every

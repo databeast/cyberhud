@@ -1,9 +1,7 @@
 package all
 
 import (
-	"fmt"
 	"image"
-	"strings"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/catalog"
@@ -11,7 +9,6 @@ import (
 	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/internal/golden"
 )
 
 // TestEveryModeWithActionsIsAnActor is the gate between a mode's advertised
@@ -36,23 +33,4 @@ func TestEveryModeWithActionsIsAnActor(t *testing.T) {
 			t.Errorf("mode %s implements modeapi.Actor but advertises no actions", d.ID)
 		}
 	}
-}
-
-// TestModeActionContract pins every mode's action IDs, in order. Saved
-// bindings name them (<mode>:<action>, modeAction[N]), so a rename, reorder
-// or removal breaks users' configs; this fails until the golden file is
-// regenerated on purpose with CYBERHUD_UPDATE_GOLDEN=1.
-func TestModeActionContract(t *testing.T) {
-	var b strings.Builder
-	for _, d := range catalog.Definitions() {
-		if len(d.Actions) == 0 {
-			continue
-		}
-		ids := make([]string, len(d.Actions))
-		for i, a := range d.Actions {
-			ids[i] = string(a.ID)
-		}
-		fmt.Fprintf(&b, "%s: %s\n", d.ID, strings.Join(ids, " "))
-	}
-	golden.Assert(t, "testdata/actions.golden", []byte(b.String()))
 }

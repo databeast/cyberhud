@@ -62,14 +62,18 @@ graph TB
     CONSOLE --> CATALOG
     CONSOLE --> DRIVER
     CONSOLE --> GPIO
+    CONSOLE --> INPUT
     CONSOLE --> MODEAPI
     CONSOLE --> MODES
     CONSOLE --> PORTS
     CONSOLE --> PROTO
     CONSOLE --> REGION
     CONSOLE --> SURFACE
+    PORTS --> CATALOG
+    PORTS --> INPUT
     PORTS --> MODEAPI
 
+    UI --> CATALOG
     UI --> INPUT
     UI --> MODEAPI
     UI --> PANELCAP
@@ -99,7 +103,6 @@ graph TB
     MODES --> WIDGETS
 
     CATALOG --> SURFACE
-    STYLE --> CATALOG
     STYLE --> PANELCAP
     STYLE --> SURFACE
     STYLE --> WIDGETS
@@ -108,6 +111,7 @@ graph TB
     SURFACE --> PANELCAP
 
     PANELS --> DRIVER
+    PANELS --> INPUT
     PANELS --> PANELCAP
     PANELS --> STYLE
     PANELS --> SURFACE
