@@ -140,7 +140,7 @@ export interface AnimationState {
 }
 
 // ---------------------------------------------------------------------------
-// Color constants — Square accent range (Requirement 1.1, 6.1)
+// Color constants — Square accent range
 // ---------------------------------------------------------------------------
 
 /* Minimum hue for square colors (deep emerald) */
@@ -155,7 +155,7 @@ export const SQUARE_LIGHTNESS_MIN = 20;
 export const SQUARE_LIGHTNESS_MAX = 55;
 
 // ---------------------------------------------------------------------------
-// Color constants — Fragment green range (Requirement 3.5, 6.2)
+// Color constants — Fragment green range
 // ---------------------------------------------------------------------------
 
 /* Hue range for green pseudocode fragments */
@@ -166,7 +166,7 @@ export const FRAGMENT_GREEN_SAT_MIN = 70;
 export const FRAGMENT_GREEN_LIGHTNESS = [40, 60] as const;
 
 // ---------------------------------------------------------------------------
-// Color constants — Fragment cyan range (Requirement 3.5, 6.2)
+// Color constants — Fragment cyan range
 // ---------------------------------------------------------------------------
 
 /* Hue range for cyan pseudocode fragments */
@@ -177,7 +177,7 @@ export const FRAGMENT_CYAN_SAT_MIN = 80;
 export const FRAGMENT_CYAN_LIGHTNESS = [45, 65] as const;
 
 // ---------------------------------------------------------------------------
-// Pseudocode fragment pool (Requirement 3.3)
+// Pseudocode fragment pool
 // ---------------------------------------------------------------------------
 
 /*
@@ -237,7 +237,7 @@ export const PSEUDOCODE_POOL: string[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Layout constants (Requirement 1.2)
+// Layout constants
 // ---------------------------------------------------------------------------
 
 /* Minimum number of clusters on desktop viewports (width >= 1024px) */

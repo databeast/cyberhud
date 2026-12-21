@@ -4,7 +4,7 @@
 // Every greeble is a pure function of its config and a frame instant, like the
 // backdrop package. Nothing is cached and nothing reads a clock; the caller
 // passes the frame time from StyleContext.FrameTime. Passing the zero time gives
-// the settled frame, which is what a slow (e-paper) panel should draw.
+// the settled frame, which is what a slow panel should draw.
 //
 // Greebles draw full-on pixels, never a low-alpha color, so they read the same
 // on 1-bit panels as on color ones. Fainter on color panels means a darker RGB,
@@ -78,7 +78,7 @@ func Brackets(cfg BracketsConfig, at time.Time) *widgets.Sprite {
 
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	if n < 1 {
-		return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "greeble-brackets"}
+		return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "greeble-brackets"}
 	}
 	src := image.NewUniform(color.RGBA{cfg.Color.R, cfg.Color.G, cfg.Color.B, 0xFF})
 	fill := func(r image.Rectangle) { draw.Draw(img, r.Intersect(box), src, image.Point{}, draw.Src) }
@@ -97,7 +97,7 @@ func Brackets(cfg BracketsConfig, at time.Time) *widgets.Sprite {
 	fill(image.Rect(r-n, b-th, r, b))
 	fill(image.Rect(r-th, b-n, r, b))
 
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "greeble-brackets"}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "greeble-brackets"}
 }
 
 // cyclePhase is how far through a repeating cycle the instant is, in [0, 1),

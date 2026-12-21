@@ -74,7 +74,7 @@ func stubDaemon(t *testing.T) string {
 }
 
 // TestEndToEndFetchAndRender exercises the real socket Client against a stub
-// daemon and renders the page through the real Server — the Task 7 smoke test.
+// daemon and renders the page through the real Server (a smoke test).
 func TestEndToEndFetchAndRender(t *testing.T) {
 	sock := stubDaemon(t)
 	time.Sleep(20 * time.Millisecond)
@@ -94,7 +94,7 @@ func TestEndToEndFetchAndRender(t *testing.T) {
 	}
 	// Option metadata (incl. allowed) parsed from display modes.
 	clk := st.Regions[0].Modes[0]
-	if len(clk.Options) != 2 || clk.Options[0].Key != "time_format" || !clk.Options[0].isEnum() {
+	if len(clk.Options) != 2 || clk.Options[0].Key != "time_format" || len(clk.Options[0].Allowed) == 0 {
 		t.Fatalf("clock options not parsed: %+v", clk.Options)
 	}
 	// Current policy values fetched from display policy and joined in EditFields

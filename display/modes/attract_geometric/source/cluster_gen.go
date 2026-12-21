@@ -1,10 +1,11 @@
 package source
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"math"
 	"math/rand"
 	"sort"
+
+	"github.com/databeast/cyberhud/display/mathx"
 )
 
 // randRange returns a random float64 in [min, max).
@@ -140,7 +141,7 @@ func generateCluster(rng *rand.Rand, cxPct, cyPct, spawn float64) ClusterConfig 
 	}
 }
 
-// initializeClusters generates grid-distributed clusters for the given panel.
+// InitializeClusters generates grid-distributed clusters for the given panel.
 func InitializeClusters(w, h int, baseCount int, rng *rand.Rand) []ClusterConfig {
 	clusterCount := baseCount
 	if clusterCount < 5 {
@@ -173,7 +174,6 @@ func InitializeClusters(w, h int, baseCount int, rng *rand.Rand) []ClusterConfig
 
 	return clusters
 }
-
 
 // positionSquaresOnGrid positions rectangles using anchor-point grid snapping.
 // It sorts squares descending by size, places the first at origin, then snaps

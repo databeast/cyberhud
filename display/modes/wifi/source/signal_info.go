@@ -4,36 +4,31 @@ import (
 	"fmt"
 	"os"
 
-	nlwifi "github.com/mdlayher/wifi"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
-func (g *Gatherer) signalInfo(iface string, bssSignal int32, stationInfo func() ([]*nlwifi.StationInfo, error)) (signalDBm, linkSpeedMbps int, unavailable bool) {
+// signalInfo is the link's signal and transmit speed. The station's own
+// reading is preferred; once the driver fails to give one, the scan's BSS
+// signal is used for the rest of the mode session.
+func (g *Gatherer) signalInfo(l host.WifiLink) (signalDBm, linkSpeedMbps int, unavailable bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 
 	if !g.useBSSSignal {
-		stations, err := stationInfo()
-		switch {
-		case err != nil:
-			fmt.Fprintf(os.Stderr, "wifi: failed to get station info for %s: %v; using BSS signal for this mode session\n", iface, err)
-			g.useBSSSignal = true
-		case len(stations) == 0 || stations[0] == nil:
-			fmt.Fprintf(os.Stderr, "wifi: no station info for %s; using BSS signal for this mode session\n", iface)
-			g.useBSSSignal = true
-		default:
-			return stations[0].Signal, stations[0].TransmitBitrate / 1_000_000, false
+		if l.Station != nil {
+			return int(l.Station.Signal), l.Station.TxBitrate / 1_000_000, false
 		}
+		fmt.Fprintf(os.Stderr, "wifi: no station info for %s (%v); using BSS signal for this mode session\n", l.Interface, l.StationErr)
+		g.useBSSSignal = true
 	}
 
-	// The library represents a missing signal attribute as zero, indistinguishable
-	// from 0 dBm, so only negative values are usable.
-	if bssSignal >= 0 {
+	if l.BSSSignal >= 0 {
 		if !g.missingSignalLogged {
-			fmt.Fprintf(os.Stderr, "wifi: BSS signal unavailable for %s\n", iface)
+			fmt.Fprintf(os.Stderr, "wifi: BSS signal unavailable for %s\n", l.Interface)
 			g.missingSignalLogged = true
 		}
 		return -100, 0, true
 	}
 	g.missingSignalLogged = false
-	return int(bssSignal / 100), 0, false
+	return int(l.BSSSignal), 0, false
 }

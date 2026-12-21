@@ -1,128 +1,70 @@
 package displaymode
 
 import (
-	"strings"
-	"sync"
-
+	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
-// Compile-time check: Handler implements action.Handler.
-var _ action.Handler = Handler{}
+// Compile-time check: actor implements modeapi.Actor.
+var _ modeapi.Actor = actor{}
 
 // Policy captures the runtime-configurable parameters for the template mode.
 type Policy struct {
-	Style string
-}
-
-var _ catalog.ConfigPolicy = Policy{}
-
-func (p Policy) Fingerprint() string           { return "template|" + p.Style }
-func (p Policy) ToMap() map[string]interface{} { return map[string]interface{}{"style": p.Style} }
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "style", Type: "string", Summary: "Visual style variant.", Default: "", Allowed: registeredStyleNames()},
-	}
+	Substyle string // "" (automatic) or one of the registry's sub-styles
 }
 
 // DefaultPolicy returns the template default policy.
 func DefaultPolicy() Policy {
-	return Policy{Style: ""}
+	return Policy{Substyle: ""}
 }
 
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy Policy
-}{policy: DefaultPolicy()}
+// policy is the mode's live policy, declared once: policykit derives the
+// console command, usage line, catalog options, saved-policy map, restore and
+// fingerprint from Keys. The sub-style's values come from the registry, so a
+// new variant shows up without edits here.
+var policy = policykit.New(policykit.Spec[Policy]{
+	Verb:    "displaymode",
+	Default: DefaultPolicy,
+	Keys: []policykit.Key[Policy]{
+		policykit.Field("substyle", policykit.Substyle(templateRegistry.Substyles(), templateRegistry.NormalizeSubstyle),
+			func(p *Policy) *string { return &p.Substyle }, "Presentation variant; empty picks one for each region."),
+	},
+})
 
 // GetPolicy returns the current policy (thread-safe).
-func GetPolicy() Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
+func GetPolicy() Policy { return policy.Get() }
 
 // SetPolicy updates the policy after normalization (thread-safe).
-func SetPolicy(p Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
+func SetPolicy(p Policy) { policy.Set(p) }
 
-// normalizePolicy trims, lowercases, and validates the Style field against the registry.
-func normalizePolicy(p Policy) Policy {
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if templateRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
-	return p
-}
-
-// cmdHandler provides CLI verb processing for the displaymode template.
-var cmdHandler = &cmdutil.CmdHandler{
-	Verb: "displaymode",
-	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(registeredStyleNames())},
-	},
-	Get: func(key string) string {
-		p := GetPolicy()
-		switch key {
-		case "style":
-			if p.Style != "" {
-				return p.Style
-			}
-			hints, _ := getPanelHints()
-			s, _ := style.ResolveStyle(templateRegistry, hints, "displaymode", "")
-			return s.Name()
-		}
-		return ""
-	},
-	Apply: func(key, value string) {
-		policyState.Lock()
-		defer policyState.Unlock()
-		switch key {
-		case "style":
-			policyState.policy.Style = strings.ToLower(strings.TrimSpace(value))
-		}
-	},
-	PostApply: fitnessNotesPostApply,
-}
-
-// HandleCommand processes displaymode console commands.
-func HandleCommand(args []string) string {
-	return cmdHandler.Handle(args)
-}
-
-// RenderCacheKey returns a change-detection string derived from the current policy.
-func RenderCacheKey() string {
-	p := GetPolicy()
-	return "template|" + p.Style
-}
-
-// BuildView performs registry-based style dispatch and returns mode-internal ViewData.
+// BuildView performs registry-based style dispatch and returns mode-internal
+// ViewData. The mode resolves the policy into the snapshot (the template's is
+// empty); the style sees only the snapshot.
 func BuildView(hints textlayout.TextHints) ViewData {
-	pol := GetPolicy()
-	s, _ := style.ResolveStyle(templateRegistry, hints, "displaymode", pol.Style)
-	ctx := style.NewStyleContext(hints)
-	svd := s.Build(Snapshot{}, pol, ctx)
-	return convertFromStyleViewData(svd)
+	res := style.ResolveStyle(templateRegistry, hints, "displaymode", GetPolicy().Substyle)
+	return convertFromStyleViewData(res.Finish(res.Style.Build(Snapshot{}, res.Context(hints))))
 }
 
-// Handler implements action.Handler for the template display mode.
-type Handler struct{}
+// actions are the template's advertised actions, in priority order: position
+// 0 is the primary action. A mode with a substyle key puts NextStyle first.
+// The list is fixed, and its IDs and order are a published contract that
+// users' saved bindings rely on. The mode knows nothing about what invokes
+// an action.
+var actions = []action.Def{policykit.NextStyle}
 
-// HandleAction processes logical UI inputs. Left/Right return Dirty=true.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	switch act {
-	case action.Left, action.Right:
-		return action.Result{Dirty: true}
-	default:
-		return action.Result{}
+// actor is the template's modeapi.Actor. A real mode implements Invoke on its
+// instance, where its state (a cursor, a selection) lives.
+type actor struct{}
+
+// Invoke is called only with an ID from actions. The mode decides what the
+// action means in its current state.
+func (actor) Invoke(id action.ID) {
+	if id == policykit.NextStyle.ID {
+		policy.NextSubstyle()
 	}
 }
 
@@ -132,14 +74,8 @@ func init() {
 		Title:   "Display Mode Template",
 		Summary: "Skeleton template demonstrating all display mode framework patterns.",
 		Order:   999,
-		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual style variant.", Default: "", Allowed: registeredStyleNames()},
-		},
+		Options: policy.Options(),
+		Actions: actions,
 	})
-	catalog.RegisterCommand(catalog.CommandDefinition{
-		Verb:    "displaymode",
-		Summary: "Query or set template display mode options.",
-		Usage:   "displaymode [style=<name>]",
-		Handle:  HandleCommand,
-	})
+	policy.Register("Query or set template display mode options.")
 }

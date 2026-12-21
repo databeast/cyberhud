@@ -12,11 +12,11 @@ import type {HSLColor} from "./types";
 // Constants
 // ---------------------------------------------------------------------------
 
-/* Minimum glow spread in pixels (Requirement 1.7) */
+/* Minimum glow spread in pixels */
 export const MIN_GLOW_SPREAD_PX = 4;
 
 // ---------------------------------------------------------------------------
-// Glow multiplier (Requirement 1.6)
+// Glow multiplier
 // ---------------------------------------------------------------------------
 
 /*
@@ -46,7 +46,7 @@ export function computeGlowMultiplier(
 }
 
 // ---------------------------------------------------------------------------
-// Glow color (Requirement 1.7)
+// Glow color
 // ---------------------------------------------------------------------------
 
 /*

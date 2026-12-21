@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -14,29 +15,29 @@ import (
 // buildPortraitHeatmapStyle renders a full-panel gradient background colored by
 // severity, with the hottest temperature as a centered text overlay.
 // It is the shared BuildFn used by per-resolution styles that want the heatmap layout.
-func buildPortraitHeatmapStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
+func buildPortraitHeatmapStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	if len(v.Zones) == 0 {
+		return modekit.Message(ctx, "no thermal data")
 	}
 
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
 
 	// Find hottest zone: highest TempC, lowest ZoneID as tiebreaker.
-	hottest := snapshot.Zones[0]
-	for _, z := range snapshot.Zones[1:] {
+	hottest := v.Zones[0]
+	for _, z := range v.Zones[1:] {
 		if z.TempC > hottest.TempC || (z.TempC == hottest.TempC && z.ZoneID < hottest.ZoneID) {
 			hottest = z
 		}
 	}
 
 	// Determine severity level and select gradient color stops.
-	ec := effectiveCritical(hottest, float64(pol.CritThreshold))
-	sev := severity(hottest.TempC, float64(pol.WarnThreshold), ec)
+	ec := effectiveCritical(hottest, float64(v.CritThreshold))
+	sev := severity(hottest.TempC, float64(v.WarnThreshold), ec)
 
 	stops := heatmapGradientStops(sev)
 
-	vd := style.ViewData{PaddingPct: 5}
+	var vd style.ViewData
 
 	// Render gradient covering the full panel bounds.
 	if hints.PixelWidth > 0 && hints.PixelHeight > 0 {
@@ -54,13 +55,12 @@ func buildPortraitHeatmapStyle(snapshot source.ThermalSnapshot, pol source.Polic
 
 	// Hottest temperature as a centered text overlay, in the largest font
 	// that fits.
-	tempText := formatTemp(hottest.TempC, pol.Unit)
-	vd.Items = append(vd.Items, tempText)
-	vd.Colors = append(vd.Colors, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	tempText := formatTemp(hottest.TempC, v.Unit)
+	ln := lines{text: []string{tempText}, colors: []color.Color{color.RGBA{R: 255, G: 255, B: 255, A: 255}}}
 
-	block := fitTextBlock(ctx, bridge, vd.Items, 0, tiercatalog.TierHuge, blockCentered)
-	block.apply(&vd)
-	vd.LineOffsets = []layout.TTYX{block.centerX(tempText)}
+	block := fitTextBlock(ctx, bridge, ln.text, 0, tiercatalog.TierHuge, blockCentered)
+	block.emit(&vd, ln)
+	vd.Text.Rows[0].X = block.centerX(tempText)
 
 	return vd
 }

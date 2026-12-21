@@ -11,7 +11,7 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/greeble"
 )
 
-// Biometric is a retinal scan: a beam sweeps an iris, the first read comes
+// Scene is the biometric scene, a retinal scan: a beam sweeps an iris, the first read comes
 // back NO MATCH, the second succeeds.
 var Scene = kit.Scene{
 	ID: "biometric",

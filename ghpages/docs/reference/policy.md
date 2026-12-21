@@ -15,7 +15,7 @@ Every display mode can define **policy fields** — named parameters that contro
 
 ## Mode Registration
 
-Modes register policy fields through the catalog system during `init()`. Each mode provides:
+Modes register policy fields through the catalog system during `init()`. Most modes declare their keys once with `display/catalog/policykit`, which derives everything below from that one declaration: the options metadata, the command handler and the snapshotter. Each mode ends up with:
 
 1. **A catalog `Definition`** — declares the mode's available options (key, type, default, allowed values, summary)
 2. **A `CommandDefinition`** — registers a mode-specific command verb with a handler
@@ -27,7 +27,7 @@ When a mode calls `catalog.Register()`, it includes an `Options` slice describin
 
 | Field | Description |
 |-------|-------------|
-| `Key` | The policy key name (e.g., `speed`, `density`, `style`) |
+| `Key` | The policy key name (e.g., `speed`, `density`, `substyle`) |
 | `Type` | Value type: `float`, `int`, `string`, or `bool` |
 | `Summary` | One-sentence description of what the field controls |
 | `Default` | Default value as a string |
@@ -122,7 +122,7 @@ cyberhudctl display attract_bokeh speed=1.5 density=0.8
 cyberhudctl display clock
 
 # Set clock policy fields
-cyberhudctl display clock style=digital show_seconds=true time_format=24h
+cyberhudctl display clock substyle=odometer show_seconds=true time_format=24h
 ```
 
 ---
@@ -141,7 +141,7 @@ Keys appear in the order they were declared in the mode's `CmdHandler.Keys` slic
 
 ```
 OK attract_bokeh speed=1 density=0.5 size_variance=0.5 saturation=0.7 border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
-OK clock style=digital show_seconds=false time_format=12h date_format=short timezone=Local show_weekday=true blink_colon=true fgcolor=white show_led=false seconds_bar=none show_daybar=false border=true border_layer=auto border_theme=auto border_color=amber border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
+OK clock substyle=odometer show_seconds=false time_format=12h date_format=short timezone=Local show_weekday=true blink_colon=true fgcolor=white show_led=false seconds_bar=none show_daybar=false border=true border_layer=auto border_theme=auto border_color=amber border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
 ```
 
 After successfully applying key=value pairs, the handler also returns this format — showing the updated state.
@@ -225,7 +225,7 @@ The `policies` field in the JSON config stores per-mode policy snapshots:
       "saturation": 0.7
     },
     "clock": {
-      "style": "digital",
+      "substyle": "odometer",
       "show_seconds": true,
       "time_format": "24h"
     }

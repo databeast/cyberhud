@@ -12,14 +12,9 @@ The waveform mode renders animated oscilloscope-style waveform traces across the
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `speed` | float | Animation rate multiplier controlling how quickly waveform traces morph and scroll across the panel | 1.0 | any valid float (0.1–10.0 recommended) |
-| `density` | float | Waveform cycle density mapping 0.1 to 1.0 across 1.5 to 5.5 visible cycles on the panel | 0.5 | any valid float (0.1–1.0) |
-| `amplitude` | float | Trace amplitude as a fraction of panel height controlling vertical extent of waveform oscillation | 0.8 | any valid float (0.1–1.0) |
-| `traces` | int | Number of simultaneous waveform traces drawn on the panel each with independent wave shapes | 3 | any valid int (1–8 recommended) |
-| `persistence` | float | Phosphor trail decay as a fraction of panel width controlling how long trace afterglow lingers | 0.5 | any valid float (0.0–1.0) |
-| `direction` | string | Trace scroll direction, auto picks horizontal or vertical based on panel aspect ratio orientation | auto | auto, horizontal, vertical |
+--8<-- "_generated/options/attract_waveform.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## Policy Fields
 

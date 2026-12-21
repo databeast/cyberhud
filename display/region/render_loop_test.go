@@ -17,7 +17,7 @@ type recordingRenderer struct {
 	err   map[string]error
 }
 
-func (r *recordingRenderer) Render(reg *Region) error {
+func (r *recordingRenderer) Render(reg *Region, _ LoopControl) error {
 	r.mu.Lock()
 	r.seen = append(r.seen, reg.Name())
 	p := r.panic[reg.Name()]
@@ -57,14 +57,14 @@ func (m mapResolver) TickInterval(mode string) time.Duration {
 type recordingDispatcher struct {
 	got []struct {
 		region string
-		ev     input.Event
+		ev     input.Gesture
 	}
 }
 
-func (d *recordingDispatcher) Dispatch(r *Region, ev input.Event) {
+func (d *recordingDispatcher) Dispatch(r *Region, ev input.Gesture, _ LoopControl) {
 	d.got = append(d.got, struct {
 		region string
-		ev     input.Event
+		ev     input.Gesture
 	}{r.Name(), ev})
 }
 
@@ -252,21 +252,21 @@ func TestRederiveTickIntervalsFollowsModeChanges(t *testing.T) {
 
 func TestProcessInputDispatchesOnlyToFocusedRegionAndDrains(t *testing.T) {
 	rl, rm, _, _ := loopFixture(t)
-	ch := make(chan input.Event, 8)
+	ch := make(chan input.Gesture, 8)
 	rl.events = ch
 	d := &recordingDispatcher{}
 	rl.Apply(WithInputDispatcher(d))
 	_ = rm.SetInputFocus("b")
 
-	ch <- input.Event{Type: input.Press}
-	ch <- input.Event{Type: input.Release}
+	ch <- input.Gesture{Input: input.OK, Kind: input.Press}
+	ch <- input.Gesture{Input: input.OK, Kind: input.LongPress}
 	rl.processInput()
 
 	if len(d.got) != 2 || d.got[0].region != "b" || d.got[1].region != "b" {
-		t.Fatalf("dispatched %+v, want two events to b", d.got)
+		t.Fatalf("dispatched %+v, want two gestures to b", d.got)
 	}
-	if d.got[0].ev.Type != input.Press || d.got[1].ev.Type != input.Release {
-		t.Errorf("events delivered out of order: %+v", d.got)
+	if d.got[0].ev.Kind != input.Press || d.got[1].ev.Kind != input.LongPress {
+		t.Errorf("gestures delivered out of order: %+v", d.got)
 	}
 	if len(ch) != 0 {
 		t.Errorf("%d events left undrained", len(ch))
@@ -278,12 +278,12 @@ func TestProcessInputDrainsWithoutDispatchWhenNoRegionHasFocus(t *testing.T) {
 	for _, r := range rm.Regions() {
 		r.SetInputFocus(false)
 	}
-	ch := make(chan input.Event, 4)
+	ch := make(chan input.Gesture, 4)
 	rl.events = ch
 	d := &recordingDispatcher{}
 	rl.Apply(WithInputDispatcher(d))
-	ch <- input.Event{}
-	ch <- input.Event{}
+	ch <- input.Gesture{}
+	ch <- input.Gesture{}
 
 	rl.processInput()
 
@@ -299,9 +299,9 @@ func TestProcessInputToleratesNilChannelNilDispatcherAndClosedChannel(t *testing
 	rl, _, _, _ := loopFixture(t)
 	rl.processInput() // nil events
 
-	ch := make(chan input.Event, 2)
+	ch := make(chan input.Gesture, 2)
 	rl.events = ch
-	ch <- input.Event{}
+	ch <- input.Gesture{}
 	rl.processInput() // nil dispatcher: drains, no panic
 	if len(ch) != 0 {
 		t.Error("events not drained with no dispatcher")
@@ -347,9 +347,15 @@ func TestRunGlobalTickerKeepsRenderingUntilStopped(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() { rl.Run(); close(done) }()
-	waitFor(t, func() bool { return rr.count("a") >= 3 && ta.count() >= 3 }, "three frames")
+	waitFor(t, func() bool { return rr.count("a") >= 3 }, "three frames")
 	rl.Stop()
 	<-done
+
+	// Nothing drew, so every frame was identical: only the first reaches the
+	// panel.
+	if got := ta.count(); got != 1 {
+		t.Fatalf("panel received %d identical frames, want 1", got)
+	}
 }
 
 func TestRunPerRegionRendersFastRegionMoreOftenThanSlowOne(t *testing.T) {

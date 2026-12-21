@@ -1,123 +1,92 @@
 package source
 
 import (
-	"fmt"
 	"strings"
+	"time"
 
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/surface/textfmt"
 )
 
 // Policy captures all runtime-configurable parameters for the storage mode.
 type Policy struct {
-	Style     string // resolution-qualified style name, or "" for fitness/alias resolution
-	Font      string // "auto" or a registered font ID
-	RefreshMS int    // sampling interval in milliseconds [500, 120000]
-	Unit      string // "auto", "si" (1000-based) or "iec" (1024-based)
-	ShowAll   bool   // include pseudo/overlay filesystems (tmpfs, overlay, ...)
+	Substyle string           // "" (automatic) or one of the registry's sub-styles: "bars", "focus"
+	Refresh  time.Duration    // sampling interval, MinRefresh..MaxRefresh
+	Unit     textfmt.ByteUnit // capacity unit style
+	ShowAll  bool             // include pseudo/overlay filesystems (tmpfs, overlay, ...)
 	// FocusMount is the mountpoint the focus view shows; empty means the
 	// first mount (see StorageSnapshot.Focus).
 	FocusMount string
 }
 
-// AllowedUnits lists valid capacity-unit display modes (see textfmt.ByteUnit).
-var AllowedUnits = textfmt.ByteUnitNames()
-
-// DefaultRefreshMS is the default sampling interval. Storage changes slowly, so
-// the default is deliberately relaxed relative to CPU/thermal modes.
-const DefaultRefreshMS = 5000
+// Sampling interval bounds. Storage changes slowly, so the default is
+// deliberately relaxed relative to CPU/thermal modes.
+const (
+	MinRefresh     = 500 * time.Millisecond
+	MaxRefresh     = 120 * time.Second
+	DefaultRefresh = 5 * time.Second
+)
 
 // DefaultPolicy returns the default storage policy.
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:     "",
-		Font:      "auto",
-		RefreshMS: DefaultRefreshMS,
-		Unit:      "auto",
-		ShowAll:   false,
+		Substyle: "",
+		Refresh:  DefaultRefresh,
+		Unit:     textfmt.ByteUnitAuto,
+		ShowAll:  false,
 	}
 }
 
-// Options returns catalog option definitions for the storage mode policy.
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
-		{Key: "refresh_ms", Type: "int", Summary: "Sampling interval in milliseconds.", Default: "5000"},
-		{Key: "unit", Type: "string", Summary: "Capacity unit style.", Default: "auto", Allowed: AllowedUnits},
-		{Key: "show_all", Type: "bool", Summary: "Include pseudo/virtual filesystems (tmpfs, overlay).", Default: "false", Allowed: []string{"true", "false"}},
-		{Key: "focus_mount", Type: "string", Summary: "Mountpoint shown by the focus view (empty for the first mount).", Default: ""},
+// Units is the unit codec (see textfmt.ByteUnit).
+var Units = policykit.Enum(textfmt.ByteUnitAuto, textfmt.ByteUnitSI, textfmt.ByteUnitIEC)
+
+// refreshCodec is refresh_ms: whole milliseconds, MinRefresh..MaxRefresh; a
+// stored zero or less is the default.
+func refreshCodec() policykit.Codec[time.Duration] {
+	c := policykit.DurationMS(MinRefresh, MaxRefresh)
+	clamp := c.Normalize
+	c.Normalize = func(d, def time.Duration) time.Duration {
+		if d <= 0 {
+			return def
+		}
+		return clamp(d, def)
 	}
+	return c
 }
 
-// Fingerprint encodes all policy fields into a deterministic string.
-func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%d|%s|%v|%s", p.Style, p.Font, p.RefreshMS, p.Unit, p.ShowAll, p.FocusMount)
+// focusMountCodec is focus_mount: empty (the first mount) or an absolute
+// mountpoint. A stored value that is neither is dropped.
+func focusMountCodec() policykit.Codec[string] {
+	c := policykit.String(func(v string) string {
+		if ValidFocusMount(v) {
+			return ""
+		}
+		return "must be empty or an absolute mountpoint"
+	})
+	c.Usage = "mountpoint"
+	c.Normalize = func(v, def string) string {
+		if v = strings.TrimSpace(v); ValidFocusMount(v) {
+			return v
+		}
+		return def
+	}
+	return c
 }
 
-// ToMap returns the policy as a JSON-serializable map using snake_case keys.
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"style":       p.Style,
-		"font":        p.Font,
-		"refresh_ms":  p.RefreshMS,
-		"unit":        p.Unit,
-		"show_all":    p.ShowAll,
-		"focus_mount": p.FocusMount,
-	}
-}
-
-// NormalizePolicy performs registry-independent policy normalization.
-func NormalizePolicy(p Policy) Policy {
-	d := DefaultPolicy()
-
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-
-	p.Font = strings.TrimSpace(p.Font)
-	if p.Font == "" {
-		p.Font = d.Font
-	}
-
-	p.RefreshMS = ClampRefreshMS(p.RefreshMS)
-
-	p.Unit = strings.ToLower(strings.TrimSpace(p.Unit))
-	if !isAllowed(p.Unit, AllowedUnits) {
-		p.Unit = d.Unit
-	}
-
-	p.FocusMount = strings.TrimSpace(p.FocusMount)
-	if !ValidFocusMount(p.FocusMount) {
-		p.FocusMount = d.FocusMount
-	}
-
-	return p
-}
-
-// ClampRefreshMS clamps a RefreshMS value to [500, 120000], defaulting to
-// DefaultRefreshMS when zero or negative.
-func ClampRefreshMS(ms int) int {
-	if ms <= 0 {
-		ms = DefaultRefreshMS
-	}
-	if ms < 500 {
-		ms = 500
-	}
-	if ms > 120000 {
-		ms = 120000
-	}
-	return ms
+// SourceKeys are the keys after substyle, which the mode declares from its
+// registry.
+var SourceKeys = []policykit.Key[Policy]{
+	policykit.Field("refresh_ms", refreshCodec(), func(p *Policy) *time.Duration { return &p.Refresh },
+		"Sampling interval in milliseconds.", policykit.UsageHint("ms")),
+	policykit.Field("unit", Units, func(p *Policy) *textfmt.ByteUnit { return &p.Unit }, "Capacity unit style."),
+	policykit.Field("show_all", policykit.Bool(), func(p *Policy) *bool { return &p.ShowAll },
+		"Include pseudo/virtual filesystems (tmpfs, overlay)."),
+	policykit.Field("focus_mount", focusMountCodec(), func(p *Policy) *string { return &p.FocusMount },
+		"Mountpoint shown by the focus view (empty for the first mount)."),
 }
 
 // ValidFocusMount reports whether v is usable as focus_mount: empty, or an
 // absolute path.
 func ValidFocusMount(v string) bool {
 	return v == "" || strings.HasPrefix(v, "/")
-}
-
-func isAllowed(value string, allowed []string) bool {
-	for _, a := range allowed {
-		if value == a {
-			return true
-		}
-	}
-	return false
 }

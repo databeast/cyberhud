@@ -69,7 +69,7 @@ func TestNew_DefaultColorMode(t *testing.T) {
 }
 
 // TestNew_DefaultThreshold verifies that when no threshold is specified,
-// the default threshold of 128 is used for monochrome conversion.
+// the default threshold (driver.MonoThreshold >> 8 = 48) is used for monochrome conversion.
 func TestNew_DefaultThreshold(t *testing.T) {
 	tmpDir := t.TempDir()
 	p, err := New(
@@ -82,11 +82,11 @@ func TestNew_DefaultThreshold(t *testing.T) {
 	}
 
 	// Create an image with two pixels:
-	// Pixel at (0,0): R=G=B=100 → luminance = floor(100*0.299+100*0.587+100*0.114) = 100, < 128 → black
-	// Pixel at (1,0): R=G=B=200 → luminance = floor(200*0.299+200*0.587+200*0.114) = 200, >= 128 → white
+	// Pixel at (0,0): R=G=B=40 → luminance 40, < 48 → black
+	// Pixel at (1,0): R=G=B=100 → luminance 100, >= 48 → white (below the old 128 default)
 	img := image.NewRGBA(image.Rect(0, 0, 2, 1))
-	img.Set(0, 0, color.RGBA{R: 100, G: 100, B: 100, A: 255})
-	img.Set(1, 0, color.RGBA{R: 200, G: 200, B: 200, A: 255})
+	img.Set(0, 0, color.RGBA{R: 40, G: 40, B: 40, A: 255})
+	img.Set(1, 0, color.RGBA{R: 100, G: 100, B: 100, A: 255})
 
 	err = p.DrawImage(img)
 	if err != nil {
@@ -106,13 +106,13 @@ func TestNew_DefaultThreshold(t *testing.T) {
 		t.Fatalf("failed to decode PNG: %v", err)
 	}
 
-	// Pixel (0,0) should be black (luminance 100 < threshold 128).
+	// Pixel (0,0) should be black (luminance 40 < threshold 48).
 	r0, g0, b0, _ := decoded.At(0, 0).RGBA()
 	if r0 != 0 || g0 != 0 || b0 != 0 {
 		t.Errorf("pixel (0,0) should be black, got R=%d G=%d B=%d", r0>>8, g0>>8, b0>>8)
 	}
 
-	// Pixel (1,0) should be white (luminance 200 >= threshold 128).
+	// Pixel (1,0) should be white (luminance 100 >= threshold 48).
 	r1, g1, b1, _ := decoded.At(1, 0).RGBA()
 	if r1>>8 != 255 || g1>>8 != 255 || b1>>8 != 255 {
 		t.Errorf("pixel (1,0) should be white, got R=%d G=%d B=%d", r1>>8, g1>>8, b1>>8)

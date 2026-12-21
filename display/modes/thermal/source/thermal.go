@@ -2,11 +2,6 @@ package source
 
 import (
 	"log"
-	"os"
-	"path/filepath"
-	"sort"
-	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -84,7 +79,7 @@ func RecordHistory(zoneID int, tempC float64) {
 	h.Append(tempC)
 }
 
-// getHistory returns the 64-sample history for a zone (oldest first, zero-padded).
+// GetHistory returns the 64-sample history for a zone (oldest first, zero-padded).
 func GetHistory(zoneID int) []float64 {
 	historyState.RLock()
 	defer historyState.RUnlock()
@@ -96,13 +91,6 @@ func GetHistory(zoneID int) []float64 {
 	return h.History()
 }
 
-// ResetHistoryStateForTest clears all zone histories.
-func ResetHistoryStateForTest() {
-	historyState.Lock()
-	defer historyState.Unlock()
-	historyState.zones = make(map[int]*zoneHistory)
-}
-
 // loopState holds the lifecycle state for the background sampling goroutine.
 var loopState struct {
 	sync.Mutex
@@ -112,18 +100,18 @@ var loopState struct {
 
 // Activate starts the background sampling loop using the default LinuxSampler.
 // It is idempotent: calling Activate() when the loop is already running is a no-op.
-func Activate(refreshMS func() int) {
+func Activate(refresh func() time.Duration) {
 	log.Printf("thermal: Activate() called")
-	ActivateWith(NewLinuxSampler(), refreshMS)
+	ActivateWith(NewLinuxSampler(), refresh)
 }
 
 // ActivateWith starts the background sampling loop using the provided Sampler.
 // It is idempotent: calling ActivateWith() when the loop is already running is a no-op.
-func ActivateWith(sampler Sampler, refreshMS func() int) {
+func ActivateWith(sampler Sampler, refresh func() time.Duration) {
 	loopState.Lock()
 	defer loopState.Unlock()
 
-	// Already running â€” idempotent no-op.
+	// Already running: idempotent no-op.
 	if loopState.stopCh != nil {
 		log.Printf("thermal: ActivateWith() called but already running, skipping")
 		return
@@ -137,7 +125,7 @@ func ActivateWith(sampler Sampler, refreshMS func() int) {
 
 	loopState.sampler = sampler
 	loopState.stopCh = make(chan struct{})
-	go samplingLoop(sampler, loopState.stopCh, refreshMS)
+	go samplingLoop(sampler, loopState.stopCh, refresh)
 }
 
 // Deactivate stops the background sampling loop.
@@ -154,6 +142,8 @@ func Deactivate() {
 	}
 }
 
+// SampleActive takes one sample with the running loop's sampler and stores it.
+// It reports false when no loop is running or the sample has no zones.
 func SampleActive() (ThermalSnapshot, bool) {
 	loopState.Lock()
 	sampler := loopState.sampler
@@ -175,10 +165,11 @@ func SampleActive() (ThermalSnapshot, bool) {
 // samplingLoop is the background goroutine that periodically samples thermal data.
 // It exits when stopCh is closed. On each tick it calls sampler.Sample(), and on
 // success updates the snapshot and records history for each zone.
-// It re-reads GetPolicy().RefreshMS each tick to pick up policy changes dynamically.
-func samplingLoop(sampler Sampler, stopCh <-chan struct{}, refreshMSFunc func() int) {
-	refreshMS := clampRefreshMS(refreshMSFunc)
-	ticker := time.NewTicker(time.Duration(refreshMS) * time.Millisecond)
+// It calls refreshFunc after each sample to pick up refresh interval changes
+// without restarting the loop.
+func samplingLoop(sampler Sampler, stopCh <-chan struct{}, refreshFunc func() time.Duration) {
+	refresh := readRefresh(refreshFunc)
+	ticker := time.NewTicker(refresh)
 	defer ticker.Stop()
 
 	for {
@@ -188,32 +179,23 @@ func samplingLoop(sampler Sampler, stopCh <-chan struct{}, refreshMSFunc func() 
 		case <-ticker.C:
 			doSample(sampler)
 
-			// Re-read policy to pick up RefreshMS changes without restarting the loop.
-			newRefreshMS := clampRefreshMS(refreshMSFunc)
-			if newRefreshMS != refreshMS {
-				refreshMS = newRefreshMS
-				ticker.Reset(time.Duration(refreshMS) * time.Millisecond)
+			// Re-read policy to pick up refresh changes without restarting the loop.
+			if next := readRefresh(refreshFunc); next != refresh {
+				refresh = next
+				ticker.Reset(refresh)
 			}
 
 		}
 	}
 }
 
-func clampRefreshMS(refreshMSFunc func() int) int {
-	ms := DefaultPolicy().RefreshMS
-	if refreshMSFunc != nil {
-		ms = refreshMSFunc()
+// readRefresh is the sampling interval: the policy's, which is normalized to
+// MinRefresh..MaxRefresh, or DefaultRefresh without one.
+func readRefresh(f func() time.Duration) time.Duration {
+	if f == nil {
+		return DefaultRefresh
 	}
-	if ms <= 0 {
-		ms = 2000
-	}
-	if ms < 500 {
-		ms = 500
-	}
-	if ms > 120000 {
-		ms = 120000
-	}
-	return ms
+	return f()
 }
 
 // doSample calls the sampler and, on success, updates the snapshot state and records
@@ -253,176 +235,47 @@ func UpdateSnapshot(snap ThermalSnapshot) {
 }
 
 // Sampler abstracts thermal data collection, enabling mock implementations
-// for testing without access to /sys/class/thermal/.
+// for testing without the host's thermal zones.
 type Sampler interface {
 	Sample() (ThermalSnapshot, error)
 }
 
-// LinuxSampler implements Sampler by reading from the Linux sysfs thermal
-// interface under /sys/class/thermal/thermal_zone*.
+// LinuxSampler implements Sampler from the host's thermal zones
+// (host.ThermalZones) and fans.
 type LinuxSampler struct {
-	baseDir string            // defaults to /sys/class/thermal
-	fans    func() []host.Fan // fan reader; nil reads no fans
+	zones func() ([]host.ThermalZone, error)
+	fans  func() []host.Fan // fan reader; nil reads no fans
 }
 
-// NewLinuxSampler returns a LinuxSampler reading zones from the default sysfs
-// path and fans through host.Fans.
+// NewLinuxSampler returns a LinuxSampler reading the host's zones and fans.
 func NewLinuxSampler() *LinuxSampler {
-	return &LinuxSampler{baseDir: "/sys/class/thermal", fans: host.Fans}
+	return &LinuxSampler{zones: host.ThermalZones, fans: host.Fans}
 }
 
-// NewLinuxSamplerAt returns a LinuxSampler reading zones from the specified
-// base directory, and no fans. This is useful for testing with a mock sysfs tree.
+// NewLinuxSamplerAt returns a LinuxSampler reading zones from the sysfs
+// thermal class at baseDir, and no fans: a test's mock tree.
 func NewLinuxSamplerAt(baseDir string) *LinuxSampler {
-	return &LinuxSampler{baseDir: baseDir}
+	return &LinuxSampler{zones: func() ([]host.ThermalZone, error) { return host.ThermalZonesAt(baseDir) }}
 }
 
-// Sample reads all thermal zones from sysfs and returns a ThermalSnapshot.
-// Zones with unreadable or non-numeric temp files are skipped gracefully.
+// Sample reads every thermal zone, by zone ID, and the fans. Zones with an
+// unreadable temperature are skipped.
 func (s *LinuxSampler) Sample() (ThermalSnapshot, error) {
-	pattern := filepath.Join(s.baseDir, "thermal_zone*")
-	matches, err := filepath.Glob(pattern)
+	hz, err := s.zones()
 	if err != nil {
 		return ThermalSnapshot{Timestamp: host.Now()}, err
 	}
-
 	var zones []ZoneReading
-	for _, zonePath := range matches {
-		reading, ok := s.readZone(zonePath)
-		if !ok {
-			continue
+	for _, z := range hz {
+		var trips []TripPoint
+		for _, tp := range z.Trips {
+			trips = append(trips, TripPoint{Type: tp.Type, TempC: tp.TempC})
 		}
-		zones = append(zones, reading)
+		zones = append(zones, ZoneReading{ZoneID: z.ID, Label: z.Label, TempC: z.TempC, TripPoints: trips})
 	}
-
-	// Sort by ZoneID for deterministic ordering.
-	sort.Slice(zones, func(i, j int) bool {
-		return zones[i].ZoneID < zones[j].ZoneID
-	})
-
 	var fans []host.Fan
 	if s.fans != nil {
 		fans = s.fans()
 	}
-
-	return ThermalSnapshot{
-		Zones:     zones,
-		Fans:      fans,
-		Timestamp: host.Now(),
-	}, nil
-}
-
-// readZone reads a single thermal zone directory and returns a ZoneReading.
-// Returns false if the zone's temp file is unreadable or non-numeric.
-func (s *LinuxSampler) readZone(zonePath string) (ZoneReading, bool) {
-	// Read temperature (required).
-	tempPath := filepath.Join(zonePath, "temp")
-	tempData, err := os.ReadFile(tempPath)
-	if err != nil {
-		return ZoneReading{}, false
-	}
-	millideg, err := strconv.ParseInt(strings.TrimSpace(string(tempData)), 10, 64)
-	if err != nil {
-		return ZoneReading{}, false
-	}
-	tempC := float64(millideg) / 1000.0
-
-	// Parse zone ID from directory name (e.g., "thermal_zone0" â†’ 0).
-	dirName := filepath.Base(zonePath)
-	zoneID := parseZoneID(dirName)
-
-	// Read type label (optional, fallback to dirname).
-	label := s.readLabel(zonePath, dirName)
-
-	// Read trip points (optional, up to 20).
-	tripPoints := s.readTripPoints(zonePath)
-
-	return ZoneReading{
-		ZoneID:     zoneID,
-		Label:      label,
-		TempC:      tempC,
-		TripPoints: tripPoints,
-	}, true
-}
-
-// readLabel reads the "type" file from a zone directory. If unreadable or
-// empty, it falls back to the directory basename.
-func (s *LinuxSampler) readLabel(zonePath, dirName string) string {
-	typePath := filepath.Join(zonePath, "type")
-	data, err := os.ReadFile(typePath)
-	if err != nil {
-		return dirName
-	}
-	label := strings.TrimSpace(string(data))
-	if label == "" {
-		return dirName
-	}
-	return label
-}
-
-// readTripPoints reads up to 20 trip points from a zone directory by globbing
-// trip_point_*_temp files and reading matching trip_point_*_type files.
-func (s *LinuxSampler) readTripPoints(zonePath string) []TripPoint {
-	pattern := filepath.Join(zonePath, "trip_point_*_temp")
-	matches, err := filepath.Glob(pattern)
-	if err != nil || len(matches) == 0 {
-		return nil
-	}
-
-	// Sort matches for deterministic ordering.
-	sort.Strings(matches)
-
-	var tripPoints []TripPoint
-	for _, tempFile := range matches {
-		if len(tripPoints) >= 20 {
-			break
-		}
-
-		// Read trip point temperature.
-		data, err := os.ReadFile(tempFile)
-		if err != nil {
-			continue
-		}
-		millideg, err := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 64)
-		if err != nil {
-			continue
-		}
-		tripTempC := float64(millideg) / 1000.0
-
-		// Derive the type file path from the temp file path.
-		// e.g., trip_point_0_temp â†’ trip_point_0_type
-		typeFile := strings.TrimSuffix(tempFile, "_temp") + "_type"
-		tripType := readTrimmed(typeFile)
-
-		tripPoints = append(tripPoints, TripPoint{
-			Type:  tripType,
-			TempC: tripTempC,
-		})
-	}
-
-	return tripPoints
-}
-
-// parseZoneID extracts the numeric zone ID from a directory name like
-// "thermal_zone0". Returns 0 if parsing fails.
-func parseZoneID(dirName string) int {
-	const prefix = "thermal_zone"
-	if !strings.HasPrefix(dirName, prefix) {
-		return 0
-	}
-	id, err := strconv.Atoi(dirName[len(prefix):])
-	if err != nil {
-		return 0
-	}
-	return id
-}
-
-// readTrimmed reads a file and returns its content trimmed of whitespace.
-// Returns an empty string if the file is unreadable.
-func readTrimmed(path string) string {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(data))
+	return ThermalSnapshot{Zones: zones, Fans: fans, Timestamp: host.Now()}, nil
 }

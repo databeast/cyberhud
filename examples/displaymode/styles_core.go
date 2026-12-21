@@ -18,8 +18,8 @@ package displaymode
 // the engine: they are the hook for changing that one panel later.
 
 import (
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
@@ -36,34 +36,36 @@ type Params struct {
 
 	// BuildFn is the style's own build function and its entry point. Every
 	// def in the styles_WxH.go files sets one.
-	BuildFn func(snap Snapshot, pol Policy, ctx style.StyleContext, d def) style.ViewData
+	BuildFn func(snap Snapshot, ctx style.StyleContext, d def) style.ViewData
 }
 
-// def is the declaration form of a template style. It implements
-// style.Style[Snapshot, Policy].
+// def is the declaration form of a template style: its identity (capability,
+// size and any sub-style; the style's name is derived from it) and its
+// Params. It implements style.Style[Snapshot]. The snapshot is the view
+// model: a style never sees the policy; the mode resolves whatever the policy
+// means into the snapshot before the style runs.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
-	p    Params
+	id style.ID
+	p  Params
 }
 
-var _ style.Style[Snapshot, Policy] = def{}
+var _ style.Style[Snapshot] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.Requirements() }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
 // Build runs the style's own build function. A def declared without one still
 // renders, through the shared engine.
-func (d def) Build(snap Snapshot, pol Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(snap Snapshot, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(snap, pol, ctx, d)
+		return d.p.BuildFn(snap, ctx, d)
 	}
-	return templateBuild(snap, pol, ctx, d.p)
+	return templateBuild(snap, ctx, d.p)
 }
 
 // templateBuild is the shared engine: it lays out the mode's rows, centred,
@@ -73,16 +75,17 @@ func (d def) Build(snap Snapshot, pol Policy, ctx style.StyleContext) style.View
 //  2. measure with ctx.Metrics of the tier it will emit, sizing DOWN until the
 //     text fits (never truncate: the fonts are ASCII-only and an ellipsis
 //     renders as a missing-glyph box);
-//  3. solve the rows once with LayoutRows;
-//  4. return the whole solution in ViewData so the renderer re-derives nothing.
+//  3. solve the rows once with ctx.LayoutRows, one RowSpec per row;
+//  4. return the solved TextBlock in ViewData.Text so the renderer re-derives
+//     nothing.
 //
 // The template's Snapshot is empty, so it shows one placeholder row. A real
 // mode builds its rows from the snapshot, which arrives fully resolved: a
 // style decides only where things go, never what the data means or when.
-func templateBuild(snap Snapshot, pol Policy, ctx style.StyleContext, p Params) style.ViewData {
+func templateBuild(snap Snapshot, ctx style.StyleContext, p Params) style.ViewData {
 	bridge := ctx.Layout(templatePaddingPct)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	lines := []string{"(template)"}
@@ -91,25 +94,11 @@ func templateBuild(snap Snapshot, pol Policy, ctx style.StyleContext, p Params) 
 	if ceiling == "" {
 		ceiling = tiercatalog.TierLarge
 	}
-	tier := ctx.FitTierOrSmallest(lines[0], bridge.AvailableContentWidth(), ceiling)
-	m := ctx.Metrics(tier)
+	m := ctx.Metrics(ctx.FitTierOrSmallest(lines[0], bridge.AvailableContentWidth(), ceiling))
 
-	inputs := make([]layout.RowInput, len(lines))
-	tiers := make([]tiercatalog.Tier, len(lines))
+	specs := make([]style.RowSpec, len(lines))
 	for i, l := range lines {
-		inputs[i] = layout.RowInput{TextLen: len([]rune(l)), Font: m}
-		tiers[i] = tier
+		specs[i] = style.RowSpec{Text: l, Font: m}
 	}
-	result := bridge.LayoutRows(inputs)
-
-	return style.ViewData{
-		Items:        lines,
-		Tiers:        tiers,
-		LineOffsets:  result.Offsets,
-		OffsetY:      result.OffsetY,
-		RowHeights:   result.RowHeights,
-		Spacing:      result.Spacing,
-		VisibleCount: result.VisibleCount,
-		PaddingPct:   templatePaddingPct,
-	}
+	return style.ViewData{Text: ctx.LayoutRows(templatePaddingPct, specs)}
 }

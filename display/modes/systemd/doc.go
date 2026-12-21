@@ -12,6 +12,13 @@
 // five seconds after boot completes the runtime hands the region to the
 // dashboard (source.BootHold, checked by runtime/ui/mode_sync.go).
 //
+// The mode also announces shutdown. When systemd queues a reboot, power-off
+// or halt job (source.PendingShutdown, polled by runtime/ui/mode_sync.go),
+// every region switches to this mode, whatever it was showing. The ladder is
+// replaced by one active stage, "rebooting...", "shutting down..." or
+// "halting...", with no boot counter. The daemon then leaves the panel
+// uncleared on exit, so the message stays until power drops.
+//
 // # Package layout: who owns what
 //
 // The mode is split by responsibility, and each layer may only do its own job:
@@ -19,7 +26,7 @@
 //   - source/ owns data. systemd.go samples the host (one `systemctl show`
 //     call for the ladder, FinishTimestampMonotonic for boot time, uptime
 //     from runtime/host) through a sampler that a test can replace with a
-//     scripted boot (SetScriptForTest). data.go defines the Snapshot and the
+//     scripted boot (source.SetScript). data.go defines the Snapshot and the
 //     resolved animation Frame. policy.go defines the Policy, its options
 //     metadata, and the effect switches.
 //   - animate.go owns time. A per-instance animator records only when each
@@ -28,16 +35,15 @@
 //     display/surface/texteffect (decrypt, fade, progress). The result is
 //     written into Snapshot.Frame: final strings, fades and sweep progress.
 //   - render.go and instance.go own the mode lifecycle: poll, animate,
-//     resolve the style, build, and fingerprint the visible frame for the
-//     render cache key. The instance embeds displaymodes.RegionClock, so it
+//     resolve the style and build. The instance embeds displaymodes.RegionClock, so it
 //     never reads the wall clock, and registers a 33ms tick rate.
 //   - styles/ owns placement only. A style receives a fully resolved frame
 //     and decides where things go and how big they are. It never reads a
 //     clock and never decides what the data means.
-//   - cmd.go, policy.go and instance.go wire the policy into the catalog, the
-//     console command (cmdutil.CmdHandler), and policy persistence (a
-//     registered snapshotter), so `display systemd key=value` works and is
-//     saved by `freeze policy`.
+//   - policy.go and instance.go declare the policy with policykit, which builds
+//     the console command and policy persistence, and register the catalog
+//     entry, so `display systemd key=value` works and is saved by
+//     `freeze policy`.
 //
 // # Styles: one engine, one def and one function per panel
 //
@@ -54,8 +60,9 @@
 // can be changed alone in three ways: tune its Params (Form, MaxTier,
 // NoChrome, Decor), add its own calls after the engine, or
 // ignore the engine and lay itself out from scratch. styles/core.go defines
-// Params and the def type. registry.go registers every def, and styles.go checks every registered
-// name against the <capability>-<W>x<H> pattern at startup.
+// Params and the def type. registry.go (in the mode package) registers every
+// def, and display/style/registry_audit.go checks every registered name
+// against the <capability>-<speed>-<W>x<H> pattern at startup.
 //
 // # Shared building blocks
 //
@@ -64,9 +71,10 @@
 //
 //   - display/surface/texteffect: Decrypt, Typewriter, Fade with an
 //     ordered-dither Dissolve for 1-bit panels and a Blend otherwise, and
-//     Progress helpers. Row text carries fades through ViewData.Fades.
+//     Progress helpers. A row carries its fade in Row.Fade.
 //   - display/wallpaper: the moving floor beneath the ladder is the
-//     framework's wallpaper (grid-shimmer, the mode's default), built on
+//     framework's wallpaper (grid-shimmer, the mode's default; plain grid on mono
+//     panels, none on panels under 48 pixels), built on
 //     display/widgets/backdrop.
 //   - display/widgets/greeble: Brackets and Pips.
 //   - display/widgets/sweep: Scanline, a one-shot pass over an area.
@@ -76,7 +84,7 @@
 //
 // Panel capability decides behavior, never the style name alone:
 //
-//   - Fast panels animate; slow (e-paper) panels get the settled frame: no
+//   - Fast panels animate; slow panels get the settled frame: no
 //     scramble, no fades, no ticking counter, a still wallpaper.
 //   - 1-bit panels draw everything white, because an accent color may land
 //     either side of the on threshold. State is carried by the markers
@@ -85,12 +93,13 @@
 //
 // # Policy
 //
-// style picks a style by name (empty means fitness-based selection).
-// color_accent themes the active stage. decrypt, fade, sweep, odometer, blink
+// There is no sub-style to choose: each region gets the style that best fits
+// it. color_accent themes the active stage. decrypt, fade, sweep, odometer, blink
 // and brackets switch each effect; all default to on. The moving floor is the
-// shared wallpaper_* keys (wallpaper=none turns it off). The
-// switches are described once, in source.EffectKeys, and the command keys,
-// options metadata, snapshot, fingerprint and restore all iterate it.
+// shared wallpaper_* keys (wallpaper=none turns it off). The policy is
+// declared once, as source.Keys (the accent and the source.EffectKeys
+// switches), and policykit derives the command, usage line, options metadata,
+// snapshot, fingerprint and restore from it (policy.go).
 //
 // # Tests and snapshots
 //
@@ -104,8 +113,8 @@
 //
 // Promise (verbatim from catalog registration in instance.go):
 //
-//	Name:        "Systemd Boot"
-//	Description: "Boot progress and target transition diagnostics."
+//	Title:   "Systemd Boot"
+//	Summary: "Boot progress and target transition diagnostics."
 //
 // Class: informational, with decorative flourish. The ladder and footer are
 // information and must be readable; the backdrop, brackets and sweeps are
@@ -129,7 +138,7 @@
 //   - Labels briefly show scrambled ASCII while they resolve.
 //   - Small panels use short labels (fs, init, basic, net, multi) or a focus
 //     form with pips; tiny LED panels show pips only.
-//   - E-paper panels show a still frame with no counter during boot.
+//   - Slow panels show a still frame with no counter during boot.
 //
 // Not verifiable from a single still frame:
 //   - The entrance fade and decrypt, the active-stage blink, the scanline

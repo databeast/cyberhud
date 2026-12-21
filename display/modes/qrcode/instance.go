@@ -5,13 +5,13 @@ import (
 	"sync"
 	"time"
 
+	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/qrcode/source"
-	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
@@ -22,7 +22,7 @@ func init() {
 // device (address, WiFi network), and that read must not run on every frame.
 const hostRefresh = 5 * time.Second
 
-// instance implements displaymodes.ModeInstance for the qrcode mode. It owns
+// instance implements modeapi.ModeInstance for the qrcode mode. It owns
 // which code is on show: a function of the region clock and the dwell, nudged
 // by hand with the navigation actions.
 type instance struct {
@@ -40,18 +40,19 @@ type instance struct {
 	}
 }
 
-func newInstance() displaymodes.ModeInstance { return &instance{} }
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{RegionClock: displaymodes.NewRegionClock(env), PanelHints: displaymodes.NewPanelHints(env)}
+}
 
-func (i *instance) ID() string                    { return "qrcode" }
-func (i *instance) Activate()                     {} // qrcode has no background work
-func (i *instance) Deactivate()                   {} // qrcode has no background work
-func (i *instance) ActionHandler() action.Handler { return handler{i} }
+func (i *instance) ID() string  { return "qrcode" }
+func (i *instance) Activate()   {} // qrcode has no background work
+func (i *instance) Deactivate() {} // qrcode has no background work
 
 // effectiveDwell is the dwell the panel can honour: a slow panel's refresh is
 // too slow and wearing to change every few seconds.
 func effectiveDwell(p source.Policy, hints textlayout.TextHints) time.Duration {
 	d := p.Dwell
-	if !style.Capability(hints.Capability).Fast() && d < source.SlowPanelDwell {
+	if !hints.Capability.Fast() && d < source.SlowPanelDwell {
 		d = source.SlowPanelDwell
 	}
 	return d
@@ -81,7 +82,7 @@ func (i *instance) frame(hints textlayout.TextHints, now time.Time) source.Snaps
 	if n := len(p.Codes); n > 0 {
 		idx = ((i.rawIndexLocked(now, dwell) % n) + n) % n
 	}
-	key := fmt.Sprintf("%d|%s", idx, p.Fingerprint())
+	key := fmt.Sprintf("%d|%s", idx, policy.Fingerprint(p))
 	if age := now.Sub(i.cache.at); i.cache.ok && i.cache.key == key && age >= 0 && age < hostRefresh {
 		return i.cache.snap
 	}
@@ -108,50 +109,42 @@ func (i *instance) step(delta int) {
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()
 	if !ok {
-		return style.ViewData{Items: []string{"error"}}
+		return style.PlainText("error")
 	}
-	snap := i.frame(hints, i.Clock().Now())
-	p := GetPolicy()
-	s, reason := style.ResolveStyle(qrRegistry, hints, "qrcode", p.Style)
-	ctx := style.NewStyleContext(hints)
-	svd := s.Build(snap, p, ctx)
-	svd.StyleReport = style.ReportFor(s, reason, hints)
-	return svd
+	res := style.ResolveStyle(qrRegistry, hints, "qrcode", "")
+	return res.Finish(res.Style.Build(i.frame(hints, i.Clock().Now()), res.Context(hints)))
 }
 
-func (i *instance) RenderCacheKey() uint32 {
-	hints, ok := i.Hints()
-	if !ok {
-		return 0
-	}
-	snap := i.frame(hints, i.Clock().Now())
-	return region.CalcRegionCacheKey(snap.Signature, GetPolicy().Style)
+// The qrcode mode's actions: step through the codes.
+const (
+	actNextCode action.ID = "next_code"
+	actPrevCode action.ID = "prev_code"
+)
+
+// actions are the qrcode mode's advertised actions, in priority order.
+var actions = []action.Def{
+	{ID: actNextCode, Label: "Next code"},
+	{ID: actPrevCode, Label: "Previous code"},
 }
 
-// handler maps navigation input to stepping through the codes.
-type handler struct{ i *instance }
-
-func (h handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	switch act {
-	case action.Left, action.Up:
-		h.i.step(-1)
-		return action.Result{Dirty: true}
-	case action.Right, action.Down:
-		h.i.step(1)
-		return action.Result{Dirty: true}
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	switch id {
+	case actNextCode:
+		i.step(1)
+	case actPrevCode:
+		i.step(-1)
 	}
-	return action.Result{}
 }
 
 // tickRate is the mode's render cadence. The code changes only on a dwell
-// boundary, so a slow tick is enough; frames where nothing changed are skipped
-// by the cache key.
+// boundary, so a slow tick is enough.
 type tickRate struct{}
 
 func (tickRate) PreferredTickInterval() time.Duration { return 500 * time.Millisecond }
 
 func init() {
-	region.RegisterTickRate("qrcode", tickRate{})
+	modeapi.RegisterTickRate("qrcode", tickRate{})
 }
 
 func init() {
@@ -161,24 +154,10 @@ func init() {
 		Category: "Data",
 		Summary:  "Labelled QR codes for WiFi, links, contacts and this device, cycled in turn.",
 		Order:    50,
-		Options:  catalogOptions(),
+		// qrcode has one look, so there is no sub-style to choose; the style
+		// for each region is picked from its size.
+		Options: policy.Options(),
+		Actions: actions,
 	})
-	catalog.RegisterCommand(catalog.CommandDefinition{
-		Verb:    "qrcode",
-		Summary: "Query or set QR code options, and add or remove codes.",
-		Usage:   commandUsage(),
-		Handle:  HandleCommand,
-	})
-}
-
-// catalogOptions is the policy's own option list, with the style option's
-// allowed values filled in from the registry (which the source package cannot see).
-func catalogOptions() []catalog.OptionDefinition {
-	opts := source.DefaultPolicy().Options()
-	for i := range opts {
-		if opts[i].Key == "style" {
-			opts[i].Allowed = qrRegistry.RegisteredNames()
-		}
-	}
-	return opts
+	policy.Register("Query or set QR code options, and add or remove codes.")
 }

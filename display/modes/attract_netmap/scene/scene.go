@@ -9,7 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// NetMap is a network of nodes with a route being traced hop by hop across it
+// Scene is the netmap scene, a network of nodes with a route being traced hop by hop across it
 // and packets crawling the links, ending on the target node going critical.
 var Scene = kit.Scene{
 	ID: "netmap",
@@ -118,7 +118,7 @@ func drawNetMap(c *kit.Canvas) {
 		kit.Disc(c.Fore, p.X, p.Y, max(1, nr/2), pal.Hi)
 		if !c.Small() {
 			ip := fmt.Sprintf("10.%d.%d.%d", 10+c.Pick(200, uint32(n), 61), c.Pick(250, uint32(n), 62), 1+c.Pick(250, uint32(n), 63))
-			t := kit.TypeAtMost(max(8, c.H/22))
+			t := c.TypeAtMost(max(8, c.H/22))
 			kit.Text(c.Fore, t, ip, p.X-t.Width(len(ip))/2, p.Y+nr+c.U*2, pal.Mid)
 		}
 	}
@@ -132,12 +132,12 @@ func drawNetMap(c *kit.Canvas) {
 			kit.Ring(c.Fore, p.X, p.Y, int(float64(nr)*(1+f*5))-th, int(float64(nr)*(1+f*5)), c.Tint(pal.Warn, 1-f))
 		}
 		if !c.Small() {
-			t := kit.TypeForCols(len(words.verdict), c.W*80/100, max(8, c.H*9/100))
+			t := c.TypeForCols(len(words.verdict), c.W*80/100, max(8, c.H*9/100))
 			msg := texteffect.Decrypt(words.verdict, texteffect.Progress(k*3), c.Seed)
 			kit.TextC(c.Fore, t, msg, c.W/2, c.H-t.H()-c.H/14, pal.Warn)
 		}
 	} else if !c.Small() {
-		t := kit.TypeForCols(len(words.tracing)+9, c.W*80/100, max(8, c.H*8/100))
+		t := c.TypeForCols(len(words.tracing)+9, c.W*80/100, max(8, c.H*8/100))
 		kit.TextC(c.Fore, t, fmt.Sprintf("%s  HOP %d/%d", words.tracing, min(g.cols, int(q)+1), g.cols), c.W/2, c.H-t.H()-c.H/14, pal.Hi)
 	}
 }

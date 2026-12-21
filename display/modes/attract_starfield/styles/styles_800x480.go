@@ -1,0 +1,92 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/style"
+)
+
+// Starfield style declarations for 800x480 panels.
+
+var MonoSlow800x480Style = def{
+	Panel:  style.ID{Cap: style.MonoSlow, W: 800, H: 480},
+	Params: params{BuildFn: buildMonoSlow800x480},
+}
+
+// buildMonoSlow800x480 builds the mono-slow-800x480 style, 800x480, for
+// a 1-bit slow panel: the still, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildMonoSlow800x480(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleSlow800x480Style = def{
+	Panel:  style.ID{Cap: style.GrayscaleSlow, W: 800, H: 480},
+	Params: params{BuildFn: buildGrayscaleSlow800x480},
+}
+
+// buildGrayscaleSlow800x480 builds the grayscale-slow-800x480 style, 800x480, for
+// a grayscale slow panel: the still, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildGrayscaleSlow800x480(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleFast800x480Style = def{
+	Panel:  style.ID{Cap: style.GrayscaleFast, W: 800, H: 480},
+	Params: params{BuildFn: buildGrayscaleFast800x480},
+}
+
+// buildGrayscaleFast800x480 builds the grayscale-fast-800x480 style, 800x480, for
+// a grayscale panel with fast refresh: full animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildGrayscaleFast800x480(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorSlow800x480Style = def{
+	Panel:  style.ID{Cap: style.ColorSlow, W: 800, H: 480},
+	Params: params{BuildFn: buildColorSlow800x480},
+}
+
+// buildColorSlow800x480 builds the color-slow-800x480 style, 800x480, for
+// a color slow panel: the still, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildColorSlow800x480(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorFast800x480Style = def{
+	Panel:  style.ID{Cap: style.ColorFast, W: 800, H: 480},
+	Params: params{BuildFn: buildColorFast800x480},
+}
+
+// buildColorFast800x480 builds the color-fast-800x480 style, 800x480, for
+// a color panel with fast refresh (TFT or color OLED): full animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildColorFast800x480(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}

@@ -36,17 +36,24 @@ func TestPanelSelection(t *testing.T) {
 	invalid := config("invalid.json", `{"display":{"panel":"not-a-panel"}}`)
 	headless := config("headless.json", `{"display":{"disabled":true}}`)
 
+	// With no panel the daemon runs headless. A socket path under a
+	// regular file cannot be created, so a headless run exits right after its
+	// startup banner instead of serving.
+	noSocket := filepath.Join(missing, "console.sock")
+	const noPanel = "Display:     none (no -panel or display.panel configured)"
+	const disabled = "Display:     disabled (-nodisplay flag)"
+
 	for _, tc := range []struct {
 		name string
 		args []string
 		want string
 	}{
-		{"missing", nil, "specify a display panel"},
-		{"missing config panel", []string{"-config", missing}, "specify a display panel"},
-		{"blank config panel", []string{"-config", blank}, "specify a display panel"},
-		{"blank flag overrides config", []string{"-config", valid, "-panel", " "}, "specify a display panel"},
-		{"headless flag", []string{"-nodisplay"}, "specify a display panel"},
-		{"headless config", []string{"-config", headless}, "specify a display panel"},
+		{"missing", []string{"-socket", noSocket}, noPanel},
+		{"missing config panel", []string{"-config", missing, "-socket", noSocket}, noPanel},
+		{"blank config panel", []string{"-config", blank, "-socket", noSocket}, noPanel},
+		{"blank flag overrides config", []string{"-config", valid, "-panel", " ", "-socket", noSocket}, noPanel},
+		{"headless flag", []string{"-nodisplay", "-socket", noSocket}, disabled},
+		{"headless config", []string{"-config", headless, "-socket", noSocket}, disabled},
 		{"config panel", []string{"-config", valid, "-display-madctl", "invalid"}, `parsing "invalid"`},
 		{"flag panel", []string{"-panel", "waveshare-1.3hat", "-display-madctl", "invalid"}, `parsing "invalid"`},
 		{"flag overrides config", []string{"-config", invalid, "-panel", "waveshare-1.3hat", "-display-madctl", "invalid"}, `parsing "invalid"`},

@@ -61,9 +61,8 @@ func (p Progress) Ease() Progress {
 	return Progress(c * c * (3 - 2*c))
 }
 
-// Step quantizes p into 0..n whole steps. A mode folds Step into its render
-// cache key so the region re-renders when the effect visibly changes and skips
-// frames where it does not.
+// Step quantizes p into 0..n whole steps, so the effect changes in discrete
+// increments.
 func (p Progress) Step(n int) int {
 	if n <= 0 {
 		return 0

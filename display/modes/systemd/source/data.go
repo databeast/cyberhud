@@ -1,7 +1,6 @@
 package source
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/databeast/cyberhud/display/surface/texteffect"
@@ -25,17 +24,19 @@ const (
 type Stage struct {
 	Unit  string // systemd unit name, e.g. "basic.target"
 	Label string // display label, e.g. "multi-user"
-	Short string // narrow-panel label, at most 5 characters, e.g. "multi"
+	Short string // narrow-panel label, at most 6 characters, e.g. "multi"
 	State StageState
 }
 
-// Snapshot is one boot-progress sample used for rendering and signatures.
+// Snapshot is one boot-progress sample. The ladder (Stages, BootFailed,
+// BootTime, Uptime, CompletedAt, Shutdown) and the resolved Frame are what the
+// mode renders; Desired, Loading, Loaded and the target counts are polled but
+// read by no renderer.
 type Snapshot struct {
-	Desired      string
-	Loading      string
-	Loaded       string
-	BootComplete bool
-	// Progress fields for bar/pie styles.
+	Desired       string // default target, e.g. "multi-user.target"
+	Loading       string // first target with a queued job, else Desired
+	Loaded        string // previous Loading value after it changed
+	BootComplete  bool
 	ActiveTargets int // Number of currently active targets
 	TotalTargets  int // Total known targets
 
@@ -54,6 +55,11 @@ type Snapshot struct {
 	CompletedAt time.Time
 	// Uptime is time since kernel start at the sample, for the live T+ counter.
 	Uptime time.Duration
+
+	// Shutdown is the reboot, power-off or halt the host is carrying out, or
+	// ShutdownNone. While it is set, Stages holds the one stage describing it
+	// and BootComplete is false.
+	Shutdown ShutdownKind
 
 	// Frame is the animated presentation of this snapshot at one frame instant,
 	// resolved by the mode's BuildView. Styles that animate place it; it is the
@@ -113,35 +119,10 @@ type FrameRow struct {
 type Count struct {
 	Prefix, Suffix string
 	// ShortPrefix replaces Prefix in the short and bare forms.
-	ShortPrefix string
-	Decimals    int
-	Digits         int
-	BlankLeading   bool
-	Value          float64
+	ShortPrefix  string
+	Decimals     int
+	Digits       int
+	BlankLeading bool
+	Value        float64
 }
 
-// BuildItems returns formatted boot-progress lines for panel rendering.
-func BuildItems() []string {
-	return BuildDefaultItems(PollSnapshot())
-}
-
-// Signature returns a stable key for boot-progress change detection.
-func Signature(p Policy) string { return SignatureOf(PollSnapshot(), p) }
-
-// SignatureOf is Signature for a snapshot already in hand, so a render path
-// that has just polled does not poll again.
-func SignatureOf(snap Snapshot, p Policy) string {
-	return fmt.Sprintf("%t|%s|%s|%s|%d/%d|%s|%t|%s|%s",
-		snap.BootComplete, snap.Desired, snap.Loading, snap.Loaded,
-		snap.ActiveTargets, snap.TotalTargets,
-		stageSignature(snap.Stages), snap.BootFailed, snap.BootTime,
-		p.Fingerprint())
-}
-
-func stageSignature(stages []Stage) string {
-	b := make([]byte, len(stages))
-	for i, s := range stages {
-		b[i] = byte('0' + int(s.State))
-	}
-	return string(b)
-}

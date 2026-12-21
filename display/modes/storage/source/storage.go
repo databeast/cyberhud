@@ -49,21 +49,26 @@ func sortMounts(mounts []MountUsage) {
 var loopState struct {
 	sync.Mutex
 	stopCh chan struct{}
+	// holders counts the activations not yet balanced by a Deactivate: one per
+	// region showing the mode. The loop runs while it is above zero.
+	holders int
 }
 
-// Activate starts the background sampling loop using the default platform sampler.
-// It is idempotent: calling Activate when the loop is already running is a no-op.
-// refreshMS and showAll are re-read each tick so policy changes apply live.
-func Activate(refreshMS func() int, showAll func() bool) {
-	ActivateWith(NewSampler(), refreshMS, showAll)
+// Activate starts the background sampling loop using the default platform
+// sampler, or joins it when it is already running. Each Activate needs a
+// matching Deactivate; the loop stops with the last one. refresh and showAll
+// are re-read each tick so policy changes apply live.
+func Activate(refresh func() time.Duration, showAll func() bool) {
+	ActivateWith(NewSampler(), refresh, showAll)
 }
 
-// ActivateWith starts the background sampling loop using the provided Sampler.
-// It is idempotent.
-func ActivateWith(sampler Sampler, refreshMS func() int, showAll func() bool) {
+// ActivateWith is Activate with the provided Sampler. A loop that is already
+// running keeps its own sampler.
+func ActivateWith(sampler Sampler, refresh func() time.Duration, showAll func() bool) {
 	loopState.Lock()
 	defer loopState.Unlock()
 
+	loopState.holders++
 	if loopState.stopCh != nil {
 		return // already running
 	}
@@ -74,14 +79,21 @@ func ActivateWith(sampler Sampler, refreshMS func() int, showAll func() bool) {
 	l.sampleRates()
 
 	loopState.stopCh = make(chan struct{})
-	go l.run(loopState.stopCh, refreshMS, showAll)
+	go l.run(loopState.stopCh, refresh, showAll)
 }
 
-// Deactivate stops the background sampling loop. It is idempotent.
+// Deactivate releases one activation and stops the background sampling loop
+// with the last one. Deactivate with nothing active does nothing.
 func Deactivate() {
 	loopState.Lock()
-	ch := loopState.stopCh
-	loopState.stopCh = nil
+	if loopState.holders > 0 {
+		loopState.holders--
+	}
+	var ch chan struct{}
+	if loopState.holders == 0 {
+		ch = loopState.stopCh
+		loopState.stopCh = nil
+	}
 	loopState.Unlock()
 
 	if ch != nil {
@@ -99,9 +111,9 @@ type loop struct {
 	usage   StorageSnapshot
 }
 
-func (l *loop) run(stopCh <-chan struct{}, refreshMSFunc func() int, showAllFunc func() bool) {
-	refreshMS := ClampRefreshMS(readRefresh(refreshMSFunc))
-	usageTick := time.NewTicker(time.Duration(refreshMS) * time.Millisecond)
+func (l *loop) run(stopCh <-chan struct{}, refreshFunc func() time.Duration, showAllFunc func() bool) {
+	refresh := readRefresh(refreshFunc)
+	usageTick := time.NewTicker(refresh)
 	defer usageTick.Stop()
 	rateTick := time.NewTicker(RateIntervalMS * time.Millisecond)
 	defer rateTick.Stop()
@@ -115,10 +127,9 @@ func (l *loop) run(stopCh <-chan struct{}, refreshMSFunc func() int, showAllFunc
 		case <-usageTick.C:
 			l.sampleUsage(readShowAll(showAllFunc))
 
-			newRefreshMS := ClampRefreshMS(readRefresh(refreshMSFunc))
-			if newRefreshMS != refreshMS {
-				refreshMS = newRefreshMS
-				usageTick.Reset(time.Duration(refreshMS) * time.Millisecond)
+			if next := readRefresh(refreshFunc); next != refresh {
+				refresh = next
+				usageTick.Reset(refresh)
 			}
 		}
 	}
@@ -139,9 +150,11 @@ func (l *loop) sampleRates() {
 	UpdateSnapshot(l.rates.apply(l.usage))
 }
 
-func readRefresh(f func() int) int {
+// readRefresh is the sampling interval: the policy's, which is normalized to
+// MinRefresh..MaxRefresh, or DefaultRefresh without one.
+func readRefresh(f func() time.Duration) time.Duration {
 	if f == nil {
-		return DefaultRefreshMS
+		return DefaultRefresh
 	}
 	return f()
 }
@@ -173,6 +186,3 @@ func UpdateSnapshot(snap StorageSnapshot) {
 	defer snapshotState.Unlock()
 	snapshotState.snap = snap
 }
-
-// ResetSnapshotStateForTest clears the stored snapshot.
-func ResetSnapshotStateForTest() { UpdateSnapshot(StorageSnapshot{}) }

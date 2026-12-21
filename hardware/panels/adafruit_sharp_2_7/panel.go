@@ -13,6 +13,7 @@ package adafruit_sharp_2_7
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/sharpmem"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -20,20 +21,15 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-sharp-2.7",
 		Description: "Adafruit 2.7\" 400x240 Sharp Memory LCD (monochrome, black-on-gray)",
-		Controller:  "sharpmem",
-		Monochrome:  true,
-		PPI:         panels.CalcPPI(400, 240, 2.7),
-		Config: driver.DriverConfig{
-			Width:  400,
-			Height: 240,
-		},
-		// Sharp Memory LCD uses SPI only (SCLK/MOSI/CS); it has no DC, RST,
-		// backlight, or busy line. The DISP/EXTMODE/EXTCOMIN control lines are
-		// handled in hardware.
-		DCPin:   "",
-		RSTPin:  "",
-		BusyPin: "",
-		BLPin:   "",
+		Screens: []panels.Screen{{
+			Controller: "sharpmem",
+			Driver: driver.DriverConfig{
+				Width:  400,
+				Height: 240,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", Busy: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(400, 240, 2.7),
 	})
 
 	// Dashboard, WiFi and GPIO use the closest fitting 320x240 styles.

@@ -68,8 +68,8 @@ func TestDriverRegistration(t *testing.T) {
 	if def.NewI2C == nil {
 		t.Fatal("expected NewI2C factory to be non-nil")
 	}
-	if !def.Monochrome {
-		t.Fatal("expected Monochrome=true")
+	if !def.Capability.Mono() {
+		t.Fatal("expected a monochrome capability")
 	}
 }
 

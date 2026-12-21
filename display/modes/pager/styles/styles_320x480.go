@@ -8,8 +8,8 @@ import (
 // Pager style declarations for 320x480 panels.
 
 var GrayscaleFast320x480Style = def{
-	name: "grayscale-fast-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.GrayscaleFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.GrayscaleFast, W: 320, H: 480},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildGrayscaleFast320x480},
 }
 
@@ -18,15 +18,15 @@ var GrayscaleFast320x480Style = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildGrayscaleFast320x480(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildGrayscaleFast320x480(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleFast320x480TyperStyle = def{
-	name: "grayscale-fast-320x480-typer",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.GrayscaleFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.GrayscaleFast, W: 320, H: 480, Sub: "typer"},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{Presentation: source.PresentTyper, BuildFn: buildGrayscaleFast320x480Typer},
 }
 
@@ -35,15 +35,15 @@ var GrayscaleFast320x480TyperStyle = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildGrayscaleFast320x480Typer(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildGrayscaleFast320x480Typer(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleFast320x480SmoothStyle = def{
-	name: "grayscale-fast-320x480-smooth",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.GrayscaleFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.GrayscaleFast, W: 320, H: 480, Sub: "smooth"},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{Presentation: source.PresentSmooth, BuildFn: buildGrayscaleFast320x480Smooth},
 }
 
@@ -53,15 +53,15 @@ var GrayscaleFast320x480SmoothStyle = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildGrayscaleFast320x480Smooth(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildGrayscaleFast320x480Smooth(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorFast320x480Style = def{
-	name: "color-fast-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.ColorFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.ColorFast, W: 320, H: 480},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildColorFast320x480},
 }
 
@@ -70,15 +70,15 @@ var ColorFast320x480Style = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildColorFast320x480(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildColorFast320x480(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorFast320x480TyperStyle = def{
-	name: "color-fast-320x480-typer",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.ColorFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.ColorFast, W: 320, H: 480, Sub: "typer"},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{Presentation: source.PresentTyper, BuildFn: buildColorFast320x480Typer},
 }
 
@@ -87,15 +87,15 @@ var ColorFast320x480TyperStyle = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildColorFast320x480Typer(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildColorFast320x480Typer(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorFast320x480SmoothStyle = def{
-	name: "color-fast-320x480-smooth",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.ColorFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.ColorFast, W: 320, H: 480, Sub: "smooth"},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{Presentation: source.PresentSmooth, BuildFn: buildColorFast320x480Smooth},
 }
 
@@ -105,8 +105,8 @@ var ColorFast320x480SmoothStyle = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildColorFast320x480Smooth(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildColorFast320x480Smooth(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }

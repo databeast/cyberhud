@@ -6,10 +6,9 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/frameclock"
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // clockedInstance records the clock it is given and the instant it saw at
@@ -21,12 +20,10 @@ type clockedInstance struct {
 	speed       frameclock.Speed
 }
 
-func (c *clockedInstance) ID() string                             { return c.id }
-func (c *clockedInstance) Deactivate()                            {}
-func (c *clockedInstance) ActionHandler() action.Handler          { return nil }
-func (c *clockedInstance) BuildView() style.ViewData              { return style.ViewData{} }
-func (c *clockedInstance) RenderCacheKey() uint32                 { return 0 }
-func (c *clockedInstance) SetRegionClock(clock *frameclock.Clock) { c.clock = clock }
+func (c *clockedInstance) ID() string                { return c.id }
+func (c *clockedInstance) Deactivate()               {}
+func (c *clockedInstance) BuildView() style.ViewData { return style.ViewData{} }
+func (c *clockedInstance) RenderCacheKey() uint32    { return 0 }
 func (c *clockedInstance) Activate() {
 	c.activatedAt = c.clock.Now()
 	if c.speed != 0 {
@@ -43,17 +40,21 @@ func TestSetModeInjectsRegionClockBeforeActivate(t *testing.T) {
 
 	slow := &clockedInstance{id: "slow", speed: 0.25}
 	plain := &clockedInstance{id: "plain"}
-	r.SetModeFactory(func(id string, _ textlayout.TextHints) (ModeInstance, bool) {
-		switch id {
+	r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		var in *clockedInstance
+		switch string(mid) {
 		case "slow":
-			return slow, true
+			in = slow
 		case "plain":
-			return plain, true
+			in = plain
+		default:
+			return nil, false
 		}
-		return nil, false
+		in.clock = env.Clock
+		return in, true
 	})
 
-	if err := r.SetMode("slow"); err != nil {
+	if err := SetModeForTesting(r, "slow"); err != nil {
 		t.Fatal(err)
 	}
 	if slow.clock != clock {
@@ -67,7 +68,7 @@ func TestSetModeInjectsRegionClockBeforeActivate(t *testing.T) {
 	}
 
 	// A mode without a speed policy must not inherit the previous mode's speed.
-	if err := r.SetMode("plain"); err != nil {
+	if err := SetModeForTesting(r, "plain"); err != nil {
 		t.Fatal(err)
 	}
 	if clock.Speed() != frameclock.Normal {

@@ -86,7 +86,7 @@ func TestFitRowsKeepsAGapBetweenRowsOnTallPanels(t *testing.T) {
 	if spacing < 1 {
 		t.Fatalf("spacing = %d: stacked rows would touch", spacing)
 	}
-	if block := 3*66 + spacing*2; block+offset > 200 {
+	if block := 3*66 + spacing*2; block+int(offset) > 200 {
 		t.Fatalf("block of %dpx at offset %d does not fit 200px", block, offset)
 	}
 }

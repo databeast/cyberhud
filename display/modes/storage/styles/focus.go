@@ -3,9 +3,9 @@ package styles
 import (
 	"fmt"
 	"image"
-	"image/color"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/storage/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -93,12 +93,11 @@ type focusPlan struct {
 // largest font that fits the panel, with each graph beside its value where
 // the width allows and on its own line below where it does not. On smaller
 // panels the space lines, then the name, then the rates are dropped.
-func buildFocusStyle(snapshot source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	m, ok := snapshot.Focus(pol.FocusMount)
-	if !ok {
-		return style.ViewData{Items: []string{"no storage"}}
+func buildFocusStyle(v source.View, ctx style.StyleContext, _ def) style.ViewData {
+	if !v.HasFocus {
+		return modekit.Message(ctx, "no storage")
 	}
-	unit := textfmt.ByteUnit(pol.Unit)
+	m, unit := v.Focus, v.Unit
 	bridge := ctx.Layout(focusPaddingPct)
 	pl, ok := solveFocus(ctx, bridge, m, unit)
 	if !ok {
@@ -110,8 +109,8 @@ func buildFocusStyle(snapshot source.StorageSnapshot, pol source.Policy, ctx sty
 // solveFocus walks focusAttempts and returns the first that fits. Within an
 // attempt it takes whichever arrangement fits the larger font, preferring
 // graphs beside their values on a tie.
-func solveFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, m source.MountUsage, unit textfmt.ByteUnit) (focusPlan, bool) {
-	tiers := tiersDown(ctx, barsMaxTier)
+func solveFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, m source.MountView, unit textfmt.ByteUnit) (focusPlan, bool) {
+	tiers := modekit.TiersDown(ctx, barsMaxTier)
 	floor := len(tiers)
 	for i, t := range tiers {
 		if tierBelow(ctx, t, barsFloorTier) {
@@ -139,7 +138,7 @@ func solveFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, m source
 // fitFocus returns the first tier, largest first, at which these rows fit in
 // the given arrangement: the widest row (counting a minimum graph beside an
 // inline graph row) fits the width, and every row fits the height.
-func fitFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, m source.MountUsage, unit textfmt.ByteUnit, content []focusRow, stacked bool, tiers []tiercatalog.Tier) (focusPlan, bool) {
+func fitFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, m source.MountView, unit textfmt.ByteUnit, content []focusRow, stacked bool, tiers []tiercatalog.Tier) (focusPlan, bool) {
 	pl := focusPlan{rows: content, stacked: stacked, valueChars: pctChars}
 	if hasRow(content, rowRead) {
 		pl.valueChars = 2 + rateChars(unit)
@@ -200,13 +199,14 @@ func stackGraphs(content []focusRow) []focusRow {
 // Inline, the graphs share one column from the end of the value text to the
 // right content edge; stacked, each graph spans the content width on its own
 // row.
-func placeFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, pl focusPlan, m source.MountUsage, unit textfmt.ByteUnit) style.ViewData {
+func placeFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, pl focusPlan, m source.MountView, unit textfmt.ByteUnit) style.ViewData {
 	isColor := isColorPanel(ctx)
 	fill := m.Percent()
-	usageCol := usageColor(fill, isColor)
+	usageCol := usageColor(m.Pressure, isColor)
 	bands := rowBandsFor(bridge, pl.result, len(pl.rows), pl.m.RowHeight())
 
-	ox, _ := bridge.ContentOrigin()
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 	graphX0 := ox + pl.m.TextWidth(strings.Repeat("M", pl.valueChars)) + barGutterChars*pl.m.Advance()
 	if pl.stacked {
 		graphX0 = ox
@@ -225,45 +225,35 @@ func placeFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, pl focus
 	writeGraph := func(i int) *widgets.Sprite { return rateGraph(graphRect(i), m.WriteHistory, scale, isColor) }
 	usageGraph := func(i int) *widgets.Sprite { return usageBar(graphRect(i), fill, usageCol, isColor) }
 
-	n := len(pl.rows)
-	vd := style.ViewData{
-		Items:        make([]string, n),
-		Colors:       make([]color.Color, n),
-		Tiers:        make([]tiercatalog.Tier, n),
-		LineOffsets:  make([]style.TTYX, n),
-		OffsetY:      pl.result.OffsetY,
-		RowHeights:   pl.result.RowHeights,
-		Spacing:      pl.result.Spacing,
-		VisibleCount: pl.result.VisibleCount,
-		PaddingPct:   focusPaddingPct,
-	}
+	vd := style.ViewData{Text: solvedBlock(pl.result, focusPaddingPct)}
+	vd.Text.Rows = make([]style.Row, len(pl.rows))
 	for i, row := range pl.rows {
-		vd.Tiers[i] = pl.tier
-		vd.Colors[i] = usagePlain
+		r := &vd.Text.Rows[i]
+		r.Font, r.Height, r.Color = pl.m, rowHeightAt(pl.result, i, pl.m), usagePlain
 		var graph *widgets.Sprite
 		switch row {
 		case rowName:
-			vd.Items[i] = mountName(m)
+			r.Text = mountName(m)
 		case rowRead:
-			vd.Items[i] = fmt.Sprintf("R %*s", pl.valueChars-2, rateText(m.Read, m.RatesKnown, unit))
+			r.Text = fmt.Sprintf("R %*s", pl.valueChars-2, rateText(m.Read, m.RatesKnown, unit))
 			if !pl.stacked {
 				graph = readGraph(i)
 			}
 		case rowWrite:
-			vd.Items[i] = fmt.Sprintf("W %*s", pl.valueChars-2, rateText(m.Write, m.RatesKnown, unit))
+			r.Text = fmt.Sprintf("W %*s", pl.valueChars-2, rateText(m.Write, m.RatesKnown, unit))
 			if !pl.stacked {
 				graph = writeGraph(i)
 			}
 		case rowUsage:
-			vd.Items[i] = fmt.Sprintf("%*s", pl.valueChars, pctText(fill))
-			vd.Colors[i] = usageCol
+			r.Text = fmt.Sprintf("%*s", pl.valueChars, pctText(fill))
+			r.Color = usageCol
 			if !pl.stacked {
 				graph = usageGraph(i)
 			}
 		case rowFree:
-			vd.Items[i] = textfmt.Bytes(m.FreeBytes, unit) + " free"
+			r.Text = textfmt.Bytes(m.FreeBytes, unit) + " free"
 		case rowTotal:
-			vd.Items[i] = textfmt.Bytes(m.TotalBytes, unit) + " total"
+			r.Text = textfmt.Bytes(m.TotalBytes, unit) + " total"
 		case rowReadGraph:
 			graph = readGraph(i)
 		case rowWriteGraph:
@@ -301,7 +291,7 @@ func rateGraph(bounds image.Rectangle, history []host.BytesPerSecond, scale floa
 // rateScale is the full-scale value shared by the read and write histories,
 // so the two graphs compare directly: their highest sample, but at least
 // rateGraphFloor.
-func rateScale(m source.MountUsage) float64 {
+func rateScale(m source.MountView) float64 {
 	top := float64(rateGraphFloor)
 	for _, h := range [][]host.BytesPerSecond{m.ReadHistory, m.WriteHistory} {
 		for _, v := range h {

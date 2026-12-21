@@ -9,35 +9,29 @@ import "github.com/databeast/cyberhud/display/style"
 // dashboard's look for this specific display.
 
 var ColorStyle240x240 = styleDef{
-	name: "color-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorStyle240x240},
+	id: style.ID{Cap: style.ColorFast, W: 240, H: 240},
+	p:  Params{BuildFn: buildColorStyle240x240},
 }
 
 var GrayscaleFast240x240 = styleDef{
-	name: "grayscale-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast240x135},
+	id: style.ID{Cap: style.GrayscaleFast, W: 240, H: 240},
+	p:  Params{BuildFn: buildGrayscaleFast240x135},
 }
 
 var MonoSlow240x240Style = styleDef{
-	name: "mono-slow-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 240, H: 240},
 }
 
 var MonoFast240x240Style = styleDef{
-	name: "mono-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 240, H: 240},
 }
 
 var GrayscaleSlow240x240Style = styleDef{
-	name: "grayscale-slow-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 240, H: 240},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var ColorSlow240x240Style = styleDef{
-	name: "color-slow-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 240, H: 240},
+	p:  Params{Layout: LayoutColorSkeleton},
 }

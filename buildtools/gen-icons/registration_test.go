@@ -10,7 +10,7 @@ import (
 )
 
 // TestEmitFaceRegistration verifies that codegen.Emit produces source
-// containing init() calling Register(materialIcons24Face{}) for a 24-pixel
+// containing init() calling RegisterNamed(materialIcons24Face{}) for a 24-pixel
 // icon face, and that the face ID is "material-icons-24".
 //
 
@@ -21,9 +21,7 @@ func TestEmitFaceRegistration(t *testing.T) {
 	}
 
 	faceID := "material-icons-24"
-	structName := idToIdentifier(faceID) + "Face"
-	constName := idToIdentifier(faceID) + "ID"
-	arrayName := idToIdentifier(faceID)
+	structName, constName, arrayName := faceNames(faceID)
 
 	cfg := codegen.EmitConfig{
 		PackageName:  "font",
@@ -37,6 +35,7 @@ func TestEmitFaceRegistration(t *testing.T) {
 		RowHeight:    24,
 		GlyphMap:     glyphMap,
 		FallbackChar: '?',
+		Named:        true,
 	}
 
 	var buf bytes.Buffer
@@ -51,8 +50,9 @@ func TestEmitFaceRegistration(t *testing.T) {
 		t.Fatal("generated source does not contain 'func init()'")
 	}
 
-	// Verify Register(materialIcons24Face{}) is called in init().
-	expectedRegister := fmt.Sprintf("Register(%s{})", structName)
+	// Verify RegisterNamed(materialIcons24Face{}) is called in init(): icons
+	// are never chosen by size to set text.
+	expectedRegister := fmt.Sprintf("RegisterNamed(%s{})", structName)
 	if !strings.Contains(src, expectedRegister) {
 		t.Fatalf("generated source does not contain %q", expectedRegister)
 	}
@@ -69,9 +69,13 @@ func TestEmitFaceRegistration(t *testing.T) {
 		t.Fatalf("generated source does not contain expected metrics %q", expectedMetrics)
 	}
 
-	// Verify the struct name follows the expected pattern.
+	// Verify the names follow the expected pattern: an unexported face, and
+	// an exported ID constant that styles pass to fontpin.Pin.
 	if structName != "materialIcons24Face" {
 		t.Fatalf("structName = %q, want %q", structName, "materialIcons24Face")
+	}
+	if constName != "MaterialIcons24ID" {
+		t.Fatalf("constName = %q, want %q", constName, "MaterialIcons24ID")
 	}
 }
 
@@ -88,7 +92,7 @@ func TestEmitFaceRegistrationContainsID(t *testing.T) {
 		PackageName:  "font",
 		FontID:       faceID,
 		StructName:   "materialIcons24Face",
-		ConstName:    "materialIcons24ID",
+		ConstName:    "MaterialIcons24ID",
 		ArrayName:    "materialIcons24",
 		GlyphWidth:   24,
 		GlyphHeight:  24,
@@ -112,7 +116,7 @@ func TestEmitFaceRegistrationContainsID(t *testing.T) {
 	}
 
 	// The ID() method must reference the const.
-	if !strings.Contains(src, "ID() string { return materialIcons24ID }") {
+	if !strings.Contains(src, "ID() string { return MaterialIcons24ID }") {
 		t.Fatal("generated source does not contain proper ID() method")
 	}
 }

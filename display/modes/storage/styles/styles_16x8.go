@@ -8,31 +8,28 @@ import (
 // Storage style declarations for 16x8 panels (LED matrix).
 
 var GrayscaleFast16x8Style = def{
-	name: "grayscale-fast-16x8",
-	reqs: style.SurfaceRequirements{MinWidth: 16, MinHeight: 8, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast16x8, UsesRates: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8},
+	p:  Params{BuildFn: buildGrayscaleFast16x8},
 }
 
-func buildGrayscaleFast16x8(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildGrayscaleFast16x8(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }
 
 var GrayscaleFast16x8BarsStyle = def{
-	name: "grayscale-fast-16x8-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 16, MinHeight: 8, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast16x8Bars},
+	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8, Sub: "bars"},
+	p:  Params{BuildFn: buildGrayscaleFast16x8Bars},
 }
 
-func buildGrayscaleFast16x8Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildGrayscaleFast16x8Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var GrayscaleFast16x8FocusStyle = def{
-	name: "grayscale-fast-16x8-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 16, MinHeight: 8, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast16x8Focus, UsesRates: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8, Sub: "focus"},
+	p:  Params{BuildFn: buildGrayscaleFast16x8Focus},
 }
 
-func buildGrayscaleFast16x8Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildGrayscaleFast16x8Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }

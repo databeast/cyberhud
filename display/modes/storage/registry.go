@@ -6,11 +6,11 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// storageRegistry is the per-mode StyleRegistry for the storage display mode:
+// storageRegistry is the per-mode style registry for the storage display mode:
 // one plain style per panel plus its bars and focus variants, grouped by
 // capability, then resolution. Registration order is the fitness tie-break order
 // (first registered wins), so the plain style precedes its variants.
-var storageRegistry = style.NewRegistry[source.StorageSnapshot, source.Policy](
+var storageRegistry = style.NewRegistry[source.View](
 	// MonoFast
 	// 128x32 (tiny)
 	styles.MonoFast128x32Style,

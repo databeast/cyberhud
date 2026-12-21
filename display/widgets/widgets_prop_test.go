@@ -24,19 +24,14 @@ import (
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
-// Bug Condition Exploration Tests
-// These tests encode EXPECTED behavior. They MUST FAIL on unfixed code,
-// confirming the bugs exist. After the fixes are applied, they will pass.
+// Regression tests: borderframe sprites carry an image, the pie guard rejects
+// a single small dimension, and the cached renderer survives alternating configs.
 // ---------------------------------------------------------------------------
 
 // TestBugCondition_BorderframeNilImage tests that borderframe.Render produces
-// a Sprite with a non-nil Image field.
-// On unfixed code, Build unconditionally appended Sprites with nil Images for
-// any icon name that is not registered. The new Render function composites
-// into a single image, so this test verifies that the output is valid.
-//
-// NOTE: The icons package init() auto-registers all border icons, so this test
-// currently passes.
+// a Sprite with a non-nil Image field. Render composites into a single image,
+// so the output is valid even for an unregistered icon name; the icons package
+// init() registers all border icons.
 
 func TestBugCondition_BorderframeNilImage(t *testing.T) {
 	bounds := image.Rect(0, 0, 64, 64)
@@ -47,14 +42,13 @@ func TestBugCondition_BorderframeNilImage(t *testing.T) {
 	}
 
 	if sprite.Image == nil {
-		t.Fatalf("Bug 1 confirmed: borderframe.Render produced Sprite with nil Image (label=%q)", sprite.Label)
+		t.Fatalf("borderframe.Render produced Sprite with nil Image (label=%q)", sprite.Label)
 	}
 }
 
 // TestBugCondition_PieGuardSingleDimension tests that progressbar.Render
-// returns nil when the Pie style is used with a single dimension < 3.
-// On unfixed code, this WILL FAIL because the guard uses && instead of ||,
-// so a 2×100 bound passes the guard and returns a non-nil result.
+// returns nil when the Pie style is used with a single dimension < 3: the
+// guard must reject a 2×100 bound as well as a 2×2 one.
 
 func TestBugCondition_PieGuardSingleDimension(t *testing.T) {
 	// Case 1: width < 3, height >= 3 (2×100)
@@ -67,7 +61,7 @@ func TestBugCondition_PieGuardSingleDimension(t *testing.T) {
 	}
 	result := progressbar.Render(cfg)
 	if result != nil {
-		t.Fatalf("Bug 5 confirmed: progressbar.Render(Pie, 2×100) returned non-nil; expected nil when width < 3")
+		t.Fatalf("progressbar.Render(Pie, 2×100) returned non-nil; expected nil when width < 3")
 	}
 
 	// Case 2: height < 3, width >= 3 (100×2)
@@ -80,15 +74,14 @@ func TestBugCondition_PieGuardSingleDimension(t *testing.T) {
 	}
 	result2 := progressbar.Render(cfg2)
 	if result2 != nil {
-		t.Fatalf("Bug 5 confirmed: progressbar.Render(Pie, 100×2) returned non-nil; expected nil when height < 3")
+		t.Fatalf("progressbar.Render(Pie, 100×2) returned non-nil; expected nil when height < 3")
 	}
 }
 
 // TestBugCondition_CachedRendererThrashing tests that CachedRenderer does not
 // re-invoke the render function on every call when alternating between two
-// distinct configs. On unfixed code, this WILL FAIL because the single-entry
-// cache evicts on every alternating call, yielding 100 render invocations
-// instead of the expected ≤ 2.
+// distinct configs. A single-entry cache would evict on every alternating call
+// and render 100 times; the expected count is ≤ 2.
 
 func TestBugCondition_CachedRendererThrashing(t *testing.T) {
 	type TestConfig struct {
@@ -122,9 +115,8 @@ func TestBugCondition_CachedRendererThrashing(t *testing.T) {
 	}
 
 	// With a 2-entry cache, render should be called at most 2 times (one cold miss per config).
-	// With the unfixed single-entry cache, render is called on every alternating call (100 times).
 	if renderCount > 2 {
-		t.Fatalf("Bug 9 confirmed: CachedRenderer invoked render %d times for 100 alternating calls between 2 configs; expected ≤ 2", renderCount)
+		t.Fatalf("CachedRenderer invoked render %d times for 100 alternating calls between 2 configs; expected ≤ 2", renderCount)
 	}
 }
 
@@ -135,9 +127,7 @@ func TestBugCondition_CachedRendererThrashing(t *testing.T) {
 // TestProperty_BugCondition_PieGuardCompleteness verifies that for any
 // progressbar.Config with Style == Pie where EITHER Bounds.Dx() < 3 OR
 // Bounds.Dy() < 3, Render returns nil.
-//
-// On unfixed code, this WILL FAIL with a counterexample where one dimension
-// is < 3 but the other is >= 3.
+
 
 func TestProperty_BugCondition_PieGuardCompleteness(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
@@ -178,9 +168,7 @@ func TestProperty_BugCondition_PieGuardCompleteness(t *testing.T) {
 // TestProperty_BugCondition_CachedRendererAlternating verifies that for any
 // sequence of CachedRenderer calls alternating between 2 distinct signatures,
 // the render function is invoked at most 2 times (one per unique config).
-//
-// On unfixed code, this WILL FAIL because the single-entry cache yields
-// a render call on every alternating miss.
+
 
 func TestProperty_BugCondition_CachedRendererAlternating(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
@@ -238,9 +226,9 @@ type stubRenderable struct {
 func (s *stubRenderable) RenderFrame() *widgets.Sprite {
 	s.rendered = true
 	return &widgets.Sprite{
-		Image:    image.NewRGBA(image.Rect(0, 0, 1, 1)),
-		Position: image.Point{},
-		Label:    s.label,
+		Image: image.NewRGBA(image.Rect(0, 0, 1, 1)),
+		Place: widgets.At(image.Point{}),
+		Label: s.label,
 	}
 }
 
@@ -254,25 +242,23 @@ func (n *nilRenderable) RenderFrame() *widgets.Sprite {
 	return nil
 }
 
-// describedRenderable implements both Renderable and Described.
-type describedRenderable struct {
-	label      string
-	descriptor widgets.Descriptor
-	rendered   bool
+// informerRenderable implements both Renderable and Informer.
+type informerRenderable struct {
+	label    string
+	slowSafe bool
+	rendered bool
 }
 
-func (d *describedRenderable) RenderFrame() *widgets.Sprite {
+func (d *informerRenderable) RenderFrame() *widgets.Sprite {
 	d.rendered = true
 	return &widgets.Sprite{
-		Image:    image.NewRGBA(image.Rect(0, 0, 1, 1)),
-		Position: image.Point{},
-		Label:    d.label,
+		Image: image.NewRGBA(image.Rect(0, 0, 1, 1)),
+		Place: widgets.At(image.Point{}),
+		Label: d.label,
 	}
 }
 
-func (d *describedRenderable) Describe() widgets.Descriptor {
-	return d.descriptor
-}
+func (d *informerRenderable) SlowSafe() bool { return d.slowSafe }
 
 // ---------------------------------------------------------------------------
 // Property 5: Compositor Insertion Order
@@ -397,7 +383,7 @@ func TestProperty7_AddIfFalseSkipsInvocation(t *testing.T) {
 func TestProperty8_SuppressionRulePreventsRender(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		// Create a rule that always suppresses
-		alwaysSuppress := func(_ widgets.Descriptor, _ widgets.SuppressionContext) bool {
+		alwaysSuppress := func(_ widgets.Informer, _ widgets.SuppressionContext) bool {
 			return true
 		}
 
@@ -405,15 +391,11 @@ func TestProperty8_SuppressionRulePreventsRender(t *testing.T) {
 
 		n := rapid.IntRange(1, 20).Draw(t, "n")
 
-		var renderables []*describedRenderable
+		var renderables []*informerRenderable
 		for i := 0; i < n; i++ {
-			r := &describedRenderable{
+			r := &informerRenderable{
 				label: rapid.StringMatching(`[a-z]{1,10}`).Draw(t, "label"),
-				descriptor: widgets.Descriptor{
-					Name:      rapid.StringMatching(`[a-z]{3,8}`).Draw(t, "name"),
-					MinWidth:  rapid.IntRange(1, 100).Draw(t, "minW"),
-					MinHeight: rapid.IntRange(1, 100).Draw(t, "minH"),
-				},
+
 			}
 			renderables = append(renderables, r)
 			comp.Add(r)
@@ -467,7 +449,7 @@ func TestProperty11_SuppressionRuleORComposition(t *testing.T) {
 		rules := make([]widgets.SuppressionRule, numRules)
 		for i := range rules {
 			idx := i // capture loop variable
-			rules[i] = func(_ widgets.Descriptor, _ widgets.SuppressionContext) bool {
+			rules[i] = func(_ widgets.Informer, _ widgets.SuppressionContext) bool {
 				evaluated[idx] = true
 				return ruleResults[idx]
 			}
@@ -475,13 +457,9 @@ func TestProperty11_SuppressionRuleORComposition(t *testing.T) {
 
 		comp := widgets.NewCompositor(widgets.SuppressionContext{}, rules...)
 
-		r := &describedRenderable{
+		r := &informerRenderable{
 			label: "test-widget",
-			descriptor: widgets.Descriptor{
-				Name:      "test",
-				MinWidth:  10,
-				MinHeight: 10,
-			},
+
 		}
 
 		comp.Add(r)
@@ -528,11 +506,10 @@ func TestProperty11_SuppressionRuleORComposition(t *testing.T) {
 // --- From: options_prop_test.go ---
 // ---------------------------------------------------------------------------
 
-// For any widget constructed with WithCaching(), calling RenderFrame() twice with
-// an unchanged configuration SHALL return the same *Sprite pointer on the second
+// For any widget, calling RenderFrame() twice with an unchanged configuration SHALL return the same *Sprite pointer on the second
 // call (cache hit), without re-executing the underlying render logic.
 
-func TestProperty13_WithCachingMemoization(t *testing.T) {
+func TestProperty13_CachingMemoization(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		// Generate a valid LED configuration (diameter >= 3 ensures non-nil render)
 		diameter := rapid.IntRange(3, 64).Draw(rt, "diameter")
@@ -563,8 +540,7 @@ func TestProperty13_WithCachingMemoization(t *testing.T) {
 			Background: bg,
 		}
 
-		// Create widget with caching enabled
-		w := led.New(cfg, widgets.WithCaching())
+		w := led.New(cfg)
 
 		// First render — populates the cache
 		sprite1 := w.RenderFrame()
@@ -582,7 +558,7 @@ func TestProperty13_WithCachingMemoization(t *testing.T) {
 		ptr1 := unsafe.Pointer(sprite1)
 		ptr2 := unsafe.Pointer(sprite2)
 		if ptr1 != ptr2 {
-			rt.Fatalf("WithCaching: second call returned different pointer (%v != %v); expected cache hit",
+			rt.Fatalf("caching: second call returned different pointer (%v != %v); expected cache hit",
 				ptr1, ptr2)
 		}
 	})
@@ -680,12 +656,8 @@ func TestProperty16_ConfigureUpdatesNextRender(t *testing.T) {
 			rt.Fatalf("RenderFrame() with config A returned nil (bounds=%v, value=%.2f)", boundsA, valueA)
 		}
 
-		// Configure with B
-		configurable, ok := renderable.(widgets.Configurable)
-		if !ok {
-			rt.Fatal("progressbar widget does not implement Configurable")
-		}
-		configurable.Configure(cfgB)
+		// Reconfigure with B
+		renderable.SetConfig(cfgB)
 
 		// Render with config B
 		spriteB := renderable.RenderFrame()
@@ -695,10 +667,9 @@ func TestProperty16_ConfigureUpdatesNextRender(t *testing.T) {
 
 		// Property: output must differ between A and B.
 		// Compare pixel data — at least one pixel must differ.
-		imgA, okA := spriteA.Image.(*image.RGBA)
-		imgB, okB := spriteB.Image.(*image.RGBA)
-		if !okA || !okB {
-			rt.Fatal("expected *image.RGBA from both renders")
+		imgA, imgB := spriteA.Image, spriteB.Image
+		if imgA == nil || imgB == nil {
+			rt.Fatal("expected an image from both renders")
 		}
 
 		if len(imgA.Pix) != len(imgB.Pix) {
@@ -726,10 +697,10 @@ func TestProperty16_ConfigureUpdatesNextRender(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // ============================================================================
-// Non-Buggy Widget Behavior Unchanged
+// Baseline widget behavior
 //
-// These tests capture baseline behaviors on UNFIXED code that must be preserved
-// after the widget quality fixes are applied. They verify:
+// These tests pin behaviors that must hold alongside the regression tests
+// above. They verify:
 // - Progressbar Pie renders correctly when both dimensions ≥ 3
 // - LED renders with non-zero foreground/background colors preserved
 // - Textlabel uses the provided non-zero foreground unchanged

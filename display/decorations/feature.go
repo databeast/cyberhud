@@ -9,6 +9,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/modeid"
 )
 
 // Feature is one mode-universal decoration whose resolved settings are S. Its
@@ -23,33 +24,53 @@ type Feature[S any] struct {
 	global func() S
 
 	mu           sync.RWMutex
-	explicit     map[string]Values      // mode ID -> values the user set
-	modeDefaults map[string]DefaultFunc // mode ID -> the mode's defaults
+	explicit     map[modeid.ID]Values      // mode -> values the user set
+	modeDefaults map[modeid.ID]DefaultFunc // mode -> the mode's defaults
+
+	register sync.Once
 }
 
-// New creates a decoration and registers it, so every mode's command handler
-// accepts its keys and every mode's options, snapshot, and restore carry them.
-// global returns the bottom layer: the settings when nothing else sets a key.
-// Call it once, from a package-level var.
+// New creates a decoration. global returns the bottom layer: the settings
+// when nothing else sets a key. Call it once, from a package-level var; the
+// composition root (display/modes/all) then calls Register.
 func New[S any](name string, global func() S, specs ...Spec[S]) *Feature[S] {
-	f := &Feature[S]{
+	return &Feature[S]{
 		Name:         name,
 		specs:        specs,
 		global:       global,
-		explicit:     map[string]Values{},
-		modeDefaults: map[string]DefaultFunc{},
+		explicit:     map[modeid.ID]Values{},
+		modeDefaults: map[modeid.ID]DefaultFunc{},
 	}
-	cmdutil.RegisterKeySet(cmdutil.KeySet{Keys: f.KeyDefs, Get: f.Get, Apply: f.Set})
-	catalog.RegisterPolicyExtension(catalog.PolicyExtension{
-		Options:  f.Options,
-		Snapshot: f.Snapshot,
-		Restore:  f.Restore,
-	})
-	return f
 }
 
-func normalizeMode(modeID string) string {
-	return strings.ToLower(strings.TrimSpace(modeID))
+// Register registers the decoration with the command and policy plumbing, so
+// every mode's command handler accepts its keys and every mode's options,
+// snapshot, and restore carry them. Registering twice is a no-op.
+func (f *Feature[S]) Register() {
+	f.register.Do(func() {
+		cmdutil.RegisterKeySet(cmdutil.KeySet{
+			Keys:  f.KeyDefs,
+			Get:   func(mode, key string) string { return f.Get(modeid.ID(mode), key) },
+			Apply: func(mode, key, value string) { f.Set(modeid.ID(mode), key, value) },
+		})
+		catalog.RegisterPolicyExtension(catalog.PolicyExtension{
+			Group:    f.Label(),
+			Options:  f.Options,
+			Snapshot: func(mode string) map[string]interface{} { return f.Snapshot(modeid.ID(mode)) },
+			Restore: func(mode string, data map[string]interface{}) (map[string]interface{}, error) {
+				return f.Restore(modeid.ID(mode), data)
+			},
+		})
+	})
+}
+
+// Label is the decoration's name for a human: its Name with a capital first
+// letter ("border" is "Border"). Clients group its options under it.
+func (f *Feature[S]) Label() string {
+	if f.Name == "" {
+		return ""
+	}
+	return strings.ToUpper(f.Name[:1]) + f.Name[1:]
 }
 
 func isAuto(v string) bool {
@@ -89,8 +110,8 @@ func (f *Feature[S]) Default(d DefaultFunc) Defaults {
 
 // RegisterModeDefault sets a mode's default values. A mode calls it once,
 // from init. Keys the defaults leave unset fall through to the global default.
-func (f *Feature[S]) RegisterModeDefault(modeID string, d DefaultFunc) {
-	modeID = normalizeMode(modeID)
+func (f *Feature[S]) RegisterModeDefault(modeID modeid.ID, d DefaultFunc) {
+	modeID = modeID.Normal()
 	if modeID == "" || d == nil {
 		return
 	}
@@ -115,12 +136,12 @@ func (f *Feature[S]) Validate(key, value string) string {
 
 // Set stores an explicit value for a mode's key. Auto clears it. Invalid
 // values are ignored; callers validate first.
-func (f *Feature[S]) Set(modeID, key, value string) {
+func (f *Feature[S]) Set(modeID modeid.ID, key, value string) {
 	spec, ok := f.lookup(key)
 	if !ok {
 		return
 	}
-	modeID = normalizeMode(modeID)
+	modeID = modeID.Normal()
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if isAuto(value) {
@@ -138,31 +159,31 @@ func (f *Feature[S]) Set(modeID, key, value string) {
 }
 
 // Get returns a mode's explicit value for a key, or Auto when none is set.
-func (f *Feature[S]) Get(modeID, key string) string {
+func (f *Feature[S]) Get(modeID modeid.ID, key string) string {
 	spec, ok := f.lookup(key)
 	if !ok {
 		return ""
 	}
 	f.mu.RLock()
 	defer f.mu.RUnlock()
-	if v, ok := f.explicit[normalizeMode(modeID)][spec.Key]; ok {
+	if v, ok := f.explicit[modeID.Normal()][spec.Key]; ok {
 		return v
 	}
 	return Auto
 }
 
 // Clear returns every one of a mode's keys to Auto.
-func (f *Feature[S]) Clear(modeID string) {
+func (f *Feature[S]) Clear(modeID modeid.ID) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	delete(f.explicit, normalizeMode(modeID))
+	delete(f.explicit, modeID.Normal())
 }
 
 // Resolve returns a mode's effective settings on a panel: explicit values
 // over the active style's defaults, over the mode's defaults, over the global
 // default. styleDefault is nil when the style declares none.
-func (f *Feature[S]) Resolve(modeID string, styleDefault DefaultFunc, panel Panel) S {
-	modeID = normalizeMode(modeID)
+func (f *Feature[S]) Resolve(modeID modeid.ID, styleDefault DefaultFunc, panel Panel) S {
+	modeID = modeID.Normal()
 	f.mu.RLock()
 	modeDefault := f.modeDefaults[modeID]
 	user := make(Values, len(f.explicit[modeID]))
@@ -232,12 +253,12 @@ func (f *Feature[S]) Options() []catalog.OptionDefinition {
 
 // Snapshot returns a mode's explicit values as JSON-ready native types (bool,
 // int, string). Keys left on Auto are omitted.
-func (f *Feature[S]) Snapshot(modeID string) map[string]interface{} {
+func (f *Feature[S]) Snapshot(modeID modeid.ID) map[string]interface{} {
 	f.mu.RLock()
 	defer f.mu.RUnlock()
 	out := map[string]interface{}{}
 	for _, spec := range f.specs {
-		v, ok := f.explicit[normalizeMode(modeID)][spec.Key]
+		v, ok := f.explicit[modeID.Normal()][spec.Key]
 		if !ok {
 			continue
 		}
@@ -256,7 +277,7 @@ func (f *Feature[S]) Snapshot(modeID string) map[string]interface{} {
 // Restore replaces a mode's explicit values with this decoration's keys in
 // data, and returns the remaining keys for the next restore in line. Invalid
 // values are skipped and reported in the error; valid ones still apply.
-func (f *Feature[S]) Restore(modeID string, data map[string]interface{}) (map[string]interface{}, error) {
+func (f *Feature[S]) Restore(modeID modeid.ID, data map[string]interface{}) (map[string]interface{}, error) {
 	rest := make(map[string]interface{}, len(data))
 	values := Values{}
 	var bad []string
@@ -283,7 +304,7 @@ func (f *Feature[S]) Restore(modeID string, data map[string]interface{}) (map[st
 	}
 
 	f.mu.Lock()
-	f.explicit[normalizeMode(modeID)] = values
+	f.explicit[modeID.Normal()] = values
 	f.mu.Unlock()
 
 	if len(bad) > 0 {

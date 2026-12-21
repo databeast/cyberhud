@@ -7,6 +7,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // ScreenPosition is a VirtualDisplay-layer type that locates a Physical Screen
@@ -21,8 +22,10 @@ type ScreenPosition struct {
 	Target       driver.DrawTarget           // hardware draw target that receives flushed frames
 	HintProvider func() textlayout.TextHints // returns driver-specific text hints; nil when unavailable
 	Rotation     int                         // clockwise rotation (0, 90, 180, 270) applied in FlushPath before DrawImage
+	Orientation  driver.Orientation          // user orientation the screen started with; "" means normal
 	MirrorX      bool                        // horizontal mirror applied in FlushPath before DrawImage
 	PPI          float64                     // optional per-screen PPI; zero means "use panel default"
+	Capability   panelcap.Capability         // what the screen can show, from the driver registry
 }
 
 // RegionSpec is a RegionManager-layer type that defines one Region for allocation.
@@ -132,7 +135,9 @@ func generateMultiScreenLayout(vd *VirtualDisplay, config PanelActivationConfig)
 	return RegionLayout{Specs: specs}, nil
 }
 
-// resolveDefaultMode resolves the default mode for a single-screen panel.
+// resolveDefaultMode resolves the default mode for a single-screen panel. The
+// first screen does not start in it: it boots in the systemd mode, which hands
+// over to the dashboard (see systemd.Next).
 // Resolution order:
 //  1. config.DefaultMode if non-empty AND in config.AvailModes → use it
 //  2. If config.InputEnabled AND "menu" is in config.AvailModes → use "menu"

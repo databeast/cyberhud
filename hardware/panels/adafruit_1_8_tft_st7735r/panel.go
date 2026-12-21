@@ -21,6 +21,7 @@ package adafruit_1_8_tft_st7735r
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/st7735s"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -28,22 +29,20 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-1.8-tft",
 		Description: "Adafruit 1.8\" 128x160 Color TFT (ST7735R SPI)",
-		Controller:  "st7735s",
-		PPI:         panels.CalcPPI(128, 160, 1.8),
-		Config: driver.DriverConfig{
-			Width:  128,
-			Height: 160,
-			// ST7735 red-tab framebuffer margins. These 1.8" panels vary slightly
-			// by batch; if the image is shifted, tune with display.x_offset /
-			// display.y_offset.
-			XOffset: 2,
-			YOffset: 1,
-		},
-		// No fixed GPIO mapping — the user supplies DC/RST (and optionally the
-		// backlight) via config overrides for their own wiring.
-		DCPin:  "",
-		RSTPin: "",
-		BLPin:  "",
+		Screens: []panels.Screen{{
+			Controller: "st7735s",
+			Driver: driver.DriverConfig{
+				Width:  128,
+				Height: 160,
+				// ST7735 red-tab framebuffer margins. These 1.8" panels vary slightly
+				// by batch; if the image is shifted, tune with display.x_offset /
+				// display.y_offset.
+				XOffset: 2,
+				YOffset: 1,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(128, 160, 1.8),
 	})
 
 	style.RegisterAliases("adafruit-1.8-tft", map[string]string{

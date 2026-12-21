@@ -1,81 +1,56 @@
 package systemd_test
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/systemd"
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
 
-// snapshotOutputDir is the persistent directory where systemd snapshot PNGs are written.
-var snapshotOutputDir = filepath.Join("snapshots")
+// TestSystemdStylePins guards the snapshot tests: systemd has no sub-styles,
+// so each style's own panel alone must select it.
+func TestSystemdStylePins(t *testing.T) {
+	snapshot.AssertSubstylePins(t, "systemd", systemd.SystemdRegistryExported)
+}
 
-
-// TestSystemdPNGSnapshots enumerates all registered systemd styles and generates
-// a snapshot PNG for each via the full production render pipeline using the
-// snapshottest framework.
-//
-// Output PNGs are written to snapshots/ for visual inspection.
-//
-
-func TestSystemdPNGSnapshots(t *testing.T) {
-	styles := systemd.SystemdRegistryExported.Enumerate()
-	if len(styles) == 0 {
-		t.Fatal("systemdRegistry contains zero styles")
+// snapshotMode is systemd's snapshots: every style on a boot frozen
+// partway, and a whole scripted boot as GIFs.
+func snapshotMode() snapshot.Mode {
+	styles := snapshot.FromRegistry(systemd.SystemdRegistryExported)
+	// One GIF per layout form and per animated panel class: full ladder on
+	// color, grayscale and mono, the focus form on a strip and a narrow
+	// portrait, and the pips-only form on an LED matrix.
+	gifs := snapshot.StandardGIFs(styles, bootGIFOptions()...)
+	for _, n := range []string{"color-fast-128x32", "mono-fast-32x128", "color-fast-13x9"} {
+		gifs = append(gifs, snapshot.GIFSpec{Style: n, Options: bootGIFOptions()})
 	}
-
-	// Ensure the output directory exists and is clean.
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
+	return snapshot.Mode{
+		ID:     "systemd",
+		Styles: styles,
+		Reset: func() {
+			systemd.SetPolicy(systemd.DefaultPolicy())
+			source.ResetState()
+			source.SetScript(midBootScript)
+		},
+		Options: func(snapshot.StyleInfo) []snapshot.SnapshotOption {
+			// Long enough for the entrance animation to settle, on a frame where
+			// the active rung's blinking marker is lit.
+			return []snapshot.SnapshotOption{snapshot.WithFrameCount(40)}
+		},
+		GIFs: gifs,
 	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
+}
 
-	for _, s := range styles {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) {
-			reqs := s.Requirements()
-			if reqs.MinWidth == 0 || reqs.MinHeight == 0 {
-				t.Skip("skipping: style has unconstrained dimensions")
-			}
+func TestSnapshotsPNG(t *testing.T) {
+	t.Cleanup(func() { source.SetScript(nil) })
+	snapshot.Run(t, snapshotMode())
+}
 
-			// Derive display category from the style's declared capability.
-			category := testsnapshot.CategoryFor(reqs.Capability)
-
-			// Build a policy that targets the current style.
-			p := systemd.DefaultPolicy()
-			p.Style = s.Name()
-
-			// Render through the snapshottest framework.
-			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode("systemd"),
-				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(category),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithReset(func() {
-					systemd.SetPolicy(systemd.DefaultPolicy())
-					source.ResetStateForTest()
-					source.SetScriptForTest(midBootScript)
-				}),
-				testsnapshot.WithPreRender(func() {
-					systemd.SetPolicy(p)
-				}),
-				// Long enough for the entrance animation to settle, on a frame where
-				// the active rung's blinking marker is lit.
-				testsnapshot.WithFrameCount(40),
-			)
-
-			// Verify output using the framework's verification helpers.
-			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
-		})
-	}
-	source.SetScriptForTest(nil)
+func TestSnapshotsGIF(t *testing.T) {
+	t.Cleanup(func() { source.SetScript(nil) })
+	snapshot.RunGIFs(t, snapshotMode())
 }
 
 // midBootScript is a boot frozen partway: the first two targets reached, basic
@@ -110,7 +85,7 @@ var (
 
 // scriptedBoot plays the boot timeline against the frame instant.
 func scriptedBoot(now time.Time) source.Sample {
-	at := now.Sub(testsnapshot.FrameClockStart)
+	at := now.Sub(snapshot.FrameClockStart)
 	s := source.Sample{Desired: "multi-user.target", Uptime: bootUptimeAtStart + at}
 	s.Stages = make([]source.StageState, len(stageDone))
 	for i, done := range stageDone {
@@ -133,36 +108,18 @@ func scriptedBoot(now time.Time) source.Sample {
 	return s
 }
 
-// TestSystemdGIFSnapshots records a whole scripted boot on the 240x240 ladder:
-// the entrance, each target resolving as it is reached, the live T+ counter,
-// the boot time resolving on completion, and the start of the fade-out at the
-// end of the hold. It stops just before the runtime would hand the region on.
-// It runs after the PNG test, which clears snapshots/.
-func TestSystemdGIFSnapshots(t *testing.T) {
-	t.Cleanup(func() {
-		source.SetScriptForTest(nil)
-		systemd.SetPolicy(systemd.DefaultPolicy())
-	})
-	// One style per layout form and per animated panel class: full ladder on
-	// color, grayscale and mono, the focus form on a strip and a narrow
-	// portrait, and the pips-only form on an LED matrix.
-	names := append(append([]string{}, testsnapshot.StandardGIFStyles...),
-		"color-fast-128x32", "mono-fast-32x128", "color-fast-13x9")
+// bootGIFOptions record a whole scripted boot: the entrance, each target
+// resolving as it is reached, the live T+ counter, the boot time resolving
+// on completion, and the start of the fade-out at the end of the hold. The
+// capture stops just before the runtime would hand the region on.
+func bootGIFOptions() []snapshot.SnapshotOption {
 	capture := stageDone[len(stageDone)-1] + source.BootHold - 400*time.Millisecond
-	for _, s := range testsnapshot.SelectGIFStyles(systemd.SystemdRegistryExported.Enumerate(), names...) {
-		s := s
-		testsnapshot.RenderGIFSet(t, "systemd", snapshotOutputDir,
-			[]testsnapshot.GIFStyle{s},
-			testsnapshot.WithFrameCount(int(capture/testsnapshot.DefaultGIFInterval)),
-			testsnapshot.WithReset(func() {
-				source.ResetStateForTest()
-				source.SetScriptForTest(scriptedBoot)
-			}),
-			testsnapshot.WithPreRender(func() {
-				p := systemd.DefaultPolicy()
-				p.Style = s.Name
-				systemd.SetPolicy(p)
-			}),
-		)
+	return []snapshot.SnapshotOption{
+		snapshot.WithFrameCount(int(capture / snapshot.DefaultGIFInterval)),
+		snapshot.WithReset(func() {
+			source.ResetState()
+			source.SetScript(scriptedBoot)
+		}),
+		snapshot.WithPreRender(func() { systemd.SetPolicy(systemd.DefaultPolicy()) }),
 	}
 }

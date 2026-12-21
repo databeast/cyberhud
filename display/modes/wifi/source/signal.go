@@ -5,8 +5,7 @@ import (
 	"image/color"
 )
 
-// Signal bar level thresholds (dBm boundaries).
-// signalToBarLevel maps a dBm value to a discrete bar level (0–4).
+// SignalToBarLevel maps a dBm value to a discrete bar level (0–4).
 //
 // Mapping:
 //
@@ -30,13 +29,13 @@ func SignalToBarLevel(dBm int) int {
 	}
 }
 
-// formatDbm formats a dBm value as a string in the form "-NNdBm".
+// FormatDbm formats a dBm value as a string in the form "-NNdBm".
 // No decimal places are included.
 func FormatDbm(dBm int) string {
 	return fmt.Sprintf("%ddBm", dBm)
 }
 
-// signalPercent converts a dBm value to a percentage (0–100) using linear
+// SignalPercent converts a dBm value to a percentage (0–100) using linear
 // interpolation from -100 dBm (0%) to -30 dBm (100%), clamped at both bounds.
 //
 // Formula: clamp((dBm + 100) * 100 / 70, 0, 100)
@@ -51,7 +50,7 @@ func SignalPercent(dBm int) int {
 	return pct
 }
 
-// qualityColor returns the quality-mapped color for the given signal bar level.
+// QualityColor returns the quality-mapped color for the given signal bar level.
 //
 // Mapping:
 //

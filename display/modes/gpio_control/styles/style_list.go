@@ -2,27 +2,19 @@ package styles
 
 import (
 	"github.com/databeast/cyberhud/display/modes/gpio_control/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
 var ListStyle = def{
-	name: "list",
-	reqs: style.SurfaceRequirements{
-		MinWidth:        0,
-		MinHeight:       0,
-		PreferredWidth:  0,
-		PreferredHeight: 0,
-		Capability:      style.MonoSlow,
-		MinRows:         2,
-		MinCharsPerLine: 8,
-	},
-	p: Params{BuildFn: listBuild},
+	id:   style.ID{Named: "list", Cap: style.MonoSlow},
+	need: style.TextNeed{Rows: 2, Chars: 8},
+	p:    Params{BuildFn: listBuild},
 }
 
-func listBuild(snapshot source.Data, _ source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func listBuild(snapshot source.Data, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(0)
 
@@ -32,10 +24,7 @@ func listBuild(snapshot source.Data, _ source.Policy, ctx style.StyleContext, d 
 	colors := BuildColors(pins)
 
 	if len(pins) == 0 {
-		return style.ViewData{
-			Items:  items,
-			Colors: colors,
-		}
+		return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
 	}
 
 	// Build LED sprites using bridge metrics.
@@ -66,17 +55,17 @@ func listBuild(snapshot source.Data, _ source.Policy, ctx style.StyleContext, d 
 		if spriteFace != nil {
 			fm := spriteFace.Metrics()
 			faceMetrics := layout.NewMetrics(fm.GlyphAdvance, fm.GlyphWidth, fm.RowHeight, "")
-			textLabelSprites := buildControlTextLabelSprites(pins, items, bridge, faceMetrics, spriteFace, colors, textlayout.MaxVisibleRows(textlayout.WithFont(hints, spriteFace), 0))
+			// Rows of the label face that fit the panel's height.
+			labelRows := 0
+			if fm.RowHeight > 0 {
+				labelRows = hints.PixelHeight / fm.RowHeight
+			}
+			textLabelSprites := buildControlTextLabelSprites(pins, items, bridge, faceMetrics, spriteFace, colors, labelRows)
 			if textLabelSprites != nil {
 				sprites = append(sprites, textLabelSprites...)
 			}
 		}
 	}
 
-	return style.ViewData{
-		Items:   items,
-		Colors:  colors,
-		Sprites: sprites,
-		
-	}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}, Sprites: sprites}
 }

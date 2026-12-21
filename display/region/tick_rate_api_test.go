@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/region"
 )
 
@@ -40,7 +41,7 @@ func TestClampInterval(t *testing.T) {
 
 	t.Run("value within range is unchanged", func(t *testing.T) {
 		// Register a provider that returns 500ms
-		region.RegisterTickRate("__test_clamp_500ms", &fixedProvider{500 * time.Millisecond})
+		modeapi.RegisterTickRate("__test_clamp_500ms", &fixedProvider{500 * time.Millisecond})
 		got := resolver.TickInterval("__test_clamp_500ms")
 		want := 500 * time.Millisecond
 		if got != want {
@@ -50,7 +51,7 @@ func TestClampInterval(t *testing.T) {
 
 	t.Run("value below min is clamped to 1ms", func(t *testing.T) {
 		// Register a provider that returns 0
-		region.RegisterTickRate("__test_clamp_0", &fixedProvider{0})
+		modeapi.RegisterTickRate("__test_clamp_0", &fixedProvider{0})
 		got := resolver.TickInterval("__test_clamp_0")
 		want := 1 * time.Millisecond
 		if got != want {
@@ -60,7 +61,7 @@ func TestClampInterval(t *testing.T) {
 
 	t.Run("value above max is clamped to 10000ms", func(t *testing.T) {
 		// Register a provider that returns 20000ms
-		region.RegisterTickRate("__test_clamp_20s", &fixedProvider{20000 * time.Millisecond})
+		modeapi.RegisterTickRate("__test_clamp_20s", &fixedProvider{20000 * time.Millisecond})
 		got := resolver.TickInterval("__test_clamp_20s")
 		want := 10000 * time.Millisecond
 		if got != want {
@@ -69,7 +70,7 @@ func TestClampInterval(t *testing.T) {
 	})
 
 	t.Run("exact min boundary returns min", func(t *testing.T) {
-		region.RegisterTickRate("__test_clamp_1ms", &fixedProvider{1 * time.Millisecond})
+		modeapi.RegisterTickRate("__test_clamp_1ms", &fixedProvider{1 * time.Millisecond})
 		got := resolver.TickInterval("__test_clamp_1ms")
 		want := 1 * time.Millisecond
 		if got != want {
@@ -78,7 +79,7 @@ func TestClampInterval(t *testing.T) {
 	})
 
 	t.Run("exact max boundary returns max", func(t *testing.T) {
-		region.RegisterTickRate("__test_clamp_10s", &fixedProvider{10000 * time.Millisecond})
+		modeapi.RegisterTickRate("__test_clamp_10s", &fixedProvider{10000 * time.Millisecond})
 		got := resolver.TickInterval("__test_clamp_10s")
 		want := 10000 * time.Millisecond
 		if got != want {

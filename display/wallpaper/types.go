@@ -11,8 +11,8 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/gradient"
 )
 
-// Tuning for the built-in types. Each type has one look, tuned in the systemd
-// mode where it first appeared; wallpaper_intensity scales its strength.
+// Tuning for the built-in types. Each type has one fixed look;
+// wallpaper_intensity scales its strength.
 const (
 	gridSpacing   = 20
 	gridDriftX    = 3

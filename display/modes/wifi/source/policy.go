@@ -1,51 +1,67 @@
 package source
 
 import (
-	"fmt"
+	"image/color"
 	"strings"
 
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 )
 
-// Allowed FGColor values for the WiFi mode.
-var AllowedFGColors = []string{"cyan", "green", "amber", "red", "white", "none"}
+// SignalDisplay is how the signal strength is shown.
+type SignalDisplay string
 
-// Allowed SignalDisplay values for the WiFi mode.
-var AllowedSignalDisplay = []string{"bars", "percentage", "dbm"}
+// SignalDisplays is the signal_display codec.
+var SignalDisplays = policykit.Enum[SignalDisplay]("bars", "percentage", "dbm")
+
+// FGColors is the fgcolor codec: the standard accents.
+var FGColors = policykit.Enum(sharedcolor.StandardAccents...)
 
 // Policy captures all runtime-configurable parameters for the WiFi mode.
 type Policy struct {
-	Style         string
-	FGColor       string
-	SignalDisplay string
+	FGColor       sharedcolor.AccentName
+	SignalDisplay SignalDisplay
 	ShowFrequency bool
 	ShowInterface bool
 	ShowChannel   bool
 }
 
-func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%s|%s|%v|%v|%v", p.Style, p.FGColor, p.SignalDisplay, p.ShowFrequency, p.ShowInterface, p.ShowChannel)
-}
-
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"style":          p.Style,
-		"fgcolor":        p.FGColor,
-		"signal_display": p.SignalDisplay,
-		"show_frequency": p.ShowFrequency,
-		"show_interface": p.ShowInterface,
-		"show_channel":   p.ShowChannel,
-	}
-}
-
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "fgcolor", Type: "string", Summary: "Foreground color for WiFi display elements.", Default: "green", Allowed: AllowedFGColors},
-		{Key: "signal_display", Type: "string", Summary: "Signal strength display format.", Default: "bars", Allowed: AllowedSignalDisplay},
-		{Key: "show_frequency", Type: "bool", Summary: "Show WiFi frequency.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "show_interface", Type: "bool", Summary: "Show wireless interface name.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "show_channel", Type: "bool", Summary: "Show WiFi channel.", Default: "true", Allowed: []string{"true", "false"}},
-	}
+// Keys is the policy's declaration.
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("fgcolor", FGColors, func(p *Policy) *sharedcolor.AccentName { return &p.FGColor },
+		"Foreground color for WiFi display elements."),
+	policykit.Field("signal_display", SignalDisplays, func(p *Policy) *SignalDisplay { return &p.SignalDisplay },
+		"Signal strength display format."),
+	policykit.Field("show_frequency", policykit.Bool(), func(p *Policy) *bool { return &p.ShowFrequency }, "Show WiFi frequency."),
+	policykit.Field("show_interface", policykit.Bool(), func(p *Policy) *bool { return &p.ShowInterface }, "Show wireless interface name."),
+	policykit.Field("show_channel", policykit.Bool(), func(p *Policy) *bool { return &p.ShowChannel }, "Show WiFi channel."),
 }
 
 func NormalizeText(value string) string { return strings.ToLower(strings.TrimSpace(value)) }
+
+// Settings is the policy as a WiFi style uses it: the accent color it
+// resolves to and the display switches.
+type Settings struct {
+	Accent        color.RGBA
+	SignalDisplay SignalDisplay
+	ShowFrequency bool
+	ShowInterface bool
+	ShowChannel   bool
+}
+
+// SettingsOf resolves p for the styles.
+func SettingsOf(p Policy) Settings {
+	return Settings{
+		Accent:        p.FGColor.RGBA(),
+		SignalDisplay: p.SignalDisplay,
+		ShowFrequency: p.ShowFrequency,
+		ShowInterface: p.ShowInterface,
+		ShowChannel:   p.ShowChannel,
+	}
+}
+
+// View is what a WiFi style places: the reading and the settings.
+type View struct {
+	Data     WifiData
+	Settings Settings
+}

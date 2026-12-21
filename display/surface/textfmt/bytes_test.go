@@ -28,16 +28,3 @@ func TestBytes(t *testing.T) {
 		}
 	}
 }
-
-func TestByteUnitNames(t *testing.T) {
-	got := ByteUnitNames()
-	want := []string{"auto", "si", "iec"}
-	if len(got) != len(want) {
-		t.Fatalf("ByteUnitNames() = %v, want %v", got, want)
-	}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("ByteUnitNames() = %v, want %v", got, want)
-		}
-	}
-}

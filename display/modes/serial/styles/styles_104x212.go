@@ -1,6 +1,6 @@
 package styles
 
-// Serial style declarations for 104x212 panels (e-paper, portrait).
+// Serial style declarations for 104x212 slow panels (portrait).
 //
 // Each entry declares the instrument panel at this resolution for one panel
 // capability. To hand-tweak a specific panel, change its Params in the stamp

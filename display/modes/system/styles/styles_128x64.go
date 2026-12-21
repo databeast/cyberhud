@@ -8,57 +8,47 @@ import (
 // Variant set: skeleton (adaptiveBuild) + default, compact.
 
 var MonoFast128x64Style = def{
-	name: "mono-fast-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 64},
 }
 
 var MonoFast128x64DefaultStyle = def{
-	name: "mono-fast-128x64-default",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildDefaultStyle},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 64, Sub: "default"},
+	p:  Params{BuildFn: buildDefaultStyle},
 }
 
 var MonoFast128x64CompactStyle = def{
-	name: "mono-fast-128x64-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 64, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }
 
 var GrayscaleSlow128x64Style = def{
-	name: "grayscale-slow-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 64},
 }
 
 var GrayscaleSlow128x64DefaultStyle = def{
-	name: "grayscale-slow-128x64-default",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildDefaultStyle},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 64, Sub: "default"},
+	p:  Params{BuildFn: buildDefaultStyle},
 }
 
 var GrayscaleSlow128x64CompactStyle = def{
-	name: "grayscale-slow-128x64-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 64, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }
 
 var GrayscaleFast128x64Style = def{
-	name: "grayscale-fast-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 64},
 }
 
 var ColorSlow128x64Style = def{
-	name: "color-slow-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 64},
 }
 
 var ColorSlow128x64DefaultStyle = def{
-	name: "color-slow-128x64-default",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildDefaultStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 64, Sub: "default"},
+	p:  Params{BuildFn: buildDefaultStyle},
 }
 
 var ColorSlow128x64CompactStyle = def{
-	name: "color-slow-128x64-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 64, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }

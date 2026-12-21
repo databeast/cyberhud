@@ -6,6 +6,7 @@ import (
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/modes/gpio_control/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
@@ -17,7 +18,7 @@ import (
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 )
 
-// BuildColors returns a Colors slice with one entry per Items row.
+// BuildColors returns a Colors slice with one entry per text row.
 // Output-mode pins get ColorOutput, input-mode pins get ColorInput.
 // If pins is empty, returns a single-entry Colors slice for the placeholder.
 func BuildColors(pins []gpiomgr.PinState) []color.Color {
@@ -66,7 +67,7 @@ func BuildSprites(pins []gpiomgr.PinState, bridge layout.LayoutCalculator, m lay
 			State:      state,
 			Brightness: -1.0,
 			Diameter:   diameter,
-			Bounds:     image.Rectangle{Min: bridge.CellToPixel(i, 0, m)},
+			Bounds:     image.Rectangle{Min: bridge.CellToPixel(layout.Cell{Row: i}, m)},
 			Foreground: ColorOutput,
 		}, widgets.WithLabel(fmt.Sprintf("pin%d-state", p.Number))))
 	}
@@ -85,10 +86,8 @@ func BuildGridView(pins []gpiomgr.PinState, hints textlayout.TextHints, cursor i
 		return nil
 	}
 
-	diameter := hints.GlyphHeight
-	if diameter <= 0 {
-		diameter = textlayout.GlyphHeight
-	}
+	// The LED is the height of a body-text glyph.
+	diameter := hints.Baseline().GlyphHeight
 
 	cellSize := 2 * diameter
 	if cellSize <= 0 {
@@ -174,7 +173,7 @@ func BuildGridView(pins []gpiomgr.PinState, hints textlayout.TextHints, cursor i
 }
 
 // buildControlTextLabelSprites renders each pin row as a TextLabel sprite for list style.
-// Returns nil if any textlabel widget returns nil (triggering fallback to Items).
+// Returns nil if any textlabel widget returns nil (triggering fallback to text rows).
 // Returns an empty non-nil slice if there are no rows to render.
 // Uses the Compositor pattern for widget orchestration.
 func buildControlTextLabelSprites(pins []gpiomgr.PinState, items []string, bridge layout.LayoutCalculator, m layout.Metrics, face font.Face, colors []color.Color, maxRows int) []widgets.Sprite {
@@ -218,7 +217,7 @@ func buildControlTextLabelSprites(pins []gpiomgr.PinState, items []string, bridg
 			}
 		}
 
-		rowOrigin := bridge.CellToPixel(i, 0, m)
+		rowOrigin := bridge.CellToPixel(layout.Cell{Row: i}, m)
 		comp.Add(textlabel.New(textlabel.Config{
 			Text:       rowText,
 			Bounds:     image.Rect(rowOrigin.X, rowOrigin.Y, rowOrigin.X+pixelWidth, rowOrigin.Y+rowHeight),
@@ -238,7 +237,7 @@ func buildControlTextLabelSprites(pins []gpiomgr.PinState, items []string, bridg
 
 // sharedListBuild is the default layout for mono and grayscale capability styles
 // whose BuildFn is nil. Produces text-based rows with cursor navigation.
-func sharedListBuild(data source.Data, _ source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func sharedListBuild(data source.Data, ctx style.StyleContext, d def) style.ViewData {
 	bridge := ctx.Layout(0)
 
 	pins := data.Pins
@@ -246,7 +245,7 @@ func sharedListBuild(data source.Data, _ source.Policy, ctx style.StyleContext, 
 	colors := BuildColors(pins)
 
 	if len(pins) == 0 {
-		return style.ViewData{Items: items, Colors: colors}
+		return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
 	}
 
 	m := ctx.DefaultMetrics()
@@ -289,18 +288,16 @@ func sharedListBuild(data source.Data, _ source.Policy, ctx style.StyleContext, 
 	}
 
 	return style.ViewData{
-		Items:   items,
-		Colors:  colors,
+		Text:    style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)},
 		Sprites: sprites,
 		Cursor:  style.CursorAt(data.Cursor),
 		TopRow:  data.TopRow,
-		
 	}
 }
 
 // sharedGridBuild is the default layout for color capability styles (≥64×64)
 // whose BuildFn is nil. Produces LED grid sprites with cursor highlight.
-func sharedGridBuild(data source.Data, _ source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func sharedGridBuild(data source.Data, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 
 	pins := data.Pins
@@ -308,17 +305,12 @@ func sharedGridBuild(data source.Data, _ source.Policy, ctx style.StyleContext, 
 	colors := BuildColors(pins)
 
 	if len(pins) == 0 {
-		return style.ViewData{Items: items, Colors: colors}
+		return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
 	}
 
 	gridSprites := BuildGridView(pins, hints, data.Cursor)
 
-	return style.ViewData{
-		Items:   items,
-		Colors:  colors,
-		Sprites: gridSprites,
-		
-	}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}, Sprites: gridSprites}
 }
 
 // Colors for output vs input pins. They differ in at least one RGBA channel.

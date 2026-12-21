@@ -6,6 +6,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
@@ -15,7 +16,7 @@ type noteReporter struct {
 	fit  style.Fitness
 }
 
-func (n noteReporter) Requirements() style.SurfaceRequirements    { return n.reqs }
+func (n noteReporter) Requirements() style.SurfaceRequirements     { return n.reqs }
 func (n noteReporter) Supports(textlayout.TextHints) style.Fitness { return n.fit }
 
 func notesFor(reqs style.SurfaceRequirements, hints textlayout.TextHints) []string {
@@ -33,7 +34,7 @@ func TestFitnessNotesAreSilentForFullAndBetterFits(t *testing.T) {
 }
 
 func TestFitnessNotesDescribeEachUnmetRequirement(t *testing.T) {
-	hints := textlayout.TextHints{PixelWidth: 100, PixelHeight: 50, Capability: int(style.MonoSlow), PPI: 300}
+	hints := textlayout.TextHints{PixelWidth: 100, PixelHeight: 50, Capability: style.MonoSlow, PPI: 300}
 	cases := []struct {
 		name string
 		reqs style.SurfaceRequirements
@@ -70,7 +71,7 @@ func TestFitnessNotesBothDimensionsPreferredIsOneNote(t *testing.T) {
 }
 
 func TestFitnessNotesSkipSatisfiedAndUnconstrainedRequirements(t *testing.T) {
-	hints := textlayout.TextHints{PixelWidth: 100, PixelHeight: 50, Capability: int(style.ColorFast), PPI: 300}
+	hints := textlayout.TextHints{PixelWidth: 100, PixelHeight: 50, Capability: style.ColorFast, PPI: 300}
 	reqs := style.SurfaceRequirements{
 		MinWidth: 100, MinHeight: 50, // exactly met
 		PreferredWidth: 100, PreferredHeight: 50,
@@ -101,47 +102,22 @@ func TestFitnessNotesCountsEveryUnmetRequirement(t *testing.T) {
 	}
 }
 
-func TestFitnessPostApplyOnlyReactsToAStyleChange(t *testing.T) {
-	picky := fakeStyle{name: "picky", eval: true, reqs: style.SurfaceRequirements{MinWidth: 500}}
-	r := newReg(picky)
-	narrow := textlayout.TextHints{PixelWidth: 100, PixelHeight: 100}
-	wide := textlayout.TextHints{PixelWidth: 800, PixelHeight: 100}
-
-	hook := func(h textlayout.TextHints, ok bool, name string) func([]string) []string {
-		return r.FitnessPostApply(func() (textlayout.TextHints, bool) { return h, ok }, func() string { return name })
-	}
-
-	if got := hook(narrow, true, "picky")([]string{"speed", "direction"}); got != nil {
-		t.Errorf("unrelated keys produced notes %q", got)
-	}
-	if got := hook(narrow, true, "picky")(nil); got != nil {
-		t.Errorf("no keys produced notes %q", got)
-	}
-	got := hook(narrow, true, " PICKY ")([]string{"speed", "style"})
-	if len(got) != 1 || !strings.Contains(got[0], "minimum width 500") {
-		t.Errorf("style change on a narrow panel gave %q", got)
-	}
-	if got := hook(wide, true, "picky")([]string{"style"}); len(got) != 0 {
-		t.Errorf("a style that fits produced notes %q", got)
-	}
-	if got := hook(narrow, false, "picky")([]string{"style"}); got != nil {
-		t.Errorf("no panel hints available produced notes %q", got)
-	}
-	if got := hook(narrow, true, "missing")([]string{"style"}); got != nil {
-		t.Errorf("an unknown style produced notes %q", got)
-	}
-}
-
 func TestEvaluateFitnessDocumentedBonuses(t *testing.T) {
-	panel := textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: int(style.ColorFast)}
+	panel := textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: style.ColorFast}
 
 	// Exact capability (500) + full-panel resolution (299) on the Optimal tier.
-	if got := style.EvaluateFitness(style.SurfaceRequirements{Capability: style.ColorFast}, panel); got != style.Optimal+500+299 {
+	exact := style.SurfaceRequirements{Capability: style.ColorFast, MinWidth: 100, MinHeight: 100}
+	if got := style.EvaluateFitness(exact, panel); got != style.Optimal+500+299 {
 		t.Errorf("exact capability = %d, want %d", got, style.Optimal+500+299)
+	}
+	// A style that declares no size is no particular fit for the panel: it
+	// earns no resolution bonus, so the style made for the panel outscores it.
+	if got := style.EvaluateFitness(style.SurfaceRequirements{Capability: style.ColorFast}, panel); got != style.Optimal+500 {
+		t.Errorf("unsized style = %d, want %d", got, style.Optimal+500)
 	}
 	// Each capability step below the panel costs 100 points.
 	for dist := 0; dist <= 5; dist++ {
-		reqs := style.SurfaceRequirements{Capability: style.Capability(int(style.ColorFast) - dist)}
+		reqs := style.SurfaceRequirements{Capability: style.Capability(int(style.ColorFast) - dist), MinWidth: 100, MinHeight: 100}
 		want := style.Optimal + style.Fitness((5-dist)*100) + 299
 		if got := style.EvaluateFitness(reqs, panel); got != want {
 			t.Errorf("capability distance %d = %d, want %d", dist, got, want)
@@ -155,9 +131,9 @@ func TestEvaluateFitnessDocumentedBonuses(t *testing.T) {
 }
 
 func TestEvaluateFitnessPPIRange(t *testing.T) {
-	base := style.SurfaceRequirements{Capability: style.ColorFast}
+	base := style.SurfaceRequirements{Capability: style.ColorFast, MinWidth: 100, MinHeight: 100}
 	panel := func(ppi float64) textlayout.TextHints {
-		return textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: int(style.ColorFast), PPI: ppi}
+		return textlayout.TextHints{PixelWidth: 100, PixelHeight: 100, Capability: style.ColorFast, PPI: ppi}
 	}
 	withPPI := func(min, max float64) style.SurfaceRequirements {
 		r := base
@@ -220,14 +196,14 @@ func TestEvaluateFitnessBonusNeverCrossesATierBoundary(t *testing.T) {
 			MinHeight:       rapid.IntRange(0, 300).Draw(rt, "minH"),
 			PreferredWidth:  rapid.IntRange(0, 400).Draw(rt, "prefW"),
 			PreferredHeight: rapid.IntRange(0, 400).Draw(rt, "prefH"),
-			Capability:      style.Capability(rapid.IntRange(0, 5).Draw(rt, "cap")),
+			Capability:      style.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(rt, "cap")),
 			MinPPI:          float64(rapid.IntRange(0, 600).Draw(rt, "minPPI")),
 			MaxPPI:          float64(rapid.IntRange(0, 600).Draw(rt, "maxPPI")),
 		}
 		hints := textlayout.TextHints{
 			PixelWidth:  rapid.IntRange(0, 500).Draw(rt, "w"),
 			PixelHeight: rapid.IntRange(0, 500).Draw(rt, "h"),
-			Capability:  rapid.IntRange(0, 5).Draw(rt, "pcap"),
+			Capability:  panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(rt, "pcap")),
 			PPI:         float64(rapid.IntRange(0, 800).Draw(rt, "ppi")),
 		}
 
@@ -247,26 +223,3 @@ func TestEvaluateFitnessBonusNeverCrossesATierBoundary(t *testing.T) {
 	})
 }
 
-func TestTextFitness(t *testing.T) {
-	tall := textlayout.TextHints{PixelWidth: 2000, PixelHeight: 2000}
-	cases := []struct {
-		name  string
-		reqs  style.SurfaceRequirements
-		hints textlayout.TextHints
-		want  style.Fitness
-	}{
-		{"unconstrained", style.SurfaceRequirements{}, tall, style.Full},
-		{"negative constraints count as none", style.SurfaceRequirements{MinRows: -5, MinCharsPerLine: -9}, textlayout.TextHints{}, style.Full},
-		{"one row fits a big panel", style.SurfaceRequirements{MinRows: 1}, tall, style.Full},
-		{"one char fits a big panel", style.SurfaceRequirements{MinCharsPerLine: 1}, tall, style.Full},
-		{"rows no font can fit", style.SurfaceRequirements{MinRows: 100000}, tall, style.Unsupported},
-		{"chars no font can fit", style.SurfaceRequirements{MinCharsPerLine: 100000}, tall, style.Unsupported},
-		{"a zero-height panel fits no rows", style.SurfaceRequirements{MinRows: 1}, textlayout.TextHints{PixelWidth: 100}, style.Unsupported},
-		{"a zero-width panel fits no chars", style.SurfaceRequirements{MinCharsPerLine: 1}, textlayout.TextHints{PixelHeight: 100}, style.Unsupported},
-	}
-	for _, tc := range cases {
-		if got := style.TextFitness(tc.reqs, tc.hints); got != tc.want {
-			t.Errorf("%s: TextFitness = %d, want %d", tc.name, got, tc.want)
-		}
-	}
-}

@@ -6,11 +6,13 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/databeast/cyberhud/internal/consoleproto"
 )
 
-// This file centralizes ALL coupling to the daemon's verbose "OK" line protocol.
-// If the console wording changes, this is the single place to update. The web
-// server and templates work only with the typed structs below.
+// This file turns the daemon's responses, parsed by consoleproto, into the web
+// UI's read model. The web server and templates work only with the typed
+// structs below.
 
 // Region is the web UI's read model for one display region, assembled from
 // "display status"/"display modes" responses.
@@ -18,9 +20,13 @@ type Region struct {
 	Index      int
 	Name       string    // region surface name, e.g. "main"
 	ID         string    // addressing token, e.g. "main.0"
+	Alias      string    // optional extra name, e.g. "top"
 	Controller string
 	Current    string    // current mode ID
 	Modes      []ModeRef // available modes, in advertised order
+	// Orientation is how the region's content is turned: normal, cw, flip or
+	// ccw. The daemon omits it for normal.
+	Orientation string
 }
 
 // CurrentMode returns the ModeRef for the region's active mode, or nil if the
@@ -91,6 +97,16 @@ type ModeRef struct {
 	// display strings. For the active mode these come from the region's live
 	// policy; for inactive modes, from the mode's global policy snapshot.
 	Policy map[string]string
+	// Actions are the actions the mode advertises for inputs to invoke, in
+	// its priority order (from "input actions"). Empty when it has none.
+	Actions []ModeAction
+}
+
+// ModeAction is one action a mode advertises: its ID, as bindings name it,
+// and its label.
+type ModeAction struct {
+	ID    string
+	Label string
 }
 
 // Cat returns the mode's category, defaulting to "General" when unset. Used as
@@ -120,20 +136,54 @@ func (m *ModeRef) EditFields() []EditField {
 	return fields
 }
 
-// Option describes one configurable policy option of a mode, from the
-// "display modes" per-option metadata line. Type is one of string/int/float/
-// bool. Allowed, when non-empty, enumerates the valid values (an enum), which
-// the editor renders as a select; otherwise the editor renders a typed input.
+// FieldGroup is one tab of a mode's option editor: the mode's own options,
+// or the options of one framework feature every mode carries.
+type FieldGroup struct {
+	// Name is the tab's label: "Options" for the mode's own, else the
+	// feature's group as the daemon reports it.
+	Name   string
+	Fields []EditField
+}
+
+// ownOptionsTab labels the tab of a mode's own options.
+const ownOptionsTab = "Options"
+
+// FieldGroups is EditFields split into tabs, in the order the daemon lists
+// the options: the mode's own come first, then each feature's. A mode with no
+// own options has no "Options" tab. Nil when the mode advertises no options.
+func (m *ModeRef) FieldGroups() []FieldGroup {
+	var groups []FieldGroup
+	index := map[string]int{}
+	for _, f := range m.EditFields() {
+		name := f.Group
+		if name == "" {
+			name = ownOptionsTab
+		}
+		i, ok := index[name]
+		if !ok {
+			i = len(groups)
+			index[name] = i
+			groups = append(groups, FieldGroup{Name: name})
+		}
+		groups[i].Fields = append(groups[i].Fields, f)
+	}
+	return groups
+}
+
+// Option describes one configurable policy option of a mode. Type is one of
+// string/int/float/bool. Allowed, when non-empty, enumerates the valid values
+// (an enum), which the editor renders as a select; otherwise the editor
+// renders a typed input.
 type Option struct {
 	Key     string
 	Type    string
 	Default string
 	Summary string
 	Allowed []string
+	// Group is the framework feature an option every mode carries belongs to
+	// (e.g. "Border"), as the daemon reports it; empty for the mode's own.
+	Group string
 }
-
-// isEnum reports whether the option should render as a select.
-func (o Option) isEnum() bool { return len(o.Allowed) > 0 }
 
 // RegionGeom is one region's placement rectangle in virtual-display coordinates,
 // from "display geometry".
@@ -153,201 +203,124 @@ type Geometry struct {
 	Regions  []RegionGeom
 }
 
-// parseField extracts tokens of the form key=value from a protocol line. Values
-// may be Go-quoted strings (e.g. name="left-aux") which are unquoted, or bare
-// tokens (e.g. mode=clock). It returns a map of key to value. Comma-separated
-// list values (e.g. modes=a,b,c) are returned verbatim for the caller to split.
-func parseFields(line string) map[string]string {
-	fields := make(map[string]string)
-	for _, tok := range splitTokens(line) {
-		eq := strings.IndexByte(tok, '=')
-		if eq < 0 {
-			continue
-		}
-		key := tok[:eq]
-		val := tok[eq+1:]
-		if len(val) > 0 && val[0] == '"' {
-			if unq, err := strconv.Unquote(val); err == nil {
-				val = unq
-			}
-		}
-		fields[key] = val
-	}
-	return fields
-}
-
-// splitTokens splits a line into whitespace-separated tokens, but keeps
-// double-quoted spans (including spaces) together so that key="a b c" is one
-// token. Escaped quotes inside a quoted span are respected.
-func splitTokens(line string) []string {
-	var tokens []string
-	var sb strings.Builder
-	inQuote := false
-	escaped := false
-	flush := func() {
-		if sb.Len() > 0 {
-			tokens = append(tokens, sb.String())
-			sb.Reset()
-		}
-	}
-	for _, r := range line {
-		switch {
-		case escaped:
-			sb.WriteRune(r)
-			escaped = false
-		case r == '\\':
-			sb.WriteRune(r)
-			escaped = true
-		case r == '"':
-			sb.WriteRune(r)
-			inQuote = !inQuote
-		case (r == ' ' || r == '\t') && !inQuote:
-			flush()
-		default:
-			sb.WriteRune(r)
-		}
-	}
-	flush()
-	return tokens
-}
-
-// parseStatus parses a "display status" response into regions. Each region line
-// looks like:
-//
-//	region=main.0 name="main" controller=st7789 mode=clock modes=clock,dashboard
-//
-// The leading bare "OK" line and any non-region lines are ignored.
-func parseStatus(lines []string) []Region {
+// regionsFrom builds the region list from a "display status" response. A
+// region the daemon sends without a name is named after its surface, and one
+// without an orientation is normal.
+func regionsFrom(rows []consoleproto.RegionRow) []Region {
 	var regions []Region
-	for _, raw := range lines {
-		line := strings.TrimSpace(raw)
-		if !strings.HasPrefix(line, "region=") {
-			continue
-		}
-		f := parseFields(line)
+	for _, row := range rows {
 		r := Region{
-			ID:         f["region"],
-			Name:       f["name"],
-			Controller: f["controller"],
-			Current:    f["mode"],
+			Index:       row.ID.Index(),
+			Name:        row.Name,
+			ID:          string(row.ID),
+			Alias:       row.Alias,
+			Controller:  row.Controller,
+			Current:     row.Mode,
+			Orientation: row.Orientation,
 		}
-		r.Index = indexFromID(r.ID)
+		if r.Orientation == "" {
+			r.Orientation = "normal"
+		}
 		if r.Name == "" {
-			r.Name = surfaceFromID(r.ID)
+			r.Name = row.ID.Surface()
 		}
-		if modes := f["modes"]; modes != "" {
-			for _, m := range strings.Split(modes, ",") {
-				m = strings.TrimSpace(m)
-				if m != "" {
-					r.Modes = append(r.Modes, ModeRef{ID: m})
-				}
-			}
+		for _, m := range row.Modes {
+			r.Modes = append(r.Modes, ModeRef{ID: m})
 		}
 		regions = append(regions, r)
 	}
 	return regions
 }
 
-// parseModes parses a "display modes" response, enriching each region's mode
-// list with Title/Summary metadata. The response is region-grouped:
-//
-//	region=main.0 name="main" controller=st7789 current=clock
-//	  mode=clock title="Clock" scope=any summary="A clock."
-//	  mode=dashboard title="Dashboard" summary="System dashboard."
-//
-// It returns a map keyed by region ID (e.g. "main.0") to the ordered mode refs.
-// Each mode line may be followed by indented "option=" lines carrying the
-// option metadata (key/type/default/summary/allowed) used to build the editor.
-func parseModes(lines []string) map[string][]ModeRef {
-	out := make(map[string][]ModeRef)
-	var currentID string
-	for _, raw := range lines {
-		line := strings.TrimSpace(raw)
-		switch {
-		case strings.HasPrefix(line, "region="):
-			f := parseFields(line)
-			currentID = f["region"]
-			if _, ok := out[currentID]; !ok {
-				out[currentID] = nil
+// modesFrom maps each region ID in a "display modes" response to its modes,
+// with their metadata and options, in advertised order.
+func modesFrom(table []consoleproto.ModeRegion) map[string][]ModeRef {
+	out := make(map[string][]ModeRef, len(table))
+	for _, r := range table {
+		var modes []ModeRef
+		for _, m := range r.Modes {
+			ref := ModeRef{ID: m.ID, Title: m.Title, Category: m.Category, Summary: m.Summary}
+			for _, o := range m.Options {
+				ref.Options = append(ref.Options, Option{Key: o.Key, Type: o.Type, Default: o.Default, Summary: o.Summary, Allowed: o.Allowed, Group: o.Group})
 			}
-		case strings.HasPrefix(line, "mode="):
-			if currentID == "" {
-				continue
-			}
-			f := parseFields(line)
-			out[currentID] = append(out[currentID], ModeRef{
-				ID:       f["mode"],
-				Title:    f["title"],
-				Category: f["category"],
-				Summary:  f["summary"],
-			})
-		case strings.HasPrefix(line, "option="):
-			// Attach to the most recently added mode of the current region.
-			if currentID == "" {
-				continue
-			}
-			modes := out[currentID]
-			if len(modes) == 0 {
-				continue
-			}
-			f := parseFields(line)
-			opt := Option{
-				Key:     f["option"],
-				Type:    f["type"],
-				Default: f["default"],
-				Summary: f["summary"],
-			}
-			if a := strings.TrimSpace(f["allowed"]); a != "" {
-				for _, v := range strings.Split(a, ",") {
-					if v = strings.TrimSpace(v); v != "" {
-						opt.Allowed = append(opt.Allowed, v)
-					}
-				}
-			}
-			modes[len(modes)-1].Options = append(modes[len(modes)-1].Options, opt)
-			out[currentID] = modes
+			modes = append(modes, ref)
 		}
+		out[string(r.ID)] = modes
 	}
 	return out
 }
 
-// parseGeometry parses a "display geometry" response:
-//
-//	OK
-//	  virtual w=320 h=240
-//	  region=main.0 index=0 name="main" x=0 y=0 w=240 h=240
-func parseGeometry(lines []string) Geometry {
-	var geo Geometry
-	for _, raw := range lines {
-		line := strings.TrimSpace(raw)
-		switch {
-		case strings.HasPrefix(line, "virtual "):
-			f := parseFields(line)
-			geo.VirtualW = atoiDefault(f["w"], 0)
-			geo.VirtualH = atoiDefault(f["h"], 0)
-		case strings.HasPrefix(line, "region="):
-			f := parseFields(line)
-			g := RegionGeom{
-				Index: atoiDefault(f["index"], indexFromID(f["region"])),
-				Name:  f["name"],
-				X:     atoiDefault(f["x"], 0),
-				Y:     atoiDefault(f["y"], 0),
-				W:     atoiDefault(f["w"], 0),
-				H:     atoiDefault(f["h"], 0),
-			}
-			if g.Name == "" {
-				g.Name = surfaceFromID(f["region"])
-			}
-			geo.Regions = append(geo.Regions, g)
+// geometryFrom builds the geometry from a "display geometry" response. A
+// region without a name is named after its surface.
+func geometryFrom(g consoleproto.Geometry) Geometry {
+	geo := Geometry{VirtualW: g.VirtualW, VirtualH: g.VirtualH}
+	for _, r := range g.Regions {
+		rg := RegionGeom{Index: r.Index, Name: r.Name, X: r.X, Y: r.Y, W: r.W, H: r.H}
+		if rg.Name == "" {
+			rg.Name = r.ID.Surface()
 		}
+		geo.Regions = append(geo.Regions, rg)
 	}
 	return geo
 }
 
-// mergeModes enriches regions (from parseStatus) with the richer mode metadata
-// from parseModes, matching by region ID. Modes present in status but missing
-// from the modes map keep their bare ID. Order follows the modes map when
-// available, otherwise the status order.
+// Screen is one physical screen of the panel, the space a layout preset
+// slices, from "display screens".
+type Screen struct {
+	Name string
+	W    int
+	H    int
+	// Orientation is the screen's current orientation and Pending the one
+	// waiting for a restart. Both are empty when the daemon does not report them.
+	Orientation string
+	Pending     string
+}
+
+// orientationLabels are the display labels of the orientation values the
+// daemon advertises. A value without a label is shown as itself.
+var orientationLabels = map[string]string{
+	"normal": "0°",
+	"cw":     "90° cw",
+	"flip":   "180°",
+	"ccw":    "90° ccw",
+}
+
+// OrientationOption is one entry of an orientation select.
+type OrientationOption struct{ Value, Label string }
+
+// orientationOptions pairs each advertised orientation value with its label.
+func orientationOptions(values []string) []OrientationOption {
+	out := make([]OrientationOption, 0, len(values))
+	for _, v := range values {
+		label, ok := orientationLabels[v]
+		if !ok {
+			label = v
+		}
+		out = append(out, OrientationOption{Value: v, Label: label})
+	}
+	return out
+}
+
+// Wanted is the orientation the screen will have after a restart.
+func (s Screen) Wanted() string {
+	if s.Pending != "" {
+		return s.Pending
+	}
+	return s.Orientation
+}
+
+// screensFrom builds the screen list from a "display screens" response.
+func screensFrom(rows []consoleproto.ScreenRow) []Screen {
+	var out []Screen
+	for _, s := range rows {
+		out = append(out, Screen{Name: s.Name, W: s.W, H: s.H, Orientation: s.Orientation, Pending: s.Pending})
+	}
+	return out
+}
+
+// mergeModes enriches regions (from regionsFrom) with the richer mode metadata
+// from modesFrom, matching by region ID. Modes present in status but missing
+// from the modes map keep their bare ID.
 func mergeModes(regions []Region, modesByID map[string][]ModeRef) []Region {
 	for i := range regions {
 		rich, ok := modesByID[regions[i].ID]
@@ -359,63 +332,16 @@ func mergeModes(regions []Region, modesByID map[string][]ModeRef) []Region {
 	return regions
 }
 
-// indexFromID extracts the trailing index from a region ID like "main.0" -> 0.
-// Returns 0 if not parseable.
-func indexFromID(id string) int {
-	dot := strings.LastIndexByte(id, '.')
-	if dot < 0 {
-		return 0
-	}
-	return atoiDefault(id[dot+1:], 0)
-}
-
-// surfaceFromID extracts the surface name from a region ID like "main.0" -> "main".
-func surfaceFromID(id string) string {
-	dot := strings.LastIndexByte(id, '.')
-	if dot < 0 {
-		return id
-	}
-	return id[:dot]
-}
-
-func atoiDefault(s string, def int) int {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return def
-	}
-	n, err := strconv.Atoi(s)
-	if err != nil {
-		return def
-	}
-	return n
-}
-
-// parsePolicy parses a "display policy <region>" response into a flat map of
-// option key to its current value as a display string. The response is a single
-// line in one of two forms:
-//
-//	OK mode=<id> {"fit":"scale","style":""}
-//	OK {"fit":"scale"}
-//
-// Values decode from JSON (strings, numbers, bools) and are normalized to the
-// string forms the editor and the daemon's key=value apply path expect: bools as
-// "true"/"false", integral numbers without a decimal point. Returns an empty map
-// if no JSON object is present.
-func parsePolicy(lines []string) map[string]string {
+// policyValues turns a "display policy" response into a flat map of option
+// key to its current value as a display string. Values decode from JSON
+// (strings, numbers, bools) and are normalized to the string forms the editor
+// and the daemon's key=value apply path expect: bools as "true"/"false",
+// integral numbers without a decimal point. Returns an empty map when the
+// response holds no JSON object.
+func policyValues(p consoleproto.ModePolicy) map[string]string {
 	out := make(map[string]string)
-	if len(lines) == 0 {
-		return out
-	}
-	line := strings.TrimSpace(lines[0])
-	// Locate the embedded JSON object.
-	brace := strings.IndexByte(line, '{')
-	if brace < 0 {
-		return out
-	}
-	raw := line[brace:]
-
 	var parsed map[string]any
-	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+	if err := json.Unmarshal(p.JSON, &parsed); err != nil {
 		return out
 	}
 	for k, v := range parsed {

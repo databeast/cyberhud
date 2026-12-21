@@ -14,28 +14,25 @@ cyberhudctl display set 0 system
 
 The system mode gathers host information from the operating system and renders it as a multi-row text display showing hostname, OS architecture, uptime, and IP addresses. Each row is sized down from the default font tier until it fits the panel width, so values are never cut short with an ellipsis.
 
-The display is static between cache-key evaluations. It redraws when the policy changes or the region refreshes.
+The view is rebuilt on every render tick, and a frame identical to the one on the panel is not sent to the hardware again.
 
 The data sources are system APIs: `os.Hostname()` for the hostname, `runtime.GOOS/GOARCH` for OS info, `/proc/uptime` for uptime (Linux-only; shows "n/a" elsewhere), and `net.Interfaces()` for IP addresses of active non-loopback interfaces. When no IP addresses are available (no active network interfaces), the mode displays "IP: (none)" as a placeholder.
 
-The `style` option selects a registered style. Style names have the form `<capability>-<W>x<H>-<variant>`, where the variant is:
+The `substyle` option picks the presentation:
 
 - **default**: hostname, OS/architecture, uptime, and every active IP address as separate rows, with a health glyph in the corner. A balanced overview suitable for most panel sizes.
 - **compact**: hostname and primary address only, as one dense line on short strips or a centred two-line block on larger panels.
 
-A style name without a variant suffix (e.g. `color-fast-240x240`) picks default or compact from the panel size. Leaving `style` empty lets the mode pick the best style for the panel.
+With a sub-style set, each region draws the style of that sub-style that best fits its size and capability. Leaving `substyle` empty lets the mode pick the best style for each region.
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| style | string | Visual presentation style | | registered style name |
-| font | string | Font selection | auto | registered font ID or auto |
+--8<-- "_generated/options/system.md"
 
 Configure options via the CLI:
 
 ```sh
-cyberhudctl display system style=<value> font=<value>
+cyberhudctl display system substyle=<value>
 ```
 
 ## CLI Examples
@@ -46,22 +43,10 @@ Activate the system mode on the main region:
 cyberhudctl display set 0 system
 ```
 
-Use the compact name-tag layout on a 240×240 color panel:
+Use the compact name-tag layout:
 
 ```sh
-cyberhudctl display system style=color-fast-240x240-compact
-```
-
-Use a specific font for rendering:
-
-```sh
-cyberhudctl display system font=ascii-5x7
-```
-
-Reset font to automatic selection:
-
-```sh
-cyberhudctl display system font=auto
+cyberhudctl display system substyle=compact
 ```
 
 Query current system mode settings:
@@ -72,7 +57,7 @@ cyberhudctl display system
 
 ## Panel Compatibility
 
-The system mode is non-interactive and works on all panels. No input controls are required. On monochrome panels, all rows render in the native foreground color and the health glyph alone carries the verdict. The selected style adapts its content density to fit the available display area.
+The system mode works on all panels. No input controls are required. On monochrome panels, all rows render in the native foreground color and the health glyph alone carries the verdict. The selected style adapts its content density to fit the available display area.
 
 | Capability | Description | Behavior |
 |---|---|---|
@@ -82,6 +67,14 @@ The system mode is non-interactive and works on all panels. No input controls ar
 | GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported: accented hostname, health-tinted uptime |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported |
+
+## Actions
+
+The system mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next style | `next_style` | Switch to the next sub-style |
 
 ## Related Pages
 

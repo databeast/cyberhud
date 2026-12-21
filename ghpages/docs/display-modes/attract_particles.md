@@ -12,12 +12,9 @@ The particles mode renders drifting firefly-like particles with independent moti
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `speed` | float | Particle speed multiplier controlling how quickly individual firefly dots move across the panel | 1.0 | any valid float (0.1–10.0 recommended) |
-| `density` | float | Particle count scaling factor from sparse (0.1) to maximum particle coverage (1.0) | 0.5 | any valid float (0.1–1.0) |
-| `drift` | float | Random directional wander per frame controlling how erratically particles change heading each tick | 0.3 | any valid float (0.0–1.0) |
-| `glow` | float | Hue cycling intensity controlling how rapidly particle colors shift through the rainbow spectrum | 0.5 | any valid float (0.1–1.0) |
+--8<-- "_generated/options/attract_particles.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## Policy Fields
 

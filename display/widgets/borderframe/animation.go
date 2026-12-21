@@ -1,15 +1,16 @@
 package borderframe
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"math"
 	"time"
+
+	"github.com/databeast/cyberhud/display/mathx"
 
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// Compile-time assertion: borderframeWidget satisfies widgets.Animated.
-var _ widgets.Animated = (*borderframeWidget)(nil)
+// Compile-time assertion: Widget satisfies widgets.Animated.
+var _ widgets.Animated = (*Widget)(nil)
 
 // animationState holds the running state for all frame-driven animations.
 type animationState struct {
@@ -38,7 +39,7 @@ func hasAnimation(cfg Config) bool {
 
 // Tick advances all active animations atomically based on elapsed duration.
 // It is a no-op when no animation Config fields are active.
-func (w *borderframeWidget) Tick(elapsed time.Duration) {
+func (w *Widget) Tick(elapsed time.Duration) {
 	if !hasAnimation(w.cfg) {
 		return
 	}
@@ -69,7 +70,7 @@ func (w *borderframeWidget) Tick(elapsed time.Duration) {
 // ---------------------------------------------------------------------------
 
 // tickPulse advances pulse phase by (elapsed / PulseCycle), wrapping at 1.0.
-func (w *borderframeWidget) tickPulse(elapsed time.Duration) {
+func (w *Widget) tickPulse(elapsed time.Duration) {
 	advance := float64(elapsed) / float64(w.cfg.PulseCycle)
 	w.anim.pulsePhase += advance
 	// Wrap at 1.0.
@@ -80,7 +81,7 @@ func (w *borderframeWidget) tickPulse(elapsed time.Duration) {
 // Uses sinusoidal mapping: intensity = 0.3 + 0.7 * (0.5 + 0.5*cos(2π*phase))
 // This gives: 100% at phase 0.0, 30% at phase 0.5, back to 100% at phase 1.0.
 // When PulseCycle is zero, returns 1.0 (constant full intensity).
-func (w *borderframeWidget) pulseIntensity() float64 {
+func (w *Widget) pulseIntensity() float64 {
 	if w.cfg.PulseCycle <= 0 {
 		return 1.0
 	}
@@ -93,7 +94,7 @@ func (w *borderframeWidget) pulseIntensity() float64 {
 
 // tickScanLine advances scan position by (ScanSpeed * elapsed.Seconds()) pixels
 // along the clockwise perimeter, wrapping seamlessly at perimeter end.
-func (w *borderframeWidget) tickScanLine(elapsed time.Duration) {
+func (w *Widget) tickScanLine(elapsed time.Duration) {
 	// Determine effective perimeter in pixels.
 	perimeter := w.perimeterPixels()
 
@@ -130,7 +131,7 @@ func (w *borderframeWidget) tickScanLine(elapsed time.Duration) {
 // perimeterPixels returns the total border perimeter in pixels.
 // Perimeter = 2*(width + height) - 4*tileSize (avoid double-counting corners).
 // For a frame of cols×rows tiles: perimeter in tiles = 2*(cols+rows-2), in pixels = that * tileSize.
-func (w *borderframeWidget) perimeterPixels() int {
+func (w *Widget) perimeterPixels() int {
 	width := w.cfg.Bounds.Dx()
 	height := w.cfg.Bounds.Dy()
 	if width < 16 || height < 16 {
@@ -142,7 +143,7 @@ func (w *borderframeWidget) perimeterPixels() int {
 
 // effectiveScanLength returns the clamped ScanLength value.
 // Default 16 if zero-value; clamp to [1, perimeter].
-func (w *borderframeWidget) effectiveScanLength(perimeter int) int {
+func (w *Widget) effectiveScanLength(perimeter int) int {
 	length := w.cfg.ScanLength
 	if length == 0 {
 		length = 16
@@ -158,7 +159,7 @@ func (w *borderframeWidget) effectiveScanLength(perimeter int) int {
 // The flash cycle has two phases:
 //   - Peak phase: alpha = 1.0 for FlashDuration (default 150ms, clamped [50ms, 1000ms])
 //   - Base phase: alpha = 0.4 for the remainder of FlashInterval (default 2000ms, clamped [200ms, 10000ms])
-func (w *borderframeWidget) tickCornerFlash(elapsed time.Duration) {
+func (w *Widget) tickCornerFlash(elapsed time.Duration) {
 	interval := w.clampedFlashInterval()
 
 	w.anim.flashElapsed += elapsed
@@ -171,7 +172,7 @@ func (w *borderframeWidget) tickCornerFlash(elapsed time.Duration) {
 //   - If CornerFlash is false or CornerAccent is false, returns 1.0 (no modulation).
 //   - If flashElapsed < clampedFlashDuration: returns 1.0 (peak).
 //   - Otherwise: returns 0.4 (base).
-func (w *borderframeWidget) cornerFlashAlpha() float64 {
+func (w *Widget) cornerFlashAlpha() float64 {
 	if !w.cfg.CornerFlash || !w.cfg.CornerAccent {
 		return 1.0
 	}
@@ -185,7 +186,7 @@ func (w *borderframeWidget) cornerFlashAlpha() float64 {
 
 // clampedFlashDuration returns the effective FlashDuration clamped to [50ms, 1000ms],
 // defaulting to 150ms when the configured value is zero.
-func (w *borderframeWidget) clampedFlashDuration() time.Duration {
+func (w *Widget) clampedFlashDuration() time.Duration {
 	d := w.cfg.FlashDuration
 	if d == 0 {
 		d = 150 * time.Millisecond
@@ -195,7 +196,7 @@ func (w *borderframeWidget) clampedFlashDuration() time.Duration {
 
 // clampedFlashInterval returns the effective FlashInterval clamped to [200ms, 10000ms],
 // defaulting to 2000ms when the configured value is zero.
-func (w *borderframeWidget) clampedFlashInterval() time.Duration {
+func (w *Widget) clampedFlashInterval() time.Duration {
 	d := w.cfg.FlashInterval
 	if d == 0 {
 		d = 2000 * time.Millisecond
@@ -211,7 +212,7 @@ func (w *borderframeWidget) clampedFlashInterval() time.Duration {
 // The reveal starts from the configured origin corner (RevealOrigin, default TopLeft)
 // and traverses the perimeter clockwise. Sets revealDone when all tiles are revealed.
 // When RevealSpeed ≤ 0, SegmentReveal is treated as disabled (all tiles visible).
-func (w *borderframeWidget) tickSegmentReveal(elapsed time.Duration) {
+func (w *Widget) tickSegmentReveal(elapsed time.Duration) {
 	// RevealSpeed must be in valid range [1, 240]; the Tick guard already ensures > 0.
 	speed := mathx.Clamp(w.cfg.RevealSpeed, 1, 240)
 
@@ -231,7 +232,7 @@ func (w *borderframeWidget) tickSegmentReveal(elapsed time.Duration) {
 		w.anim.revealAccum -= interval
 	}
 
-	// Mark done when all tiles revealed — hold fully-revealed state until Configure restarts.
+	// Mark done when all tiles revealed — hold the fully-revealed state until SetConfig resets the animation.
 	if w.anim.revealedTiles >= totalTiles {
 		w.anim.revealedTiles = totalTiles
 		w.anim.revealDone = true
@@ -241,7 +242,7 @@ func (w *borderframeWidget) tickSegmentReveal(elapsed time.Duration) {
 // revealedTileCount returns the number of currently visible perimeter tiles.
 // If SegmentReveal is disabled (RevealSpeed ≤ 0) or reveal is complete,
 // returns the total perimeter tile count (all tiles visible).
-func (w *borderframeWidget) revealedTileCount() int {
+func (w *Widget) revealedTileCount() int {
 	total := w.perimeterTileCount()
 	if total <= 0 {
 		return 0
@@ -271,7 +272,7 @@ func (w *borderframeWidget) revealedTileCount() int {
 // Origin corner mapping:
 //   - TopLeft:     index 0
 //   - TopRight:    index cols-1
-//   - BottomRight: index cols+rows-3
+//   - BottomRight: index cols+rows-2, the corner tile
 //   - BottomLeft:  index 2*cols+rows-3
 func revealStartIndex(cols, rows int, origin Corner) int {
 	if cols < 2 || rows < 2 {
@@ -284,8 +285,8 @@ func revealStartIndex(cols, rows int, origin Corner) int {
 	case TopRight:
 		return cols - 1
 	case BottomRight:
-		// Top edge (cols) + right edge (rows-2) - 1 = cols + rows - 3.
-		return cols + rows - 3
+		// Top edge (cols) + right edge (rows-2) = cols + rows - 2.
+		return cols + rows - 2
 	case BottomLeft:
 		// Top edge (cols) + right edge (rows-2) + bottom-right-to-BL (cols-1) = 2*cols + rows - 3.
 		return 2*cols + rows - 3
@@ -295,7 +296,7 @@ func revealStartIndex(cols, rows int, origin Corner) int {
 }
 
 // perimeterTileCount returns the total number of perimeter tiles.
-func (w *borderframeWidget) perimeterTileCount() int {
+func (w *Widget) perimeterTileCount() int {
 	width := w.cfg.Bounds.Dx()
 	height := w.cfg.Bounds.Dy()
 	if width < 16 || height < 16 {
@@ -308,7 +309,6 @@ func (w *borderframeWidget) perimeterTileCount() int {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
 
 // clampDuration clamps d to [min, max].
 func clampDuration(d, min, max time.Duration) time.Duration {

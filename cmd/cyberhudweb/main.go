@@ -3,7 +3,9 @@
 // It is a peer to cyberhudctl: it speaks the same console Unix-domain socket
 // protocol and is just another client of the same commands. It renders a
 // server-side page showing display regions, their current and available modes,
-// and a to-scale layout of the virtual display, and lets the user switch modes.
+// and a to-scale layout of the virtual display. It lets the user switch modes,
+// set mode options, change the layout and orientation and bind inputs, and
+// save those changes to the config file.
 //
 // Security model: this is a Pi-local tool. There is no authentication — binding
 // the address is the access control ("run it or don't"). Bind to a loopback
@@ -48,7 +50,7 @@ func main() {
 	}
 }
 
-// runDumpState fetches and prints the read model for diagnostics (Task 3 demo).
+// runDumpState fetches and prints the read model for diagnostics.
 func runDumpState(f Fetcher) error {
 	st, err := f.FetchState()
 	if err != nil {

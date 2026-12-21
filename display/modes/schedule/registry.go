@@ -6,14 +6,14 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// scheduleRegistry is the per-mode StyleRegistry for the schedule display mode.
+// scheduleRegistry is the per-mode style registry for the schedule display mode.
 //
 // Schedule has one visual intent — the "what's on now" card — declared per panel
 // in the styles subpackage and listed here explicitly. Registration order
 // follows capability ordering (MonoSlow → MonoFast → GrayscaleSlow →
 // GrayscaleFast → ColorSlow → ColorFast), which also defines fitness
-// tie-breaking (first registered wins). The first entry is the default.
-var scheduleRegistry = style.NewRegistry[source.Snapshot, source.Policy](
+// tie-breaking (first registered wins).
+var scheduleRegistry = style.NewRegistry[source.View](
 	// MonoSlow
 	styles.MonoSlow128x64Style,
 	styles.MonoSlow128x128Style,

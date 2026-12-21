@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/databeast/cyberhud/display/coordinator"
+	hostport "github.com/databeast/cyberhud/runtime"
 )
 
 const (
@@ -82,54 +82,22 @@ func dedupInts(s []int) []int {
 	return out
 }
 
-// policyStore holds the cycle mode policy state with read-write lock protection.
-type policyStore struct {
-	mu     sync.RWMutex
-	policy Policy
+// controlMu protects control.
+var controlMu sync.RWMutex
+
+// control moves the other regions' modes; nil until the display is bound.
+var control hostport.ModeControl
+
+// WireControl injects the display's mode control. The daemon calls it once
+// the display is bound.
+func WireControl(c hostport.ModeControl) {
+	controlMu.Lock()
+	defer controlMu.Unlock()
+	control = c
 }
 
-// policyState holds the current cycle mode policy.
-var policyState = &policyStore{
-	policy: Policy{Interval: DefaultInterval},
-}
-
-// GetPolicy returns a copy of the current cycle mode policy.
-func GetPolicy() Policy {
-	policyState.mu.RLock()
-	defer policyState.mu.RUnlock()
-	return policyState.policy
-}
-
-// SetPolicy updates the cycle mode policy. It deduplicates Modes and Regions,
-// and enforces the 16-entry cap on Regions (truncating to the first 16).
-func SetPolicy(p Policy) {
-	p.Modes = dedup(p.Modes)
-	p.Regions = dedupInts(p.Regions)
-	if len(p.Regions) > maxRegions {
-		p.Regions = p.Regions[:maxRegions]
-	}
-	policyState.mu.Lock()
-	defer policyState.mu.Unlock()
-	policyState.policy = p
-}
-
-// globalModeStateMu protects access to globalModeState.
-var globalModeStateMu sync.RWMutex
-
-// globalModeState holds the coordinator state reference injected at startup.
-var globalModeState *coordinator.State
-
-// WireState injects the coordinator state reference. Called once at startup
-// from cmd/cyberhudd.
-func WireState(s *coordinator.State) {
-	globalModeStateMu.Lock()
-	defer globalModeStateMu.Unlock()
-	globalModeState = s
-}
-
-// getGlobalModeState returns the current coordinator state reference.
-func getGlobalModeState() *coordinator.State {
-	globalModeStateMu.RLock()
-	defer globalModeStateMu.RUnlock()
-	return globalModeState
+func getControl() hostport.ModeControl {
+	controlMu.RLock()
+	defer controlMu.RUnlock()
+	return control
 }

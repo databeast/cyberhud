@@ -20,6 +20,7 @@ package adafruit_1_14_tft_st7789
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -27,22 +28,18 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-1.14-tft",
 		Description: "Adafruit 1.14\" 240x135 Color TFT (ST7789 SPI, Newxie)",
-		Controller:  "st7789",
-		PPI:         panels.CalcPPI(240, 135, 1.14),
-		Config: driver.DriverConfig{
-			Width:   240,
-			Height:  135,
-			MADCTL:  driver.MadctlRGB | driver.MadctlMV,
-			XOffset: 40,
-			YOffset: 53,
-		},
-		// No fixed GPIO mapping — the user supplies DC (and optionally the
-		// backlight) via config overrides. This board has no reset line broken
-		// out; point RST at any spare GPIO to satisfy the driver (SWRESET handles
-		// the actual reset).
-		DCPin:  "",
-		RSTPin: "",
-		BLPin:  "",
+		Screens: []panels.Screen{{
+			Controller: "st7789",
+			Driver: driver.DriverConfig{
+				Width:   240,
+				Height:  135,
+				MADCTL:  driver.MadctlRGB | driver.MadctlMV,
+				XOffset: 40,
+				YOffset: 53,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(240, 135, 1.14),
 	})
 
 	style.RegisterAliases("adafruit-1.14-tft", map[string]string{

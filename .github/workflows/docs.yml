@@ -2,19 +2,11 @@ name: docs
 
 on:
   workflow_dispatch:
+  # No path filters: the snapshots and gallery depend on far more of the tree
+  # (renderer, widgets, fonts, panels) than a filter can list.
   push:
     branches: [ main ]
-    paths:
-      - 'ghpages/**'
-      - 'display/modes/**'
-      - 'buildtools/docsnap/**'
-      - '.github/workflows/docs.yml'
   pull_request:
-    paths:
-      - 'ghpages/**'
-      - 'display/modes/**'
-      - 'buildtools/docsnap/**'
-      - '.github/workflows/docs.yml'
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -40,8 +32,9 @@ jobs:
       - run: make generate
       - run: make collect-snapshots
       - run: make generate-gallery
+      - run: go run ./buildtools/docgen
       - run: mkdocs build --strict --config-file ghpages/mkdocs.yml
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:
           path: ghpages/site

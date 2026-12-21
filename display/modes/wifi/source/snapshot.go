@@ -39,7 +39,6 @@ type WifiData struct {
 	SSID              string  // network name, max 32 chars
 	SignalStrength    int     // dBm, -100 to 0
 	SignalUnavailable bool    // no usable signal reading
-	LinkQuality       int     // 0-100 percentage
 	IPAddress         string  // IPv4 address string
 	Frequency         float64 // GHz
 	Channel           int     // derived from Frequency via frequencyToChannel

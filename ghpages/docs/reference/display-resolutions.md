@@ -6,9 +6,9 @@ CyberHUD supports a range of display panels spanning monochrome OLEDs, color LCD
 
 | Resolution | Aspect Ratio | Color Depth | Pixel Format | Refresh Model |
 |-----------|--------------|-------------|--------------|---------------|
-| 128×32 | 4:1 | 1-bit | Mono packed | Deferred |
-| 128×64 | 2:1 | 1-bit | Mono packed | Deferred |
-| 128×128 | 1:1 | 1-bit | Mono packed | Deferred |
+| 128×32 | 4:1 | 1-bit | Mono packed | Continuous |
+| 128×64 | 2:1 | 1-bit | Mono packed | Continuous |
+| 128×128 | 1:1 | 1-bit | Mono packed | Continuous |
 | 128×128 | 1:1 | RGB565 | RGB565 | Continuous |
 | 160×80 | 2:1 | RGB565 | RGB565 | Continuous |
 | 160×128 | 5:4 | RGB565 | RGB565 | Continuous |
@@ -23,7 +23,6 @@ CyberHUD supports a range of display panels spanning monochrome OLEDs, color LCD
 | 212×104 | ~2:1 | 1-bit | Mono packed | Deferred |
 | 296×128 | ~2.3:1 | 1-bit / 2-bit | Mono packed | Deferred |
 | 400×300 | 4:3 | 1-bit / 2-bit | Mono packed | Deferred |
-| 480×800 | 5:3 | 1-bit / 2-bit | Mono packed | Deferred |
 | 800×480 | 5:3 | 1-bit / 2-bit | Mono packed | Deferred |
 
 !!! note "Square displays"
@@ -35,8 +34,8 @@ When a panel is configured with rotation (via `rotate` or `orientation` config f
 
 | Resolution | Aspect Ratio | Color Depth | Pixel Format | Refresh Model | Source |
 |-----------|--------------|-------------|--------------|---------------|--------|
-| 32×128 | 1:4 | 1-bit | Mono packed | Deferred | 128×32 |
-| 64×128 | 1:2 | 1-bit | Mono packed | Deferred | 128×64 |
+| 32×128 | 1:4 | 1-bit | Mono packed | Continuous | 128×32 |
+| 64×128 | 1:2 | 1-bit | Mono packed | Continuous | 128×64 |
 | 80×160 | 1:2 | RGB565 | RGB565 | Continuous | 160×80 |
 | 128×160 | 4:5 | RGB565 | RGB565 | Continuous | 160×128 |
 | 104×212 | ~1:2 | 1-bit | Mono packed | Deferred | 212×104 |
@@ -56,6 +55,6 @@ When a panel is configured with rotation (via `rotate` or `orientation` config f
 | **Resolution** | Width × Height in pixels |
 | **Aspect Ratio** | Display aspect ratio (marked "variable" for non-standard e-ink panels) |
 | **Color Depth** | Bits per pixel — 1-bit (monochrome), 2-bit (grayscale e-ink), RGB565 (16-bit color), RGB666 (18-bit), or RGB888 (24-bit) |
-| **Pixel Format** | Internal pixel buffer format used by the rendering pipeline |
+| **Pixel Format** | The format the panel receives. The rendering pipeline always draws into an RGBA buffer and the driver converts it |
 | **Refresh Model** | **Continuous** for LCD/OLED (frame-by-frame updates) or **Deferred** for e-ink (full-panel refresh) |
 | **Source** | (Portrait table only) The native landscape resolution this target is derived from |

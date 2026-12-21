@@ -3,6 +3,9 @@ package waveshare_triple_screen
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/st7735s"
+	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -10,22 +13,16 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "waveshare-triple-screen",
 		Description: "Waveshare Zero LCD HAT A triple-screen (main 1.3in ST7789 + dual 0.96in ST7735S)",
-		Controller:  "virtual",
-		Virtual: []panels.Screen{
+		Screens: []panels.Screen{
 			{
-				Index:       0,
-				Name:        "main",
-				Controller:  "st7789",
-				SPI:         "SPI1.0",
-				DefaultMode: "menu",
-				Config:      driver.DriverConfig{Width: 240, Height: 240, MADCTL: driver.MadctlMX},
-				DCPin:       panels.GPIO22,
-				RSTPin:      panels.GPIO27,
-				BLPin:       panels.GPIO19,
-				XPosition:   80,
-				YPosition:   0,
-				MirrorX:     true,
-				PPI:         panels.CalcPPI(240, 240, 1.3),
+				Name:       "main",
+				Controller: "st7789",
+				Wiring:     panels.Wiring{SPI: panels.SPI(1, 0), DC: panels.GPIO22, RST: panels.GPIO27, BL: panels.GPIO19},
+				Policy:     panels.ModePolicy{Default: "menu"},
+				Driver:     driver.DriverConfig{Width: 240, Height: 240, MADCTL: driver.MadctlMX},
+				Position:   &panels.Position{X: 80, Y: 0},
+				MirrorX:    true,
+				PPI:        panels.CalcPPI(240, 240, 1.3),
 				Orientations: map[driver.Orientation]driver.OrientationConfig{
 					driver.OrientationNormal: {MADCTL: driver.MadctlMX, MirrorX: true},
 					driver.OrientationFlip:   {MADCTL: driver.MadctlMY, YOffset: 80, MirrorX: true},
@@ -34,45 +31,42 @@ func init() {
 				},
 			},
 			{
-				Index:       1,
-				Name:        "left-aux",
-				Controller:  "st7735s",
-				SPI:         "SPI0.0",
-				DefaultMode: "stemma",
-				Config:      driver.DriverConfig{Width: 160, Height: 80, MADCTL: driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR, XOffset: 1, YOffset: 26, InvertColors: true},
-				DCPin:       panels.GPIO4,
-				RSTPin:      panels.GPIO24,
-				BLPin:       panels.GPIO13,
-				XPosition:   0,
-				YPosition:   0,
-				Rotation:    90,
-				PPI:         panels.CalcPPI(160, 80, 0.96),
+				Name:       "left-aux",
+				Controller: "st7735s",
+				Wiring:     panels.Wiring{SPI: panels.SPI(0, 0), DC: panels.GPIO4, RST: panels.GPIO24, BL: panels.GPIO13},
+				Policy:     panels.ModePolicy{Default: "stemma"},
+				Driver:     driver.DriverConfig{Width: 160, Height: 80, MADCTL: driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR, XOffset: 1, YOffset: 26, InvertColors: true},
+				Position:   &panels.Position{X: 0, Y: 0},
+				Rotation:   panels.Rot90,
+				PPI:        panels.CalcPPI(160, 80, 0.96),
 				Orientations: map[driver.Orientation]driver.OrientationConfig{
 					driver.OrientationNormal: {MADCTL: driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR, XOffset: 1, YOffset: 26},
 					driver.OrientationFlip:   {MADCTL: driver.MadctlMX | driver.MadctlMV | driver.MadctlBGR, XOffset: 1, YOffset: 26},
 				},
 			},
 			{
-				Index:       2,
-				Name:        "right-aux",
-				Controller:  "st7735s",
-				SPI:         "SPI0.1",
-				DefaultMode: "gpio",
-				Config:      driver.DriverConfig{Width: 160, Height: 80, MADCTL: driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR, XOffset: 1, YOffset: 26, InvertColors: true},
-				DCPin:       panels.GPIO5,
-				RSTPin:      panels.GPIO23,
-				BLPin:       panels.GPIO12,
-				XPosition:   320,
-				YPosition:   0,
-				Rotation:    90,
-				PPI:         panels.CalcPPI(160, 80, 0.96),
+				Name:       "right-aux",
+				Controller: "st7735s",
+				Wiring:     panels.Wiring{SPI: panels.SPI(0, 1), DC: panels.GPIO5, RST: panels.GPIO23, BL: panels.GPIO12},
+				Policy:     panels.ModePolicy{Default: "gpio"},
+				Driver:     driver.DriverConfig{Width: 160, Height: 80, MADCTL: driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR, XOffset: 1, YOffset: 26, InvertColors: true},
+				Position:   &panels.Position{X: 320, Y: 0},
+				Rotation:   panels.Rot90,
+				PPI:        panels.CalcPPI(160, 80, 0.96),
 				Orientations: map[driver.Orientation]driver.OrientationConfig{
 					driver.OrientationNormal: {MADCTL: driver.MadctlMY | driver.MadctlMV | driver.MadctlBGR, XOffset: 1, YOffset: 26},
 					driver.OrientationFlip:   {MADCTL: driver.MadctlMX | driver.MadctlMV | driver.MadctlBGR, XOffset: 1, YOffset: 26},
 				},
 			},
 		},
-		Inputs: panels.InputPins{Key1: panels.GPIO25, Key2: panels.GPIO26},
+		Inputs: []input.Input{
+			{ID: input.But1, Label: "KEY1", Pin: panels.GPIO25},
+			{ID: input.But2, Label: "KEY2", Pin: panels.GPIO26},
+		},
+
+		// The main screen is on SPI1 (/dev/spidev1.0), which the Raspberry Pi
+		// does not enable by default.
+		BootConfig: []string{"dtoverlay=spi1-1cs"},
 	})
 
 	// Per-screen aliases (compound keys)

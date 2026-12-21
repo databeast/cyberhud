@@ -1,20 +1,21 @@
 package gpio_control
 
 import (
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/gpio_control/source"
-	"github.com/databeast/cyberhud/display/region/modehints"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
 	displaymodes.RegisterFactory("gpio-control", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the GPIO Control mode.
+// instance implements modeapi.ModeInstance for the GPIO Control mode.
 type instance struct {
 	hints  textlayout.TextHints
 	mgr    interface{ Snapshot() []gpiomgr.PinState }
@@ -22,9 +23,9 @@ type instance struct {
 	topRow int
 }
 
-func newInstance() displaymodes.ModeInstance {
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
 	return &instance{
-		hints: initialHints(),
+		hints: env.Hints,
 		mgr:   source.GPIOControlManager(), // self-sourced from package singleton
 	}
 }
@@ -37,20 +38,17 @@ func (i *instance) Activate() {
 	}
 }
 
-func (i *instance) Deactivate() {
-	source.SetGPIOControlManager(nil)
-}
-
-func (i *instance) ActionHandler() action.Handler { return instanceHandler{i} }
+// Deactivate holds nothing to release: the GPIO manager is the daemon's,
+// shared with the gpio mode, and must stay wired for the next instance.
+func (i *instance) Deactivate() {}
 
 func (i *instance) BuildView() style.ViewData {
 	pins := i.pins()
-	// Update the shared snapshot so the action handler can read it for Toggle.
-	source.SetSnapshot(pins)
 	vd := BuildView(pins, i.hints, i.cursor)
 	// Apply scroll state clamping.
-	maxVisible := textlayout.MaxVisibleRows(i.hints, 0)
-	i.cursor, i.topRow = style.ClampList(i.cursor, i.topRow, maxVisible, len(vd.Items))
+	ctx := style.NewStyleContext(i.hints, style.NoDecor())
+	maxVisible := ctx.Layout(0).MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	i.cursor, i.topRow = modekit.ClampList(i.cursor, i.topRow, maxVisible, len(vd.Text.Rows))
 	vd.Cursor = style.CursorAt(i.cursor)
 	vd.TopRow = i.topRow
 
@@ -63,11 +61,4 @@ func (i *instance) pins() []gpiomgr.PinState {
 		return nil
 	}
 	return i.mgr.Snapshot()
-}
-
-func initialHints() textlayout.TextHints {
-	if h, ok := modehints.Current(); ok {
-		return h
-	}
-	return textlayout.TextHints{}
 }

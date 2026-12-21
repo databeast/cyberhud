@@ -13,7 +13,7 @@ const (
 	// pixel-level scrolling.
 	SurfaceFast SurfaceClass = iota
 
-	// SurfaceSlow is a slow-refresh panel (slow refresh) that requires full-page
+	// SurfaceSlow is a slow-refresh panel that requires full-page
 	// transitions rather than continuous scrolling.
 	SurfaceSlow
 )
@@ -25,8 +25,7 @@ const (
 //   - otherwise → SurfaceFast
 //   - zero-value / unavailable hints → SurfaceFast
 func ClassifySurface(hints textlayout.TextHints) SurfaceClass {
-	switch hints.Capability {
-	case textlayout.CapMonoSlow, textlayout.CapGrayscaleSlow, textlayout.CapColorSlow:
+	if hints.Capability.Valid() && !hints.Capability.Fast() {
 		return SurfaceSlow
 	}
 	if hints.PreferEventRefresh {

@@ -25,35 +25,26 @@ type Config struct {
 	Background color.RGBA      // Fill color (zero value → opaque black)
 }
 
-func init() {
-	widgets.Register("sparkline", func() widgets.Described {
-		return &sparklineWidget{}
-	})
-}
-
-// sparklineWidget is the persistent instance satisfying Renderable, Described, and Configurable.
-type sparklineWidget struct {
+// Widget is the persistent instance satisfying Renderable and Informer.
+type Widget struct {
 	cfg   Config
 	opts  widgets.OptionSet
 	cache widgets.RenderCache[Config, widgets.Sprite]
 }
 
-// New creates a sparkline Widget_Instance satisfying Renderable, Described, and Configurable.
-// It accepts optional functional options such as WithCaching and WithLabel.
-func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
-	optSet := widgets.ApplyOptions(opts...)
-	w := &sparklineWidget{
+// New creates a sparkline Widget satisfying Renderable and Informer.
+// It accepts optional functional options such as WithLabel.
+func New(cfg Config, opts ...widgets.Option) *Widget {
+	w := &Widget{
 		cfg:  cfg,
-		opts: optSet,
+		opts: widgets.ApplyOptions(opts...),
 	}
-	if optSet.CachingEnabled {
-		w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
-	}
+	w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
 	return w
 }
 
 // RenderFrame implements the widgets.Renderable interface.
-func (w *sparklineWidget) RenderFrame() *widgets.Sprite {
+func (w *Widget) RenderFrame() *widgets.Sprite {
 	if w.cache != nil {
 		return w.cache.Render(w.cfg)
 	}
@@ -61,7 +52,7 @@ func (w *sparklineWidget) RenderFrame() *widgets.Sprite {
 }
 
 // renderSprite performs the actual rendering, producing a *widgets.Sprite.
-func (w *sparklineWidget) renderSprite(cfg Config) *widgets.Sprite {
+func (w *Widget) renderSprite(cfg Config) *widgets.Sprite {
 	sprite := Render(cfg)
 	if sprite == nil {
 		return nil
@@ -72,21 +63,12 @@ func (w *sparklineWidget) renderSprite(cfg Config) *widgets.Sprite {
 	return sprite
 }
 
-// Describe implements the widgets.Described interface.
-func (w *sparklineWidget) Describe() widgets.Descriptor {
-	return widgets.Descriptor{
-		Name:         "sparkline",
-		MinWidth:     1,
-		MinHeight:    1,
-		Capabilities: []string{},
-	}
-}
+// SlowSafe implements widgets.Informer: the widget animates, so it is not safe on a slow panel.
+func (w *Widget) SlowSafe() bool { return false }
 
-// Configure implements the widgets.Configurable interface.
-func (w *sparklineWidget) Configure(cfg interface{}) {
-	if c, ok := cfg.(Config); ok {
-		w.cfg = c
-	}
+// SetConfig replaces the widget's parameters between frames.
+func (w *Widget) SetConfig(cfg Config) {
+	w.cfg = cfg
 }
 
 // Render produces a sparkline graph bitmap based on the given configuration.
@@ -120,9 +102,9 @@ func Render(cfg Config) *widgets.Sprite {
 	}
 
 	return &widgets.Sprite{
-		Image:    img,
-		Position: cfg.Bounds.Min,
-		Label:    label,
+		Image: img,
+		Place: widgets.At(cfg.Bounds.Min),
+		Label: label,
 	}
 }
 

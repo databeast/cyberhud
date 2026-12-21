@@ -1,15 +1,13 @@
 package source
 
 import (
-	"image/color"
 	"strings"
 	"time"
 
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
-// applyTimezone converts now to the specified IANA timezone.
+// ApplyTimezone converts now to the specified IANA timezone.
 // Returns now unchanged for "", "local", or if the timezone cannot be loaded.
 func ApplyTimezone(now time.Time, tz string) time.Time {
 	if tz == "" || tz == "local" {
@@ -22,7 +20,7 @@ func ApplyTimezone(now time.Time, tz string) time.Time {
 	return now.In(loc)
 }
 
-// formatDate applies the configured timezone and returns the date in the
+// FormatDate applies the configured timezone and returns the date in the
 // configured format. Returns "" when DateFormat is "none".
 func FormatDate(now time.Time, p Policy) string {
 	t := ApplyTimezone(now, p.Timezone)
@@ -38,7 +36,7 @@ func FormatDate(now time.Time, p Policy) string {
 	}
 }
 
-// formatTime formats the current time according to the policy's TimeFormat,
+// FormatTime formats the current time according to the policy's TimeFormat,
 // ShowSeconds, Timezone, and BlinkColon settings.
 func FormatTime(now time.Time, p Policy) string {
 	t := ApplyTimezone(now, p.Timezone)
@@ -74,15 +72,6 @@ func replaceColons(s string, replacement rune) string {
 	return strings.ReplaceAll(s, ":", string(replacement))
 }
 
-// allowedFGColors lists all valid fgcolor policy values.
-var AllowedFGColors = []string{"cyan", "green", "amber", "red", "white", "none"}
-
-// resolveFGColor returns the primary RGBA for a named accent.
-// Unknown or "none" values resolve to opaque white.
-func resolveFGColor(name string) color.RGBA {
-	return sharedcolor.ResolveAccent(name)
-}
-
 // TimezoneValidator validates a timezone string. Accepts "local" as a special
 // case; otherwise requires a valid IANA timezone identifier.
 func TimezoneValidator(value string) string {
@@ -97,11 +86,10 @@ func TimezoneValidator(value string) string {
 	return ""
 }
 
-// BuildClockData formats current time fields for panel, respecting the current policy.
-//
-// Framework pattern demonstrated: data-signature change detection — produces the
-// formatted time/date/weekday strings that BuildView consumes, with timezone
-// application and conditional weekday inclusion driven by the active policy.
+// BuildData reads the host's current time and returns the clock's data for
+// policy p: the formatted time, date and weekday strings that BuildView
+// consumes, with the policy's timezone applied and the weekday included only
+// when the policy shows it.
 func BuildData(p Policy) ClockData {
 	now := host.Now()
 	t := ApplyTimezone(now, p.Timezone)

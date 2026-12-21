@@ -12,21 +12,17 @@ import (
 // this specific resolution and PPI.
 
 var GrayscaleSlow264x176Style = styleDef{
-	name: "grayscale-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 264, H: 176},
 }
 
 var GrayscaleSlow176x264Style = styleDef{
-	name: "grayscale-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264},
 }
 
 var ColorSlow264x176Style = styleDef{
-	name: "color-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 264, H: 176},
 }
 
 var ColorSlow176x264Style = styleDef{
-	name: "color-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264},
 }

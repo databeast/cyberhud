@@ -1,34 +1,19 @@
 package cycle
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
 
-var snapshotOutputDir = filepath.Join("snapshots")
-
-func TestCyclePlaceholderPNGSnapshot(t *testing.T) {
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
-
-	pngPath := testsnapshot.RenderSnapshot(t,
-		testsnapshot.WithMode("cycle"),
-		testsnapshot.WithDimensions(128, 64),
-		testsnapshot.WithDisplayCategory(testsnapshot.CategoryMono),
-		testsnapshot.WithOutputDir(snapshotOutputDir),
-		testsnapshot.WithBasename("mono-fast-128x64-placeholder"),
-		testsnapshot.WithReset(func() { SetPolicy(Policy{Interval: DefaultInterval}) }),
-	)
-	testsnapshot.VerifyAll(t, pngPath, 128, 64)
-
-	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "cycle", []string{pngPath}); err != nil {
-		t.Fatalf("failed to write gallery fragment: %v", err)
-	}
+// TestSnapshotsPNG renders the placeholder cycle shows when it has no modes
+// to run.
+func TestSnapshotsPNG(t *testing.T) {
+	snapshot.Run(t, snapshot.Mode{
+		ID:              "cycle",
+		Styles:          []snapshot.StyleInfo{{Name: "mono-fast-128x64-placeholder", Width: 128, Height: 64, Capability: style.MonoFast}},
+		GalleryFragment: true,
+		Reset:           func() { SetPolicy(Policy{Interval: DefaultInterval}) },
+	})
 }

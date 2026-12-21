@@ -12,19 +12,19 @@ func TestResolveOverrides(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve() error=%v", err)
 	}
-	if p.Config.Width != 240 || p.Config.Height != 320 {
-		t.Fatalf("unexpected size: %+v", p.Config)
+	if p.Primary().Driver.Width != 240 || p.Primary().Driver.Height != 320 {
+		t.Fatalf("unexpected size: %+v", p.Primary().Driver)
 	}
-	if p.Config.MADCTL != 0x28 {
-		t.Fatalf("unexpected MADCTL: 0x%02X", p.Config.MADCTL)
+	if p.Primary().Driver.MADCTL != 0x28 {
+		t.Fatalf("unexpected MADCTL: 0x%02X", p.Primary().Driver.MADCTL)
 	}
-	if p.Config.XOffset != 2 || p.Config.YOffset != 4 {
-		t.Fatalf("unexpected offsets: %+v", p.Config)
+	if p.Primary().Driver.XOffset != 2 || p.Primary().Driver.YOffset != 4 {
+		t.Fatalf("unexpected offsets: %+v", p.Primary().Driver)
 	}
-	if p.DCPin != "GPIO9" || p.RSTPin != "GPIO11" {
-		t.Fatalf("unexpected pin overrides: dc=%s rst=%s", p.DCPin, p.RSTPin)
+	if p.Primary().Wiring.DC != "GPIO9" || p.Primary().Wiring.RST != "GPIO11" {
+		t.Fatalf("unexpected pin overrides: dc=%s rst=%s", p.Primary().Wiring.DC, p.Primary().Wiring.RST)
 	}
-	if p.BLPin != "" {
-		t.Fatalf("expected BLPin disabled, got %q", p.BLPin)
+	if p.Primary().Wiring.BL != "" {
+		t.Fatalf("expected BLPin disabled, got %q", p.Primary().Wiring.BL)
 	}
 }

@@ -10,28 +10,29 @@ import (
 	"testing"
 	"time"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/hardware/input"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // noopInstance is a minimal ModeInstance for tests that need a factory wired
 // but don't care about rendering output.
 type noopInstance struct{ id string }
 
-func (n *noopInstance) ID() string                    { return n.id }
-func (n *noopInstance) Activate()                     {}
-func (n *noopInstance) Deactivate()                   {}
-func (n *noopInstance) ActionHandler() action.Handler { return nil }
-func (n *noopInstance) BuildView() style.ViewData     { return style.ViewData{} }
-func (n *noopInstance) RenderCacheKey() uint32        { return 0 }
+func (n *noopInstance) ID() string                { return n.id }
+func (n *noopInstance) Activate()                 {}
+func (n *noopInstance) Deactivate()               {}
+func (n *noopInstance) BuildView() style.ViewData { return style.ViewData{} }
+func (n *noopInstance) RenderCacheKey() uint32    { return 0 }
 
 // noopModeFactory returns a ModeFactory that always succeeds with a noopInstance.
 func noopModeFactory() region.ModeFactory {
-	return func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+	return func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
 		return &noopInstance{id: id}, true
 	}
 }
@@ -65,7 +66,7 @@ func TestActivatePanel_SingleScreen_NoLayout(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       nil,
 		DefaultMode:  "dashboard",
 		InputEnabled: false,
@@ -100,15 +101,15 @@ func TestActivatePanel_SingleScreen_NoLayout(t *testing.T) {
 		t.Fatalf("region mode=%q, want %q", regions[0].CurrentMode(), "dashboard")
 	}
 
-	// Verify FlushPath, RenderLoop, and ModeSwitch are not nil.
+	// Verify FlushPath, RenderLoop, and RegionManager are not nil.
 	if activation.FlushPath == nil {
 		t.Fatal("FlushPath is nil")
 	}
 	if activation.RenderLoop == nil {
 		t.Fatal("RenderLoop is nil")
 	}
-	if activation.ModeSwitch == nil {
-		t.Fatal("ModeSwitch is nil")
+	if activation.RegionManager == nil {
+		t.Fatal("RegionManager is nil")
 	}
 }
 
@@ -128,7 +129,7 @@ func TestActivatePanel_MultiScreen_NoLayout(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen1, screen2},
+		Screens:      []region.ScreenPosition{declared(screen1), declared(screen2)},
 		Layout:       nil,
 		DefaultMode:  "",
 		InputEnabled: false,
@@ -198,7 +199,7 @@ func TestActivatePanel_ExplicitLayout(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       layout,
 		DefaultMode:  "dashboard",
 		InputEnabled: true,
@@ -276,7 +277,7 @@ func TestActivatePanel_InvalidLayout_Error(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:     []region.ScreenPosition{screen},
+		Screens:     []region.ScreenPosition{declared(screen)},
 		Layout:      layout,
 		DefaultMode: "dashboard",
 		AvailModes:  []string{"dashboard", "clock"},
@@ -305,7 +306,7 @@ func TestActivatePanel_EmptyLayout_UsesDefault(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       layout,
 		DefaultMode:  "clock",
 		InputEnabled: false,
@@ -343,7 +344,7 @@ func TestActivatePanel_ModeSwitch_Functional(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       nil,
 		DefaultMode:  "dashboard",
 		InputEnabled: false,
@@ -360,15 +361,16 @@ func TestActivatePanel_ModeSwitch_Functional(t *testing.T) {
 
 	// Wire ModeFactory on all regions so SetMode can construct instances.
 	for _, r := range activation.RegionManager.Regions() {
-		r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+		r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+			id := string(mid)
 			return &noopInstance{id: id}, true
 		})
 	}
 
-	// Switch mode via ModeSwitch.
-	err = activation.ModeSwitch.Execute(region.ModeChangeCommand{Target: "default", Mode: "clock"})
-	if err != nil {
-		t.Fatalf("ModeSwitch.Execute() unexpected error: %v", err)
+	// Switch mode through the RegionManager. No render loop runs, so the
+	// switch applies now.
+	if _, err := activation.RegionManager.Switch("default", "clock", modeapi.CauseConsole); err != nil {
+		t.Fatalf("Switch() unexpected error: %v", err)
 	}
 
 	regions := activation.RegionManager.Regions()
@@ -387,7 +389,7 @@ func TestActivatePanel_InputFocus_DefaultRegion(t *testing.T) {
 	}
 
 	config := region.PanelActivationConfig{
-		Screens:      []region.ScreenPosition{screen},
+		Screens:      []region.ScreenPosition{declared(screen)},
 		Layout:       nil,
 		DefaultMode:  "dashboard",
 		InputEnabled: true,
@@ -1323,7 +1325,7 @@ func TestSetMode_UnregisteredMode(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error for unregistered mode")
 	}
-	if !strings.Contains(err.Error(), "is not registered") {
+	if !strings.Contains(err.Error(), "unknown mode") {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -1434,7 +1436,7 @@ func TestInputActiveRegion_None(t *testing.T) {
 
 // --- From: mode_switch_test.go ---
 
-func TestModeSwitch_Execute_ByName(t *testing.T) {
+func TestSwitch_ByName(t *testing.T) {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 240, 240))
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
@@ -1452,14 +1454,13 @@ func TestModeSwitch_Execute_ByName(t *testing.T) {
 
 	// Wire ModeFactory so SetMode can construct instances.
 	r, _ := rm.RegionByName("main")
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+	r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
 		return &noopInstance{id: id}, true
 	})
 
-	ms := region.NewModeSwitch(rm)
-
 	// Switch mode by name.
-	err = ms.Execute(region.ModeChangeCommand{Target: "main", Mode: "dashboard"})
+	_, err = rm.Switch("main", "dashboard", modeapi.CauseConsole)
 	if err != nil {
 		t.Fatalf("Execute by name: %v", err)
 	}
@@ -1469,7 +1470,7 @@ func TestModeSwitch_Execute_ByName(t *testing.T) {
 	}
 }
 
-func TestModeSwitch_Execute_ByNameCaseInsensitive(t *testing.T) {
+func TestSwitch_ByNameCaseInsensitive(t *testing.T) {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 240, 240))
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
@@ -1486,10 +1487,8 @@ func TestModeSwitch_Execute_ByNameCaseInsensitive(t *testing.T) {
 	}
 	wireNoopFactory(rm)
 
-	ms := region.NewModeSwitch(rm)
-
 	// Switch mode by name with different casing.
-	err = ms.Execute(region.ModeChangeCommand{Target: "statuspanel", Mode: "dashboard"})
+	_, err = rm.Switch("statuspanel", "dashboard", modeapi.CauseConsole)
 	if err != nil {
 		t.Fatalf("Execute with lowercase name: %v", err)
 	}
@@ -1500,7 +1499,7 @@ func TestModeSwitch_Execute_ByNameCaseInsensitive(t *testing.T) {
 	}
 
 	// Also try UPPER case.
-	err = ms.Execute(region.ModeChangeCommand{Target: "STATUSPANEL", Mode: "clock"})
+	_, err = rm.Switch("STATUSPANEL", "clock", modeapi.CauseConsole)
 	if err != nil {
 		t.Fatalf("Execute with uppercase name: %v", err)
 	}
@@ -1510,7 +1509,7 @@ func TestModeSwitch_Execute_ByNameCaseInsensitive(t *testing.T) {
 	}
 }
 
-func TestModeSwitch_Execute_ByIndex(t *testing.T) {
+func TestSwitch_ByIndex(t *testing.T) {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 480, 240))
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
@@ -1532,10 +1531,8 @@ func TestModeSwitch_Execute_ByIndex(t *testing.T) {
 	}
 	wireNoopFactory(rm)
 
-	ms := region.NewModeSwitch(rm)
-
 	// Switch mode for region at index 1 (right).
-	err = ms.Execute(region.ModeChangeCommand{Target: "1", Mode: "menu"})
+	_, err = rm.Switch("1", "menu", modeapi.CauseConsole)
 	if err != nil {
 		t.Fatalf("Execute by index: %v", err)
 	}
@@ -1552,7 +1549,7 @@ func TestModeSwitch_Execute_ByIndex(t *testing.T) {
 	}
 }
 
-func TestModeSwitch_Execute_UnknownTarget(t *testing.T) {
+func TestSwitch_UnknownTarget(t *testing.T) {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 240, 240))
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
@@ -1568,10 +1565,8 @@ func TestModeSwitch_Execute_UnknownTarget(t *testing.T) {
 		t.Fatalf("Allocate: %v", err)
 	}
 
-	ms := region.NewModeSwitch(rm)
-
 	// Unknown name target.
-	err = ms.Execute(region.ModeChangeCommand{Target: "nonexistent", Mode: "clock"})
+	_, err = rm.Switch("nonexistent", "clock", modeapi.CauseConsole)
 	if err == nil {
 		t.Fatal("Execute with unknown name should return error")
 	}
@@ -1580,7 +1575,7 @@ func TestModeSwitch_Execute_UnknownTarget(t *testing.T) {
 	}
 
 	// Unknown index target.
-	err = ms.Execute(region.ModeChangeCommand{Target: "99", Mode: "clock"})
+	_, err = rm.Switch("99", "clock", modeapi.CauseConsole)
 	if err == nil {
 		t.Fatal("Execute with unknown index should return error")
 	}
@@ -1589,7 +1584,7 @@ func TestModeSwitch_Execute_UnknownTarget(t *testing.T) {
 	}
 }
 
-func TestModeSwitch_Execute_SameModeReinitialization(t *testing.T) {
+func TestSwitch_SameModeReinitialization(t *testing.T) {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 240, 240))
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
@@ -1611,10 +1606,8 @@ func TestModeSwitch_Execute_SameModeReinitialization(t *testing.T) {
 	// Dirty the surface with non-black pixels.
 	r.Surface().Clear(color.RGBA{255, 0, 0, 255})
 
-	ms := region.NewModeSwitch(rm)
-
 	// Execute with same mode as current.
-	err = ms.Execute(region.ModeChangeCommand{Target: "main", Mode: "clock"})
+	_, err = rm.Switch("main", "clock", modeapi.CauseConsole)
 	if err != nil {
 		t.Fatalf("Execute with same mode: %v", err)
 	}
@@ -1637,7 +1630,7 @@ func TestModeSwitch_Execute_SameModeReinitialization(t *testing.T) {
 	}
 }
 
-func TestModeSwitch_Execute_ModeChangeClearsSurface(t *testing.T) {
+func TestSwitch_ModeChangeClearsSurface(t *testing.T) {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 240, 240))
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
@@ -1659,10 +1652,8 @@ func TestModeSwitch_Execute_ModeChangeClearsSurface(t *testing.T) {
 	// Dirty the surface.
 	r.Surface().Clear(color.RGBA{0, 255, 0, 255})
 
-	ms := region.NewModeSwitch(rm)
-
 	// Execute mode change to a different mode.
-	err = ms.Execute(region.ModeChangeCommand{Target: "main", Mode: "dashboard"})
+	_, err = rm.Switch("main", "dashboard", modeapi.CauseConsole)
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
@@ -1685,7 +1676,7 @@ func TestModeSwitch_Execute_ModeChangeClearsSurface(t *testing.T) {
 	}
 }
 
-func TestModeSwitch_Execute_UnregisteredMode(t *testing.T) {
+func TestSwitch_UnregisteredMode(t *testing.T) {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 240, 240))
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
@@ -1707,15 +1698,13 @@ func TestModeSwitch_Execute_UnregisteredMode(t *testing.T) {
 	// Dirty the surface with non-black pixels to verify it's preserved on error.
 	r.Surface().Clear(color.RGBA{128, 64, 32, 255})
 
-	ms := region.NewModeSwitch(rm)
-
 	// Try switching to an unregistered mode.
-	err = ms.Execute(region.ModeChangeCommand{Target: "main", Mode: "unknown_mode"})
+	_, err = rm.Switch("main", "unknown_mode", modeapi.CauseConsole)
 	if err == nil {
 		t.Fatal("Execute with unregistered mode should return error")
 	}
-	if !strings.Contains(err.Error(), "not registered") {
-		t.Fatalf("error should mention 'not registered', got: %v", err)
+	if !strings.Contains(err.Error(), "unknown mode") {
+		t.Fatalf("error should mention unknown mode, got: %v", err)
 	}
 
 	// Current mode should be unchanged.
@@ -1736,7 +1725,7 @@ func TestModeSwitch_Execute_UnregisteredMode(t *testing.T) {
 	}
 }
 
-func TestModeSwitch_Execute_NonexistentRegionPreservesOtherRegions(t *testing.T) {
+func TestSwitch_NonexistentRegionPreservesOtherRegions(t *testing.T) {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 240, 240))
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
@@ -1755,10 +1744,8 @@ func TestModeSwitch_Execute_NonexistentRegionPreservesOtherRegions(t *testing.T)
 
 	r, _ := rm.RegionByName("main")
 
-	ms := region.NewModeSwitch(rm)
-
 	// Target a nonexistent region — should error without affecting existing regions.
-	err = ms.Execute(region.ModeChangeCommand{Target: "ghost", Mode: "dashboard"})
+	_, err = rm.Switch("ghost", "dashboard", modeapi.CauseConsole)
 	if err == nil {
 		t.Fatal("Execute with nonexistent region should return error")
 	}
@@ -1825,13 +1812,16 @@ func TestRegion_TextHints(t *testing.T) {
 	if hints.PixelHeight != 80 {
 		t.Fatalf("TextHints().PixelHeight=%d, want 80", hints.PixelHeight)
 	}
-	// Check default glyph metrics are populated.
-	if hints.GlyphWidth != textlayout.GlyphWidth {
-		t.Fatalf("TextHints().GlyphWidth=%d, want %d", hints.GlyphWidth, textlayout.GlyphWidth)
+	// The baseline metrics are those of a catalog resolved for the region.
+	if got, want := hints.Baseline(), resolvedBaseline(120, 80, hints.PPI); got != want {
+		t.Fatalf("TextHints().Baseline()=%+v, want %+v", got, want)
 	}
-	if hints.GlyphAdvance != textlayout.GlyphAdvance {
-		t.Fatalf("TextHints().GlyphAdvance=%d, want %d", hints.GlyphAdvance, textlayout.GlyphAdvance)
-	}
+}
+
+// resolvedBaseline is the baseline metrics of hints resolved for a w x h
+// region at ppi: what a region's hints must report.
+func resolvedBaseline(w, h int, ppi float64) tiercatalog.Entry {
+	return textlayout.Resolve(textlayout.HintSpec{Width: w, Height: h, PPI: ppi, Base: textlayout.DefaultBase()}).Baseline()
 }
 
 func TestRegion_SetMode_ClearsSurfaceToBlack(t *testing.T) {
@@ -1843,11 +1833,12 @@ func TestRegion_SetMode_ClearsSurfaceToBlack(t *testing.T) {
 	r.TestSetMode("old-mode")
 
 	// Wire a ModeFactory that returns a minimal instance.
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+	r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
 		return &noopInstance{id: id}, true
 	})
 
-	err := r.SetMode("new-mode")
+	err := region.SetModeForTesting(r, "new-mode")
 	if err != nil {
 		t.Fatalf("SetMode() returned unexpected error: %v", err)
 	}
@@ -1879,7 +1870,7 @@ func TestRegion_SetMode_PanicsWithoutFactory(t *testing.T) {
 			t.Fatal("SetMode() without ModeFactory should panic, but did not")
 		}
 	}()
-	_ = r.SetMode("clock")
+	_ = region.SetModeForTesting(r, "clock")
 }
 
 func TestRegion_HasInputFocus(t *testing.T) {
@@ -1912,10 +1903,6 @@ func TestRegion_TextHints_WithinSingleScreenWithProvider(t *testing.T) {
 	customHints := textlayout.TextHints{
 		PixelWidth:               240,
 		PixelHeight:              240,
-		GlyphWidth:               6,
-		GlyphHeight:              8,
-		GlyphAdvance:             7,
-		RowHeight:                12,
 		SupportsVerticalScroll:   false,
 		SupportsHorizontalScroll: true,
 		SupportsAutoScroll:       false,
@@ -1966,18 +1953,9 @@ func TestRegion_TextHints_WithinSingleScreenWithProvider(t *testing.T) {
 		t.Fatalf("TextHints().DefaultLineMode=%q, want %q", hints.DefaultLineMode, textlayout.LineModeClip)
 	}
 
-	// Glyph metrics should come from the screen's TextHintProvider.
-	if hints.GlyphWidth != 6 {
-		t.Fatalf("TextHints().GlyphWidth=%d, want 6", hints.GlyphWidth)
-	}
-	if hints.GlyphHeight != 8 {
-		t.Fatalf("TextHints().GlyphHeight=%d, want 8", hints.GlyphHeight)
-	}
-	if hints.GlyphAdvance != 7 {
-		t.Fatalf("TextHints().GlyphAdvance=%d, want 7", hints.GlyphAdvance)
-	}
-	if hints.RowHeight != 12 {
-		t.Fatalf("TextHints().RowHeight=%d, want 12", hints.RowHeight)
+	// Glyph metrics come from the catalog resolved for the region's own size.
+	if got, want := hints.Baseline(), resolvedBaseline(120, 80, hints.PPI); got != want {
+		t.Fatalf("TextHints().Baseline()=%+v, want %+v", got, want)
 	}
 }
 
@@ -2044,31 +2022,8 @@ func TestRegion_TextHints_SpansMultipleScreens(t *testing.T) {
 		t.Fatalf("TextHints().DefaultLineMode=%q, want %q", hints.DefaultLineMode, textlayout.LineModeTruncate)
 	}
 
-	expected := region.TestBuildCatalogHints(textlayout.TextHints{
-		PixelWidth:               280,
-		PixelHeight:              135,
-		GlyphWidth:               textlayout.GlyphWidth,
-		GlyphHeight:              textlayout.GlyphHeight,
-		GlyphAdvance:             textlayout.GlyphAdvance,
-		RowHeight:                textlayout.RowHeight,
-		SupportsVerticalScroll:   true,
-		SupportsHorizontalScroll: true,
-		SupportsAutoScroll:       true,
-		PreferEventRefresh:       false,
-		DefaultTickerDirection:   textlayout.TickerDirectionVertical,
-		DefaultLineMode:          textlayout.LineModeTruncate,
-	}, 96.0)
-	if hints.GlyphWidth != expected.GlyphWidth {
-		t.Fatalf("TextHints().GlyphWidth=%d, want %d", hints.GlyphWidth, expected.GlyphWidth)
-	}
-	if hints.GlyphHeight != expected.GlyphHeight {
-		t.Fatalf("TextHints().GlyphHeight=%d, want %d", hints.GlyphHeight, expected.GlyphHeight)
-	}
-	if hints.GlyphAdvance != expected.GlyphAdvance {
-		t.Fatalf("TextHints().GlyphAdvance=%d, want %d", hints.GlyphAdvance, expected.GlyphAdvance)
-	}
-	if hints.RowHeight != expected.RowHeight {
-		t.Fatalf("TextHints().RowHeight=%d, want %d", hints.RowHeight, expected.RowHeight)
+	if got, want := hints.Baseline(), resolvedBaseline(280, 135, hints.PPI); got != want {
+		t.Fatalf("TextHints().Baseline()=%+v, want %+v", got, want)
 	}
 }
 
@@ -2091,7 +2046,7 @@ func TestRegion_TextHints_NoTextHintProvider(t *testing.T) {
 	hints := r.TextHints()
 
 	// Should match DefaultTextHints behavior.
-	expected := region.TestBuildCatalogHints(textlayout.DefaultTextHints(image.Rect(0, 0, 200, 150)), 96.0)
+	expected := textlayout.DefaultTextHints(image.Rect(0, 0, 200, 150))
 
 	if hints.PixelWidth != expected.PixelWidth {
 		t.Fatalf("TextHints().PixelWidth=%d, want %d", hints.PixelWidth, expected.PixelWidth)
@@ -2099,11 +2054,8 @@ func TestRegion_TextHints_NoTextHintProvider(t *testing.T) {
 	if hints.PixelHeight != expected.PixelHeight {
 		t.Fatalf("TextHints().PixelHeight=%d, want %d", hints.PixelHeight, expected.PixelHeight)
 	}
-	if hints.GlyphWidth != expected.GlyphWidth {
-		t.Fatalf("TextHints().GlyphWidth=%d, want %d", hints.GlyphWidth, expected.GlyphWidth)
-	}
-	if hints.GlyphHeight != expected.GlyphHeight {
-		t.Fatalf("TextHints().GlyphHeight=%d, want %d", hints.GlyphHeight, expected.GlyphHeight)
+	if got, want := hints.Baseline(), resolvedBaseline(200, 150, hints.PPI); got != want {
+		t.Fatalf("TextHints().Baseline()=%+v, want %+v", got, want)
 	}
 	if hints.SupportsVerticalScroll != expected.SupportsVerticalScroll {
 		t.Fatalf("TextHints().SupportsVerticalScroll=%v, want %v", hints.SupportsVerticalScroll, expected.SupportsVerticalScroll)
@@ -2160,7 +2112,7 @@ func TestRegion_TextHints_NewRegionFallback(t *testing.T) {
 	}
 }
 
-// --- Render error isolation tests (Task 7.1) ---
+// --- Render error isolation tests ---
 // These tests verify requirements 7.1, 7.2, 7.3, 7.5:
 // - safeRender logs region name and panic value on panic (7.1)
 // - Render errors log region name and error value (7.2)
@@ -2176,7 +2128,7 @@ type orderedRenderer struct {
 	errorOn map[string]bool
 }
 
-func (m *orderedRenderer) Render(r *region.Region) error {
+func (m *orderedRenderer) Render(r *region.Region, _ region.LoopControl) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -2199,7 +2151,7 @@ func (m *orderedRenderer) getCalls() []string {
 }
 
 func TestSafeRender_PanicRecovery_RemainingRegionsContinue(t *testing.T) {
-	// Requirement 7.1, 7.3: When first region panics, remaining regions
+	// When first region panics, remaining regions
 	// continue rendering in allocation order.
 	renderer := &orderedRenderer{
 		panicOn: map[string]bool{"region_b": true},
@@ -2243,7 +2195,7 @@ func TestSafeRender_PanicRecovery_RemainingRegionsContinue(t *testing.T) {
 }
 
 func TestSafeRender_ErrorRecovery_RemainingRegionsContinue(t *testing.T) {
-	// Requirement 7.2, 7.3: When first region errors, remaining regions
+	// When first region errors, remaining regions
 	// continue rendering in allocation order.
 	renderer := &orderedRenderer{
 		errorOn: map[string]bool{"region_b": true},
@@ -2284,7 +2236,7 @@ func TestSafeRender_ErrorRecovery_RemainingRegionsContinue(t *testing.T) {
 }
 
 func TestSafeRender_SingleFlushAfterPanicAndError(t *testing.T) {
-	// Requirement 7.3: Exactly one Flush occurs after all regions are processed,
+	// Exactly one Flush occurs after all regions are processed,
 	// even when some regions panic or error.
 	renderer := &orderedRenderer{
 		panicOn: map[string]bool{"panicky": true},
@@ -2345,7 +2297,7 @@ func TestSafeRender_SingleFlushAfterPanicAndError(t *testing.T) {
 }
 
 func TestSafeRender_PerRegion_SingleFlushAfterFailures(t *testing.T) {
-	// Requirement 7.3 with per-region scheduling: after renderDueRegions completes
+	// With per-region scheduling: after renderDueRegions completes
 	// (with some regions panicking/erroring), exactly one flush() call is issued.
 	renderer := &orderedRenderer{
 		panicOn: map[string]bool{"panicky": true},
@@ -2426,7 +2378,7 @@ func TestSafeRender_PerRegion_SingleFlushAfterFailures(t *testing.T) {
 }
 
 func TestSafeRender_PerRegion_DeadlineAdvancesOnPanicAndError(t *testing.T) {
-	// Requirement 7.5: Failed region's deadline is advanced so it retries.
+	// A failed region's deadline is advanced so it retries.
 	renderer := &orderedRenderer{
 		panicOn: map[string]bool{"panicky": true},
 		errorOn: map[string]bool{"erroring": true},
@@ -2492,7 +2444,7 @@ func TestSafeRender_PerRegion_DeadlineAdvancesOnPanicAndError(t *testing.T) {
 }
 
 func TestSafeRender_PerRegion_FailedRegionRetriedNextCycle(t *testing.T) {
-	// Requirement 7.5: After a failure, the region is retried on its next
+	// After a failure, the region is retried on its next
 	// scheduled tick without manual intervention.
 	callCount := 0
 	failFirst := true
@@ -2548,7 +2500,7 @@ type retryTrackingRenderer struct {
 	callCount *int
 }
 
-func (r *retryTrackingRenderer) Render(reg *region.Region) error {
+func (r *retryTrackingRenderer) Render(reg *region.Region, _ region.LoopControl) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	*r.callCount++
@@ -2569,7 +2521,7 @@ type mockRenderer struct {
 	errorOn string   // if non-empty, return error for this region name
 }
 
-func (m *mockRenderer) Render(r *region.Region) error {
+func (m *mockRenderer) Render(r *region.Region, _ region.LoopControl) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -2605,10 +2557,10 @@ type mockDispatcher struct {
 
 type dispatchedEvent struct {
 	regionName string
-	event      input.Event
+	event      input.Gesture
 }
 
-func (d *mockDispatcher) Dispatch(r *region.Region, ev input.Event) {
+func (d *mockDispatcher) Dispatch(r *region.Region, ev input.Gesture, _ region.LoopControl) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.events = append(d.events, dispatchedEvent{regionName: r.Name(), event: ev})
@@ -2665,9 +2617,9 @@ func TestRenderLoop_RendersFirstFrameBeforeInput(t *testing.T) {
 	dispatcher := &mockDispatcher{}
 
 	// Pre-load input events BEFORE the loop starts.
-	events := make(chan input.Event, 10)
-	events <- input.Event{Key: input.Key1, Type: input.Press}
-	events <- input.Event{Key: input.Key2, Type: input.Press}
+	events := make(chan input.Gesture, 10)
+	events <- input.Gesture{Input: input.But1, Kind: input.Press}
+	events <- input.Gesture{Input: input.But2, Kind: input.Press}
 
 	rl := region.NewRenderLoop(rm, nil, events,
 		region.WithTickInterval(50*time.Millisecond),
@@ -2851,7 +2803,7 @@ func TestRenderLoop_InputDispatchToActiveRegion(t *testing.T) {
 	// Give input focus to "right".
 	r2.SetInputFocus(true)
 
-	events := make(chan input.Event, 10)
+	events := make(chan input.Gesture, 10)
 
 	rl := region.NewRenderLoop(rm, nil, events,
 		region.WithTickInterval(50*time.Millisecond),
@@ -2862,8 +2814,8 @@ func TestRenderLoop_InputDispatchToActiveRegion(t *testing.T) {
 	go func() {
 		// Wait for the first frame to render, then send events.
 		time.Sleep(20 * time.Millisecond)
-		events <- input.Event{Key: input.Key1, Type: input.Press}
-		events <- input.Event{Key: input.Key2, Type: input.Press}
+		events <- input.Gesture{Input: input.But1, Kind: input.Press}
+		events <- input.Gesture{Input: input.But2, Kind: input.Press}
 		// Let one tick process.
 		time.Sleep(60 * time.Millisecond)
 		rl.Stop()
@@ -3564,7 +3516,7 @@ func TestNewVirtualDisplay(t *testing.T) {
 func TestNewVirtualDisplayFromScreens(t *testing.T) {
 	t.Run("single screen", func(t *testing.T) {
 		screens := []region.ScreenPosition{
-			{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 240, 240)},
+			declared(region.ScreenPosition{Index: 0, Name: "main", Bounds: image.Rect(0, 0, 240, 240)}),
 		}
 		vd, err := region.NewVirtualDisplayFromScreens(screens)
 		if err != nil {
@@ -3578,8 +3530,8 @@ func TestNewVirtualDisplayFromScreens(t *testing.T) {
 
 	t.Run("multiple screens side by side", func(t *testing.T) {
 		screens := []region.ScreenPosition{
-			{Index: 0, Name: "left", Bounds: image.Rect(0, 0, 240, 135)},
-			{Index: 1, Name: "right", Bounds: image.Rect(240, 0, 480, 135)},
+			declared(region.ScreenPosition{Index: 0, Name: "left", Bounds: image.Rect(0, 0, 240, 135)}),
+			declared(region.ScreenPosition{Index: 1, Name: "right", Bounds: image.Rect(240, 0, 480, 135)}),
 		}
 		vd, err := region.NewVirtualDisplayFromScreens(screens)
 		if err != nil {
@@ -3593,8 +3545,8 @@ func TestNewVirtualDisplayFromScreens(t *testing.T) {
 
 	t.Run("screens with different heights", func(t *testing.T) {
 		screens := []region.ScreenPosition{
-			{Index: 0, Name: "tall", Bounds: image.Rect(0, 0, 240, 320)},
-			{Index: 1, Name: "short", Bounds: image.Rect(240, 0, 480, 135)},
+			declared(region.ScreenPosition{Index: 0, Name: "tall", Bounds: image.Rect(0, 0, 240, 320)}),
+			declared(region.ScreenPosition{Index: 1, Name: "short", Bounds: image.Rect(240, 0, 480, 135)}),
 		}
 		vd, err := region.NewVirtualDisplayFromScreens(screens)
 		if err != nil {
@@ -3618,7 +3570,7 @@ func TestNewVirtualDisplayFromScreens(t *testing.T) {
 
 	t.Run("screen with zero dimensions returns error", func(t *testing.T) {
 		screens := []region.ScreenPosition{
-			{Index: 0, Name: "bad", Bounds: image.Rect(0, 0, 0, 240)},
+			declared(region.ScreenPosition{Index: 0, Name: "bad", Bounds: image.Rect(0, 0, 0, 240)}),
 		}
 		_, err := region.NewVirtualDisplayFromScreens(screens)
 		if err == nil {

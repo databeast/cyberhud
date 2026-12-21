@@ -89,7 +89,7 @@ func paletteFor(name string, ctx style.StyleContext) palette {
 	if !ok {
 		p = palettes["sunset"]
 	}
-	if ctx.Cap().FadeStyle() == texteffect.Dissolve {
+	if texteffect.FadeStyleFor(ctx.Cap()) == texteffect.Dissolve {
 		return palette{
 			text: []stop{{0, white}}, glow: white, ghostL: white, ghostR: white,
 			cursor: white, beam: white, flash: white, accent: white,

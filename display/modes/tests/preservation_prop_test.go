@@ -102,8 +102,8 @@ func TestPreservation_WidgetRenderingDeterminism(t *testing.T) {
 		}
 
 		// Position must be identical.
-		if sprite1.Position != sprite2.Position {
-			t.Fatalf("Position mismatch: %v vs %v", sprite1.Position, sprite2.Position)
+		if sprite1.Place != sprite2.Place {
+			t.Fatalf("placement mismatch: %v vs %v", sprite1.Place, sprite2.Place)
 		}
 
 		// Image dimensions must be identical.

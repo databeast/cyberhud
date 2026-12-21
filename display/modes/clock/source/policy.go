@@ -1,32 +1,43 @@
 package source
 
 import (
-	"fmt"
+	"strings"
 
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 )
 
-// Allowed time and date format values.
-var AllowedTimeFormats = []string{"24h", "12h"}
-var AllowedDateFormats = []string{"YYYY-MM-DD", "DD-MM-YYYY", "MM-DD-YYYY", "none"}
+// TimeFormat is the clock's hour format.
+type TimeFormat string
 
-// allowedSecondsBar lists the valid seconds_bar policy values.
-var AllowedSecondsBar = []string{"none", "horizontal", "pie"}
+// DateFormat is the date row's layout; DateNone hides the row.
+type DateFormat string
+
+// SecondsBar is the style of the bar showing seconds within the minute.
+type SecondsBar string
+
+const (
+	DateNone       DateFormat = "none"
+	SecondsBarNone SecondsBar = "none"
+)
+
+// The policy's enum codecs.
+var (
+	TimeFormats = policykit.Enum[TimeFormat]("24h", "12h")
+	DateFormats = policykit.Enum[DateFormat]("YYYY-MM-DD", "DD-MM-YYYY", "MM-DD-YYYY", DateNone)
+	SecondsBars = policykit.Enum[SecondsBar](SecondsBarNone, "horizontal", "pie")
+	FGColors    = policykit.Enum(sharedcolor.StandardAccents...)
+)
 
 // Policy captures all runtime-configurable parameters for the clock mode.
-// Every field is exposed through catalog registration and CLI command handling.
 // The border frame is configured by the framework's border_* keys, not here.
-//
-// Framework pattern demonstrated: policy definition — a typed struct that serves
-// as the single source of truth for mode behavior, referenced by catalog defaults,
-// normalization, CLI handlers, and the rendering pipeline.
 type Policy struct {
-	Style       string // one of 24 registered style names
-	TimeFormat  string // "12h" or "24h"
-	DateFormat  string // "YYYY-MM-DD", "DD-MM-YYYY", "MM-DD-YYYY", or "none"
+	Substyle    string // "" (automatic) or one of the registry's sub-styles
+	TimeFormat  TimeFormat
+	DateFormat  DateFormat
 	Timezone    string // IANA timezone string or "local"
-	FGColor     string // "cyan", "green", "amber", "red", "white", "none"
-	SecondsBar  string // "none", "horizontal", "pie"
+	FGColor     sharedcolor.AccentName
+	SecondsBar  SecondsBar
 	ShowSeconds bool
 	ShowWeekday bool
 	BlinkColon  bool
@@ -34,28 +45,10 @@ type Policy struct {
 	ShowDaybar  bool // Sparkline day-progress bar
 }
 
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "show_seconds", Type: "bool", Summary: "Include seconds in the time string.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "time_format", Type: "string", Summary: "12-hour or 24-hour time display.", Default: "24h", Allowed: AllowedTimeFormats},
-		{Key: "date_format", Type: "string", Summary: "Date layout or none to hide date row.", Default: "YYYY-MM-DD", Allowed: AllowedDateFormats},
-		{Key: "timezone", Type: "string", Summary: "IANA timezone identifier or local.", Default: "local", Allowed: []string{}},
-		{Key: "show_weekday", Type: "bool", Summary: "Display the weekday name row.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "blink_colon", Type: "bool", Summary: "Animate colon on/off each second.", Default: "false", Allowed: []string{"true", "false"}},
-		{Key: "fgcolor", Type: "string", Summary: "Foreground color for time text on color panels.", Default: "cyan", Allowed: AllowedFGColors},
-		{Key: "show_led", Type: "bool", Summary: "Show LED seconds indicator when seconds digits hidden.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "seconds_bar", Type: "string", Summary: "Progress bar style showing seconds within current minute.", Default: "none", Allowed: AllowedSecondsBar},
-		{Key: "show_daybar", Type: "bool", Summary: "Show sparkline bar indicating day progress.", Default: "false", Allowed: []string{"true", "false"}},
-	}
-}
-
-// DefaultPolicy returns the default clock policy with all 13 fields initialized.
-//
-// Framework pattern demonstrated: policy definition — provides the canonical
-// default state that catalog registration and normalization reference as the baseline.
+// DefaultPolicy returns the default clock policy.
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:       "",
+		Substyle:    "",
 		ShowSeconds: true,
 		TimeFormat:  "24h",
 		DateFormat:  "YYYY-MM-DD",
@@ -64,36 +57,47 @@ func DefaultPolicy() Policy {
 		BlinkColon:  false,
 		FGColor:     "cyan",
 		ShowLED:     true,
-		SecondsBar:  "none",
+		SecondsBar:  SecondsBarNone,
 		ShowDaybar:  false,
 	}
 }
 
-func (p Policy) Fingerprint() string {
-	return policyFingerprint(p)
-}
-
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"style":        p.Style,
-		"show_seconds": p.ShowSeconds,
-		"time_format":  p.TimeFormat,
-		"date_format":  p.DateFormat,
-		"timezone":     p.Timezone,
-		"show_weekday": p.ShowWeekday,
-		"blink_colon":  p.BlinkColon,
-		"fgcolor":      p.FGColor,
-		"show_led":     p.ShowLED,
-		"seconds_bar":  p.SecondsBar,
-		"show_daybar":  p.ShowDaybar,
+// timezoneCodec is timezone: "local" (any case) or an IANA identifier. A
+// stored empty value is "local".
+func timezoneCodec() policykit.Codec[string] {
+	c := policykit.String(TimezoneValidator)
+	c.Usage = "IANA|local"
+	c.Normalize = func(v, _ string) string {
+		v = strings.TrimSpace(v)
+		if v == "" || strings.EqualFold(v, "local") {
+			return "local"
+		}
+		return v
 	}
+	return c
 }
 
-// policyFingerprint encodes all policy fields into a short deterministic string.
-// Every field is included so that any policy change triggers a redraw.
-func policyFingerprint(p Policy) string {
-	return fmt.Sprintf("%s|%v|%s|%s|%s|%v|%v|%s|%v|%s|%v",
-		p.Style, p.ShowSeconds, p.TimeFormat, p.DateFormat,
-		p.Timezone, p.ShowWeekday, p.BlinkColon,
-		p.FGColor, p.ShowLED, p.SecondsBar, p.ShowDaybar)
+// SourceKeys are the keys after substyle, which the mode declares from its
+// registry.
+var SourceKeys = []policykit.Key[Policy]{
+	policykit.Field("show_seconds", policykit.Bool(), func(p *Policy) *bool { return &p.ShowSeconds },
+		"Include seconds in the time string."),
+	policykit.Field("time_format", TimeFormats, func(p *Policy) *TimeFormat { return &p.TimeFormat },
+		"12-hour or 24-hour time display."),
+	policykit.Field("date_format", DateFormats, func(p *Policy) *DateFormat { return &p.DateFormat },
+		"Date layout or none to hide date row."),
+	policykit.Field("timezone", timezoneCodec(), func(p *Policy) *string { return &p.Timezone },
+		"IANA timezone identifier or local."),
+	policykit.Field("show_weekday", policykit.Bool(), func(p *Policy) *bool { return &p.ShowWeekday },
+		"Display the weekday name row."),
+	policykit.Field("blink_colon", policykit.Bool(), func(p *Policy) *bool { return &p.BlinkColon },
+		"Animate colon on/off each second."),
+	policykit.Field("fgcolor", FGColors, func(p *Policy) *sharedcolor.AccentName { return &p.FGColor },
+		"Foreground color for time text on color panels."),
+	policykit.Field("show_led", policykit.Bool(), func(p *Policy) *bool { return &p.ShowLED },
+		"Show LED seconds indicator when seconds digits hidden."),
+	policykit.Field("seconds_bar", SecondsBars, func(p *Policy) *SecondsBar { return &p.SecondsBar },
+		"Progress bar style showing seconds within current minute."),
+	policykit.Field("show_daybar", policykit.Bool(), func(p *Policy) *bool { return &p.ShowDaybar },
+		"Show sparkline bar indicating day progress."),
 }

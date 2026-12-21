@@ -8,21 +8,19 @@ import (
 // Load style declarations for 200x200 panels (square).
 
 var GrayscaleSlow200x200Style = def{
-	name: "grayscale-slow-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow200x200},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 200, H: 200},
+	p:  Params{BuildFn: buildGrayscaleSlow200x200},
 }
 
-func buildGrayscaleSlow200x200(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return strainListBuild(snap, pol, ctx, d.p)
+func buildGrayscaleSlow200x200(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return strainListBuild(snap, ctx, d.p)
 }
 
 var ColorSlow200x200Style = def{
-	name: "color-slow-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow200x200},
+	id: style.ID{Cap: style.ColorSlow, W: 200, H: 200},
+	p:  Params{BuildFn: buildColorSlow200x200},
 }
 
-func buildColorSlow200x200(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return strainListBuild(snap, pol, ctx, d.p)
+func buildColorSlow200x200(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return strainListBuild(snap, ctx, d.p)
 }

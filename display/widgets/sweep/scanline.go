@@ -109,7 +109,7 @@ func Scanline(cfg ScanlineConfig, p texteffect.Progress) *widgets.Sprite {
 			}
 		}
 	}
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "sweep-scanline"}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "sweep-scanline"}
 }
 
 // Travelled is how far the head's leading edge has moved into the swept area

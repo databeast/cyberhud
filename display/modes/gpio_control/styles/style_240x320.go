@@ -5,31 +5,25 @@ import "github.com/databeast/cyberhud/display/style"
 // GPIO control style declarations for 240x320 panels.
 
 var MonoSlow240x320Style = def{
-	name: "mono-slow-240x320",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 320, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 240, H: 320},
 }
 
 var MonoFast240x320Style = def{
-	name: "mono-fast-240x320",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 320, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 240, H: 320},
 }
 
 var GrayscaleSlow240x320Style = def{
-	name: "grayscale-slow-240x320",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 320, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 240, H: 320},
 }
 
 var GrayscaleFast240x320Style = def{
-	name: "grayscale-fast-240x320",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 320, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 240, H: 320},
 }
 
 var ColorSlow240x320Style = def{
-	name: "color-slow-240x320",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 320, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 240, H: 320},
 }
 
 var ColorFast240x320Style = def{
-	name: "color-fast-240x320",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 320, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 240, H: 320},
 }

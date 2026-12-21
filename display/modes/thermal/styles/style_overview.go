@@ -13,29 +13,22 @@ import (
 
 // buildOverviewStyle renders one row per zone with label, formatted temperature, and progress bar.
 // It is the shared BuildFn used by per-resolution styles that want the overview layout.
-func buildOverviewStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
-	}
-	result := buildOverview(snapshot, pol, ctx)
-	// Guard: ensure Items is never empty (renderer requires at least one row).
-	if len(result.Items) == 0 || allEmptyItems(result.Items) {
-		result.Items = []string{"thermal"}
-	}
-	return result
+func buildOverviewStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return guarded(ctx, v, buildOverview)
 }
 
 // buildOverview renders the "overview" style: one row per zone, ordered by
 // zone ID, with the label and temperature as text and a progress bar sprite
 // filling the rest of the row. The bars start at a common column so they line
 // up. Rows are truncated to what fits the panel.
-func buildOverview(snap source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func buildOverview(v source.View, ctx style.StyleContext) style.ViewData {
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
-	ox, _ := bridge.ContentOrigin()
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 	width := bridge.AvailableContentWidth()
 
-	isColor := pol.FGColor != "none"
+	isColor := v.FGColor != "none"
 	nativeFG := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 
 	var barBG color.RGBA
@@ -43,33 +36,33 @@ func buildOverview(snap source.ThermalSnapshot, pol source.Policy, ctx style.Sty
 		barBG = color.RGBA{R: 40, G: 40, B: 40, A: 255}
 	}
 
-	vd := style.ViewData{PaddingPct: 5}
+	var vd style.ViewData
+	var ln lines
 	type zoneBar struct {
 		fill float64
 		fg   color.RGBA
 	}
 	var bars []zoneBar
-	for _, z := range snap.Zones {
-		ec := effectiveCritical(z, float64(pol.CritThreshold))
-		sev := severity(z.TempC, float64(pol.WarnThreshold), ec)
-		tempStr := formatTemp(z.TempC, pol.Unit)
+	for _, z := range v.Zones {
+		ec := effectiveCritical(z, float64(v.CritThreshold))
+		sev := severity(z.TempC, float64(v.WarnThreshold), ec)
+		tempStr := formatTemp(z.TempC, v.Unit)
 		if sev == 2 {
 			tempStr += blinkIndicator
 		}
-		vd.Items = append(vd.Items, fmt.Sprintf("%s %s", z.Label, tempStr))
-		vd.Colors = append(vd.Colors, resolveAccentForLabel(pol.FGColor, isColor, sev, nativeFG))
+		ln.add(fmt.Sprintf("%s %s", z.Label, tempStr), resolveAccentForLabel(v.FGColor, isColor, sev, nativeFG))
 		bars = append(bars, zoneBar{
 			fill: fillProportion(z.TempC, ec),
-			fg:   resolveAccentForBar(pol.FGColor, isColor, sev, nativeFG),
+			fg:   resolveAccentForBar(v.FGColor, isColor, sev, nativeFG),
 		})
 	}
 
 	// Each row keeps a quarter of the width for its bar.
-	block := fitTextBlock(ctx, bridge, vd.Items, width/4, tiercatalog.TierHuge, blockCentered)
-	block.apply(&vd)
+	block := fitTextBlock(ctx, bridge, ln.text, width/4, tiercatalog.TierHuge, blockCentered)
+	shown := block.emit(&vd, ln)
 
-	barX := block.inlineX(block.longestText(vd.Items))
-	for i := range vd.Items {
+	barX := block.inlineX(block.longestText(ln.text[:shown]))
+	for i := range shown {
 		bounds := block.rowRect(i, 1, barX, ox+width)
 		if bounds.Dx() < 1 {
 			continue

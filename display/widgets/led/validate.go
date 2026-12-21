@@ -74,8 +74,8 @@ func validate(cfg *Config) bool {
 	} else if cfg.BorderWidth > 4 {
 		cfg.BorderWidth = 4
 	}
-	// Then clamp to floor(Body_Radius / 3)
-	// Body_Radius = (Diameter - 2*BorderWidth) / 2, but at this stage we use
+	// Then clamp to floor(body radius / 3)
+	// body radius = (Diameter - 2*BorderWidth) / 2, but at this stage we use
 	// Diameter/2 as the body radius before border is applied for the cap calculation.
 	bodyRadius := cfg.Diameter / 2
 	maxBorder := bodyRadius / 3

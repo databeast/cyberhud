@@ -1,36 +1,18 @@
 package serial
 
 import (
+	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/modes/serial/source"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
-// Handler implements action.Handler for the serial monitor.
-type Handler struct{}
+const actClear action.ID = "clear"
 
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return HandleAction(act, cursor, itemCount)
-}
+// actions are the serial monitor's advertised actions, in priority order.
+var actions = []action.Def{{ID: actClear, Label: "Clear"}}
 
-// HandleAction supports scrolling through serial history and returning home.
-func HandleAction(a action.Action, cursor, itemCount int) action.Result {
-	if itemCount == 0 {
-		return action.Result{}
-	}
-	switch a {
-	case action.Primary:
-		return action.Result{Navigate: "dashboard"}
-	case action.Secondary:
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	if id == actClear {
 		source.Clear()
-		return action.Result{Dirty: true}
-	case action.Up:
-		if cursor > 0 {
-			return action.Result{CursorDelta: -1, Dirty: true}
-		}
-	case action.Down:
-		if cursor < itemCount-1 {
-			return action.Result{CursorDelta: +1, Dirty: true}
-		}
 	}
-	return action.Result{}
 }

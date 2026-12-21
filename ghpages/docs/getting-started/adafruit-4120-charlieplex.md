@@ -1,6 +1,6 @@
 # Adafruit 4120 CharliePlex
 
-The Adafruit 4120 is a 16×8 CharliePlex LED matrix bonnet driven by the IS31FL3731 controller. It communicates over I2C and produces a monochrome green display suitable for compact status readouts and scrolling text.
+The Adafruit 4120 is a 16×8 CharliePlex LED matrix bonnet driven by the IS31FL3731 controller. It communicates over I2C and produces a single-color display with per-LED brightness, suitable for compact status readouts and scrolling text.
 
 CyberHUD provides a single panel definition for this board.
 
@@ -29,7 +29,7 @@ CyberHUD provides a single panel definition for this board.
 | Property | Value |
 |----------|-------|
 | Resolution | 16 × 8 pixels |
-| Color format | Monochrome (green LED) |
+| Color format | Grayscale (single-color LEDs, 8-bit PWM per LED) |
 | Controller | IS31FL3731 |
 | Interface | I2C |
 | Input | None |

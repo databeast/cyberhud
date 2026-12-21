@@ -38,23 +38,23 @@ CyberHUD provides a single panel definition for this board.
 
 This is a Pi bonnet with a fixed pinout — the GPIOs below are wired on the board and need no configuration. The display is reached over the Pi's I2C bus at address `0x3C`; there are no DC/RST/SPI control pins.
 
-| Function | Pin | Notes |
-|----------|-----|-------|
-| SDA / SCL | I2C0 | Display data (address 0x3C) |
+--8<-- "_generated/pins/adafruit-128x64-oled-bonnet.md"
 
-## Buttons & Joystick
+## Input Details
 
-The bonnet's inputs are on fixed GPIOs (active-low, with pull-ups), usable by the input-driven modes (menu, pager, GPIO control):
+The bonnet's inputs are on fixed GPIOs (active-low, with pull-ups):
 
-| Control | GPIO Pin |
-|---------|----------|
-| Button A | GPIO5 |
-| Button B | GPIO6 |
-| Joystick Up | GPIO17 |
-| Joystick Down | GPIO22 |
-| Joystick Left | GPIO27 |
-| Joystick Right | GPIO23 |
-| Joystick Center (press) | GPIO4 |
+| Input ID | Label | GPIO Pin |
+|----------|-------|----------|
+| `UP` | Joystick up | GPIO17 |
+| `DOWN` | Joystick down | GPIO22 |
+| `OK` | Joystick press | GPIO4 |
+| `BUT1` | Button A | GPIO5 |
+| `BUT2` | Button B | GPIO6 |
+| `LEFT` | Joystick left | GPIO27 |
+| `RIGHT` | Joystick right | GPIO23 |
+
+Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, `UP` and `DOWN` switch to the previous and next mode, and the other inputs, in the order listed, run the current mode's actions.
 
 ## Troubleshooting
 

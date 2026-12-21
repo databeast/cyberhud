@@ -1,7 +1,6 @@
 package attractkit
 
 import (
-	"hash"
 	"image"
 	"image/color"
 	"image/draw"
@@ -53,7 +52,7 @@ type Look struct {
 func LookFor(ctx style.StyleContext, fx Effects, tiny int) Look {
 	h := ctx.Hints()
 	roomy := min(h.PixelWidth, h.PixelHeight) >= tiny
-	mono := ctx.Cap().FadeStyle() == texteffect.Dissolve
+	mono := texteffect.FadeStyleFor(ctx.Cap()) == texteffect.Dissolve
 	return Look{
 		Glow:      roomy && !mono && fx.Glow(),
 		Chroma:    roomy && ctx.Cap() >= style.ColorSlow && fx.Chroma(),
@@ -111,7 +110,7 @@ func Tear(screen *image.RGBA, s Signal) *image.RGBA {
 // Fade fades the picture by the signal's fade and runs its CRT collapse, the
 // white-hot line of which is flash.
 func Fade(screen *image.RGBA, s Signal, ctx style.StyleContext, flash color.RGBA) *image.RGBA {
-	texteffect.Apply(screen, image.Point{}, s.Fade, ctx.Cap().FadeStyle())
+	texteffect.Apply(screen, image.Point{}, s.Fade, texteffect.FadeStyleFor(ctx.Cap()))
 	if s.Collapse > 0 {
 		screen = postfx.Collapse(screen, s.Collapse, flash)
 	}
@@ -148,15 +147,4 @@ func FrameTime(ctx style.StyleContext) time.Time {
 func WithStrength(c color.RGBA, k float64) color.RGBA {
 	c.A = uint8(math.Round(float64(c.A) * math.Max(0, math.Min(1, k))))
 	return c
-}
-
-// WriteTick writes the frame tick of now into h when the panel is fast, so a
-// cache key sees a moving frame at the granularity of FrameTick. A zero now or
-// a slow panel writes nothing: the frame is still.
-func WriteTick(h hash.Hash32, now time.Time, fast bool) {
-	if !fast || now.IsZero() {
-		return
-	}
-	tick := now.UnixNano() / int64(FrameTick)
-	_, _ = h.Write([]byte{byte(tick), byte(tick >> 8), byte(tick >> 16), byte(tick >> 24)})
 }

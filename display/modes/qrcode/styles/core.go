@@ -50,32 +50,33 @@ type Params struct {
 	// shipped style sets one (see the styles_WxH.go files): it calls qrBuild
 	// with these Params first, then may add its own calls to the view, or it
 	// may skip the engine and lay the panel out by hand.
-	BuildFn func(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
+	BuildFn func(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData
 }
 
-// def is the declaration form of a qrcode style: name + surface requirements +
-// layout tweaks. It implements style.Style[source.Snapshot, source.Policy].
+// def is the declaration form of a qrcode style: its identity, the text it
+// needs the panel to hold, and its layout tweaks. The snapshot is the view:
+// qrcode's styles read no policy.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.Snapshot, source.Policy] = def{}
+var _ style.Style[source.Snapshot] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
 // Build runs the style's own build function. A def declared without one still
 // renders, through the shared engine.
-func (d def) Build(snap source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(snap source.Snapshot, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(snap, pol, ctx, d)
+		return d.p.BuildFn(snap, ctx, d)
 	}
-	return qrBuild(snap, pol, ctx, d.p)
+	return qrBuild(snap, ctx, d.p)
 }

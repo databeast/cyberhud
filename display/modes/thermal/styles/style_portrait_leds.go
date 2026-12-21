@@ -5,8 +5,10 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/widgets/led"
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
@@ -15,15 +17,16 @@ import (
 // buildPortraitLEDsStyle renders a vertical column of LED indicators, one per thermal
 // zone, on portrait side panels.
 // It is the shared BuildFn used by per-resolution styles that want the LEDs layout.
-func buildPortraitLEDsStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
+func buildPortraitLEDsStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	if len(v.Zones) == 0 {
+		return modekit.Message(ctx, "no thermal data")
 	}
 
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
 
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	width := bridge.AvailableContentWidth()
 	height := bridge.AvailableContentHeight()
 
@@ -33,7 +36,7 @@ func buildPortraitLEDsStyle(snapshot source.ThermalSnapshot, pol source.Policy, 
 		maxZones = 1
 	}
 
-	zones := snapshot.Zones
+	zones := v.Zones
 	if len(zones) > maxZones {
 		zones = zones[:maxZones]
 	}
@@ -45,12 +48,12 @@ func buildPortraitLEDsStyle(snapshot source.ThermalSnapshot, pol source.Policy, 
 	}
 
 	// Sprite-only view: no text rows.
-	vd := style.ViewData{PaddingPct: 5}
+	var vd style.ViewData
 	names := source.ShortNames(zones)
 
 	for i, z := range zones {
-		ec := effectiveCritical(z, float64(pol.CritThreshold))
-		sev := severity(z.TempC, float64(pol.WarnThreshold), ec)
+		ec := effectiveCritical(z, float64(v.CritThreshold))
+		sev := severity(z.TempC, float64(v.WarnThreshold), ec)
 		sevColor := severityColorRGBA(sev)
 
 		diameter := portraitLEDDiameter(width, perLEDSpacing)
@@ -86,7 +89,7 @@ func buildPortraitLEDsStyle(snapshot source.ThermalSnapshot, pol source.Policy, 
 		// any lit severity color.
 		body := image.Rect(ledX, ledY, ledX+diameter, ledY+diameter)
 		// The name gets 80% of the LED's width and half its height.
-		if face := ctx.FitFace("spleen", names[i], image.Pt(diameter*8/10, diameter/2)); face != nil {
+		if face := textsprite.Fit(ctx.Catalog(), "spleen", names[i], image.Pt(diameter*8/10, diameter/2)); face != nil {
 			if label := textlabel.Render(textlabel.Config{
 				Text:       names[i],
 				Bounds:     body,

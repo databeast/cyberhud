@@ -17,6 +17,7 @@ package adafruit_1_3_oled_sh1106
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/sh1106"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -24,21 +25,18 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-1.3-oled-sh1106",
 		Description: "Adafruit 1.3\" 128x64 SH1106 Monochrome OLED (bare MacroPad module, SPI)",
-		Controller:  "sh1106",
-		Monochrome:  true,
-		PPI:         panels.CalcPPI(128, 64, 1.3),
-		Config: driver.DriverConfig{
-			Width:  128,
-			Height: 64,
-			// SH1106 has 132 columns of RAM for a 128-wide panel; the visible
-			// window starts 2 columns in.
-			ColOffset: 2,
-		},
-		// No fixed GPIO mapping — the user supplies DC/RST via config overrides
-		// for their own wiring. OLED is self-lit, so there is no backlight pin.
-		DCPin:  "",
-		RSTPin: "",
-		BLPin:  "",
+		Screens: []panels.Screen{{
+			Controller: "sh1106",
+			Driver: driver.DriverConfig{
+				Width:  128,
+				Height: 64,
+				// SH1106 has 132 columns of RAM for a 128-wide panel; the visible
+				// window starts 2 columns in.
+				ColOffset: 2,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(128, 64, 1.3),
 	})
 
 	style.RegisterAliases("adafruit-1.3-oled-sh1106", map[string]string{

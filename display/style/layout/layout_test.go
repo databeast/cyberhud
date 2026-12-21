@@ -19,7 +19,6 @@ func TestProperty3_ContentOriginComputation(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -30,7 +29,7 @@ func TestProperty3_ContentOriginComputation(t *testing.T) {
 		}
 
 		lb := layout.NewLayoutBridge(hints, cfg)
-		gotX, gotY := lb.ContentOrigin()
+		gotX, gotY := contentOrigin(lb)
 
 		// Compute expected padding insets
 		padInsetX := paddingPct * pixelWidth / 100
@@ -63,14 +62,11 @@ func TestProperty1_RowYFormula(t *testing.T) {
 		// Generate random TextHints
 		pixelWidth := rapid.IntRange(1, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(1, 500).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 		rowHeight := rapid.IntRange(-5, 30).Draw(t, "rowHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
-			RowHeight:   rowHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -90,21 +86,21 @@ func TestProperty1_RowYFormula(t *testing.T) {
 		// Build the Metrics the calculator used to derive internally: advance
 		// defaults to textlayout.GlyphAdvance and row height to textlayout.RowHeight
 		// when the hints are non-positive.
-		advFromHints := glyphAdvanceOrDefault(hints.GlyphAdvance)
-		rowHFromHints := rowHeightOrDefault(hints.RowHeight)
+		advFromHints := defaultAdvance
+		rowHFromHints := rowHeightOrDefault(rowHeight)
 		m := layout.NewMetrics(advFromHints, advFromHints, rowHFromHints, "")
 
 		got := lb.RowY(n, offset, m)
 
 		// Compute expected: ContentOrigin().Y + max(0, n) * RowHeight() + offset
-		_, originY := lb.ContentOrigin()
+		_, originY := contentOrigin(lb)
 		effectiveN := n
 		if effectiveN < 0 {
 			effectiveN = 0
 		}
 		expected := originY + effectiveN*m.RowHeight() + offset
 
-		if got != expected {
+		if int(got) != expected {
 			t.Fatalf("RowY(%d, %d) = %d, want %d (ContentOrigin().Y=%d, RowHeight()=%d)",
 				n, offset, got, expected, originY, m.RowHeight())
 		}
@@ -122,13 +118,10 @@ func TestProperty2_BottomEdgeFormula(t *testing.T) {
 		pixelWidth := rapid.IntRange(1, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(1, 500).Draw(t, "pixelHeight")
 		rowHeight := rapid.IntRange(-5, 30).Draw(t, "rowHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			RowHeight:   rowHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -145,8 +138,8 @@ func TestProperty2_BottomEdgeFormula(t *testing.T) {
 		// Generate random item count in [-100, 100]
 		itemCount := rapid.IntRange(-100, 100).Draw(t, "itemCount")
 
-		_, originY := lb.ContentOrigin()
-		m := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		_, originY := contentOrigin(lb)
+		m := layout.NewMetrics(defaultAdvance, defaultAdvance, rowHeightOrDefault(rowHeight), "")
 		rh := m.RowHeight()
 
 		// Verify RowBottomY(n) == ContentOrigin().Y + (max(0, n) + 1) * RowHeight()
@@ -156,7 +149,7 @@ func TestProperty2_BottomEdgeFormula(t *testing.T) {
 		}
 		expectedRowBottom := originY + (clampedN+1)*rh
 		gotRowBottom := lb.RowBottomY(n, m)
-		if gotRowBottom != expectedRowBottom {
+		if int(gotRowBottom) != expectedRowBottom {
 			t.Fatalf("RowBottomY(%d) = %d, want %d (originY=%d, rowHeight=%d)",
 				n, gotRowBottom, expectedRowBottom, originY, rh)
 		}
@@ -168,7 +161,7 @@ func TestProperty2_BottomEdgeFormula(t *testing.T) {
 		}
 		expectedItemsBottom := originY + clampedCount*rh
 		gotItemsBottom := lb.ItemsBottomY(itemCount, m)
-		if gotItemsBottom != expectedItemsBottom {
+		if int(gotItemsBottom) != expectedItemsBottom {
 			t.Fatalf("ItemsBottomY(%d) = %d, want %d (originY=%d, rowHeight=%d)",
 				itemCount, gotItemsBottom, expectedItemsBottom, originY, rh)
 		}
@@ -188,7 +181,6 @@ func TestProperty5_RemainingSpace(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			RowHeight:   rowHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -203,7 +195,7 @@ func TestProperty5_RemainingSpace(t *testing.T) {
 		// Generate random n in [-100, 100]
 		n := rapid.IntRange(-100, 100).Draw(t, "n")
 
-		m := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		m := layout.NewMetrics(defaultAdvance, defaultAdvance, rowHeightOrDefault(rowHeight), "")
 
 		// Compute expected: max(0, AvailableContentHeight() - max(0, n) * RowHeight())
 		clampedN := n
@@ -237,7 +229,6 @@ func TestProperty6_RowXFormula(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:   pixelWidth,
 			PixelHeight:  pixelHeight,
-			GlyphAdvance: glyphAdvance,
 		}
 
 		// Generate random BridgeConfig
@@ -250,7 +241,7 @@ func TestProperty6_RowXFormula(t *testing.T) {
 		charOffset := rapid.IntRange(-50, 100).Draw(t, "charOffset")
 
 		lb := layout.NewLayoutBridge(hints, cfg)
-		m := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		m := layout.NewMetrics(glyphAdvanceOrDefault(glyphAdvance), glyphAdvanceOrDefault(glyphAdvance), defaultRowHeight, "")
 		got := lb.RowX(charOffset, m)
 
 		// Compute expected padding inset (contentOriginX)
@@ -264,7 +255,7 @@ func TestProperty6_RowXFormula(t *testing.T) {
 
 		expected := padInsetX + effectiveCharOffset*m.Advance()
 
-		if got != expected {
+		if int(got) != expected {
 			t.Fatalf("RowX(%d) = %d, want %d (padInsetX=%d, glyphAdvance=%d, "+
 				"pixelWidth=%d, paddingPct=%d)",
 				charOffset, got, expected, padInsetX, m.Advance(),
@@ -283,13 +274,10 @@ func TestProperty10_MaxVisibleRowsInvariant(t *testing.T) {
 		pixelWidth := rapid.IntRange(1, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(1, 500).Draw(t, "pixelHeight")
 		rowHeight := rapid.IntRange(-5, 30).Draw(t, "rowHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			RowHeight:   rowHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -301,7 +289,7 @@ func TestProperty10_MaxVisibleRowsInvariant(t *testing.T) {
 
 		lb := layout.NewLayoutBridge(hints, cfg)
 
-		m := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		m := layout.NewMetrics(defaultAdvance, defaultAdvance, rowHeightOrDefault(rowHeight), "")
 		maxRows := lb.MaxVisibleRows(m)
 		availHeight := lb.AvailableContentHeight()
 		rh := m.RowHeight()
@@ -352,12 +340,10 @@ func TestProperty11_ContentCenterFormula(t *testing.T) {
 		// Generate random TextHints
 		pixelWidth := rapid.IntRange(0, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(0, 500).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -373,7 +359,7 @@ func TestProperty11_ContentCenterFormula(t *testing.T) {
 		gotX, gotY := lb.ContentCenter()
 
 		// Compute expected values
-		originX, originY := lb.ContentOrigin()
+		originX, originY := contentOrigin(lb)
 
 		// Available content width from the bridge
 		availableWidth := lb.AvailableContentWidth()
@@ -385,11 +371,11 @@ func TestProperty11_ContentCenterFormula(t *testing.T) {
 		expectedX := originX + availableWidth/2
 		expectedY := originY + availableHeight/2
 
-		if gotX != expectedX {
+		if int(gotX) != expectedX {
 			t.Fatalf("ContentCenter().X = %d, want %d (originX=%d, availableWidth=%d, pixelWidth=%d, paddingPct=%d)",
 				gotX, expectedX, originX, availableWidth, pixelWidth, paddingPct)
 		}
-		if gotY != expectedY {
+		if int(gotY) != expectedY {
 			t.Fatalf("ContentCenter().Y = %d, want %d (originY=%d, availableHeight=%d, pixelHeight=%d, paddingPct=%d)",
 				gotY, expectedY, originY, availableHeight, pixelHeight, paddingPct)
 		}
@@ -406,7 +392,6 @@ func TestProperty4_AvailableContentHeight(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -422,7 +407,7 @@ func TestProperty4_AvailableContentHeight(t *testing.T) {
 		padInsetY := paddingPct * pixelHeight / 100
 
 		// Get content origin Y from the bridge
-		_, originY := lb.ContentOrigin()
+		_, originY := contentOrigin(lb)
 
 		// Compute bottomChrome
 		var bottomChrome int
@@ -458,16 +443,12 @@ func TestProperty9_Determinism(t *testing.T) {
 		// Generate random TextHints with all fields varied
 		pixelWidth := rapid.IntRange(0, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(0, 500).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 		rowHeight := rapid.IntRange(-5, 30).Draw(t, "rowHeight")
 		glyphAdvance := rapid.IntRange(-5, 20).Draw(t, "glyphAdvance")
 
 		hints := textlayout.TextHints{
 			PixelWidth:   pixelWidth,
 			PixelHeight:  pixelHeight,
-			GlyphHeight:  glyphHeight,
-			RowHeight:    rowHeight,
-			GlyphAdvance: glyphAdvance,
 		}
 
 		// Generate random BridgeConfig
@@ -482,7 +463,7 @@ func TestProperty9_Determinism(t *testing.T) {
 		lb2 := layout.NewLayoutBridge(hints, cfg)
 
 		// Metrics derived identically from the shared hints.
-		m := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		m := layout.NewMetrics(glyphAdvanceOrDefault(glyphAdvance), glyphAdvanceOrDefault(glyphAdvance), rowHeightOrDefault(rowHeight), "")
 
 		// Generate random row indices, offsets, and char offsets for method calls
 		rowIndex := rapid.IntRange(-50, 100).Draw(t, "rowIndex")
@@ -509,8 +490,8 @@ func TestProperty9_Determinism(t *testing.T) {
 		}
 
 		// Verify ContentOrigin determinism
-		x1, y1 := lb1.ContentOrigin()
-		x2, y2 := lb2.ContentOrigin()
+		x1, y1 := contentOrigin(lb1)
+		x2, y2 := contentOrigin(lb2)
 		if x1 != x2 || y1 != y2 {
 			t.Fatalf("ContentOrigin() not deterministic: lb1=(%d,%d), lb2=(%d,%d)",
 				x1, y1, x2, y2)
@@ -550,8 +531,8 @@ func TestProperty9_Determinism(t *testing.T) {
 
 		// Verify RowHeight determinism: the calculator no longer carries a row
 		// height, so metrics derived twice from identical hints must agree.
-		m1 := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
-		m2 := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		m1 := layout.NewMetrics(glyphAdvanceOrDefault(glyphAdvance), glyphAdvanceOrDefault(glyphAdvance), rowHeightOrDefault(rowHeight), "")
+		m2 := layout.NewMetrics(glyphAdvanceOrDefault(glyphAdvance), glyphAdvanceOrDefault(glyphAdvance), rowHeightOrDefault(rowHeight), "")
 		if m1.RowHeight() != m2.RowHeight() {
 			t.Fatalf("RowHeight() not deterministic: m1=%d, m2=%d",
 				m1.RowHeight(), m2.RowHeight())
@@ -581,13 +562,10 @@ func TestExtProperty1_TextPixelWidth(t *testing.T) {
 		pixelWidth := rapid.IntRange(0, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(0, 500).Draw(t, "pixelHeight")
 		glyphAdvance := rapid.IntRange(-5, 20).Draw(t, "glyphAdvance")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:   pixelWidth,
 			PixelHeight:  pixelHeight,
-			GlyphAdvance: glyphAdvance,
-			GlyphHeight:  glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -601,8 +579,8 @@ func TestExtProperty1_TextPixelWidth(t *testing.T) {
 
 		// The "bridge metric" of the old API is now an explicit Metrics derived
 		// from the hints with the same defaults the calculator used to apply.
-		bridgeAdv := glyphAdvanceOrDefault(hints.GlyphAdvance)
-		bridgeM := layout.NewMetrics(bridgeAdv, bridgeAdv, rowHeightOrDefault(hints.RowHeight), "")
+		bridgeAdv := glyphAdvanceOrDefault(glyphAdvance)
+		bridgeM := layout.NewMetrics(bridgeAdv, bridgeAdv, defaultRowHeight, "")
 
 		// Generate random charCount and explicit glyph advance
 		charCount := rapid.IntRange(-50, 200).Draw(t, "charCount")
@@ -683,13 +661,10 @@ func TestExtProperty2_CenterX(t *testing.T) {
 		pixelWidth := rapid.IntRange(0, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(0, 500).Draw(t, "pixelHeight")
 		glyphAdvance := rapid.IntRange(-5, 20).Draw(t, "glyphAdvance")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:   pixelWidth,
 			PixelHeight:  pixelHeight,
-			GlyphAdvance: glyphAdvance,
-			GlyphHeight:  glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -702,7 +677,7 @@ func TestExtProperty2_CenterX(t *testing.T) {
 		lb := layout.NewLayoutBridge(hints, cfg)
 
 		// The "bridge metric" derived from hints with the calculator's old defaults.
-		bridgeM := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		bridgeM := layout.NewMetrics(glyphAdvanceOrDefault(glyphAdvance), glyphAdvanceOrDefault(glyphAdvance), defaultRowHeight, "")
 
 		// Generate random charCount and explicit glyph advance
 		charCount := rapid.IntRange(-50, 200).Draw(t, "charCount")
@@ -763,12 +738,10 @@ func TestExtProperty4_AvailableContentWidth(t *testing.T) {
 		// Generate random TextHints
 		pixelWidth := rapid.IntRange(0, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(0, 500).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -798,9 +771,9 @@ func TestExtProperty4_AvailableContentWidth(t *testing.T) {
 		}
 
 		// Also verify consistency: AvailableContentWidth() is what CenterX uses internally
-		// This verifies Requirement 4.2: same value used by horizontal centering
+		// This verifies the same value used by horizontal centering
 		charCount := rapid.IntRange(1, 50).Draw(t, "charCountForConsistency")
-		m := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		m := layout.NewMetrics(defaultAdvance, defaultAdvance, defaultRowHeight, "")
 		centerX := lb.CenterX(charCount, m)
 		textWidth := lb.TextPixelWidth(charCount, m)
 		expectedCenter := (got - textWidth) / 2
@@ -826,12 +799,10 @@ func TestExtProperty3_CenterBlockY(t *testing.T) {
 		// Generate random TextHints for a realistic panel
 		pixelWidth := rapid.IntRange(32, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(32, 500).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -920,12 +891,10 @@ func TestExtProperty5_FitRows(t *testing.T) {
 		// Use realistic panel sizes (64-240px height)
 		pixelWidth := rapid.IntRange(64, 240).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(64, 240).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(0, 20).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate BridgeConfig
@@ -995,7 +964,7 @@ func TestExtProperty5_FitRows(t *testing.T) {
 		if expectedOffsetY < 0 {
 			expectedOffsetY = 0
 		}
-		if offsetY != expectedOffsetY {
+		if int(offsetY) != expectedOffsetY {
 			t.Fatalf("FitRows: offsetY=%d, want max(0, (ACH=%d - contentBlockH=%d) / 2) = %d; "+
 				"spacing=%d, visibleCount=%d, rowHeights=%v",
 				offsetY, ach, contentBlockH, expectedOffsetY, spacing, visibleCount, rowHeights[:visibleCount])
@@ -1013,12 +982,10 @@ func TestExtProperty6_BottomAnchorY(t *testing.T) {
 		// Generate random TextHints
 		pixelWidth := rapid.IntRange(1, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(1, 500).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -1034,7 +1001,7 @@ func TestExtProperty6_BottomAnchorY(t *testing.T) {
 		elementHeight := rapid.IntRange(-50, 600).Draw(t, "elementHeight")
 
 		got := lb.BottomAnchorY(elementHeight)
-		_, originY := lb.ContentOrigin()
+		_, originY := contentOrigin(lb)
 		ach := lb.AvailableContentHeight()
 
 		var expected int
@@ -1046,7 +1013,7 @@ func TestExtProperty6_BottomAnchorY(t *testing.T) {
 			expected = originY + ach - elementHeight
 		}
 
-		if got != expected {
+		if int(got) != expected {
 			t.Fatalf("BottomAnchorY(%d) = %d, want %d (ContentOrigin().Y=%d, AvailableContentHeight()=%d)",
 				elementHeight, got, expected, originY, ach)
 		}
@@ -1063,12 +1030,10 @@ func TestExtProperty7_TopRightAnchorX(t *testing.T) {
 		// Generate random TextHints
 		pixelWidth := rapid.IntRange(1, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(1, 500).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:  pixelWidth,
 			PixelHeight: pixelHeight,
-			GlyphHeight: glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -1084,7 +1049,7 @@ func TestExtProperty7_TopRightAnchorX(t *testing.T) {
 		elementWidth := rapid.IntRange(-50, 600).Draw(t, "elementWidth")
 
 		got := lb.TopRightAnchorX(elementWidth)
-		originX, _ := lb.ContentOrigin()
+		originX, _ := contentOrigin(lb)
 		acw := lb.AvailableContentWidth()
 
 		var expected int
@@ -1096,7 +1061,7 @@ func TestExtProperty7_TopRightAnchorX(t *testing.T) {
 			expected = originX + acw - elementWidth
 		}
 
-		if got != expected {
+		if int(got) != expected {
 			t.Fatalf("TopRightAnchorX(%d) = %d, want %d (ContentOrigin().X=%d, AvailableContentWidth()=%d)",
 				elementWidth, got, expected, originX, acw)
 		}
@@ -1121,13 +1086,10 @@ func TestExtProperty8_InlineWidgetBounds(t *testing.T) {
 		pixelWidth := rapid.IntRange(1, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(1, 500).Draw(t, "pixelHeight")
 		glyphAdvance := rapid.IntRange(-5, 20).Draw(t, "glyphAdvance")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 
 		hints := textlayout.TextHints{
 			PixelWidth:   pixelWidth,
 			PixelHeight:  pixelHeight,
-			GlyphAdvance: glyphAdvance,
-			GlyphHeight:  glyphHeight,
 		}
 
 		// Generate random BridgeConfig
@@ -1140,7 +1102,7 @@ func TestExtProperty8_InlineWidgetBounds(t *testing.T) {
 		lb := layout.NewLayoutBridge(hints, cfg)
 
 		// The "bridge metric" derived from hints with the calculator's old defaults.
-		bridgeM := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		bridgeM := layout.NewMetrics(glyphAdvanceOrDefault(glyphAdvance), glyphAdvanceOrDefault(glyphAdvance), defaultRowHeight, "")
 
 		// Generate random parameters for InlineWidgetBounds
 		rowIndex := rapid.IntRange(-20, 50).Draw(t, "rowIndex")
@@ -1148,14 +1110,14 @@ func TestExtProperty8_InlineWidgetBounds(t *testing.T) {
 		rowHeight := rapid.IntRange(0, 40).Draw(t, "rowHeight")
 		explicitGlyphAdvance := rapid.IntRange(-10, 30).Draw(t, "explicitGlyphAdvance")
 
-		// The old InlineWidgetBoundsWith(..., adv) maps to InlineWidgetBounds with a
-		// Metrics carrying that advance. Its row height is irrelevant to the bounds
-		// math (the rowHeight argument drives vertical geometry), so use 1.
-		explicitM := layout.NewMetrics(explicitGlyphAdvance, explicitGlyphAdvance, 1, "")
+		// The widget is one row of the font tall, so the font carries the row
+		// height as well as the advance.
+		explicitM := layout.NewMetrics(explicitGlyphAdvance, explicitGlyphAdvance, rowHeight, "")
+		cell := layout.Cell{Row: rowIndex, Col: charOffset}
 
-		got := lb.InlineWidgetBounds(rowIndex, charOffset, rowHeight, explicitM)
+		got := lb.InlineWidgetBounds(cell, explicitM)
 
-		originX, originY := lb.ContentOrigin()
+		originX, originY := contentOrigin(lb)
 		acw := lb.AvailableContentWidth()
 
 		// Effective glyph advance (CHANGED): the method now uses the Metrics advance
@@ -1204,13 +1166,12 @@ func TestExtProperty8_InlineWidgetBounds(t *testing.T) {
 
 		// Also verify InlineWidgetBounds with the bridge metric matches an
 		// independently derived Metrics carrying the same advance.
-		gotSimple := lb.InlineWidgetBounds(rowIndex, charOffset, rowHeight, bridgeM)
-		gotWithBridgeGA := lb.InlineWidgetBounds(rowIndex, charOffset, rowHeight,
-			layout.NewMetrics(bridgeM.Advance(), bridgeM.Advance(), 1, ""))
+		gotSimple := lb.InlineWidgetBounds(cell, bridgeM)
+		gotWithBridgeGA := lb.InlineWidgetBounds(cell,
+			layout.NewMetrics(bridgeM.Advance(), bridgeM.Advance(), bridgeM.RowHeight(), ""))
 		if gotSimple != gotWithBridgeGA {
-			t.Fatalf("InlineWidgetBounds(%d, %d, %d, bridgeM) = %v != InlineWidgetBounds(%d, %d, %d, advance=%d) = %v",
-				rowIndex, charOffset, rowHeight, gotSimple,
-				rowIndex, charOffset, rowHeight, bridgeM.Advance(), gotWithBridgeGA)
+			t.Fatalf("InlineWidgetBounds(%+v, bridgeM) = %v != InlineWidgetBounds(%+v, advance=%d) = %v",
+				cell, gotSimple, cell, bridgeM.Advance(), gotWithBridgeGA)
 		}
 	})
 }
@@ -1226,16 +1187,12 @@ func TestExtProperty9_Determinism(t *testing.T) {
 		// Generate all TextHints fields
 		pixelWidth := rapid.IntRange(0, 500).Draw(t, "pixelWidth")
 		pixelHeight := rapid.IntRange(0, 500).Draw(t, "pixelHeight")
-		glyphHeight := rapid.IntRange(-10, 50).Draw(t, "glyphHeight")
 		rowHeight := rapid.IntRange(-5, 30).Draw(t, "rowHeight")
 		glyphAdvance := rapid.IntRange(-5, 20).Draw(t, "glyphAdvance")
 
 		hints := textlayout.TextHints{
 			PixelWidth:   pixelWidth,
 			PixelHeight:  pixelHeight,
-			GlyphHeight:  glyphHeight,
-			RowHeight:    rowHeight,
-			GlyphAdvance: glyphAdvance,
 		}
 
 		// Generate BridgeConfig
@@ -1251,7 +1208,7 @@ func TestExtProperty9_Determinism(t *testing.T) {
 
 		// Metrics derived from the shared hints, plus an explicit-advance Metrics
 		// standing in for the old *With parameter.
-		m := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		m := layout.NewMetrics(glyphAdvanceOrDefault(glyphAdvance), glyphAdvanceOrDefault(glyphAdvance), rowHeightOrDefault(rowHeight), "")
 
 		// Generate test parameters
 		charCount := rapid.IntRange(-50, 200).Draw(t, "charCount")
@@ -1334,16 +1291,16 @@ func TestExtProperty9_Determinism(t *testing.T) {
 		}
 
 		// Verify InlineWidgetBounds determinism (bridge metric)
-		r1 := lb1.InlineWidgetBounds(rowIndex, charOffset, rh, m)
-		r2 := lb2.InlineWidgetBounds(rowIndex, charOffset, rh, m)
+		r1 := lb1.InlineWidgetBounds(layout.Cell{Row: rowIndex, Col: charOffset}, m)
+		r2 := lb2.InlineWidgetBounds(layout.Cell{Row: rowIndex, Col: charOffset}, m)
 		if r1 != r2 {
 			t.Fatalf("InlineWidgetBounds(%d, %d, %d) not deterministic: lb1=%v, lb2=%v",
 				rowIndex, charOffset, rh, r1, r2)
 		}
 
 		// Verify InlineWidgetBounds determinism (explicit advance)
-		r1w := lb1.InlineWidgetBounds(rowIndex, charOffset, rh, explicitM)
-		r2w := lb2.InlineWidgetBounds(rowIndex, charOffset, rh, explicitM)
+		r1w := lb1.InlineWidgetBounds(layout.Cell{Row: rowIndex, Col: charOffset}, explicitM)
+		r2w := lb2.InlineWidgetBounds(layout.Cell{Row: rowIndex, Col: charOffset}, explicitM)
 		if r1w != r2w {
 			t.Fatalf("InlineWidgetBounds(%d, %d, %d, advance=%d) not deterministic: lb1=%v, lb2=%v",
 				rowIndex, charOffset, rh, explicitGlyphAdvance, r1w, r2w)
@@ -1364,9 +1321,6 @@ func TestBackwardCompatibility_PaddedStyle(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:   240,
 		PixelHeight:  240,
-		GlyphHeight:  7,
-		GlyphAdvance: 6,
-		RowHeight:    10,
 	}
 	cfg := layout.BridgeConfig{
 		PaddingPct: 5,
@@ -1375,12 +1329,12 @@ func TestBackwardCompatibility_PaddedStyle(t *testing.T) {
 
 	// PaddingPct=5, PixelWidth=240 => padInsetX = 5*240/100 = 12
 	// PaddingPct=5, PixelHeight=240 => padInsetY = 5*240/100 = 12
-	_, originY := lb.ContentOrigin()
+	_, originY := contentOrigin(lb)
 	if originY != 12 {
 		t.Fatalf("ContentOrigin().Y = %d, want 12", originY)
 	}
 
-	originX, _ := lb.ContentOrigin()
+	originX, _ := contentOrigin(lb)
 	if originX != 12 {
 		t.Fatalf("ContentOrigin().X = %d, want 12", originX)
 	}
@@ -1389,7 +1343,7 @@ func TestBackwardCompatibility_PaddedStyle(t *testing.T) {
 	m := layout.NewMetrics(6, 5, 10, "")
 	for n := 0; n < 5; n++ {
 		expected := 12 + n*10
-		if got := lb.RowY(n, 0, m); got != expected {
+		if got := lb.RowY(n, 0, m); int(got) != expected {
 			t.Fatalf("RowY(%d, 0) = %d, want %d", n, got, expected)
 		}
 	}
@@ -1401,9 +1355,6 @@ func TestBackwardCompatibility_NoPaddingStyle(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:   240,
 		PixelHeight:  240,
-		GlyphHeight:  7,
-		GlyphAdvance: 6,
-		RowHeight:    10,
 	}
 	cfg := layout.BridgeConfig{
 		PaddingPct: 0,
@@ -1411,7 +1362,7 @@ func TestBackwardCompatibility_NoPaddingStyle(t *testing.T) {
 	lb := layout.NewLayoutBridge(hints, cfg)
 
 	// ContentOrigin.Y should be 0 (no padding, no title)
-	_, originY := lb.ContentOrigin()
+	_, originY := contentOrigin(lb)
 	if originY != 0 {
 		t.Fatalf("ContentOrigin().Y = %d, want 0", originY)
 	}
@@ -1420,7 +1371,7 @@ func TestBackwardCompatibility_NoPaddingStyle(t *testing.T) {
 	m := layout.NewMetrics(6, 5, 10, "")
 	for n := 0; n < 5; n++ {
 		expected := n * 10
-		if got := lb.RowY(n, 0, m); got != expected {
+		if got := lb.RowY(n, 0, m); int(got) != expected {
 			t.Fatalf("RowY(%d, 0) = %d, want %d", n, got, expected)
 		}
 	}
@@ -1432,9 +1383,6 @@ func TestBackwardCompatibility_SerialWithTitleStyle(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:   240,
 		PixelHeight:  240,
-		GlyphHeight:  7,
-		GlyphAdvance: 6,
-		RowHeight:    10,
 	}
 	cfg := layout.BridgeConfig{
 		PaddingPct: 0,
@@ -1442,7 +1390,7 @@ func TestBackwardCompatibility_SerialWithTitleStyle(t *testing.T) {
 	lb := layout.NewLayoutBridge(hints, cfg)
 
 	// ContentOrigin.Y should be 0 (no padding, no title in layout)
-	_, originY := lb.ContentOrigin()
+	_, originY := contentOrigin(lb)
 	if originY != 0 {
 		t.Fatalf("ContentOrigin().Y = %d, want 0", originY)
 	}
@@ -1451,7 +1399,7 @@ func TestBackwardCompatibility_SerialWithTitleStyle(t *testing.T) {
 	m := layout.NewMetrics(6, 5, 10, "")
 	for n := 0; n < 5; n++ {
 		expected := n * 10
-		if got := lb.RowY(n, 0, m); got != expected {
+		if got := lb.RowY(n, 0, m); int(got) != expected {
 			t.Fatalf("RowY(%d, 0) = %d, want %d", n, got, expected)
 		}
 	}
@@ -1463,9 +1411,6 @@ func TestBackwardCompatibility_PaddedWithTitle(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth:   240,
 		PixelHeight:  240,
-		GlyphHeight:  7,
-		GlyphAdvance: 6,
-		RowHeight:    10,
 	}
 	cfg := layout.BridgeConfig{
 		PaddingPct: 5,
@@ -1473,7 +1418,7 @@ func TestBackwardCompatibility_PaddedWithTitle(t *testing.T) {
 	lb := layout.NewLayoutBridge(hints, cfg)
 
 	// ContentOrigin.X should be 12 (padding inset: 5*240/100 = 12)
-	originX, originY := lb.ContentOrigin()
+	originX, originY := contentOrigin(lb)
 	if originX != 12 {
 		t.Fatalf("ContentOrigin().X = %d, want 12", originX)
 	}
@@ -1486,7 +1431,7 @@ func TestBackwardCompatibility_PaddedWithTitle(t *testing.T) {
 	m := layout.NewMetrics(6, 5, 10, "")
 	for n := 0; n < 5; n++ {
 		expected := 12 + n*10
-		if got := lb.RowY(n, 0, m); got != expected {
+		if got := lb.RowY(n, 0, m); int(got) != expected {
 			t.Fatalf("RowY(%d, 0) = %d, want %d", n, got, expected)
 		}
 	}
@@ -1505,9 +1450,6 @@ func TestRendererPaddingProperty10_AvailableContentWidth(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:   pw,
 			PixelHeight:  ph,
-			GlyphAdvance: 6,
-			GlyphHeight:  7,
-			RowHeight:    10,
 		}
 		cfg := layout.BridgeConfig{
 			PaddingPct: paddingPct,
@@ -1544,9 +1486,6 @@ func TestRendererPaddingProperty11_CenterXMidpointAccuracy(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:   pw,
 			PixelHeight:  ph,
-			GlyphAdvance: ga,
-			GlyphHeight:  7,
-			RowHeight:    10,
 		}
 		cfg := layout.BridgeConfig{
 			PaddingPct: paddingPct,
@@ -1557,7 +1496,7 @@ func TestRendererPaddingProperty11_CenterXMidpointAccuracy(t *testing.T) {
 
 		// Generate char counts that produce text widths both less than and greater than ACW
 		charCount := rapid.IntRange(1, 100).Draw(t, "charCount")
-		m := layout.NewMetrics(glyphAdvanceOrDefault(hints.GlyphAdvance), glyphAdvanceOrDefault(hints.GlyphAdvance), rowHeightOrDefault(hints.RowHeight), "")
+		m := layout.NewMetrics(defaultAdvance, defaultAdvance, defaultRowHeight, "")
 		textPixelWidth := lb.TextPixelWidth(charCount, m)
 		centerX := lb.CenterX(charCount, m)
 
@@ -1589,23 +1528,56 @@ func TestRendererPaddingProperty11_CenterXMidpointAccuracy(t *testing.T) {
 	})
 }
 
-// glyphAdvanceOrDefault replicates the advance the LayoutCalculator used to
-// derive internally: the hint's GlyphAdvance when positive, otherwise the
-// package default textlayout.GlyphAdvance. Tests build a layout.Metrics from
-// this so their arithmetic matches the pre-migration oracle exactly.
+// contentOrigin is lb's content origin as plain ints, for the tests'
+// arithmetic oracles.
+func contentOrigin(lb layout.LayoutCalculator) (int, int) {
+	x, y := lb.ContentOrigin()
+	return int(x), int(y)
+}
+
+// defaultAdvance and defaultRowHeight stand in for a drawn metric that is not
+// positive, so every test font is usable.
+const (
+	defaultAdvance   = 6
+	defaultRowHeight = 10
+)
+
+// glyphAdvanceOrDefault is the drawn advance when positive, otherwise
+// defaultAdvance. Tests build a layout.Metrics from it.
 func glyphAdvanceOrDefault(hintAdvance int) int {
 	if hintAdvance > 0 {
 		return hintAdvance
 	}
-	return textlayout.GlyphAdvance
+	return defaultAdvance
 }
 
-// rowHeightOrDefault replicates the row height the LayoutCalculator used to
-// derive internally: the hint's RowHeight when positive, otherwise the package
-// default textlayout.RowHeight.
+func TestCenterY(t *testing.T) {
+	lb := layout.NewLayoutBridge(textlayout.TextHints{PixelWidth: 100, PixelHeight: 100}, layout.BridgeConfig{})
+	if got := lb.AvailableContentHeight(); got != 100 {
+		t.Fatalf("setup: AvailableContentHeight = %d, want 100", got)
+	}
+	cases := []struct {
+		name  string
+		block int
+		want  layout.TTYY
+	}{
+		{"shorter", 40, 30},
+		{"odd remainder", 41, 29},
+		{"equal", 100, 0},
+		{"taller", 150, 0},
+	}
+	for _, c := range cases {
+		if got := lb.CenterY(c.block); got != c.want {
+			t.Errorf("%s: CenterY(%d) = %d, want %d", c.name, c.block, got, c.want)
+		}
+	}
+}
+
+// rowHeightOrDefault is the drawn row height when positive, otherwise
+// defaultRowHeight.
 func rowHeightOrDefault(hintRowHeight int) int {
 	if hintRowHeight > 0 {
 		return hintRowHeight
 	}
-	return textlayout.RowHeight
+	return defaultRowHeight
 }

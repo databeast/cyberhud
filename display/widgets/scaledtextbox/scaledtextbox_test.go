@@ -614,8 +614,8 @@ func TestPositionPassedThrough(t *testing.T) {
 	if result == nil {
 		t.Fatal("expected non-nil result")
 	}
-	if result.Position != (image.Point{X: 15, Y: 25}) {
-		t.Fatalf("expected position (15,25), got %v", result.Position)
+	if result.Place.Rect.Min != (image.Point{X: 15, Y: 25}) {
+		t.Fatalf("expected position (15,25), got %v", result.Place.Rect.Min)
 	}
 }
 
@@ -655,7 +655,7 @@ func TestBorderAt1px(t *testing.T) {
 		t.Fatal("expected non-nil result with border")
 	}
 
-	img := result.Image.(*image.RGBA)
+	img := result.Image
 	width := 30
 	height := 10
 
@@ -715,7 +715,7 @@ func TestBorderWithEmptyText(t *testing.T) {
 		t.Fatal("expected non-nil result with border and empty text")
 	}
 
-	img := result.Image.(*image.RGBA)
+	img := result.Image
 	width := 20
 	height := 10
 

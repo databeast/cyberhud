@@ -8,61 +8,55 @@ import (
 // CPU style declarations for 212x104 panels (landscape).
 
 var GrayscaleSlow212x104Style = def{
-	name: "grayscale-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow212x104},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 212, H: 104},
+	p:  Params{BuildFn: buildGrayscaleSlow212x104},
 }
 
-func buildGrayscaleSlow212x104(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return defaultBuild(snap, pol, ctx, d.p)
+func buildGrayscaleSlow212x104(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return defaultBuild(snap, ctx, d.p)
 }
 
 var GrayscaleSlow212x104CoresBarsStyle = def{
-	name: "grayscale-slow-212x104-cores-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow212x104CoresBars},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 212, H: 104, Sub: "cores-bars"},
+	p:  Params{BuildFn: buildGrayscaleSlow212x104CoresBars},
 }
 
-func buildGrayscaleSlow212x104CoresBars(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return coresBarsBuild(snap, pol, ctx, d.p)
+func buildGrayscaleSlow212x104CoresBars(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return coresBarsBuild(snap, ctx, d.p)
 }
 
 var GrayscaleSlow212x104CombinedGaugeStyle = def{
-	name: "grayscale-slow-212x104-combined-gauge",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow212x104CombinedGauge},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 212, H: 104, Sub: "combined-gauge"},
+	p:  Params{BuildFn: buildGrayscaleSlow212x104CombinedGauge},
 }
 
-func buildGrayscaleSlow212x104CombinedGauge(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return combinedGaugeBuild(snap, pol, ctx, d.p)
+func buildGrayscaleSlow212x104CombinedGauge(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return combinedGaugeBuild(snap, ctx, d.p)
 }
 
 var ColorSlow212x104Style = def{
-	name: "color-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow212x104},
+	id: style.ID{Cap: style.ColorSlow, W: 212, H: 104},
+	p:  Params{BuildFn: buildColorSlow212x104},
 }
 
-func buildColorSlow212x104(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return defaultBuild(snap, pol, ctx, d.p)
+func buildColorSlow212x104(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return defaultBuild(snap, ctx, d.p)
 }
 
 var ColorSlow212x104CoresBarsStyle = def{
-	name: "color-slow-212x104-cores-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow212x104CoresBars},
+	id: style.ID{Cap: style.ColorSlow, W: 212, H: 104, Sub: "cores-bars"},
+	p:  Params{BuildFn: buildColorSlow212x104CoresBars},
 }
 
-func buildColorSlow212x104CoresBars(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return coresBarsBuild(snap, pol, ctx, d.p)
+func buildColorSlow212x104CoresBars(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return coresBarsBuild(snap, ctx, d.p)
 }
 
 var ColorSlow212x104CombinedGaugeStyle = def{
-	name: "color-slow-212x104-combined-gauge",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow212x104CombinedGauge},
+	id: style.ID{Cap: style.ColorSlow, W: 212, H: 104, Sub: "combined-gauge"},
+	p:  Params{BuildFn: buildColorSlow212x104CombinedGauge},
 }
 
-func buildColorSlow212x104CombinedGauge(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return combinedGaugeBuild(snap, pol, ctx, d.p)
+func buildColorSlow212x104CombinedGauge(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return combinedGaugeBuild(snap, ctx, d.p)
 }

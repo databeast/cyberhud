@@ -1,78 +1,48 @@
 package source
 
 import (
-	"fmt"
-	"sync"
+	"errors"
 
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"periph.io/x/conn/v3/gpio"
 )
 
-// gpioControlMgr is the package-level GPIO manager singleton used by the
-// instance to obtain pin state snapshots. Set via SetGPIOControlManager
-// before any BuildView calls. If nil, BuildView returns valid ViewData with
-// zero data items.
+// Snapshotter reports the GPIO pins' state. The daemon's *gpiomgr.Manager
+// implements it, and Outputter.
 type Snapshotter interface {
 	Snapshot() []gpiomgr.PinState
 }
 
-var (
-	state = struct {
-		sync.RWMutex
-		pins []gpiomgr.PinState
-		mgr  *gpiomgr.Manager
-	}{
-		pins: []gpiomgr.PinState{},
-	}
-	gpioControlMgr Snapshotter
-)
+// Outputter drives a GPIO output.
+type Outputter interface {
+	SetOutput(pinNum int, level gpio.Level) error
+}
 
-// SetGPIOControlManager registers the GPIO manager for the gpio-control mode
-// instance to self-source pin data. Call from the daemon wiring (cmd/cyberhudd)
-// before any mode activation.
+// gpioControlMgr is the GPIO manager the gpio-control mode reads pins from
+// and toggles them through. Set via SetGPIOControlManager before any mode
+// activation; with none, the mode shows no pins.
+var gpioControlMgr Snapshotter
+
+// SetGPIOControlManager registers the GPIO manager for the gpio-control mode.
+// Call from the daemon wiring (cmd/cyberhudd) before any mode activation.
 func SetGPIOControlManager(mgr Snapshotter) {
 	gpioControlMgr = mgr
 }
 
-// GPIOControlManager returns the configured package-level GPIO snapshotter.
+// GPIOControlManager returns the configured GPIO manager.
 func GPIOControlManager() Snapshotter {
 	return gpioControlMgr
 }
 
-// CurrentSnapshot returns the most recent cached pin snapshot.
-func CurrentSnapshot() []gpiomgr.PinState {
-	state.RLock()
-	defer state.RUnlock()
-	out := make([]gpiomgr.PinState, len(state.pins))
-	copy(out, state.pins)
-	return out
-}
-
-// SetSnapshot updates the internal pin cache.
-func SetSnapshot(pins []gpiomgr.PinState) {
-	state.Lock()
-	state.pins = append([]gpiomgr.PinState(nil), pins...)
-	state.Unlock()
-}
-
-// SetManager registers the GPIO manager for control operations.
-func SetManager(mgr *gpiomgr.Manager) {
-	state.Lock()
-	state.mgr = mgr
-	state.Unlock()
-}
-
-// Toggle attempts to flip the state of a GPIO pin.
-func Toggle(pin gpiomgr.PinState) error {
-	state.RLock()
-	mgr := state.mgr
-	state.RUnlock()
-	if mgr == nil {
-		return fmt.Errorf("GPIO manager unavailable")
+// Toggle flips an output pin's level through mgr.
+func Toggle(mgr Snapshotter, pin gpiomgr.PinState) error {
+	out, ok := mgr.(Outputter)
+	if !ok || mgr == nil {
+		return errors.New("GPIO manager cannot drive outputs")
 	}
-	nextLevel := gpio.Low
-	if !pin.Level {
-		nextLevel = gpio.High
+	next := gpio.High
+	if pin.Level {
+		next = gpio.Low
 	}
-	return mgr.SetOutput(pin.Number, nextLevel)
+	return out.SetOutput(pin.Number, next)
 }

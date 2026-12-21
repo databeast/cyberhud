@@ -7,124 +7,77 @@ import (
 	"log"
 	"strings"
 	"sync/atomic"
-	"time"
 
 	"github.com/databeast/cyberhud/display/frameclock"
-	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/display/surface/tiercatalog"
-	"github.com/databeast/cyberhud/runtime/action"
+	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
-// ModeFactory is a Region-layer function type that constructs a [ModeInstance]
-// for the given mode ID and text hints. It is set on each Region via
-// [Region.SetModeFactory] by the runtime layer that can import both the region
-// and displaymodes packages (avoiding circular imports).
-//
-// The id parameter is the normalized mode identifier (lowercase, trimmed).
-// The hints parameter provides text layout metrics scoped to the Region's pixel
-// dimensions.
+// ModeFactory constructs the [modeapi.ModeInstance] for a mode ID, given the
+// [modeapi.Env] of the region it is for: the region's own name, hints and
+// clock. It is set on each Region via [Region.SetModeFactory] by the
+// runtime layer that can import both the region and displaymodes packages.
 //
 // Returns (instance, true) on success, or (nil, false) if the mode is unknown.
 // The function may panic if the underlying factory panics — callers must recover.
-type ModeFactory func(id string, hints textlayout.TextHints) (ModeInstance, bool)
-
-// HintsReceiver is an optional interface a [ModeInstance] may implement to receive
-// the hints of the Region hosting it.
-//
-// # Why injection rather than a global
-//
-// A mode needs its Region's geometry to lay anything out. Historically it obtained
-// that by reading display/region/modehints, a process-wide singleton written by
-// whoever activated a mode most recently. That is wrong the moment a second Region
-// exists: both modes read the same store, so the last activation wins and the other
-// Region lays out for the wrong panel. Per-region data cannot live in process state.
-//
-// SetMode calls SetPanelHints on the freshly constructed instance, before Activate
-// and therefore before any BuildView. An instance that implements this interface
-// holds its own Region's hints for its whole lifetime and never needs to consult a
-// global.
-//
-// # Why optional
-//
-// Making it a required method would change the constructor signature of every
-// registered mode at once. As an optional interface, modes migrate individually and
-// un-migrated modes keep working through the legacy global. See
-// displaymodes.PanelHints for the embeddable implementation, and the clock mode for
-// a converted reference. New modes should implement it from the start.
-type HintsReceiver interface {
-	SetPanelHints(hints textlayout.TextHints)
-}
-
-// ClockReceiver is an optional interface a [ModeInstance] implements to receive
-// the animation clock of the Region hosting it.
-//
-// Each Region owns one [frameclock.Clock]. SetMode injects it into the new
-// instance before Activate, alongside the hints, so the mode reads animation
-// time from its own Region and never from process-wide state. The mode's speed
-// policy configures that same clock. It is optional for the same reason
-// [HintsReceiver] is: modes migrate one at a time. See displaymodes.RegionClock
-// for the embeddable implementation.
-type ClockReceiver interface {
-	SetRegionClock(clock *frameclock.Clock)
-}
-
-// ModeInstance is the Region-layer interface that the Region uses for its active
-// display mode. It defines the lifecycle contract (Activate/Deactivate) and
-// rendering contract (BuildView, RenderCacheKey) that each display mode must
-// satisfy. This interface is structurally compatible with displaymodes.ModeInstance,
-// allowing the region package to avoid importing display/modes (which would
-// cause a cycle).
-type ModeInstance interface {
-	// ID returns the mode's unique identifier string.
-	ID() string
-	// Activate initializes the mode instance for rendering. Called once after
-	// construction when SetMode transitions to this mode.
-	Activate()
-	// Deactivate tears down the mode instance. Called on the old instance
-	// after a successful mode transition, with a 5-second timeout.
-	Deactivate()
-	// ActionHandler returns the input action handler for this mode.
-	ActionHandler() action.Handler
-	// BuildView produces the current frame's visual data for the renderer.
-	BuildView() style.ViewData
-	// RenderCacheKey returns a key used to determine if the frame has changed
-	// since the last render, enabling frame-skip optimizations.
-	RenderCacheKey() uint32
-}
+type ModeFactory = modeapi.Factory
 
 // Region is the Region architectural component: a named, non-overlapping
 // rectangular area of the VirtualDisplay that serves as the unit of display mode
 // lifecycle, rendering, and input focus. Each Region owns a rendering surface that
 // is a zero-copy sub-image of the VirtualDisplay framebuffer, and manages its own
-// ModeInstance lifecycle including construction, activation, deactivation, and panic
+// modeapi.ModeInstance lifecycle including construction, activation, deactivation, and panic
 // recovery.
 type Region struct {
 	name         string
 	bounds       image.Rectangle
 	surface      *surface.Surface
 	controller   string
+	alias        string // optional extra name, lowercase; see Slice.Alias
+	sliced       bool   // created by a layout replacement rather than at startup
+	ownModes     bool   // modes came from the region's own layout entry
 	modes        []string
 	textHints    textlayout.TextHints
 	inputFocus   bool
 	screens      []ScreenPosition
-	panelProduct string       // normalized panel product name for TextHints propagation
-	panelPPI     float64      // panel-level PPI for cascading into TextHints
-	configPPI    float64      // config-level PPI override; zero means "no override"
-	instance     ModeInstance // active mode instance; nil before first SetMode
-	modeFactory  ModeFactory  // injected by runtime; nil means legacy (no instance construction)
+	panelProduct string               // normalized panel product name for TextHints propagation
+	panelPPI     float64              // panel-level PPI for cascading into TextHints
+	configPPI    float64              // config-level PPI override; zero means "no override"
+	instance     modeapi.ModeInstance // active mode instance; nil before the first mode switch
+	modeFactory  ModeFactory          // injected by runtime; setMode panics while nil
+	gate         *modeGate            // the manager's per-mode deactivation tracking; nil outside a manager
+	ref          RegionRef            // assigned by the manager; zero outside one
 	clock        *frameclock.Clock
 
+	// orientation turns the region's content clockwise within its bounds. ""
+	// is normal. A turned region's surface is a private buffer in the turned
+	// shape that the mode draws on; present copies it, turned, into view, the
+	// region's rectangle of the VirtualDisplay. view is nil when not turned.
+	orientation driver.Orientation
+	view        *surface.Surface
+
 	// mode is the committed mode ID. It is written only where the instance is
-	// (by SetMode on the render goroutine once a RenderLoop runs) but read from
+	// (by setMode on the render goroutine once a RenderLoop runs) but read from
 	// any goroutine (console status, coordinator queries), hence atomic.
 	mode atomic.Pointer[string]
 
 	// pending is a mode change requested through the RegionManager while a
 	// RenderLoop owns this region, not yet applied. nil means none. See
-	// RegionManager.SetMode for the threading model.
-	pending atomic.Pointer[string]
+	// RegionManager.Switch for the threading model.
+	pending atomic.Pointer[switchReq]
+
+	// cause is why the current instance was activated. Render goroutine only.
+	cause modeapi.SwitchCause
+	// handedOff is set once a boot-started instance has handed the region to
+	// its successor, so the handoff happens once. Render goroutine only.
+	handedOff bool
+	// bootFailed is the mode whose bootstrap construction last failed, so it
+	// is not retried every frame. A switch request clears it.
+	// Render goroutine only.
+	bootFailed string
 }
 
 func (r *Region) storeMode(modeID string) { r.mode.Store(&modeID) }
@@ -134,7 +87,7 @@ func (r *Region) storeMode(modeID string) { r.mode.Store(&modeID) }
 // quick requests advance twice instead of both stepping from the same mode.
 func (r *Region) targetMode() string {
 	if p := r.pending.Load(); p != nil {
-		return *p
+		return p.mode
 	}
 	return r.CurrentMode()
 }
@@ -158,18 +111,18 @@ func NewRegion(name string, bounds image.Rectangle, surf *surface.Surface) *Regi
 // screen positions. The name parameter is the unique identifier. The bounds parameter
 // is the rectangle in VirtualDisplay coordinates. The surf parameter is the rendering
 // surface. The screens parameter provides physical screen geometry for hardware-aware
-// TextHints resolution:
-//   - Region entirely within one Physical Screen with TextHintProvider: use that
-//     screen's capability flags + Region's PixelWidth/PixelHeight
-//   - Region spans multiple Physical Screens: use default capability flags +
-//     Region's PixelWidth/PixelHeight
-//   - No TextHintProvider available: use DefaultTextHints(Region.Bounds())
+// TextHints resolution (always sized to the Region's own PixelWidth/PixelHeight):
+//   - Region entirely within one Physical Screen: start from that screen's
+//     HintProvider (default base when it has none) and take the screen's Capability
+//   - Region spans multiple Physical Screens: default base, with the lowest
+//     Capability of the screens spanned
+//   - No screens, or none overlapping the Region: default base and capability
 //
 // The panelProduct parameter is the normalized panel product name propagated into
 // TextHints.PanelProduct so display modes can resolve style aliases.
 // The panelPPI parameter is the panel-level PPI used for cascading into TextHints.PPI.
 // The configPPI parameter is the user-supplied config file PPI override; it sits
-// between panelPPI and the 96.0 default in the PPI cascade. Zero means no override.
+// between panelPPI and AssumedPPI in the PPI cascade. Zero means no override.
 func NewRegionWithScreens(name string, bounds image.Rectangle, surf *surface.Surface, screens []ScreenPosition, panelProduct string, panelPPI float64, configPPI float64) *Region {
 	r := &Region{
 		name:         name,
@@ -191,7 +144,8 @@ func (r *Region) Clock() *frameclock.Clock {
 }
 
 // SetClock replaces the Region's animation clock. It must be called before
-// SetMode, since the clock is injected into the mode instance at activation.
+// the first mode switch, since the clock is handed to each mode instance in
+// the Env its factory receives.
 // Snapshot tests use it to install a manual clock; production regions keep the
 // real-time clock they are constructed with.
 func (r *Region) SetClock(clock *frameclock.Clock) {
@@ -250,7 +204,7 @@ func resolvePPI(screenPPI, panelPPI, configPPI float64) float64 {
 // ever wanted, but it should be a deliberate visual decision, not a silent one.
 //
 // tiercatalog does bound every resolved target to a fraction of the region height
-// (see maxTierHeightFraction there), so this fiction can no longer request a glyph
+// (see maxTierHeightFraction there), so this fiction cannot request a glyph
 // taller than the panel it is drawn on.
 const AssumedPPI = 96.0
 
@@ -259,22 +213,25 @@ const AssumedPPI = 96.0
 // All paths use the full bounds dimensions for PixelWidth/PixelHeight.
 // PanelProduct and ScreenName are set on all paths before returning.
 func (r *Region) resolveTextHints() textlayout.TextHints {
-	width := r.bounds.Dx()
-	height := r.bounds.Dy()
+	// A region turned by 90° lays out in the turned shape.
+	width, height := r.bounds.Dx(), r.bounds.Dy()
+	if deg := r.orientation.Degrees(); deg == 90 || deg == 270 {
+		width, height = height, width
+	}
 
 	// Branch 1: No screens known — the Region was created without hardware context
 	// (e.g., in tests or headless mode). Default hints assume standard glyph metrics
 	// and full scrolling capability. Without this fallback, modes would receive a
 	// zero-valued TextHints struct and produce no visible text output.
 	if len(r.screens) == 0 {
-		hints := buildCatalogIfNeeded(textlayout.DefaultTextHints(image.Rect(0, 0, width, height)), 0)
+		hints := textlayout.Resolve(textlayout.HintSpec{Width: width, Height: height, Base: textlayout.DefaultBase()})
 		return r.applyProductIdentity(hints, nil)
 	}
 
 	// Determine which Physical Screens geometrically overlap this Region. Only
-	// overlapping screens can contribute hardware-specific capabilities (e.g., an
-	// e-ink screen disabling smooth scroll). Non-overlapping screens are irrelevant
-	// because the Region will never be flushed to them.
+	// overlapping screens can contribute hardware-specific capabilities (e.g., a
+	// slow-refresh screen). Non-overlapping screens are irrelevant because the
+	// Region will never be flushed to them.
 	var overlapping []ScreenPosition
 	for _, s := range r.screens {
 		if !r.bounds.Intersect(s.Bounds).Empty() {
@@ -286,13 +243,13 @@ func (r *Region) resolveTextHints() textlayout.TextHints {
 		// No geometric overlap — same as having no screens. Falling through to the
 		// single-screen or multi-screen branches would produce incorrect results
 		// because there is no hardware to derive capabilities from.
-		hints := buildCatalogIfNeeded(textlayout.DefaultTextHints(image.Rect(0, 0, width, height)), 0)
+		hints := textlayout.Resolve(textlayout.HintSpec{Width: width, Height: height, Base: textlayout.DefaultBase()})
 		return r.applyProductIdentity(hints, nil)
 	}
 
 	// Determine if the Region fits entirely within a single Physical Screen. This
-	// distinction matters because a single containing screen can provide authoritative
-	// hardware capability flags (e.g., an e-ink display may disable horizontal scroll).
+	// distinction matters because a single containing screen can provide an authoritative
+	// hardware capability (e.g., a slow-refresh display).
 	// If we skipped this check and always used defaults, modes running on specialty
 	// hardware would ignore that hardware's constraints.
 	var containingScreen *ScreenPosition
@@ -303,53 +260,39 @@ func (r *Region) resolveTextHints() textlayout.TextHints {
 		}
 	}
 
-	// Branch 2: Region is entirely within one Physical Screen — use that screen's
-	// HintProvider to obtain hardware-specific capability flags while overriding
-	// PixelWidth/PixelHeight with the Region's own dimensions. If we used the
-	// screen's pixel dimensions instead, modes would miscalculate text layout for
-	// regions smaller than the full screen.
+	// Branch 2: Region is entirely within one Physical Screen — start from that
+	// screen's HintProvider (when it has one) and take the screen's declared
+	// Capability, while sizing the hints to the Region's own dimensions. If we
+	// used the screen's pixel dimensions instead, modes would miscalculate text
+	// layout for regions smaller than the full screen.
 	if containingScreen != nil {
 		ppi := resolvePPI(containingScreen.PPI, r.panelPPI, r.configPPI)
+		base := textlayout.DefaultBase()
 		if containingScreen.HintProvider != nil {
-			hints := containingScreen.HintProvider()
-			hints.PixelWidth = width
-			hints.PixelHeight = height
-			hints.PPI = ppi
-			// Normalize fills any zero-valued glyph metrics from defaults, preventing
-			// division-by-zero in text layout calculations.
-			hints = textlayout.Normalize(hints, image.Rect(0, 0, width, height))
-			return r.applyProductIdentity(buildCatalogIfNeeded(hints, ppi), containingScreen)
+			base = containingScreen.HintProvider()
 		}
-		// Screen has no HintProvider — fall back to defaults. This avoids a nil
-		// dereference and still produces usable text metrics.
-		hints := textlayout.DefaultTextHints(image.Rect(0, 0, width, height))
-		hints.PPI = ppi
-		hints = buildCatalogIfNeeded(hints, ppi)
+		// The screen's declared capability is the only source; whatever the
+		// provider reported is overwritten.
+		base.Capability = containingScreen.Capability
+		hints := textlayout.Resolve(textlayout.HintSpec{Width: width, Height: height, PPI: ppi, Base: base})
 		return r.applyProductIdentity(hints, containingScreen)
 	}
 
 	// Branch 3: Region spans multiple Physical Screens — no single screen's
-	// capability flags are authoritative (e.g., one screen may be e-ink and another
-	// LCD). We use conservative defaults that assume full scrolling and standard
-	// glyph metrics. Picking one screen's flags arbitrarily would produce incorrect
-	// behavior on the other screens the Region spans.
-	// For multi-screen spanning, PPI falls back to panel-level with 96.0 default.
+	// capability is authoritative (e.g., one screen may be slow and another
+	// fast). The base is the default one with standard glyph metrics, and the
+	// capability is the lowest of the screens spanned, so nothing is drawn that
+	// one of them cannot show.
+	// No single screen supplies a PPI, so it comes from the panel, then the
+	// config, then the AssumedPPI default.
 	ppi := resolvePPI(0, r.panelPPI, r.configPPI)
-	hints := buildCatalogIfNeeded(textlayout.TextHints{
-		PixelWidth:               width,
-		PixelHeight:              height,
-		GlyphWidth:               textlayout.GlyphWidth,
-		GlyphHeight:              textlayout.GlyphHeight,
-		GlyphAdvance:             textlayout.GlyphAdvance,
-		RowHeight:                textlayout.RowHeight,
-		SupportsVerticalScroll:   true,
-		SupportsHorizontalScroll: true,
-		SupportsAutoScroll:       true,
-		PreferEventRefresh:       false,
-		DefaultTickerDirection:   textlayout.TickerDirectionVertical,
-		DefaultLineMode:          textlayout.LineModeTruncate,
-		PPI:                      ppi,
-	}, ppi)
+	spanned := make([]panelcap.Capability, len(overlapping))
+	for i, s := range overlapping {
+		spanned[i] = s.Capability
+	}
+	base := textlayout.DefaultBase()
+	base.Capability = panelcap.Lowest(spanned...)
+	hints := textlayout.Resolve(textlayout.HintSpec{Width: width, Height: height, PPI: ppi, Base: base})
 	return r.applyProductIdentity(hints, nil)
 }
 
@@ -401,6 +344,63 @@ func (r *Region) Controller() string {
 	return r.controller
 }
 
+// Alias returns the Region's optional extra name, or "" if it has none.
+func (r *Region) Alias() string {
+	return r.alias
+}
+
+// Orientation returns how the Region's content is turned within its bounds.
+func (r *Region) Orientation() driver.Orientation {
+	if r.orientation == "" {
+		return driver.OrientationNormal
+	}
+	return r.orientation
+}
+
+// turn makes the Region draw turned by o. Its mode then draws on a private
+// buffer in the turned shape, and its hints describe that shape. It must be
+// called before the first mode switch, as hints are handed to each instance in
+// the Env at construction.
+func (r *Region) turn(o driver.Orientation) {
+	if o.Degrees() == 0 {
+		return
+	}
+	w, h := r.bounds.Dx(), r.bounds.Dy()
+	if deg := o.Degrees(); deg == 90 || deg == 270 {
+		w, h = h, w
+	}
+	r.orientation = o
+	r.view = r.surface
+	r.surface = surface.New(image.Rect(0, 0, w, h))
+	r.textHints = r.resolveTextHints()
+}
+
+// present copies a turned Region's drawing into its rectangle of the
+// VirtualDisplay. It does nothing for a Region that is not turned, which
+// draws there directly. It runs on the render goroutine after each render.
+func (r *Region) present() {
+	if r.view == nil {
+		return
+	}
+	rotateBuf(r.surface.FrameBuffer(), r.view.FrameBuffer(), r.orientation.Degrees())
+}
+
+// retire starts deactivating the Region's mode instance, without waiting, and
+// leaves the Region without one. It returns a channel closed when the
+// deactivation has finished (already closed when there was no instance). It
+// is called on a region a layout replacement discards, and on every region at
+// shutdown.
+func (r *Region) retire() <-chan struct{} {
+	old := r.instance
+	r.instance = nil
+	if old == nil {
+		done := make(chan struct{})
+		close(done)
+		return done
+	}
+	return r.deactivate(old, r.CurrentMode())
+}
+
 // Modes returns the Region's allowed mode IDs in configured order.
 func (r *Region) Modes() []string {
 	out := make([]string, len(r.modes))
@@ -408,13 +408,14 @@ func (r *Region) Modes() []string {
 	return out
 }
 
-// SetModeFactory registers factory as the ModeFactory used by SetMode to construct
-// ModeInstance values for this Region.
+// SetModeFactory registers factory as the ModeFactory used by setMode to construct
+// modeapi.ModeInstance values for this Region.
 //
-// The factory parameter is a function that receives a mode ID and text hints, returning
-// a ModeInstance and a boolean indicating whether the mode was recognized. SetModeFactory
-// must be called before SetMode — if SetMode is invoked without a factory wired, it
-// panics to surface the misconfiguration immediately at startup.
+// The factory parameter is a modeapi.Factory: it receives a mode ID and a
+// modeapi.Env (region name, text hints, clock) and returns a modeapi.ModeInstance and
+// a boolean indicating whether the mode was recognized. SetModeFactory must be
+// called before any mode switch: setMode panics when no factory is wired, to
+// surface the misconfiguration immediately at startup.
 //
 // Typically this is called by the runtime layer that can import both the region and
 // displaymodes packages, avoiding circular imports between them.
@@ -422,14 +423,19 @@ func (r *Region) SetModeFactory(factory ModeFactory) {
 	r.modeFactory = factory
 }
 
-// SetMode transitions this Region to a new display mode identified by modeID.
-// It returns a non-nil error if the mode change fails (factory panic, unknown mode,
-// or activation panic); on error the previous mode remains active.
+// setMode transitions this Region to a new display mode identified by modeID.
+// It returns a *modeapi.SwitchError if the mode change fails (factory panic,
+// unknown mode, or activation panic); on error the previous mode remains active.
+// Callers switch modes through RegionManager (Switch, or LoopControl on the
+// render goroutine), which validates the request first; see rm.apply.
 //
-// SetModeFactory must be called before SetMode — if no ModeFactory has been wired,
-// SetMode panics to surface the misconfiguration immediately at startup.
+// SetModeFactory must be called before setMode — if no ModeFactory has been wired,
+// setMode panics to surface the misconfiguration immediately at startup.
 //
-// SetMode performs the following ordered lifecycle steps:
+// beforeActivate, when non-nil, runs on the new instance after construction
+// and before Activate (the policy-restore hook).
+//
+// setMode performs the following ordered lifecycle steps:
 //
 //  1. Normalize modeID — lowercase and trim whitespace.
 //  2. Construct new instance via ModeFactory with panic recovery — if the factory
@@ -437,17 +443,20 @@ func (r *Region) SetModeFactory(factory ModeFactory) {
 //     is returned as an error.
 //  3. Reject unknown mode — if the factory returns found=false, return an error
 //     without touching the current state.
-//  4. Clear surface — fill the Region's surface with opaque black to avoid visual
-//     artifacts from the previous mode.
+//  4. Wait for deactivation — if an earlier instance of the same mode (in this
+//     or another region) is still deactivating, wait for it to finish.
 //  5. Activate new instance with panic recovery — call Activate on the new
-//     ModeInstance. If Activate panics, attempt Deactivate on the new instance
+//     modeapi.ModeInstance. If Activate panics, attempt Deactivate on the new instance
 //     (also wrapped in recovery), discard the new instance, retain the previous
 //     mode, and return the panic as an error.
-//  6. Deactivate old instance with a 5-second timeout — run Deactivate on the
-//     previous ModeInstance in a goroutine; if it does not complete within 5 seconds,
-//     log a timeout warning and proceed. The new instance is stored and modeID is
+//  6. Clear surface — fill the Region's surface with opaque black to avoid visual
+//     artifacts from the previous mode, only once activation has succeeded.
+//  7. Deactivate old instance — run Deactivate on the previous
+//     modeapi.ModeInstance in its own goroutine and do not wait for it (a bare
+//     Region without a manager does wait); a call still running after 5 seconds
+//     is logged as slow, not cancelled. The new instance is stored and modeID is
 //     updated only after successful activation.
-func (r *Region) SetMode(modeID string) error {
+func (r *Region) setMode(modeID string, beforeActivate func(modeapi.ModeInstance)) error {
 	// Step 1 — Normalize: lowercase and trim the mode ID before any lookup.
 	// This must be first so that all subsequent logic uses a canonical key.
 	// If skipped, lookups become case-sensitive and whitespace-sensitive, causing
@@ -455,10 +464,13 @@ func (r *Region) SetMode(modeID string) error {
 	modeID = strings.ToLower(strings.TrimSpace(modeID))
 
 	if r.modeFactory == nil {
-		panic(fmt.Sprintf("region %q: SetMode(%q) called but no ModeFactory wired — call SetModeFactory during startup", r.name, modeID))
+		panic(fmt.Sprintf("region %q: setMode(%q) called but no ModeFactory wired — call SetModeFactory during startup", r.name, modeID))
+	}
+	switchErr := func(kind modeapi.SwitchErrKind, err error) error {
+		return &modeapi.SwitchError{Region: r.name, Mode: modeapi.ModeID(modeID), Kind: kind, Err: err}
 	}
 
-	// Step 2 — Construct: call the ModeFactory to build the new ModeInstance.
+	// Step 2 — Construct: call the ModeFactory to build the new modeapi.ModeInstance.
 	// Construction must happen before any mutation of Region state (clear, deactivate)
 	// so that if the factory fails, the current mode is undisturbed and the user sees
 	// no visual glitch. Without this ordering, clearing the surface first would leave
@@ -468,21 +480,31 @@ func (r *Region) SetMode(modeID string) error {
 	// code (display-mode packages) that may panic on invalid config or nil dereferences.
 	// Without recovery, a single buggy mode would crash the entire process rather than
 	// gracefully retaining the previous mode and reporting the error.
-	var newInstance ModeInstance
+	var newInstance modeapi.ModeInstance
 	var found bool
 	var constructErr error
+
+	// The new instance gets this region's own hints and clock. The
+	// clock's speed is reset to Normal first: the incoming mode applies its
+	// own speed policy, and a mode without one must not inherit the previous
+	// mode's slow-motion or pause. It is restored if the switch fails, so the
+	// old mode keeps its pace.
+	prevSpeed := r.clock.Speed()
+	_ = r.clock.SetSpeed(frameclock.Normal)
+	env := modeapi.Env{Region: r.name, Hints: r.textHints, Clock: r.clock}
 
 	func() {
 		defer func() {
 			if rec := recover(); rec != nil {
-				constructErr = fmt.Errorf("region %q: ModeFactory panicked for mode %q: %v", r.name, modeID, rec)
+				constructErr = switchErr(modeapi.ErrConstruct, fmt.Errorf("ModeFactory panicked: %v", rec))
 			}
 		}()
-		newInstance, found = r.modeFactory(modeID, r.textHints)
+		newInstance, found = r.modeFactory(modeapi.ModeID(modeID), env)
 	}()
 
 	if constructErr != nil {
 		// Factory panicked — retain previous instance, return error.
+		_ = r.clock.SetSpeed(prevSpeed)
 		return constructErr
 	}
 
@@ -492,49 +514,24 @@ func (r *Region) SetMode(modeID string) error {
 	// moved after the clear, an unrecognized mode request would wipe the display for
 	// no reason, leaving the region in a visually broken state with no replacement mode.
 	if !found {
-		return fmt.Errorf("region %q: mode %q not registered", r.name, modeID)
+		_ = r.clock.SetSpeed(prevSpeed)
+		return switchErr(modeapi.ErrUnknownMode, nil)
 	}
 
-	// Step 3b — Inject this Region's hints into the new instance.
-	//
-	// This must precede Activate, and therefore any BuildView, so the mode never
-	// observes a moment where it has no geometry. Injecting per instance is what
-	// makes two Regions on two panels independent; see HintsReceiver for why the
-	// previous global store could not be.
-	//
-	// Modes that have not adopted HintsReceiver are skipped silently and continue to
-	// read the legacy global. That is not logged: most modes are expected to be
-	// mid-migration, and a per-activation warning for each would be noise.
-	if hr, ok := newInstance.(HintsReceiver); ok {
-		hr.SetPanelHints(r.textHints)
+	if beforeActivate != nil {
+		beforeActivate(newInstance)
 	}
 
-	// Step 3c — Inject this Region's clock, for the same reason and with the
-	// same ordering constraint as the hints: Activate commonly records a start
-	// instant.
-	//
-	// Speed is reset to Normal first. The incoming mode applies its own speed
-	// policy; a mode without one must not inherit the previous mode's
-	// slow-motion or pause.
-	prevSpeed := r.clock.Speed() // restored if activation fails, so the old mode keeps its pace
-	_ = r.clock.SetSpeed(frameclock.Normal)
-	if cr, ok := newInstance.(ClockReceiver); ok {
-		cr.SetRegionClock(r.clock)
-	}
+	// Step 4 — Wait for an earlier instance of this mode, here or in another
+	// region, to finish deactivating, so the new one does not find the
+	// hardware that instance held still taken.
+	r.waitForDeactivation(modeID)
 
-	// Step 4 — Clear surface: fill with opaque black to remove visual artifacts from
-	// the previous mode before the new mode renders its first frame. This must happen
-	// after construction succeeds (so we know we have a valid replacement) and before
-	// activation (so the new mode starts with a clean canvas). Clearing after activation
-	// would overwrite the new mode's first rendered frame; clearing before construction
-	// would leave a black surface if construction fails.
-	r.surface.Clear(color.RGBA{0, 0, 0, 255})
-
-	// Step 5 — Activate: call Activate() on the new ModeInstance to let it set up
-	// rendering state (goroutines, timers, GPU resources). Activation must follow
-	// the surface clear so the mode starts with a clean framebuffer, and must precede
-	// old-instance deactivation so that if activation fails we can fall back to the
-	// old mode without having torn it down.
+	// Step 5 — Activate: call Activate() on the new modeapi.ModeInstance to let it set up
+	// rendering state (goroutines, timers, hardware handles). Activation must precede
+	// the surface clear and old-instance deactivation so that if activation fails we
+	// can fall back to the old mode with its pixels intact and without having torn it
+	// down.
 	//
 	// Panic recovery wraps Activate because mode init code is user-supplied and may
 	// panic (e.g., nil channel, out-of-bounds slice). Without recovery, a crashing
@@ -545,7 +542,7 @@ func (r *Region) SetMode(modeID string) error {
 	func() {
 		defer func() {
 			if rec := recover(); rec != nil {
-				activateErr = fmt.Errorf("region %q: Activate panic for mode %q: %v", r.name, modeID, rec)
+				activateErr = switchErr(modeapi.ErrActivate, fmt.Errorf("Activate panicked: %v", rec))
 				log.Printf("%s", activateErr)
 				// Attempt to deactivate the partially-initialized instance
 				// in a separate recover block so a secondary panic during
@@ -569,27 +566,17 @@ func (r *Region) SetMode(modeID string) error {
 		return activateErr
 	}
 
-	// Step 6 — Deactivate old instance: tear down the previous mode only AFTER the
-	// new instance is fully activated. This ordering guarantees that we never leave
-	// the region with no active mode — if we deactivated old first and activation
-	// then failed, the region would have no instance at all.
-	//
-	// Deactivation runs in a goroutine with a 5-second timeout because mode teardown
-	// may block on I/O, channel drains, or network calls. Without the timeout, a
-	// hung Deactivate would block the mode-switch path indefinitely, freezing the
-	// display for the user.
-	old := r.instance
-	if old != nil {
-		done := make(chan struct{})
-		go func() {
-			defer close(done)
-			old.Deactivate()
-		}()
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			log.Printf("region %q: Deactivate timed out for mode %q", r.name, old.ID())
-		}
+	// Step 6 — Clear the surface to opaque black, only now that the new mode is
+	// active: a failed activation keeps the old mode's pixels.
+	r.surface.Clear(color.RGBA{0, 0, 0, 255})
+
+	// Step 7 — Deactivate the old instance, only after the new one is active,
+	// so the region is never left with no mode. It runs on its own goroutine
+	// and is not waited for, so a slow teardown stalls no region.
+	// An instance handed back by the factory again is not deactivated: it has
+	// just been activated.
+	if old := r.instance; old != nil && old != newInstance {
+		r.deactivate(old, r.CurrentMode())
 	}
 
 	// Commit: store the new instance and mode ID only after all steps succeed.
@@ -612,17 +599,16 @@ func (r *Region) CurrentMode() string {
 	return ""
 }
 
-// Instance returns the active ModeInstance for this Region, or nil if no mode has
-// been set via SetMode. Used by the RenderLoop to access the mode's BuildView and
-// RenderCacheKey methods during rendering.
-func (r *Region) Instance() ModeInstance {
+// Instance returns the active modeapi.ModeInstance for this Region, or nil if no mode has
+// been activated. Used by the RenderLoop to call the mode's BuildView
+// during rendering.
+func (r *Region) Instance() modeapi.ModeInstance {
 	return r.instance
 }
 
 // UpdateMode updates the Region's mode ID field without clearing the surface or
 // stopping any instance. The modeID parameter is the new mode identifier to record.
-// Used by the renderer to keep the Region's mode in sync with the active
-// ModeInstance after SyncMode picks up external mode changes.
+// Only tests call it, to set up a region's mode without constructing an instance.
 func (r *Region) UpdateMode(modeID string) {
 	r.storeMode(modeID)
 }
@@ -638,113 +624,4 @@ func (r *Region) HasInputFocus() bool {
 // coordinates focus so that only one Region is active at a time.
 func (r *Region) SetInputFocus(focus bool) {
 	r.inputFocus = focus
-}
-
-// LegibilityMinChars is the number of monospace characters the display system
-// requires to fit across a region before it considers text legible at a given tier.
-//
-// This was previously an unexplained literal 10 buried inside
-// buildCatalogIfNeeded. It is a legibility policy, not an implementation detail:
-// it is the single knob that decides how large a font any region may use, since
-// tiercatalog filters candidate fonts by PixelWidth/MinChars. Naming it here makes
-// it findable and reviewable.
-//
-// It is deliberately not configurable per panel yet. If that becomes necessary,
-// thread it through ScreenPosition rather than reintroducing a literal at the call
-// site.
-const LegibilityMinChars = 10
-
-// buildCatalogIfNeeded populates hints.Catalog via tiercatalog.Build if not already set.
-// The ppi parameter is passed through to tiercatalog.Params.PPI for glyph height scaling.
-//
-// Best-effort construction is requested via AllowRelaxedMinChars. The reason is
-// worth stating plainly, because the previous behaviour looked like graceful
-// degradation and was not:
-//
-// When no registered font is narrow enough to fit LegibilityMinChars characters —
-// a 32px-wide region, for instance, where even the narrowest 6px-advance font
-// manages only 5 — Build used to fail, this function logged and returned an
-// unpopulated catalog, and every style then substituted textlayout's 6x10 default
-// metrics. Those metrics belong to no registered font, so each style performed its
-// centring and row-fitting arithmetic against a font the renderer would never draw
-// with. The visible result was a few pixels of text jammed off-centre.
-//
-// Relaxing the character floor instead yields a catalog whose entries carry the
-// true metrics of a real, narrow font. The text is small because the region is
-// small, which is honest, and every downstream calculation stays consistent with
-// what is actually drawn. Callers that need to know this happened can consult
-// Catalog.Relaxed.
-func buildCatalogIfNeeded(hints textlayout.TextHints, ppi float64) textlayout.TextHints {
-	if hints.Catalog.PixelWidth() > 0 {
-		return hints // already populated (manual Build or HintProvider)
-	}
-	if hints.PixelWidth <= 0 || hints.PixelHeight <= 0 {
-		return hints // invalid dimensions — nothing to build
-	}
-	cat, err := tiercatalog.Build(tiercatalog.Params{
-		PixelWidth:           hints.PixelWidth,
-		PixelHeight:          hints.PixelHeight,
-		MinChars:             LegibilityMinChars,
-		PPI:                  ppi,
-		AllowRelaxedMinChars: true,
-	})
-	if err != nil {
-		// With AllowRelaxedMinChars set, the only remaining failure is an empty font
-		// registry, which indicates a broken build rather than a small panel. Leave
-		// the catalog zero; Catalog.Entry still yields real default-face metrics for
-		// any style that asks.
-		log.Printf("region: tiercatalog build failed for %dx%d @ %.1f PPI: %v (styles will fall back to the default face)",
-			hints.PixelWidth, hints.PixelHeight, ppi, err)
-		return hints
-	}
-	if cat.Relaxed() {
-		log.Printf("region: %dx%d is too narrow for %d characters; relaxed to %d (text will be small but correctly measured)",
-			hints.PixelWidth, hints.PixelHeight, cat.RequestedMinChars(), cat.MinChars())
-	}
-	hints.Catalog = cat
-	return applyBaselineGlyphMetrics(hints, cat)
-}
-
-// applyBaselineGlyphMetrics overwrites the glyph metric fields of hints with those
-// of the catalog's normal tier.
-//
-// # Who owns font metrics
-//
-// A panel has pixels, a physical size and a colour capability. It does not have a
-// font. Yet every driver in hardware/driver populated TextHints.GlyphWidth,
-// GlyphHeight, GlyphAdvance and RowHeight, all of them with the same hardcoded
-// 5x8/6/10 constants, as though the panel came with a typeface. Font choice is a
-// Surface/Region concern: it depends on how much room the region has and which faces
-// are registered, neither of which hardware knows.
-//
-// Those four fields cannot simply be deleted — around sixty call sites read them, and
-// they are the defaults LayoutCalculator falls back to. So ownership moves instead:
-// drivers no longer assert them, and the Region fills them here from the tier catalog
-// it just built for this region's real dimensions.
-//
-// # Why the normal tier
-//
-// TierNormal is the baseline "body text" size for the region, so it is the right
-// answer to "what are the glyph metrics here" for any caller that does not ask for a
-// specific tier. It also names a real registered face, which the previous constants
-// did not necessarily correspond to on any given panel.
-//
-// # The invariant this maintains
-//
-// RegionRenderer sets the surface's baseline face from this same catalog entry before
-// drawing (see setBaselineFont). That is what makes these metrics true rather than
-// merely plausible: a mode measuring with hints.GlyphAdvance and a renderer drawing
-// without per-row font IDs now agree on one real face. Breaking that pairing
-// reintroduces the measure-with-one-font, draw-with-another defect that this system
-// has already suffered from twice.
-func applyBaselineGlyphMetrics(hints textlayout.TextHints, cat tiercatalog.Catalog) textlayout.TextHints {
-	entry := cat.Entry(tiercatalog.TierNormal)
-	if entry.GlyphAdvance <= 0 || entry.RowHeight <= 0 {
-		return hints // nothing usable; leave whatever Normalize supplied
-	}
-	hints.GlyphWidth = entry.GlyphWidth
-	hints.GlyphHeight = entry.GlyphHeight
-	hints.GlyphAdvance = entry.GlyphAdvance
-	hints.RowHeight = entry.RowHeight
-	return hints
 }

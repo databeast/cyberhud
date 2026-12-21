@@ -8,52 +8,52 @@ import (
 // Pager style declarations for 264x176 panels.
 
 var MonoSlow264x176Style = def{
-	name: "mono-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.MonoSlow, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.MonoSlow, W: 264, H: 176},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildMonoSlow264x176},
 }
 
 // buildMonoSlow264x176 builds the mono-slow-264x176 style for
-// a 1-bit e-paper panel with slow refresh: page transitions on the sprite plane.
+// a 1-bit slow panel: page transitions on the sprite plane.
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildMonoSlow264x176(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildMonoSlow264x176(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleSlow264x176Style = def{
-	name: "grayscale-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleSlow, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.GrayscaleSlow, W: 264, H: 176},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildGrayscaleSlow264x176},
 }
 
 // buildGrayscaleSlow264x176 builds the grayscale-slow-264x176 style for
-// a grayscale e-paper panel with slow refresh: page transitions on the sprite plane.
+// a grayscale slow panel: page transitions on the sprite plane.
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildGrayscaleSlow264x176(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildGrayscaleSlow264x176(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorSlow264x176Style = def{
-	name: "color-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorSlow, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.ColorSlow, W: 264, H: 176},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildColorSlow264x176},
 }
 
 // buildColorSlow264x176 builds the color-slow-264x176 style for
-// a color e-paper panel with slow refresh: page transitions on the sprite plane.
+// a color slow panel: page transitions on the sprite plane.
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildColorSlow264x176(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildColorSlow264x176(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }

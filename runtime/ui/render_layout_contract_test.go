@@ -9,20 +9,19 @@ import (
 	"github.com/databeast/cyberhud/display/surface"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // These tests guard the ViewData layout contract described on style.ViewData: a
 // style solves layout and the renderer draws what it was given.
 //
-// They exist because that contract has been broken three separate ways, each time
-// silently and each time only visible as mis-positioned text on hardware:
-// per-row font heights collapsed to one global height, inter-row spacing dropped,
-// and per-row horizontal offsets ignored on the non-static path. Unit tests that
-// only assert "renders without error" cannot catch any of those, so these assert
-// on actual pixel positions.
+// They exist because that contract can be broken silently, visible only as
+// mis-positioned text on hardware: per-row font heights collapsed to one global
+// height, inter-row spacing dropped, or per-row horizontal offsets ignored on
+// the list path. Unit tests that only assert "renders without error" cannot
+// catch any of those, so these assert on actual pixel positions.
 //
-// Both draw paths are covered. renderItems regressed independently of
-// renderStaticItems precisely because nothing pinned its behaviour.
+// Both draw paths are covered: renderStaticItems (block) and renderItems (list).
 
 // inkRows returns the inclusive y ranges of rows containing any lit pixel, so a
 // test can assert where text actually landed rather than trusting the call
@@ -98,8 +97,8 @@ func (f contractFace) GlyphRow(_ rune, row int) uint32 {
 // Cursor is left unset so no row is drawn highlighted. That matters for these tests: the
 // scrolling path fills the cursor row with a bright highlight rectangle, which the
 // ink scan would otherwise report as text spanning the full row width.
-func contractView(static bool) style.ViewData {
-	return style.ViewData{
+func contractView(static bool) rowView {
+	return rowView{
 		Items:        []string{"AA", "BB"},
 		FontIDs:      []string{"tall", "short"},
 		RowHeights:   []int{20, 8},
@@ -112,10 +111,8 @@ func contractView(static bool) style.ViewData {
 
 func contractBridge() layout.LayoutCalculator {
 	return layout.NewLayoutBridge(textlayout.TextHints{
-		PixelWidth:   120,
-		PixelHeight:  100,
-		GlyphAdvance: 6,
-		RowHeight:    10,
+		PixelWidth:  120,
+		PixelHeight: 100,
 	}, layout.BridgeConfig{PaddingPct: 0})
 }
 
@@ -137,13 +134,13 @@ func TestLayoutContract_RowHeightsAndSpacingHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(false, nil, nil)
+			rr := NewRegionRenderer()
 			v := contractView(static)
 
 			if static {
-				rr.renderStaticItems(surf, v, contractBridge())
+				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge())
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -168,9 +165,9 @@ func TestLayoutContract_RowHeightsAndSpacingHonoured(t *testing.T) {
 // TestLayoutContract_LineOffsetsHonoured asserts per-row horizontal offsets are
 // applied on both paths.
 //
-// renderItems ignored LineOffsets entirely and drew every row at the content
-// origin. Live styles depend on these offsets for centring: wifi's 240x240 view is
-// Static:false and supplies its own per-row offsets.
+// A path that ignored LineOffsets would draw every row at the content origin.
+// Live styles depend on these offsets for centring, including views drawn by the
+// list path.
 func TestLayoutContract_LineOffsetsHonoured(t *testing.T) {
 	restore := contractTestFonts()
 	defer restore()
@@ -183,13 +180,13 @@ func TestLayoutContract_LineOffsetsHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(false, nil, nil)
+			rr := NewRegionRenderer()
 			v := contractView(static)
 
 			if static {
-				rr.renderStaticItems(surf, v, contractBridge())
+				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge())
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -226,20 +223,18 @@ func TestLayoutContract_OffsetY_RespectsContentOrigin(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(false, nil, nil)
+			rr := NewRegionRenderer()
 			v := contractView(static)
 			v.OffsetY = 10
 			bridge := layout.NewLayoutBridge(textlayout.TextHints{
-				PixelWidth:   120,
-				PixelHeight:  100,
-				GlyphAdvance: 6,
-				RowHeight:    10,
+				PixelWidth:  120,
+				PixelHeight: 100,
 			}, layout.BridgeConfig{PaddingPct: 10})
 
 			if static {
-				rr.renderStaticItems(surf, v, bridge)
+				rr.renderStaticItems(surf, v, bridge, panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, bridge)
+				rr.renderItems(surf, v, bridge, panelcap.ColorFast)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -265,9 +260,9 @@ func TestLayoutContract_VisibleCountHonoured(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			surf := surface.New(image.Rect(0, 0, 120, 100))
 			surf.Clear(colBackground)
-			rr := NewRegionRenderer(false, nil, nil)
+			rr := NewRegionRenderer()
 
-			v := style.ViewData{
+			v := rowView{
 				Items:        []string{"AA", "BB", "CC"},
 				FontIDs:      []string{"short", "short", "short"},
 				RowHeights:   []int{8, 8, 8},
@@ -277,9 +272,9 @@ func TestLayoutContract_VisibleCountHonoured(t *testing.T) {
 			}
 
 			if static {
-				rr.renderStaticItems(surf, v, contractBridge())
+				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge())
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
 			}
 
 			if bands := inkRows(surf.FrameBuffer()); len(bands) != 2 {

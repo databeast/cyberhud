@@ -34,7 +34,7 @@ func clampInnerOffset(offset int) int {
 //	width  = Bounds.Dx() - 2*(tileSize + InnerOffset)
 //	height = Bounds.Dy() - 2*(tileSize + InnerOffset)
 //
-// Suppression: returns nil if content area < 8×8 (Req 12.6) or if the inner frame
+// Suppression: returns nil if content area < 8×8 or if the inner frame
 // is too small to render a valid tile border (< 16×16).
 func renderInnerBorder(cfg Config) *image.RGBA {
 	if !cfg.InnerBorder {
@@ -45,7 +45,7 @@ func renderInnerBorder(cfg Config) *image.RGBA {
 	w := cfg.Bounds.Dx()
 	h := cfg.Bounds.Dy()
 
-	// Suppression check per Req 12.6: remaining content area after applying both
+	// Suppression check: remaining content area after applying both
 	// primary border inset (8px each side) AND InnerOffset on each side.
 	contentW := w - 2*(tileSize+offset)
 	contentH := h - 2*(tileSize+offset)

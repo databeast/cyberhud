@@ -4,10 +4,13 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/databeast/cyberhud/internal/consoleproto"
 )
 
-// Control handlers forward mode-switch actions to the daemon as the existing
-// socket verbs (display set/next/prev). These are fire-and-confirm: a non-ERR
+// Control handlers forward the page's actions to the daemon as the existing
+// socket verbs (display set/next/prev/layout/orientation, mode option edits,
+// input bindings and the freeze commands). Most are fire-and-confirm: a non-ERR
 // reply means success; the verbose OK body is not parsed. On success or failure
 // we redirect back to "/" (POST-redirect-GET) so a browser refresh is safe and
 // the page re-renders from fresh daemon state. Failures surface via a ?notice=.
@@ -115,32 +118,119 @@ func (s *Server) handlePrev(w http.ResponseWriter, r *http.Request) {
 	s.sendControl(w, r, "display prev "+r.PathValue("id"))
 }
 
-// handleFreeze persists the daemon's current in-memory policy for every mode to
-// its config file via the "freeze policy" socket command, so settings survive a
+// handleFreeze persists everything the UI can change to the daemon's config
+// file via the "freeze all" socket command (every mode's policy, the screen
+// layouts with each region's mode, and the orientations), so it survives a
 // daemon restart. It is a global action (not per-region). Unlike the other
 // controls, success is surfaced with a confirmation notice because the effect
 // (a file write) is otherwise invisible in the UI.
 func (s *Server) handleFreeze(w http.ResponseWriter, r *http.Request) {
-	lines, err := s.fetcher.Send("freeze policy")
+	resp, err := s.fetcher.Send("freeze all")
 	switch {
 	case err != nil:
 		s.redirectNotice(w, r, err.Error())
-	case IsErr(lines):
-		s.redirectNotice(w, r, "freeze failed: "+ErrText(lines))
+	case !resp.OK:
+		s.redirectNotice(w, r, "freeze failed: "+resp.Head)
 	default:
 		s.redirectNotice(w, r, "configuration saved to disk")
+	}
+}
+
+// handleLayout replaces one screen's regions with a layout preset via
+// "display layout <screen> <preset>". The daemon validates both names.
+func (s *Server) handleLayout(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		s.redirectNotice(w, r, "bad form: "+err.Error())
+		return
+	}
+	screen := strings.TrimSpace(r.FormValue("screen"))
+	preset := strings.TrimSpace(r.FormValue("preset"))
+	if screen == "" || preset == "" || strings.ContainsAny(screen+preset, " \t\r\n") {
+		s.redirectNotice(w, r, "choose a screen and a layout")
+		return
+	}
+	s.sendControl(w, r, "display layout "+screen+" "+preset)
+}
+
+// handleOrientation orients one screen via "display orientation <screen> <o>".
+// A change the daemon can only apply after a restart is reported in a notice.
+func (s *Server) handleOrientation(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		s.redirectNotice(w, r, "bad form: "+err.Error())
+		return
+	}
+	screen := strings.TrimSpace(r.FormValue("screen"))
+	orient := strings.TrimSpace(r.FormValue("orientation"))
+	if screen == "" || orient == "" || strings.ContainsAny(screen+orient, " \t\r\n") {
+		s.redirectNotice(w, r, "choose a screen and an orientation")
+		return
+	}
+	resp, err := s.fetcher.Send("display orientation " + screen + " " + orient)
+	switch {
+	case err != nil:
+		s.redirectNotice(w, r, err.Error())
+	case !resp.OK:
+		s.redirectNotice(w, r, resp.Head)
+	case consoleproto.Fields(resp.Head)["restart"] == "required":
+		s.redirectNotice(w, r, screen+": "+orient+" swaps width and height; save orientation to config and restart the daemon to apply it")
+	default:
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	}
+}
+
+// handleRegionOrientation turns one region's content via "display orientation
+// <region> <o>". It applies at once; "save layout to config" keeps it.
+func (s *Server) handleRegionOrientation(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		s.redirectNotice(w, r, "bad form: "+err.Error())
+		return
+	}
+	id := r.PathValue("id")
+	orient := strings.TrimSpace(r.FormValue("orientation"))
+	if orient == "" || strings.ContainsAny(id+orient, " \t\r\n") {
+		s.redirectNotice(w, r, "choose an orientation")
+		return
+	}
+	s.sendControl(w, r, "display orientation "+id+" "+orient)
+}
+
+// handleFreezeOrientation saves every screen's orientation to the daemon
+// config file via "freeze orientation", with a confirmation notice.
+func (s *Server) handleFreezeOrientation(w http.ResponseWriter, r *http.Request) {
+	resp, err := s.fetcher.Send("freeze orientation")
+	switch {
+	case err != nil:
+		s.redirectNotice(w, r, err.Error())
+	case !resp.OK:
+		s.redirectNotice(w, r, "saving orientation failed: "+resp.Head)
+	default:
+		s.redirectNotice(w, r, "orientation saved to config")
+	}
+}
+
+// handleFreezeLayout saves the current screen layouts to the daemon config
+// file via "freeze layout", with a confirmation notice like handleFreeze.
+func (s *Server) handleFreezeLayout(w http.ResponseWriter, r *http.Request) {
+	resp, err := s.fetcher.Send("freeze layout")
+	switch {
+	case err != nil:
+		s.redirectNotice(w, r, err.Error())
+	case !resp.OK:
+		s.redirectNotice(w, r, "saving layout failed: "+resp.Head)
+	default:
+		s.redirectNotice(w, r, "layout saved to config")
 	}
 }
 
 // sendControl issues a control command and redirects home, surfacing an error
 // notice if the daemon rejected the command or the socket failed.
 func (s *Server) sendControl(w http.ResponseWriter, r *http.Request, cmd string) {
-	lines, err := s.fetcher.Send(cmd)
+	resp, err := s.fetcher.Send(cmd)
 	switch {
 	case err != nil:
 		s.redirectNotice(w, r, err.Error())
-	case IsErr(lines):
-		s.redirectNotice(w, r, ErrText(lines))
+	case !resp.OK:
+		s.redirectNotice(w, r, resp.Head)
 	default:
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 	}

@@ -1,23 +1,22 @@
 package zmq
 
 import (
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
 	displaymodes.RegisterFactory("zmq", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the ZMQ mode.
+// instance implements modeapi.ModeInstance for the ZMQ mode.
 // It manages the ZMQ subscription lifecycle via Activate/Deactivate.
-type instance struct{}
+type instance struct{ displaymodes.PanelHints }
 
-func newInstance() displaymodes.ModeInstance {
-	return &instance{}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
 func (i *instance) ID() string { return "zmq" }
@@ -32,18 +31,10 @@ func (i *instance) Deactivate() {
 	content.Deactivate()
 }
 
-func (i *instance) ActionHandler() action.Handler { return Handler{} }
-
 func (i *instance) BuildView() style.ViewData {
-	hints, ok := modehints.Current()
+	hints, ok := i.Hints()
 	if !ok {
-		return style.ViewData{Items: []string{"error"}}
+		return style.PlainText("error")
 	}
-	vd := BuildView(hints)
-
-	return vd
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey()
+	return BuildView(hints)
 }

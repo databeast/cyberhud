@@ -111,9 +111,9 @@ func TestPropertyOutputMetadataCorrectness(t *testing.T) {
 		}
 
 		// Verify 3: Position == Bounds.Min.
-		if result.Position.X != minX || result.Position.Y != minY {
+		if result.Place.Rect.Min.X != minX || result.Place.Rect.Min.Y != minY {
 			t.Fatalf("Position mismatch: got (%d,%d), want (%d,%d)",
-				result.Position.X, result.Position.Y, minX, minY)
+				result.Place.Rect.Min.X, result.Place.Rect.Min.Y, minX, minY)
 		}
 
 		// Verify 4: Label length <= 128 characters.
@@ -1409,7 +1409,7 @@ func TestDefaultFontFallback(t *testing.T) {
 }
 
 // TestDefaultAlignmentOverflowVAlign verifies that zero-value Alignment, Overflow,
-// and VAlign produce Left, Truncate, and Top respectively.
+// and VAlign produce Left, Clip, and Top respectively.
 
 func TestDefaultAlignmentOverflowVAlign(t *testing.T) {
 	face := font.Default()
@@ -1423,13 +1423,13 @@ func TestDefaultAlignmentOverflowVAlign(t *testing.T) {
 		Bounds: image.Rect(0, 0, width, height),
 		Text:   "ABCDE",
 		Font:   face,
-		// Zero values: Alignment=Left(0), Overflow=Truncate(0), VAlign=Top(0)
+		// Zero values: Alignment=Left(0), Overflow=Clip(0), VAlign=Top(0)
 	})
 	if result == nil {
 		t.Fatal("expected non-nil result")
 	}
 
-	img := result.Image.(*image.RGBA)
+	img := result.Image
 
 	// With Left alignment and Top VAlign, text should start at x=0, y=0.
 	// Verify there's at least one foreground pixel in the leftmost glyph column.
@@ -1461,8 +1461,8 @@ func TestMinimalValidConfig(t *testing.T) {
 	if bounds.Dx() != 50 || bounds.Dy() != 10 {
 		t.Fatalf("expected 50×10 image, got %d×%d", bounds.Dx(), bounds.Dy())
 	}
-	if result.Position != (image.Point{X: 0, Y: 0}) {
-		t.Fatalf("expected position (0,0), got %v", result.Position)
+	if result.Place.Rect.Min != (image.Point{X: 0, Y: 0}) {
+		t.Fatalf("expected position (0,0), got %v", result.Place.Rect.Min)
 	}
 	if result.Label == "" {
 		t.Fatal("expected non-empty label")
@@ -1483,9 +1483,9 @@ func TestSpriteFieldAssignmentCompatibility(t *testing.T) {
 
 	// This assignment must compile without type conversion or assertion.
 	sprite := widgets.Sprite{
-		Image:    result.Image,
-		Position: result.Position,
-		Label:    result.Label,
+		Image: result.Image,
+		Place: widgets.At(result.Place.Rect.Min),
+		Label: result.Label,
 	}
 
 	// Basic sanity checks on the sprite.
@@ -1520,7 +1520,7 @@ func TestEllipsisEdgeCaseTooNarrow(t *testing.T) {
 
 	// The result should have exactly 1 character slot used (the ellipsis).
 	// Verify no pixels appear beyond the first glyph advance.
-	img := result.Image.(*image.RGBA)
+	img := result.Image
 	for y := 0; y < height; y++ {
 		for x := metrics.GlyphAdvance; x < width; x++ {
 			_, _, _, a := img.At(x, y).RGBA()
@@ -1556,8 +1556,8 @@ func TestNegativePaddingTreatedAsZero(t *testing.T) {
 		t.Fatal("both results should be non-nil")
 	}
 
-	imgNeg := resultNeg.Image.(*image.RGBA)
-	imgZero := resultZero.Image.(*image.RGBA)
+	imgNeg := resultNeg.Image
+	imgZero := resultZero.Image
 
 	// Both images should be pixel-identical.
 	for y := 0; y < 10; y++ {
@@ -1606,7 +1606,7 @@ func TestConsecutiveNewlinesProduceEmptyVisualLines(t *testing.T) {
 		t.Fatal("expected non-nil result")
 	}
 
-	img := result.Image.(*image.RGBA)
+	img := result.Image
 
 	// Middle line occupies Y = RowHeight .. 2*RowHeight-1 and should be transparent.
 	for y := metrics.RowHeight; y < 2*metrics.RowHeight; y++ {
@@ -1676,7 +1676,7 @@ func TestSingleWordExceedingBoundsInWrapMode(t *testing.T) {
 		t.Fatal("expected non-nil result")
 	}
 
-	img := result.Image.(*image.RGBA)
+	img := result.Image
 
 	// Verify no foreground pixels beyond the effective width.
 	for y := 0; y < height; y++ {
@@ -1705,7 +1705,7 @@ func TestBorderWithEmptyText(t *testing.T) {
 		t.Fatal("expected non-nil result with border and empty text")
 	}
 
-	img := result.Image.(*image.RGBA)
+	img := result.Image
 	width := 10
 	height := 10
 
@@ -1754,7 +1754,7 @@ func TestBorderWithTightBounds3x3(t *testing.T) {
 		t.Fatal("expected non-nil result for 3×3 with border (1px border + 1px interior)")
 	}
 
-	img := result.Image.(*image.RGBA)
+	img := result.Image
 
 	// All 8 border pixels should be fg.
 	borderPositions := [][2]int{

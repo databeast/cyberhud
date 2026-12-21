@@ -26,7 +26,7 @@ Three severity levels drive color coding across all styles: normal (green), warn
 
 ## Styles
 
-Each style targets a specific panel form factor (resolution and display capability). The `style` option accepts registered per-resolution names, including:
+Each style targets a specific panel form factor (resolution and display capability) and belongs to a sub-style: the suffix after the resolution, such as `overview`, `timegraph`, `thermometer` or `compact`. The `substyle` option picks one; each region then draws the style of that sub-style that best fits its own size and capability. The registered styles include:
 
 - **color-fast-320x240-overview** — one row per zone with label, temperature, and progress bar. Targets ColorFast 320×240 landscape panels. Zones are ordered by zone ID ascending and truncated to the number of rows that fit. Zone labels render in the active foreground color while temperature values use severity colors.
 
@@ -50,7 +50,7 @@ Each style targets a specific panel form factor (resolution and display capabili
 
 - **grayscale-fast-400x300-overview** — overview layout for grayscale displays with room for multiple zones and history. Targets GrayscaleFast 400×300 panels.
 
-When no explicit style is configured, the daemon first uses the panel's thermal style alias if one is registered. Otherwise, it selects the best style using fitness scoring. Each registered style declares the resolution and capability it supports; the style with the highest fitness score for the current panel is selected, with registration-order tie-breaking (first registered wins).
+When no sub-style is chosen, or the chosen sub-style has no style that fits the region, the daemon uses the panel's thermal style alias if one is registered and it fits the region. Otherwise, it selects the best style using fitness scoring. Each registered style declares the resolution and capability it supports; the style with the highest fitness score for the current panel is selected, with registration-order tie-breaking (first registered wins).
 
 Each style automatically selects the best bitmap font for the available panel space.
 
@@ -2425,17 +2425,7 @@ Each style automatically selects the best bitmap font for the available panel sp
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `style` | string | Visual presentation style controlling the thermal data layout and detail level | (auto-selected) | color-fast-320x240-overview, color-fast-320x240-timegraph, color-fast-240x320-thermometer, color-fast-240x320-spark, color-fast-240x320-heatmap, color-fast-240x320-leds, color-fast-240x320-avg-thermo, mono-slow-128x64-compact, mono-fast-128x128-detail, grayscale-slow-296x128-overview, grayscale-fast-400x300-overview |
-| `font` | string | Font selection (auto or a registered font ID) | auto | any valid string (auto or a registered font ID) |
-| `refresh_ms` | int | Sampling interval in milliseconds controlling how often thermal zones are polled | 2000 | 500–120000 |
-| `warn_threshold` | int | Warning temperature threshold in °C; must be strictly less than `crit_threshold` (rejected if not) | 70 | 0 or above (must be < crit_threshold) |
-| `crit_threshold` | int | Critical temperature threshold in °C; must be strictly greater than `warn_threshold` | 90 | 0 or above (must be > warn_threshold) |
-| `unit` | string | Temperature display unit | C | C, F |
-| `fgcolor` | string | Foreground color palette for thermal zone visuals on color panels | thermal | thermal, cyan, green, amber, red, white, none |
-| `show_led` | bool | Show LED activity indicator in the top-right corner blinking on each refresh cycle | true | true, false |
-| `show_refresh_bar` | bool | Show refresh progress bar at bottom edge indicating time until next sample | true | true, false |
+--8<-- "_generated/options/thermal.md"
 
 Thermal also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 
@@ -2453,28 +2443,28 @@ Activate the thermal display mode on the main panel:
 cyberhudctl display set 0 thermal
 ```
 
-Select the overview layout for a 320×240 color panel:
+Select the overview layout:
 
 ```sh
-cyberhudctl display thermal style=color-fast-320x240-overview
+cyberhudctl display thermal substyle=overview
 ```
 
-Switch to the time-graph variant on a 320×240 color panel:
+Switch to the time-graph layout:
 
 ```sh
-cyberhudctl display thermal style=color-fast-320x240-timegraph
+cyberhudctl display thermal substyle=timegraph
 ```
 
-Use the monochrome style for a 128×64 OLED:
+Use the compact layout, made for small OLEDs:
 
 ```sh
-cyberhudctl display thermal style=mono-slow-128x64-compact
+cyberhudctl display thermal substyle=compact
 ```
 
-Select a portrait thermometer layout for a 240×320 color panel:
+Select the thermometer layout, made for portrait panels:
 
 ```sh
-cyberhudctl display thermal style=color-fast-240x320-thermometer
+cyberhudctl display thermal substyle=thermometer
 ```
 
 Display temperatures in Fahrenheit:
@@ -2501,22 +2491,10 @@ Set the foreground color to cyan for a different cyberpunk look:
 cyberhudctl display thermal fgcolor=cyan
 ```
 
-Disable the LED activity indicator:
-
-```sh
-cyberhudctl display thermal show_led=false
-```
-
-Hide the refresh progress bar:
-
-```sh
-cyberhudctl display thermal show_refresh_bar=false
-```
-
 Combine multiple options in a single command:
 
 ```sh
-cyberhudctl display thermal style=color-fast-320x240-timegraph unit=F refresh_ms=1000
+cyberhudctl display thermal substyle=timegraph unit=F refresh_ms=1000
 ```
 
 Query all current settings (zero arguments returns the active configuration):
@@ -2528,7 +2506,7 @@ cyberhudctl display thermal
 This returns all key=value pairs reflecting the active configuration, for example:
 
 ```
-OK thermal style=color-fast-320x240-overview font=auto refresh_ms=2000 warn_threshold=70 crit_threshold=90 unit=C fgcolor=thermal show_led=true show_refresh_bar=true
+OK thermal substyle= refresh_ms=2000 warn_threshold=70 crit_threshold=90 unit=C fgcolor=thermal
 ```
 
 ## Temperature Sources
@@ -2554,29 +2532,17 @@ The thermal mode classifies each zone's temperature into three severity levels:
 |-------|-----------|-------|------------------|
 | Normal | temp < warn_threshold | Green (0,255,0) | Standard text and progress bar |
 | Warning | warn_threshold ≤ temp < effective critical | Yellow (255,255,0) | Yellow text and progress bar fill |
-| Critical | temp ≥ effective critical | Red (255,0,0) | Red text, red progress bar fill, blinking filled square |
+| Critical | temp ≥ effective critical | Red (255,0,0) | Red text, red progress bar fill, a trailing " !" |
 
 The **effective critical threshold** for each zone is `min(crit_threshold, kernel_critical_trip_point)`. If the kernel reports a critical trip point lower than your configured `crit_threshold`, the kernel value takes precedence for that zone. This ensures the display alerts you before hardware-level protection kicks in.
 
-The blinking indicator (a filled square glyph adjacent to the temperature) alternates visibility on each render cycle when a zone reaches critical severity, providing an unmistakable visual alarm in the overview and detail styles.
+A zone at critical severity gets a trailing " !" after its temperature in the overview, detail and compact styles. It is static, not blinking.
 
-If `warn_threshold` is set equal to or greater than `crit_threshold`, the warning level is effectively disabled — all temperatures below critical are treated as normal.
+A console command that sets `warn_threshold` at or above `crit_threshold` is rejected. A stored policy that has this is reset to the default thresholds when it loads.
 
 ## Widgets
 
-The thermal mode uses widget-based sprite compositing to render visual indicators alongside the temperature data.
-
-### LED Activity Indicator
-
-A small circular LED (6px diameter) positioned in the top-right corner of the content area indicates active sampling. It blinks alternately on each sample tick — appearing as "on" for even ticks and "off" for odd ticks — confirming the display is live. On color panels, the LED is colored by the highest-severity zone's color (green, yellow, or red). On monochrome panels, it uses the panel's native foreground color.
-
-The LED is suppressed if its bounding rectangle would overlap a text row, or if the content area is narrower than 6 pixels. Disable it with `show_led=false`.
-
-### Refresh Progress Bar
-
-A 4px-tall horizontal bar at the bottom of the content area shows elapsed time until the next sample. It fills from left to right across the full content width, reaching 100% just before a new snapshot is collected. On color panels, the bar foreground uses the active foreground color (severity green when fgcolor is "thermal", opaque white when fgcolor is "none"). On monochrome panels, it renders in the panel's native foreground.
-
-The refresh bar is suppressed automatically when the effective content height is less than 48 pixels. Disable it with `show_refresh_bar=false`.
+The thermal styles draw progress bars, sparklines, a thermometer tube and LED lamps (the `leds` style) from sprites.
 
 ### Border Frame
 
@@ -2584,14 +2550,7 @@ Thermal's frame is the shared [border frame](../configuration/border-frame.md), 
 
 ## Font Selection
 
-The thermal mode uses adaptive font selection to maximize readability:
-
-- **auto** (default) — `fontselect.Select()` chooses the largest bitmap font that fits the panel width while maintaining a minimum of 3 visible rows (or 1 row in minimal style). The font is recalculated on each render to respond to configuration or panel size changes.
-- **Registered font ID** — if a valid registered font is specified, that font is used directly.
-- **Unrecognized font ID** — falls back to automatic selection as if set to "auto".
-- **Zero PixelHeight or RowHeight** — uses the default ASCII 5×7 font without calling fontselect.
-
-In minimal style, the font selection uses MinVisibleRows=1, allowing the largest possible font for a single centered temperature value.
+Each style picks its own font size from the panel's font tiers: the largest tier at which its rows fit the panel width and height. The minimal style sizes one centered temperature as large as the panel allows.
 
 ## Layout Behavior
 
@@ -2600,25 +2559,25 @@ The thermal mode optimizes space usage automatically:
 - **Row truncation** — in overview style, if more thermal zones exist than fit the panel height, only the first N zones (by zone ID) are displayed.
 - **Vertical centering** — content is centered vertically within the available panel space.
 - **Horizontal centering** — in minimal style, the temperature value is centered both horizontally and vertically.
-- **Adaptive fonts** — the largest available font fitting the panel width is selected on each render cycle.
+- **Adaptive fonts** — each style uses the largest font tier that fits, chosen on each render.
 
 ## Panel Compatibility
 
 The thermal mode works on all panels regardless of input controls. It does not require buttons, joystick, or any specific resolution — the selected style adapts its rendering to fit the available display area. On monochrome panels, temperature values render as text without color-coded heat mapping. On slow-refresh panels, the graph style produces static snapshots that refresh at the configured interval rather than animating.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — temperature text and graph rendered in white, periodic refresh |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static temperature display, updates at configured refresh_ms interval |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale temperature rendering with graph support |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static grayscale temperature frame, updates at refresh interval |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — color-mapped temperature (blue→green→red gradient) with animated graph |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color temperature frame, updates at refresh interval |
+| Capability | Behavior |
+|---|---|
+| Mono and grayscale | Temperature text, bars and graphs drawn in the native foreground; severity is carried by the `!` marker and the bar fill, not by color. |
+| Color | Severity colors (green, yellow, red) on text and bars; the thermometer and heatmap styles use gradients. |
+| Slow | The same layouts, updated at the `refresh_ms` interval. |
 
-On panels with joystick or button inputs, physical controls provide quick access to styles:
+## Actions
 
-- **Left / Right** — cycle through styles (overview → detail → graph → minimal, wrapping around)
-- **Secondary** — navigate to the menu
+The thermal mode advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next style | `next_style` | Switch to the next sub-style |
 
 !!! tip
     Use `refresh_ms=5000` or higher on battery-powered setups to reduce sampling frequency and save power.

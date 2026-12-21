@@ -4,8 +4,9 @@ import (
 	"image"
 	"sort"
 	"strings"
-	"sync"
 
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/style/fontpin"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 )
 
@@ -67,28 +68,19 @@ func (c candidate) blockH(lines int) int {
 	return lines*c.cellH() + (lines-1)*c.gap()
 }
 
-var (
-	nativeOnce sync.Once
-	native     []candidate
-)
-
 // nativeFaces is every face of the slogan families at its own size, tallest
 // first, the preferred family first on ties.
-func nativeFaces() []candidate {
-	nativeOnce.Do(func() {
-		for _, f := range font.List() {
-			if familyRank(f.ID()) < 0 {
-				continue
-			}
-			native = append(native, candidate{face: f, m: f.Metrics(), scale: 1})
+func nativeFaces(ctx style.StyleContext) []candidate {
+	var native []candidate
+	for _, f := range fontpin.Families(ctx, "slogans are fitted from every size of their families", families...) {
+		native = append(native, candidate{face: f, m: f.Metrics(), scale: 1})
+	}
+	sort.SliceStable(native, func(i, j int) bool {
+		a, b := native[i], native[j]
+		if a.m.GlyphHeight != b.m.GlyphHeight {
+			return a.m.GlyphHeight > b.m.GlyphHeight
 		}
-		sort.SliceStable(native, func(i, j int) bool {
-			a, b := native[i], native[j]
-			if a.m.GlyphHeight != b.m.GlyphHeight {
-				return a.m.GlyphHeight > b.m.GlyphHeight
-			}
-			return familyRank(a.face.ID()) < familyRank(b.face.ID())
-		})
+		return familyRank(a.face.ID()) < familyRank(b.face.ID())
 	})
 	return native
 }
@@ -105,8 +97,7 @@ func familyRank(id string) int {
 
 // candidates is every native face, plus the largest blown up 2x..maxScale,
 // tallest first.
-func candidates(maxScale int) []candidate {
-	base := nativeFaces()
+func candidates(base []candidate, maxScale int) []candidate {
 	out := append([]candidate(nil), base...)
 	if len(base) > 0 {
 		for s := 2; s <= maxScale; s++ {
@@ -144,10 +135,10 @@ func (s setting) widest() int {
 
 // fitText sets text in a box of the given size, at the largest candidate whose
 // wrapped block fits. ok is false when nothing fits: the slogan scrolls.
-func fitText(text string, box image.Point, maxScale int) (setting, bool) {
+func fitText(base []candidate, text string, box image.Point, maxScale int) (setting, bool) {
 	runes := []rune(text)
 	left := strings.ContainsRune(text, '\n')
-	for _, c := range candidates(maxScale) {
+	for _, c := range candidates(base, maxScale) {
 		if c.scale > 1 && c.cellH()*100 > box.Y*scaledHeightCap {
 			continue
 		}
@@ -158,7 +149,6 @@ func fitText(text string, box image.Point, maxScale int) (setting, bool) {
 	}
 	// Last resort before scrolling: the smallest face, breaking words that are
 	// wider than a line.
-	base := nativeFaces()
 	if len(base) == 0 {
 		return setting{}, false
 	}
@@ -174,8 +164,7 @@ func fitText(text string, box image.Point, maxScale int) (setting, bool) {
 
 // marqueeFace is the face a scrolling slogan is set in: the tallest native face
 // no taller than h, or the smallest when none is (it is cropped to the panel).
-func marqueeFace(h int) candidate {
-	base := nativeFaces()
+func marqueeFace(base []candidate, h int) candidate {
 	for _, c := range base {
 		if c.cellH() <= h {
 			return c

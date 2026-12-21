@@ -7,11 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // --- Mock ModeInstance for lifecycle testing ---
@@ -56,8 +55,6 @@ func (m *lifecycleMock) Deactivate() {
 	m.deactivateSeq = int(atomic.AddInt32(m.seq, 1))
 }
 
-func (m *lifecycleMock) ActionHandler() action.Handler { return nil }
-
 func (m *lifecycleMock) BuildView() style.ViewData {
 	return style.ViewData{}
 }
@@ -91,14 +88,15 @@ func TestSetMode_SuccessfulSwitch_OldDeactivatedAfterNewActivated(t *testing.T) 
 	r.TestSetMode("old-mode")
 
 	// Configure ModeFactory to return newInstance for "new-mode".
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+	r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
 		if id == "new-mode" {
 			return newInstance, true
 		}
 		return nil, false
 	})
 
-	err := r.SetMode("new-mode")
+	err := region.SetModeForTesting(r, "new-mode")
 	if err != nil {
 		t.Fatalf("SetMode() returned unexpected error: %v", err)
 	}
@@ -142,11 +140,12 @@ func TestSetMode_UnknownMode_ErrorReturnedPreviousUnchanged(t *testing.T) {
 	r.TestSetMode("current")
 
 	// Configure ModeFactory to return false for unknown modes.
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+	r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		_ = mid
 		return nil, false
 	})
 
-	err := r.SetMode("nonexistent")
+	err := region.SetModeForTesting(r, "nonexistent")
 	if err == nil {
 		t.Fatal("SetMode() should return error for unknown mode")
 	}
@@ -178,11 +177,12 @@ func TestSetMode_FactoryPanicRecovery(t *testing.T) {
 	r.TestSetMode("stable")
 
 	// Configure ModeFactory to panic.
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+	r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		_ = mid
 		panic("factory exploded")
 	})
 
-	err := r.SetMode("broken")
+	err := region.SetModeForTesting(r, "broken")
 	if err == nil {
 		t.Fatal("SetMode() should return error when factory panics")
 	}
@@ -218,14 +218,15 @@ func TestSetMode_ActivatePanicRecovery(t *testing.T) {
 	panicInstance.activatePanic = "activate boom"
 
 	// Configure ModeFactory to return the panicky instance.
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
+	r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
 		if id == "panicky" {
 			return panicInstance, true
 		}
 		return nil, false
 	})
 
-	err := r.SetMode("panicky")
+	err := region.SetModeForTesting(r, "panicky")
 	if err == nil {
 		t.Fatal("SetMode() should return error when Activate panics")
 	}
@@ -251,71 +252,85 @@ func TestSetMode_ActivatePanicRecovery(t *testing.T) {
 	}
 }
 
-// TestSetMode_DeactivateTimeout verifies that when the old instance's Deactivate
-// blocks for longer than 5 seconds, SetMode still completes and the instance is
-// dereferenced regardless.
+// blockingMock is a mode whose Deactivate waits for release, and which
+// records whether it was activated while an earlier instance of the same mode
+// was still deactivating.
+type blockingMock struct {
+	id      string
+	release <-chan struct{} // nil: Deactivate returns at once
+	busy    *atomic.Int32   // deactivations of this mode still running
+	overlap *atomic.Bool    // set when Activate saw busy > 0
+}
 
-func TestSetMode_DeactivateTimeout(t *testing.T) {
-	if testing.Short() {
-		t.Skip("skipping timeout test in short mode")
+func (m *blockingMock) ID() string { return m.id }
+func (m *blockingMock) Activate() {
+	if m.busy.Load() > 0 {
+		m.overlap.Store(true)
 	}
+}
+func (m *blockingMock) Deactivate() {
+	m.busy.Add(1)
+	defer m.busy.Add(-1)
+	if m.release != nil {
+		<-m.release
+	}
+}
+func (m *blockingMock) BuildView() style.ViewData { return style.ViewData{} }
+func (m *blockingMock) RenderCacheKey() uint32    { return 0 }
 
-	r, seq := newTestSetModeRegion()
-
-	// Old instance whose Deactivate blocks for 7 seconds (exceeds 5s timeout).
-	oldInstance := newLifecycleMock("blocking", seq)
-	oldInstance.deactivateBlock = 7 * time.Second
-	r.TestSetInstance(oldInstance)
-	r.TestSetMode("blocking")
-
-	newInstance := newLifecycleMock("fast", seq)
-
-	r.SetModeFactory(func(id string, hints textlayout.TextHints) (region.ModeInstance, bool) {
-		if id == "fast" {
-			return newInstance, true
+// A slow Deactivate does not hold up the switch, and the same mode
+// is not activated again until it has finished.
+func TestSlowDeactivateDoesNotBlockTheSwitch(t *testing.T) {
+	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 100, 100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rm := region.NewRegionManager(vd)
+	if err := rm.Allocate(region.RegionSpec{Name: "r", Bounds: vd.Bounds()}); err != nil {
+		t.Fatal(err)
+	}
+	release := make(chan struct{})
+	busy, overlap := new(atomic.Int32), new(atomic.Bool)
+	var slowOnce sync.Once
+	rm.SetModeFactory(func(mid modeapi.ModeID, _ modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
+		m := &blockingMock{id: id, busy: busy, overlap: overlap}
+		if id == "slow" {
+			// Only the first slow instance blocks its Deactivate.
+			slowOnce.Do(func() { m.release = release })
 		}
-		return nil, false
+		return m, true
 	})
-
-	// Track that SetMode completes in approximately 5 seconds (not 7).
-	var wg sync.WaitGroup
-	var elapsed time.Duration
-	var setModeErr error
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		start := time.Now()
-		setModeErr = r.SetMode("fast")
-		elapsed = time.Since(start)
-	}()
-
-	wg.Wait()
-
-	if setModeErr != nil {
-		t.Fatalf("SetMode() returned unexpected error: %v", setModeErr)
+	if err := rm.SetMode("r", "slow"); err != nil {
+		t.Fatal(err)
 	}
 
-	// SetMode should complete around 5 seconds (the timeout), not 7 seconds.
-	if elapsed < 4*time.Second {
-		t.Fatalf("SetMode completed too fast (%v), expected ~5s timeout", elapsed)
+	start := time.Now()
+	if err := rm.SetMode("r", "fast"); err != nil {
+		t.Fatal(err)
 	}
-	if elapsed > 6*time.Second {
-		t.Fatalf("SetMode took too long (%v), expected ~5s timeout not full 7s block", elapsed)
-	}
-
-	// New instance should be stored regardless of timeout.
-	if r.Instance() != newInstance {
-		t.Fatal("new instance should be stored after deactivate timeout")
+	if took := time.Since(start); took > time.Second {
+		t.Fatalf("switching away from a mode with a slow Deactivate took %v", took)
 	}
 
-	// New instance should have been activated.
-	if newInstance.activateCount != 1 {
-		t.Fatalf("new instance Activate called %d times, want 1", newInstance.activateCount)
+	// Switching back to slow waits for its first instance to finish.
+	back := make(chan error, 1)
+	go func() { back <- rm.SetMode("r", "slow") }()
+	select {
+	case err := <-back:
+		t.Fatalf("re-activating slow returned (%v) while its Deactivate was still running", err)
+	case <-time.After(100 * time.Millisecond):
 	}
-
-	// Mode should be updated.
-	if r.CurrentMode() != "fast" {
-		t.Fatalf("CurrentMode()=%q, want %q", r.CurrentMode(), "fast")
+	close(release)
+	select {
+	case err := <-back:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("re-activating slow never finished")
+	}
+	if overlap.Load() {
+		t.Error("slow was activated while its previous instance was still deactivating")
 	}
 }

@@ -22,7 +22,7 @@ func ResolveFontTier(policy Policy, hints textlayout.TextHints) tiercatalog.Tier
 	case "large":
 		return tiercatalog.TierLarge
 	case "fullsize":
-		return tiercatalog.TierFullsize
+		return tiercatalog.TierFull
 	default:
 		return tiercatalog.TierNormal
 	}

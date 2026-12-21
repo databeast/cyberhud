@@ -4,12 +4,13 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
+
+	"github.com/databeast/cyberhud/hardware/driver"
 )
 
-// luminance computes the grayscale luminance of an RGB pixel.
-// R, G, B must be in [0, 255]. The result is truncated (floored) to uint8.
-func luminance(r, g, b uint8) uint8 {
-	return uint8(float64(r)*0.299 + float64(g)*0.587 + float64(b)*0.114)
+// luminance8 is the BT.601 luminance of an 8-bit RGB pixel, floored.
+func luminance8(r, g, b uint8) uint8 {
+	return uint8(driver.Luminance(uint32(r), uint32(g), uint32(b)))
 }
 
 // convertToGrayscale converts img to 8-bit grayscale using standard luminance weights.
@@ -24,7 +25,7 @@ func convertToGrayscale(img draw.Image) *image.Gray {
 			r8 := uint8(r >> 8)
 			g8 := uint8(g >> 8)
 			b8 := uint8(b >> 8)
-			gray.SetGray(x, y, color.Gray{Y: luminance(r8, g8, b8)})
+			gray.SetGray(x, y, color.Gray{Y: luminance8(r8, g8, b8)})
 		}
 	}
 
@@ -44,7 +45,7 @@ func convertToMonochrome(img draw.Image, threshold uint8) *image.Gray {
 			r8 := uint8(r >> 8)
 			g8 := uint8(g >> 8)
 			b8 := uint8(b >> 8)
-			lum := luminance(r8, g8, b8)
+			lum := luminance8(r8, g8, b8)
 
 			var val uint8
 			if lum >= threshold {

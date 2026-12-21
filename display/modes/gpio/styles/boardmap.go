@@ -62,7 +62,6 @@ func busHue(bus string) color.RGBA {
 //   - power          → muted square (orientation landmark)
 //   - ground         → muted diamond (orientation landmark)
 func buildBoardMap(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
-	pol := snap.Policy
 	bridge := ctx.Layout(0)
 	availW := bridge.AvailableContentWidth()
 	availH := bridge.AvailableContentHeight()
@@ -70,7 +69,8 @@ func buildBoardMap(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
 		return style.ViewData{}
 	}
 
-	originX, originY := bridge.ContentOrigin()
+	wOriginX, wOriginY := bridge.ContentOrigin()
+	originX, originY := int(wOriginX), int(wOriginY) // world pixels
 	pads, _ := source.BoardPads(snap.Pins)
 
 	// 20 columns (physical pins advance 2 per column: 1/2, 3/4, …), 2 rows.
@@ -105,7 +105,7 @@ func buildBoardMap(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
 		offsetY = 0
 	}
 
-	accent := resolveFGColor(pol.FGColor)
+	accent := snap.Accent
 	mutedCol := sharedcolor.GPIOPalette.Inactive // grey for power/ground landmarks
 	ghostCol := sharedcolor.Dim(mutedCol)
 
@@ -161,7 +161,7 @@ func buildBoardMap(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
 			if pad.Bus != "" {
 				hue = busHue(pad.Bus)
 			}
-			if !pol.Color {
+			if !snap.Color {
 				hue = accent // mono: renderer drops color anyway; keep bright
 			}
 
@@ -171,7 +171,7 @@ func buildBoardMap(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
 				cfg.Shape = led.Circle
 				cfg.State = led.On
 				cfg.Foreground = hue
-				cfg.GlowEnabled = pol.Color
+				cfg.GlowEnabled = snap.Color
 			case pad.Mode == gpiomgr.ModeInput:
 				// Input: hollow ring so "sensing" reads differently from "driving".
 				cfg.Shape = led.Circle
@@ -184,7 +184,7 @@ func buildBoardMap(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
 				cfg.Shape = led.Circle
 				cfg.State = led.On
 				cfg.Foreground = hue
-				cfg.GlowEnabled = pol.Color
+				cfg.GlowEnabled = snap.Color
 			default:
 				// Driven LOW (or configured-but-low): present but quiet.
 				cfg.Shape = led.Circle
@@ -198,6 +198,5 @@ func buildBoardMap(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
 
 	return style.ViewData{
 		Sprites: comp.Sprites(),
-		
 	}
 }

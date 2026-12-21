@@ -63,7 +63,7 @@ func sparkline(mach source.Machine, bounds image.Rectangle, ctx style.StyleConte
 			img.SetRGBA(x, y, c)
 		}
 	}
-	return &widgets.Sprite{Image: img, Position: bounds.Min, Label: "machine-load"}
+	return &widgets.Sprite{Image: img, Place: widgets.At(bounds.Min), Label: "machine-load"}
 }
 
 // pulse is the alarm brightness factor at instant t: a smooth swing between

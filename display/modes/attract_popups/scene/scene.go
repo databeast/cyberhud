@@ -9,7 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/greeble"
 )
 
-// Popups is the movie hack at its silliest: alarm windows pile up over one
+// Scene is the popups scene, the movie hack at its silliest: alarm windows pile up over one
 // another faster than anyone could read them, until the whole mess resolves
 // into a giant ACCESS GRANTED.
 var Scene = kit.Scene{
@@ -59,7 +59,7 @@ func drawPopups(c *kit.Canvas) {
 			kit.Fill(c.Fore, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+max(1, wh/4)), hc)
 			continue
 		}
-		t := kit.TypeAtMost(max(8, wh/5))
+		t := c.TypeAtMost(max(8, wh/5))
 		bar := t.H() + max(2, c.U*2)
 		kit.Fill(c.Fore, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+bar), hc)
 		kit.Text(c.Fore, t, words.windows[i].title, r.Min.X+c.U*2, r.Min.Y+(bar-t.H())/2, pal.BG)
@@ -112,8 +112,8 @@ func drawBanner(c *kit.Canvas, b banner) {
 		kit.Fill(c.Fore, image.Rect(c.W/4, c.H/3, c.W/4+int(float64(c.W/2)*in), c.H*2/3), pal.Accent)
 		return
 	}
-	big := kit.TypeForCols(max(7, len(b.first), len(b.second)), c.W*86/100, max(8, c.H*30/100))
-	small := kit.TypeForCols(len(b.sub), c.W*86/100, max(8, c.H*9/100))
+	big := c.TypeForCols(max(7, len(b.first), len(b.second)), c.W*86/100, max(8, c.H*30/100))
+	small := c.TypeForCols(len(b.sub), c.W*86/100, max(8, c.H*9/100))
 	y := (c.H - big.H()*2 - small.H()) / 2
 	if in > 0.3 {
 		kit.TextC(c.Fore, big, b.first, c.W/2, y, pal.Accent)

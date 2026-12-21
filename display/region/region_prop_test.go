@@ -12,9 +12,11 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/databeast/cyberhud/display/modeapi"
 	region2 "github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
@@ -65,7 +67,7 @@ func TestProperty9_DefaultLayoutProducesCorrectSingleRegion(t *testing.T) {
 
 		// Build PanelActivationConfig with Layout: nil (no explicit layout).
 		config := region2.PanelActivationConfig{
-			Screens:      []region2.ScreenPosition{screen},
+			Screens:      []region2.ScreenPosition{declared(screen)},
 			Layout:       nil,
 			DefaultMode:  defaultMode,
 			InputEnabled: inputEnabled,
@@ -132,12 +134,12 @@ func TestProperty9_DefaultLayoutMultiScreen_CoverFullArea(t *testing.T) {
 			w := rapid.IntRange(32, 400).Draw(t, "screenWidth")
 			name := fmt.Sprintf("%s_%d", rapid.StringMatching(`[a-z]{3,8}`).Draw(t, "screenName"), i)
 
-			screens[i] = region2.ScreenPosition{
+			screens[i] = declared(region2.ScreenPosition{
 				Index:  i,
 				Name:   name,
 				Bounds: image.Rect(x, 0, x+w, h),
 				Target: &mockPropTarget{bounds: image.Rect(0, 0, w, h)},
-			}
+			})
 			// Assign a mode for each screen from available modes.
 			screenModes[name] = availModes[i%numModes]
 			x += w
@@ -1297,7 +1299,7 @@ func TestProperty10_ModeChangeClearsRegionSurfaceToBlack(t *testing.T) {
 
 		rm := region2.NewRegionManager(vd)
 		rm.SetModeValidator(func(mode string) bool {
-			return mode == "modeA" || mode == "modeB"
+			return mode == "modea" || mode == "modeb"
 		})
 
 		// Generate region bounds within VD.
@@ -1376,7 +1378,7 @@ func TestProperty11_RegionModeEnginesAreIndependent(t *testing.T) {
 
 		rm := region2.NewRegionManager(vd)
 		rm.SetModeValidator(func(mode string) bool {
-			return mode == "modeA" || mode == "modeB" || mode == "modeC"
+			return mode == "modea" || mode == "modeb" || mode == "modec"
 		})
 
 		// Allocate two side-by-side regions.
@@ -1495,7 +1497,8 @@ func TestProperty16_ModeSwitchByIndexOrNameWithValidation(t *testing.T) {
 		r, _ := rm.Region(0)
 
 		// Wire ModeFactory so SetMode can construct instances.
-		r.SetModeFactory(func(id string, hints textlayout.TextHints) (region2.ModeInstance, bool) {
+		r.SetModeFactory(func(mid modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+			id := string(mid)
 			return &noopInstance{id: id}, true
 		})
 
@@ -1503,7 +1506,7 @@ func TestProperty16_ModeSwitchByIndexOrNameWithValidation(t *testing.T) {
 		newModeIdx := rapid.IntRange(0, len(validModeList)-1).Draw(t, "newModeIdx")
 		newMode := validModeList[newModeIdx]
 
-		err = rm.SetMode("0", newMode)
+		err = rm.SetMode("0", modeapi.ModeID(newMode))
 		if err != nil {
 			t.Fatalf("SetMode by index with valid mode %q: %v", newMode, err)
 		}
@@ -1515,7 +1518,7 @@ func TestProperty16_ModeSwitchByIndexOrNameWithValidation(t *testing.T) {
 		anotherModeIdx := rapid.IntRange(0, len(validModeList)-1).Draw(t, "anotherModeIdx")
 		anotherMode := validModeList[anotherModeIdx]
 
-		err = rm.SetMode("target", anotherMode)
+		err = rm.SetMode("target", modeapi.ModeID(anotherMode))
 		if err != nil {
 			t.Fatalf("SetMode by name with valid mode %q: %v", anotherMode, err)
 		}
@@ -1527,11 +1530,11 @@ func TestProperty16_ModeSwitchByIndexOrNameWithValidation(t *testing.T) {
 		currentMode := r.CurrentMode()
 		invalidMode := "unregistered_mode_xyz"
 
-		err = rm.SetMode("0", invalidMode)
+		err = rm.SetMode("0", modeapi.ModeID(invalidMode))
 		if err == nil {
 			t.Fatal("SetMode with unregistered mode should return error")
 		}
-		if !strings.Contains(err.Error(), "is not registered") {
+		if !strings.Contains(err.Error(), "unknown mode") {
 			t.Fatalf("unexpected error message: %v", err)
 		}
 		if r.CurrentMode() != currentMode {
@@ -1539,7 +1542,7 @@ func TestProperty16_ModeSwitchByIndexOrNameWithValidation(t *testing.T) {
 		}
 
 		// Test SetMode by name with unregistered mode.
-		err = rm.SetMode("target", invalidMode)
+		err = rm.SetMode("target", modeapi.ModeID(invalidMode))
 		if err == nil {
 			t.Fatal("SetMode by name with unregistered mode should return error")
 		}
@@ -1638,7 +1641,8 @@ func TestProperty2_RegionValidationBehavioralEquivalence(t *testing.T) {
 
 		// Optionally set a mode validator.
 		useModeValidator := rapid.Bool().Draw(t, "useModeValidator")
-		validModes := map[string]bool{"modeA": true, "modeB": true, "modeC": true}
+		// Mode IDs are canonical lowercase; the manager normalizes before validating.
+		validModes := map[string]bool{"modea": true, "modeb": true, "modec": true}
 		if useModeValidator {
 			rm.SetModeValidator(func(mode string) bool {
 				return validModes[mode]
@@ -1803,7 +1807,7 @@ func genValidationTestSpec(t *rapid.T, vdW, vdH int, existingNames map[string]bo
 			bounds = image.Rect(0, 0, 1, 1)
 		}
 		if useModeValidator {
-			defaultMode = "modeA"
+			defaultMode = "modea"
 		}
 	}
 
@@ -2045,7 +2049,7 @@ func TestProperty10_ModeChangeOnValidModeClearsAndTransitions(t *testing.T) {
 			}
 
 			// Execute mode change from A to B.
-			err = rm.SetMode("0", modeB)
+			err = rm.SetMode("0", modeapi.ModeID(modeB))
 			if err != nil {
 				t.Fatalf("SetMode(%q → %q): %v", modeA, modeB, err)
 			}
@@ -2117,8 +2121,8 @@ func TestProperty10_ModeChangeOnValidModeClearsAndTransitions(t *testing.T) {
 				}
 			}
 
-			// Set mode to the SAME mode (full re-initialization per Req 5.6).
-			err = rm.SetMode("0", modeA)
+			// Set mode to the SAME mode (full re-initialization).
+			err = rm.SetMode("0", modeapi.ModeID(modeA))
 			if err != nil {
 				t.Fatalf("SetMode same mode: %v", err)
 			}
@@ -2181,7 +2185,7 @@ func TestProperty10_ModeChangeOnValidModeClearsAndTransitions(t *testing.T) {
 			r.Surface().Clear(color.RGBA{255, 128, 64, 255})
 
 			// Set mode by name.
-			err = rm.SetMode(regionName, modeB)
+			err = rm.SetMode(regionName, modeapi.ModeID(modeB))
 			if err != nil {
 				t.Fatalf("SetMode by name: %v", err)
 			}
@@ -2273,14 +2277,14 @@ func TestProperty11_InvalidModeChangePreservesState(t *testing.T) {
 			}
 
 			// Attempt to set an invalid mode.
-			err = rm.SetMode("0", invalidMode)
+			err = rm.SetMode("0", modeapi.ModeID(invalidMode))
 
 			// Verify: error is returned.
 			if err == nil {
 				t.Fatal("SetMode with unregistered mode should return error")
 			}
-			if !strings.Contains(err.Error(), "not registered") {
-				t.Fatalf("error should mention 'not registered', got: %v", err)
+			if !strings.Contains(err.Error(), "unknown mode") {
+				t.Fatalf("error should mention unknown mode, got: %v", err)
 			}
 
 			// Verify: current mode is unchanged.
@@ -2345,7 +2349,7 @@ func TestProperty11_InvalidModeChangePreservesState(t *testing.T) {
 			invalidMode := rapid.StringMatching(`bad_[a-z]{1,15}`).Draw(t, "badMode")
 
 			// Attempt SetMode by name with invalid mode.
-			err = rm.SetMode(regionName, invalidMode)
+			err = rm.SetMode(regionName, modeapi.ModeID(invalidMode))
 
 			// Verify error.
 			if err == nil {
@@ -2450,7 +2454,7 @@ type failureIsolationRenderer struct {
 	renderColor color.RGBA
 }
 
-func (r *failureIsolationRenderer) Render(reg *region2.Region) error {
+func (r *failureIsolationRenderer) Render(reg *region2.Region, _ region2.LoopControl) error {
 	name := reg.Name()
 
 	if r.panicNames[name] {
@@ -2737,7 +2741,7 @@ type trackingRenderer struct {
 	calls []string
 }
 
-func (tr *trackingRenderer) Render(r *region2.Region) error {
+func (tr *trackingRenderer) Render(r *region2.Region, _ region2.LoopControl) error {
 	tr.mu.Lock()
 	defer tr.mu.Unlock()
 	tr.calls = append(tr.calls, r.Name())
@@ -3436,10 +3440,6 @@ func TestProperty14_SingleScreenWithTextHintProvider(t *testing.T) {
 		ry1 := rapid.IntRange(ry0+1, screenH).Draw(t, "ry1")
 		regionBounds := image.Rect(rx0, ry0, rx1, ry1)
 
-		glyphW := rapid.IntRange(1, 20).Draw(t, "glyphW")
-		glyphH := rapid.IntRange(1, 20).Draw(t, "glyphH")
-		glyphAdv := rapid.IntRange(1, 25).Draw(t, "glyphAdv")
-		rowH := rapid.IntRange(1, 30).Draw(t, "rowH")
 		supportsVScroll := rapid.Bool().Draw(t, "supportsVScroll")
 		supportsHScroll := rapid.Bool().Draw(t, "supportsHScroll")
 		supportsAutoScroll := rapid.Bool().Draw(t, "supportsAutoScroll")
@@ -3456,10 +3456,6 @@ func TestProperty14_SingleScreenWithTextHintProvider(t *testing.T) {
 		providerHints := textlayout.TextHints{
 			PixelWidth:               screenW,
 			PixelHeight:              screenH,
-			GlyphWidth:               glyphW,
-			GlyphHeight:              glyphH,
-			GlyphAdvance:             glyphAdv,
-			RowHeight:                rowH,
 			SupportsVerticalScroll:   supportsVScroll,
 			SupportsHorizontalScroll: supportsHScroll,
 			SupportsAutoScroll:       supportsAutoScroll,
@@ -3489,18 +3485,6 @@ func TestProperty14_SingleScreenWithTextHintProvider(t *testing.T) {
 		}
 		if hints.PixelHeight != regionH {
 			t.Fatalf("PixelHeight=%d, want %d (region height)", hints.PixelHeight, regionH)
-		}
-		if hints.GlyphWidth != glyphW {
-			t.Fatalf("GlyphWidth=%d, want %d (from provider)", hints.GlyphWidth, glyphW)
-		}
-		if hints.GlyphHeight != glyphH {
-			t.Fatalf("GlyphHeight=%d, want %d (from provider)", hints.GlyphHeight, glyphH)
-		}
-		if hints.GlyphAdvance != glyphAdv {
-			t.Fatalf("GlyphAdvance=%d, want %d (from provider)", hints.GlyphAdvance, glyphAdv)
-		}
-		if hints.RowHeight != rowH {
-			t.Fatalf("RowHeight=%d, want %d (from provider)", hints.RowHeight, rowH)
 		}
 		if hints.SupportsVerticalScroll != supportsVScroll {
 			t.Fatalf("SupportsVerticalScroll=%v, want %v", hints.SupportsVerticalScroll, supportsVScroll)
@@ -3546,15 +3530,12 @@ func TestProperty14_SpansMultipleScreens(t *testing.T) {
 		target1 := &propertyTextHintTarget{
 			bounds: screen1Bounds,
 			hints: textlayout.TextHints{
-				GlyphWidth:             8,
-				GlyphHeight:            10,
 				SupportsVerticalScroll: false,
 			},
 		}
 		target2 := &propertyTextHintTarget{
 			bounds: screen2Bounds,
 			hints: textlayout.TextHints{
-				GlyphWidth:               9,
 				SupportsHorizontalScroll: false,
 			},
 		}
@@ -3595,31 +3576,8 @@ func TestProperty14_SpansMultipleScreens(t *testing.T) {
 		if hints.DefaultLineMode != textlayout.LineModeTruncate {
 			t.Fatalf("DefaultLineMode=%q, want %q", hints.DefaultLineMode, textlayout.LineModeTruncate)
 		}
-		expected := region2.TestBuildCatalogHints(textlayout.TextHints{
-			PixelWidth:               regionW,
-			PixelHeight:              regionH,
-			GlyphWidth:               textlayout.GlyphWidth,
-			GlyphHeight:              textlayout.GlyphHeight,
-			GlyphAdvance:             textlayout.GlyphAdvance,
-			RowHeight:                textlayout.RowHeight,
-			SupportsVerticalScroll:   true,
-			SupportsHorizontalScroll: true,
-			SupportsAutoScroll:       true,
-			PreferEventRefresh:       false,
-			DefaultTickerDirection:   textlayout.TickerDirectionVertical,
-			DefaultLineMode:          textlayout.LineModeTruncate,
-		}, 96.0)
-		if hints.GlyphWidth != expected.GlyphWidth {
-			t.Fatalf("GlyphWidth=%d, want %d", hints.GlyphWidth, expected.GlyphWidth)
-		}
-		if hints.GlyphHeight != expected.GlyphHeight {
-			t.Fatalf("GlyphHeight=%d, want %d", hints.GlyphHeight, expected.GlyphHeight)
-		}
-		if hints.GlyphAdvance != expected.GlyphAdvance {
-			t.Fatalf("GlyphAdvance=%d, want %d", hints.GlyphAdvance, expected.GlyphAdvance)
-		}
-		if hints.RowHeight != expected.RowHeight {
-			t.Fatalf("RowHeight=%d, want %d", hints.RowHeight, expected.RowHeight)
+		if got, want := hints.Baseline(), resolvedBaseline(regionW, regionH, hints.PPI); got != want {
+			t.Fatalf("Baseline()=%+v, want %+v", got, want)
 		}
 	})
 }
@@ -3647,25 +3605,16 @@ func TestProperty14_NoTextHintProvider(t *testing.T) {
 		r := region2.NewRegionWithScreens("noProvider", regionBounds, surf, screens, "", 0, 0)
 
 		hints := r.TextHints()
-		expected := region2.TestBuildCatalogHints(textlayout.DefaultTextHints(image.Rect(0, 0, regionW, regionH)), 96.0)
+		expected := textlayout.DefaultTextHints(image.Rect(0, 0, regionW, regionH))
 
+		if got, want := hints.Baseline(), resolvedBaseline(regionW, regionH, hints.PPI); got != want {
+			t.Fatalf("Baseline()=%+v, want %+v", got, want)
+		}
 		if hints.PixelWidth != expected.PixelWidth {
 			t.Fatalf("PixelWidth=%d, want %d", hints.PixelWidth, expected.PixelWidth)
 		}
 		if hints.PixelHeight != expected.PixelHeight {
 			t.Fatalf("PixelHeight=%d, want %d", hints.PixelHeight, expected.PixelHeight)
-		}
-		if hints.GlyphWidth != expected.GlyphWidth {
-			t.Fatalf("GlyphWidth=%d, want %d", hints.GlyphWidth, expected.GlyphWidth)
-		}
-		if hints.GlyphHeight != expected.GlyphHeight {
-			t.Fatalf("GlyphHeight=%d, want %d", hints.GlyphHeight, expected.GlyphHeight)
-		}
-		if hints.GlyphAdvance != expected.GlyphAdvance {
-			t.Fatalf("GlyphAdvance=%d, want %d", hints.GlyphAdvance, expected.GlyphAdvance)
-		}
-		if hints.RowHeight != expected.RowHeight {
-			t.Fatalf("RowHeight=%d, want %d", hints.RowHeight, expected.RowHeight)
 		}
 		if hints.SupportsVerticalScroll != expected.SupportsVerticalScroll {
 			t.Fatalf("SupportsVerticalScroll=%v, want %v", hints.SupportsVerticalScroll, expected.SupportsVerticalScroll)
@@ -3709,10 +3658,6 @@ func TestProperty14_PixelDimensionsAlwaysCorrect(t *testing.T) {
 			target := &propertyTextHintTarget{
 				bounds: screenBounds,
 				hints: textlayout.TextHints{
-					GlyphWidth:             8,
-					GlyphHeight:            10,
-					GlyphAdvance:           9,
-					RowHeight:              14,
 					SupportsVerticalScroll: false,
 				},
 			}
@@ -3778,7 +3723,7 @@ func TestProperty4_TickIntervalDerivationCorrectness(t *testing.T) {
 		rapid.Check(t, func(t *rapid.T) {
 			intervalMS := rapid.IntRange(1, 10000).Draw(t, "intervalMS")
 			modeID := fmt.Sprintf("__prop4_pos_%d", intervalMS)
-			region2.RegisterTickRate(modeID, &propTestProvider{time.Duration(intervalMS) * time.Millisecond})
+			modeapi.RegisterTickRate(modeID, &propTestProvider{time.Duration(intervalMS) * time.Millisecond})
 
 			interval := resolver.TickInterval(modeID)
 			expected := time.Duration(intervalMS) * time.Millisecond
@@ -3794,7 +3739,7 @@ func TestProperty4_TickIntervalDerivationCorrectness(t *testing.T) {
 		rapid.Check(t, func(t *rapid.T) {
 			intervalMS := rapid.IntRange(-1000, 0).Draw(t, "intervalMS")
 			modeID := fmt.Sprintf("__prop4_neg_%d", intervalMS)
-			region2.RegisterTickRate(modeID, &propTestProvider{time.Duration(intervalMS) * time.Millisecond})
+			modeapi.RegisterTickRate(modeID, &propTestProvider{time.Duration(intervalMS) * time.Millisecond})
 
 			interval := resolver.TickInterval(modeID)
 
@@ -3824,7 +3769,7 @@ func TestProperty4_TickIntervalDerivationCorrectness(t *testing.T) {
 			}).Draw(t, "modeID")
 
 			// Only check modes that are not registered
-			if region2.TestHasTickRateProvider(modeID) {
+			if modeapi.TickInterval(modeID) != modeapi.DefaultTickInterval {
 				return // skip — mode happens to be registered
 			}
 
@@ -3881,11 +3826,11 @@ func TestProperty1_VirtualDisplayBoundsFromLayoutEqualsMinBoundingRect(t *testin
 			h := rapid.IntRange(1, 500).Draw(t, "height")
 
 			bounds := image.Rect(originX, originY, originX+w, originY+h)
-			screens[i] = region2.ScreenPosition{
+			screens[i] = declared(region2.ScreenPosition{
 				Index:  i,
 				Name:   rapid.StringMatching(`[a-zA-Z0-9]{1,16}`).Draw(t, "name"),
 				Bounds: bounds,
-			}
+			})
 
 			if bounds.Max.X > expectedMaxX {
 				expectedMaxX = bounds.Max.X
@@ -3913,11 +3858,11 @@ func TestProperty2_VirtualDisplaySingleScreenDefaultBounds(t *testing.T) {
 		h := rapid.IntRange(1, 500).Draw(t, "height")
 
 		screens := []region2.ScreenPosition{
-			{
+			declared(region2.ScreenPosition{
 				Index:  0,
 				Name:   rapid.StringMatching(`[a-zA-Z0-9]{1,16}`).Draw(t, "name"),
 				Bounds: image.Rect(0, 0, w, h),
-			},
+			}),
 		}
 
 		vd, err := region2.NewVirtualDisplayFromScreens(screens)
@@ -3953,11 +3898,11 @@ func TestProperty3_VirtualDisplayMultiScreenDefaultBounds(t *testing.T) {
 		maxHeight := 0
 
 		for i := 0; i < numScreens; i++ {
-			screens[i] = region2.ScreenPosition{
+			screens[i] = declared(region2.ScreenPosition{
 				Index:  i,
 				Name:   rapid.StringMatching(`[a-zA-Z0-9]{1,16}`).Draw(t, "name"),
 				Bounds: image.Rect(cumulativeX, 0, cumulativeX+defs[i].w, defs[i].h),
-			}
+			})
 
 			if screens[i].Bounds.Min.X != cumulativeX {
 				t.Fatalf("screen %d X origin = %d, want %d", i, screens[i].Bounds.Min.X, cumulativeX)
@@ -4021,7 +3966,7 @@ func TestProp_TickRateResolverDispatch(t *testing.T) {
 
 		// Register a provider for this mode.
 		provider := &propTestProvider{interval: interval}
-		region2.RegisterTickRate(modeID, provider)
+		modeapi.RegisterTickRate(modeID, provider)
 
 		resolver := &region2.DefaultTickRateResolver{}
 
@@ -4072,9 +4017,8 @@ func TestProp_TickRateResolverDispatch(t *testing.T) {
 // See layout-padding-refactor spec for the new property tests.
 // =============================================================================
 
-// For any Region constructed with a screen providing specific TextHints capability flags
-// and glyph metrics, the Region's TextHints SHALL preserve GlyphWidth, GlyphHeight,
-// GlyphAdvance, RowHeight, SupportsVerticalScroll, SupportsHorizontalScroll,
+// For any Region constructed with a screen providing specific TextHints capability
+// flags, the Region's TextHints SHALL preserve SupportsVerticalScroll, SupportsHorizontalScroll,
 // SupportsAutoScroll, PreferEventRefresh, SupportsRapidRefresh, SupportsColor,
 // DefaultTickerDirection, and DefaultLineMode unchanged regardless of padding percentage.
 
@@ -4084,16 +4028,12 @@ func TestPaddingProperty5_TextHintsNonDimensionFieldsPreserved(t *testing.T) {
 		h := rapid.IntRange(10, 600).Draw(t, "height")
 
 		// Generate random capability flags and glyph metrics.
-		glyphW := rapid.IntRange(3, 12).Draw(t, "glyphWidth")
-		glyphH := rapid.IntRange(5, 16).Draw(t, "glyphHeight")
-		glyphAdv := rapid.IntRange(4, 14).Draw(t, "glyphAdvance")
-		rowH := rapid.IntRange(8, 20).Draw(t, "rowHeight")
 
 		supportsVScroll := rapid.Bool().Draw(t, "supportsVerticalScroll")
 		supportsHScroll := rapid.Bool().Draw(t, "supportsHorizontalScroll")
 		supportsAutoScroll := rapid.Bool().Draw(t, "supportsAutoScroll")
 		preferEventRefresh := rapid.Bool().Draw(t, "preferEventRefresh")
-		capability := rapid.IntRange(0, 5).Draw(t, "capability")
+		capability := panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability"))
 
 		tickerDir := rapid.SampledFrom([]string{
 			textlayout.TickerDirectionVertical,
@@ -4108,15 +4048,10 @@ func TestPaddingProperty5_TextHintsNonDimensionFieldsPreserved(t *testing.T) {
 		screenHints := textlayout.TextHints{
 			PixelWidth:               w, // will be overridden by post-padding content area
 			PixelHeight:              h, // will be overridden by post-padding content area
-			GlyphWidth:               glyphW,
-			GlyphHeight:              glyphH,
-			GlyphAdvance:             glyphAdv,
-			RowHeight:                rowH,
 			SupportsVerticalScroll:   supportsVScroll,
 			SupportsHorizontalScroll: supportsHScroll,
 			SupportsAutoScroll:       supportsAutoScroll,
 			PreferEventRefresh:       preferEventRefresh,
-			Capability:               capability,
 			DefaultTickerDirection:   tickerDir,
 			DefaultLineMode:          lineMode,
 		}
@@ -4127,8 +4062,9 @@ func TestPaddingProperty5_TextHintsNonDimensionFieldsPreserved(t *testing.T) {
 		// Create a ScreenPosition whose bounds contain the region and has a HintProvider.
 		screen := region2.ScreenPosition{
 			Index:  0,
-			Name:   "test-screen",
-			Bounds: bounds,
+			Name:       "test-screen",
+			Bounds:     bounds,
+			Capability: capability, // the screen declares it; the provider does not
 			HintProvider: func() textlayout.TextHints {
 				return screenHints
 			},
@@ -4138,18 +4074,6 @@ func TestPaddingProperty5_TextHintsNonDimensionFieldsPreserved(t *testing.T) {
 		hints := r.TextHints()
 
 		// Verify non-dimension fields are preserved.
-		if hints.GlyphWidth != glyphW {
-			t.Fatalf("GlyphWidth=%d, want %d", hints.GlyphWidth, glyphW)
-		}
-		if hints.GlyphHeight != glyphH {
-			t.Fatalf("GlyphHeight=%d, want %d", hints.GlyphHeight, glyphH)
-		}
-		if hints.GlyphAdvance != glyphAdv {
-			t.Fatalf("GlyphAdvance=%d, want %d", hints.GlyphAdvance, glyphAdv)
-		}
-		if hints.RowHeight != rowH {
-			t.Fatalf("RowHeight=%d, want %d", hints.RowHeight, rowH)
-		}
 		if hints.SupportsVerticalScroll != supportsVScroll {
 			t.Fatalf("SupportsVerticalScroll=%v, want %v", hints.SupportsVerticalScroll, supportsVScroll)
 		}

@@ -41,8 +41,16 @@ plugins:
 
 exclude_docs: |
   display-modes/img/**/_gallery.md
+  _generated/
 
 markdown_extensions:
+  # Generated tables (buildtools/docgen) are included with
+  # --8<-- "_generated/options/<mode>.md"; a missing fragment fails the build.
+  # base_path is relative to where mkdocs runs: ghpages/ for make
+  # docs-preview, the repository root in docs.yml.
+  - pymdownx.snippets:
+      base_path: [docs, ghpages/docs]
+      check_paths: true
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences:
@@ -96,6 +104,9 @@ nav:
               - '4120 CharliePlex': getting-started/adafruit-4120-charlieplex.md
               - '1.3" Sharp Memory LCD': getting-started/adafruit-sharp-1-3.md
               - '2.7" Sharp Memory LCD': getting-started/adafruit-sharp-2-7.md
+          - Pimoroni Displays:
+              - 'Display HAT Mini': getting-started/pimoroni-display-hat-mini.md
+              - 'HyperPixel 4.0': getting-started/pimoroni-hyperpixel-4-0.md
           - ST7789 Displays:
               - '240×135': getting-started/st7789-240x135.md
               - '240×240': getting-started/st7789-240x240.md
@@ -107,6 +118,7 @@ nav:
       - configuration/index.md
       - JSON Config Examples: configuration/json-config.md
       - Schema Reference: configuration/schema.md
+      - Input Bindings: configuration/input-bindings.md
       - Systemd Integration: configuration/systemd.md
       - Border Frame: configuration/border-frame.md
       - Wallpaper: configuration/wallpaper.md
@@ -131,6 +143,7 @@ nav:
           - Content Display:
               - Clock: display-modes/clock.md
               - Image: display-modes/image.md
+              - Launch: display-modes/launch.md
               - Pager: display-modes/pager.md
               - QR Code: display-modes/qrcode.md
               - Schedule: display-modes/schedule.md

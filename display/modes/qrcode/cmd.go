@@ -9,77 +9,21 @@ import (
 	"github.com/databeast/cyberhud/display/modes/qrcode/source"
 )
 
-// cmdHandler is the shared CmdHandler for the "qrcode" command verb's
-// key=value options. The code list is edited by the add, remove and clear
-// sub-verbs, which HandleCommand peels off first.
-var cmdHandler = &cmdutil.CmdHandler{
-	Verb: "qrcode",
-	Keys: []cmdutil.KeyDef{
-		{Name: "style", Validate: cmdutil.AllowedValidator(qrRegistry.RegisteredNames())},
-		{Name: "dwell_ms", Validate: func(v string) string {
-			if _, err := source.ParseDwellMS(v); err != nil {
-				return err.Error()
-			}
-			return ""
-		}},
-		{Name: "ec_level", Validate: cmdutil.AllowedValidator(source.AllowedECLevels)},
-	},
-	PostApply: fitnessNotesPostApply,
-	Get: func(key string) string {
-		p := GetPolicy()
-		switch key {
-		case "style":
-			return p.Style
-		case "dwell_ms":
-			return strconv.FormatInt(p.Dwell.Milliseconds(), 10)
-		case "ec_level":
-			return string(p.ECLevel)
-		}
-		return ""
-	},
-	Apply: func(key, value string) {
-		updatePolicy(func(p *source.Policy) {
-			switch key {
-			case "style":
-				p.Style = strings.ToLower(strings.TrimSpace(value))
-			case "dwell_ms":
-				if d, err := source.ParseDwellMS(value); err == nil {
-					p.Dwell = d
-				}
-			case "ec_level":
-				p.ECLevel = source.ECLevel(strings.ToLower(strings.TrimSpace(value)))
-			}
-		})
-	},
-}
-
-// commandUsage is the usage line for the verb.
-func commandUsage() string {
-	return "qrcode [style=<name>] [dwell_ms=<2000-600000>] [ec_level=<low|medium|quartile|high>] | " +
-		"qrcode add <kind> label=<text> [field=value ...] | qrcode remove <number|label> | " +
-		"qrcode clear | qrcode list | qrcode kinds"
+// The code list's sub-commands reach the policy state, so they are added here
+// rather than in its Spec.
+func init() {
+	policy.Subcommand("add", handleAdd)
+	policy.Subcommand("remove", handleRemove)
+	policy.Subcommand("clear", func([]string) string {
+		updatePolicy(func(p *source.Policy) { p.Codes = nil })
+		return applied("OK qrcode codes=0")
+	})
+	policy.Subcommand("list", func([]string) string { return handleList() })
+	policy.Subcommand("kinds", func([]string) string { return handleKinds() })
 }
 
 // HandleCommand is the catalog command handler for the "qrcode" verb.
-func HandleCommand(args []string) string {
-	if len(args) == 0 {
-		return cmdHandler.Handle(args)
-	}
-	switch strings.ToLower(args[0]) {
-	case "add":
-		return handleAdd(args[1:])
-	case "remove":
-		return handleRemove(args[1:])
-	case "clear":
-		updatePolicy(func(p *source.Policy) { p.Codes = nil })
-		return applied("OK qrcode codes=0")
-	case "list":
-		return handleList()
-	case "kinds":
-		return handleKinds()
-	}
-	return cmdHandler.Handle(args)
-}
+func HandleCommand(args []string) string { return policy.Handle(args) }
 
 // applied fires the policy-change bridge, so `freeze policy` captures the edit
 // the same way it captures a key=value one, and returns reply.

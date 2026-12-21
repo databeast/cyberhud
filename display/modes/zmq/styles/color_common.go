@@ -3,10 +3,9 @@ package styles
 import (
 	"image/color"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
 // ZMQ colour palette for the message feed. Older messages sit in a calm
@@ -24,12 +23,11 @@ var (
 // the cyan accent, older messages a calm grey, and the empty-state placeholder a
 // dim grey. Only colour profiles use it; mono/grayscale panels drop the Colors
 // slice and render in their native foreground.
-func buildColorItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.StyleContext, cfg itemsConfig) style.ViewData {
-	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: cfg.paddingPct})
+func buildColorItemsOnly(snap content.ZMQData, ctx style.StyleContext, cfg itemsConfig) style.ViewData {
+	bridge := ctx.Layout(cfg.paddingPct)
 
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	entry := ctx.Entry(resolveTier(cfg.tier))
@@ -38,32 +36,13 @@ func buildColorItemsOnly(snap content.ZMQData, _ content.Policy, ctx style.Style
 
 	maxRows := fitRowBudget(bridge.AvailableContentHeight(), rowHeight)
 
-	ox, _ := bridge.ContentOrigin()
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 
 	items, offsets := assembleRows(snap, maxRows, metrics, bridge.AvailableContentWidth(), ox)
 	colors := colorizeRows(snap, items)
 
-	tier := resolveTier(cfg.tier)
-	rowHeights := make([]int, len(items))
-	tiers := make([]tiercatalog.Tier, len(items))
-	for i := range items {
-		rowHeights[i] = rowHeight
-		tiers[i] = tier
-	}
-	offsetY, visible := topAnchor(bridge, rowHeights)
-
-	return style.ViewData{
-		Items:        items,
-		Colors:       colors,
-		Tiers:        tiers,
-		LineOffsets:  offsets,
-		RowHeights:   rowHeights,
-		OffsetY:      offsetY,
-		VisibleCount: visible,
-		PaddingPct:   cfg.paddingPct,
-		// See buildItemsOnly: a feed is a non-interactive static tail.
-		
-	}
+	return style.ViewData{Text: feedBlock(ctx, bridge, items, colors, offsets, resolveTier(cfg.tier), rowHeight, cfg.paddingPct)}
 }
 
 // colorizeRows tints each feed row: the empty-state placeholder is dimmed, the

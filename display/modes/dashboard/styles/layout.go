@@ -4,19 +4,18 @@ import (
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
-func compactLandscapeLayout(data source.DashboardContent, pol source.Policy, ctx style.StyleContext) (view style.ViewData) {
+func compactLandscapeLayout(data source.View, ctx style.StyleContext) (view style.ViewData) {
 	layout := ctx.Layout(0)
 
 	white := color.RGBA{255, 255, 255, 255}
 
-	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
-	// fields in order (IP, WiFi, Version, ActivePanelName). Omit from the
-	// bottom until rows fit.
+	// Hostname and uptime first, then IP, WiFi and version in that order; rows
+	// that do not fit are omitted from the bottom.
 	allItems := []string{
 		data.Hostname,
 		data.Uptime,
@@ -27,7 +26,7 @@ func compactLandscapeLayout(data source.DashboardContent, pol source.Policy, ctx
 
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
 	if maxRows <= 0 {
-		return style.ViewData{Items: []string{}}
+		return style.ViewData{}
 	}
 	if len(allItems) > maxRows {
 		allItems = allItems[:maxRows]
@@ -41,11 +40,11 @@ func compactLandscapeLayout(data source.DashboardContent, pol source.Policy, ctx
 		tiers[i] = tiercatalog.TierNormal
 	}
 
-	// Truncate text per row.
+	// Clip each row to the width.
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range allItems {
-			allItems[i] = textlayout.Truncate(item, maxChars)
+			allItems[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -55,21 +54,16 @@ func compactLandscapeLayout(data source.DashboardContent, pol source.Policy, ctx
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	view.Items = allItems
-	view.Colors = colors
-	view.Tiers = tiers
-	view.LineOffsets = offsets
-
+	view.Text = style.TextBlock{Rows: modekit.PlacedRows(ctx, allItems, colors, tiers, offsets)}
 	return view
 }
 
-func compactPorttraitLayout(data source.DashboardContent, pol source.Policy, ctx style.StyleContext) (view style.ViewData) {
+func compactPorttraitLayout(data source.View, ctx style.StyleContext) (view style.ViewData) {
 	layout := ctx.Layout(0)
 	white := color.RGBA{255, 255, 255, 255}
 
-	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
-	// fields in order (IP, WiFi, Version, ActivePanelName). Omit from the
-	// bottom until rows fit.
+	// Hostname and uptime first, then IP, WiFi and version in that order; rows
+	// that do not fit are omitted from the bottom.
 	allItems := []string{
 		data.Hostname,
 		data.Uptime,
@@ -80,7 +74,7 @@ func compactPorttraitLayout(data source.DashboardContent, pol source.Policy, ctx
 
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
 	if maxRows <= 0 {
-		return style.ViewData{Items: []string{}}
+		return style.ViewData{}
 	}
 	if len(allItems) > maxRows {
 		allItems = allItems[:maxRows]
@@ -94,11 +88,11 @@ func compactPorttraitLayout(data source.DashboardContent, pol source.Policy, ctx
 		tiers[i] = tiercatalog.TierNormal
 	}
 
-	// Truncate text per row.
+	// Clip each row to the width.
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range allItems {
-			allItems[i] = textlayout.Truncate(item, maxChars)
+			allItems[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -108,21 +102,15 @@ func compactPorttraitLayout(data source.DashboardContent, pol source.Policy, ctx
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	view.Items = allItems
-	view.Colors = colors
-	view.Tiers = tiers
-	view.LineOffsets = offsets
-
+	view.Text = style.TextBlock{Rows: modekit.PlacedRows(ctx, allItems, colors, tiers, offsets)}
 	return view
 }
 
-// The four skeleton builders below are the Build implementations the core.go
-// switch dispatches to per capability. They are thin wrappers over buildAdaptive
-// (see adaptive.go): mono and grayscale render without explicit colors; color
-// and color-fast colorize the health row by severity. The size- and
-// priority-aware layout logic lives in buildAdaptive so all six capability
-// classes share one real layout instead of four near-identical copies that each
-// emitted the struct's five fields in declaration order.
+// The four builders below are what the core.go switch dispatches to per
+// capability. They are thin wrappers over buildAdaptive (see adaptive.go): mono
+// and grayscale render without explicit colors; color and color-fast colorize
+// the health row by severity. The size- and priority-aware layout logic lives
+// in buildAdaptive, shared by all six capability classes.
 
 func buildMonoSkeleton(data source.DashboardContent, ctx style.StyleContext) style.ViewData {
 	return buildAdaptive(data, ctx, false)

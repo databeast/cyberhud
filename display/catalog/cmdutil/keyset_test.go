@@ -5,6 +5,26 @@ import (
 	"testing"
 )
 
+// boolValidator accepts true or false only; enough to exercise validation.
+func boolValidator(v string) string {
+	if v == "true" || v == "false" {
+		return ""
+	}
+	return "must be true or false"
+}
+
+// allowedValidator accepts only the listed values.
+func allowedValidator(allowed ...string) KeyValidator {
+	return func(v string) string {
+		for _, a := range allowed {
+			if a == v {
+				return ""
+			}
+		}
+		return "must be one of [" + strings.Join(allowed, ", ") + "]"
+	}
+}
+
 // withKeySet installs a universal key set for one test, storing values per verb.
 func withKeySet(t *testing.T) map[string]string {
 	t.Helper()
@@ -15,7 +35,7 @@ func withKeySet(t *testing.T) map[string]string {
 	store := map[string]string{}
 	RegisterKeySet(KeySet{
 		Keys: func() []KeyDef {
-			return []KeyDef{{Name: "frame", Validate: BoolValidator()}}
+			return []KeyDef{{Name: "frame", Validate: boolValidator}}
 		},
 		Get:   func(verb, key string) string { return store[verb+"/"+key] },
 		Apply: func(verb, key, value string) { store[verb+"/"+key] = value },
@@ -47,7 +67,7 @@ func TestUniversalAndModeKeysApplyAtomically(t *testing.T) {
 	var applied []string
 	h := &CmdHandler{
 		Verb:  "clock",
-		Keys:  []KeyDef{{Name: "style", Validate: AllowedValidator([]string{"a", "b"})}},
+		Keys:  []KeyDef{{Name: "style", Validate: allowedValidator("a", "b")}},
 		Get:   func(string) string { return "" },
 		Apply: func(k, v string) { applied = append(applied, k+"="+v) },
 	}

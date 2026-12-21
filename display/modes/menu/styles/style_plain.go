@@ -3,34 +3,27 @@ package styles
 import (
 	"github.com/databeast/cyberhud/display/modes/menu/source"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/style/layout"
 )
 
 var PlainStyle = def{
-	name: "plain",
-	reqs: style.SurfaceRequirements{
-		MinWidth:        0,
-		MinHeight:       0,
-		PreferredWidth:  0,
-		PreferredHeight: 0,
-		Capability:      style.MonoSlow,
-		MinRows:         2,
-		MinCharsPerLine: 6,
-	},
-	p: Params{BuildFn: plainBuild},
+	id:   style.ID{Named: "plain", Cap: style.MonoSlow},
+	need: style.TextNeed{Rows: 2, Chars: 6},
+	p:    Params{BuildFn: plainBuild},
 }
 
-func plainBuild(snapshot source.MenuSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	hints := ctx.Hints()
-	_ = layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 0})
+func plainBuild(snapshot source.MenuSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	return style.ViewData{Text: listBlock(snapshot.Items, 0)}
+}
 
-	items := snapshot.Items
+// listBlock is the menu's entries as a navigable list: rows with no solved
+// geometry, which the renderer windows by Cursor and TopRow.
+func listBlock(items []string, paddingPct int) style.TextBlock {
 	if len(items) == 0 {
 		items = []string{"(no menu items)"}
 	}
-
-	return style.ViewData{
-		Items:  items,
-		
+	rows := make([]style.Row, len(items))
+	for i, it := range items {
+		rows[i] = style.Row{Text: it}
 	}
+	return style.TextBlock{Rows: rows, PaddingPct: paddingPct}
 }

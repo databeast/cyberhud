@@ -18,6 +18,7 @@ package adafruit_2_4_ili9341
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/ili9341"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -25,21 +26,19 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-2.4-ili9341",
 		Description: "Adafruit 2.4\" TFT LCD Touchscreen Breakout, ILI9341 240x320 SPI TFT (resistive touch not yet wired)",
-		Controller:  "ili9341",
-		PPI:         panels.CalcPPI(240, 320, 2.4),
-		Config: driver.DriverConfig{
-			Width:  240,
-			Height: 320,
-			// 0x48: MX set with BGR order — native 240x320 portrait, the common
-			// Adafruit configuration. Orientation/colour order may need on-device
-			// adjustment across board revisions (tune via -display-madctl).
-			MADCTL: driver.MadctlMX | driver.MadctlBGR,
-		},
-		// No fixed GPIO mapping — the user supplies DC/RST (and optionally the
-		// backlight) via config overrides for their own wiring.
-		DCPin:  "",
-		RSTPin: "",
-		BLPin:  "",
+		Screens: []panels.Screen{{
+			Controller: "ili9341",
+			Driver: driver.DriverConfig{
+				Width:  240,
+				Height: 320,
+				// 0x48: MX set with BGR order — native 240x320 portrait, the common
+				// Adafruit configuration. Orientation/colour order may need on-device
+				// adjustment across board revisions (tune via -display-madctl).
+				MADCTL: driver.MadctlMX | driver.MadctlBGR,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(240, 320, 2.4),
 	})
 
 	style.RegisterAliases("adafruit-2.4-ili9341", map[string]string{

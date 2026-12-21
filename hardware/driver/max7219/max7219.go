@@ -9,8 +9,8 @@ import (
 	"periph.io/x/conn/v3/physic"
 	"periph.io/x/conn/v3/spi"
 
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -31,9 +31,7 @@ func init() {
 		ID:         "max7219",
 		Title:      "MAX7219",
 		Summary:    "SPI LED matrix controller (8x8 per device, chainable).",
-		Monochrome: true,
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoFast,
+		Capability: panelcap.MonoFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels (multiple of 8 for chained devices).", Default: "8"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "8"},

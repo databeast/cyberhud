@@ -88,8 +88,8 @@ func SetFeed(directives []LineDirective) {
 	discardStrips()
 }
 
-// SetText replaces the ticker feed with externally supplied text lines.
-// This is a backward-compatible wrapper that converts []string to []LineDirective.
+// SetText replaces the ticker feed with plain text lines. Blank lines are
+// dropped, and each remaining line becomes a LineDirective with no directives.
 func SetText(lines []string) {
 	directives := make([]LineDirective, 0, len(lines))
 	for _, line := range lines {
@@ -102,7 +102,7 @@ func SetText(lines []string) {
 	SetFeed(directives)
 }
 
-// Snapshot returns the current ticker feed lines as []string for backward compatibility.
+// Snapshot returns the text of each line in the current ticker feed.
 func Snapshot() []string {
 	feedState.RLock()
 	defer feedState.RUnlock()
@@ -141,7 +141,7 @@ func CheckAdvance(hints textlayout.TextHints, now time.Time) int {
 	defer feedState.Unlock()
 
 	effective := EffectivePolicy(feedState.policy, hints)
-	if effective.AutoScrollMS <= 0 || effective.Direction == textlayout.TickerDirectionNone {
+	if effective.AutoScroll <= 0 || effective.Direction == textlayout.TickerDirectionNone {
 		feedState.autoScrollState.currentIdx = 0
 		return 0
 	}
@@ -154,7 +154,7 @@ func CheckAdvance(hints textlayout.TextHints, now time.Time) int {
 	}
 
 	elapsed := now.Sub(feedState.autoScrollState.lastAdvanceAt)
-	if elapsed < time.Duration(effective.AutoScrollMS)*time.Millisecond {
+	if elapsed < effective.AutoScroll {
 		return feedState.autoScrollState.currentIdx
 	}
 
@@ -171,7 +171,7 @@ func CheckAdvance(hints textlayout.TextHints, now time.Time) int {
 		ensureStrips(hints, feedState.directives, effective, borderInset)
 		elapsed := now.Sub(feedState.strips.lastTickAt)
 		if feedState.strips.lastTickAt.IsZero() || elapsed <= 0 {
-			elapsed = time.Duration(effective.AutoScrollMS) * time.Millisecond
+			elapsed = effective.AutoScroll
 		}
 		tickStrips(elapsed)
 		feedState.strips.lastTickAt = now
@@ -196,7 +196,7 @@ func ReplacePolicy(policy Policy) {
 	next := feedState.policy
 
 	if (prev.Direction == "horizontal" && next.Direction != "horizontal") ||
-		(prev.AutoScrollMS > 0 && next.AutoScrollMS <= 0) {
+		(prev.AutoScroll > 0 && next.AutoScroll <= 0) {
 		feedState.strips = stripSet{}
 	}
 }
@@ -212,7 +212,11 @@ func RenderStripSprites() []widgets.Sprite {
 // leftPad and rightPad are pixel paddings used by the caller's layout.
 func FormatLines(lines []string, hints textlayout.TextHints, policy Policy, leftPad, rightPad int) []string {
 	out := make([]string, len(lines))
-	maxChars := textlayout.MaxCharsPerRow(hints, leftPad+rightPad)
+	// Characters of the body face across the width between the paddings.
+	maxChars := 0
+	if adv := hints.Baseline().GlyphAdvance; adv > 0 {
+		maxChars = max(0, hints.PixelWidth-leftPad-rightPad) / adv
+	}
 	effective := EffectivePolicy(policy, hints)
 	for i, line := range lines {
 		if maxChars <= 0 {
@@ -229,11 +233,11 @@ func FormatLines(lines []string, hints textlayout.TextHints, policy Policy, left
 	return out
 }
 
-// EffectivePolicy returns policy normalized for provided panel capabilities.
+// EffectivePolicy returns the (normalized) policy adjusted for the panel's
+// capabilities.
 func EffectivePolicy(policy Policy, hints textlayout.TextHints) Policy {
-	policy = normalizePolicy(policy)
-	if !hints.SupportsAutoScroll || isSlowRefresh(hints.Capability) {
-		policy.AutoScrollMS = 0
+	if !hints.SupportsAutoScroll || !hints.Capability.Fast() {
+		policy.AutoScroll = 0
 	}
 	switch policy.Direction {
 	case textlayout.TickerDirectionVertical:
@@ -250,14 +254,6 @@ func EffectivePolicy(policy Policy, hints textlayout.TextHints) Policy {
 		policy.Direction = fallbackDirection(hints)
 	}
 	return policy
-}
-
-// isSlowRefresh returns true when the capability indicates a slow-refresh
-// (slow refresh) panel that cannot support animation or scrolling.
-func isSlowRefresh(capability int) bool {
-	return capability == textlayout.CapMonoSlow ||
-		capability == textlayout.CapGrayscaleSlow ||
-		capability == textlayout.CapColorSlow
 }
 
 func fallbackDirection(hints textlayout.TextHints) string {

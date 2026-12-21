@@ -4,61 +4,60 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/systemd/source"
-	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
-	displaymodes.RegisterFactory("systemd", newInstance)
+	displaymodes.RegisterFactory(string(displaymodes.Systemd), newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the systemd mode. It owns
+// instance implements modeapi.ModeInstance for the systemd mode. It owns
 // the region clock and the boot-ladder animator, so each region animates its
 // own boot sequence.
 type instance struct {
+	displaymodes.PanelHints
 	displaymodes.RegionClock
 	anim animator
 }
 
-func newInstance() displaymodes.ModeInstance {
-	return &instance{}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{PanelHints: displaymodes.NewPanelHints(env), RegionClock: displaymodes.NewRegionClock(env)}
 }
 
-func (i *instance) ID() string                    { return "systemd" }
-func (i *instance) Activate()                     {} // systemd has no background work
-func (i *instance) Deactivate()                   {} // systemd has no background work
-func (i *instance) ActionHandler() action.Handler { return Handler{} }
+func (i *instance) ID() string                     { return "systemd" }
+func (i *instance) Activate()                      {} // systemd has no background work
+func (i *instance) Deactivate()                    {} // systemd has no background work
 
 func (i *instance) BuildView() style.ViewData {
-	if hints, ok := modehints.Current(); ok {
+	if hints, ok := i.Hints(); ok {
 		return buildViewAt(hints, i.Clock().Now(), &i.anim)
 	}
-	return style.ViewData{Items: []string{"error"}}
+	return style.PlainText("error")
 }
 
-func (i *instance) RenderCacheKey() uint32 {
-	hints, ok := modehints.Current()
-	if !ok {
-		return RenderCacheKey()
-	}
-	now := i.Clock().Now()
-	return frameCacheKey(resolveSnapshot(hints, now, &i.anim), now, style.IsFastPanel(hints))
+// handoffMode is the mode the boot screen hands its region to.
+const handoffMode = displaymodes.Dashboard
+
+// Next implements modeapi.Successor: once boot has completed and been shown
+// for source.BootHold, the region moves on to the dashboard. The render loop
+// asks only when this instance was started as the boot mode, and acts once,
+// so choosing systemd by hand later keeps it on screen.
+func (i *instance) Next(now time.Time) (modeapi.ModeID, bool) {
+	return handoffMode, source.BootHandoffDue(now)
 }
 
 // tickRate is the systemd mode's render cadence. The mode runs only for the
 // length of a boot and animates throughout (rung blink, T+ counter), so it asks
-// for the hardware's animation rate; frames where nothing moved are skipped by
-// the cache key.
+// for the hardware's animation rate.
 type tickRate struct{}
 
 func (tickRate) PreferredTickInterval() time.Duration { return frameTick }
 
 func init() {
-	region.RegisterTickRate("systemd", tickRate{})
+	modeapi.RegisterTickRate("systemd", tickRate{})
 }
 
 func init() {
@@ -68,24 +67,10 @@ func init() {
 		Category: "System",
 		Summary:  "Boot progress and target transition diagnostics.",
 		Order:    5,
-		Options:  catalogOptions(),
+		// systemd has one look, so there is no sub-style to choose; the style
+		// for each region is picked from its size.
+		Options: policy.Options(),
+		// The boot screen starts on its own and hands off.
+		SkipCycle: true,
 	})
-	catalog.RegisterCommand(catalog.CommandDefinition{
-		Verb:    "systemd",
-		Summary: "Query or set systemd display options.",
-		Usage:   commandUsage(),
-		Handle:  HandleCommand,
-	})
-}
-
-// catalogOptions is the policy's own option list, with the style option's
-// allowed values filled in from the registry (which the source package cannot see).
-func catalogOptions() []catalog.OptionDefinition {
-	opts := source.DefaultPolicy().Options()
-	for i := range opts {
-		if opts[i].Key == "style" {
-			opts[i].Allowed = systemdRegistry.RegisteredNames()
-		}
-	}
-	return opts
 }

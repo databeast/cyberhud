@@ -2,7 +2,6 @@ package styles
 
 import (
 	"fmt"
-	"image"
 	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/usb/source"
@@ -10,107 +9,72 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// IconGetter retrieves a named icon image for USB status sprites.
-type IconGetter func(name string) (image.Image, bool)
-
+// Params holds a style's own build function. Every style declares one: the
+// plain per-panel style picks the layout its size suits (buildFullStyle at
+// 240×240 and up, buildCompactStyle from 128 wide, buildMinimal below), and
+// the -minimal variants pick buildMinimal.
 type Params struct {
-	BuildFn func(data source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
+	BuildFn func(data source.Snapshot, ctx style.StyleContext, d def) style.ViewData
 }
 
+// def is the declaration form of a USB style. The snapshot is the view: usb's
+// styles read no policy.
 type def struct {
-	name       string
-	reqs       style.SurfaceRequirements
-	p          Params
-	iconGetter IconGetter
+	id   style.ID
+	need style.TextNeed
+	p    Params
 }
 
-var _ style.Style[source.Snapshot, source.Policy] = def{}
+var _ style.Style[source.Snapshot] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(data source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
-	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
-	}
-	return adaptiveBuild(data, pol, ctx, d)
+func (d def) Build(data source.Snapshot, ctx style.StyleContext) style.ViewData {
+	return d.p.BuildFn(data, ctx, d)
 }
 
-func (d *def) SetIconGetter(fn func(name string) (image.Image, bool)) {
-	d.iconGetter = fn
+// buildFullStyle is the multi-row device detail, for panels from 240×240.
+func buildFullStyle(snapshot source.Snapshot, ctx style.StyleContext, _ def) style.ViewData {
+	return buildFull(snapshot, ctx)
 }
 
-// ──────────────────────────────────────────────────────────────────────────────
-// adaptiveBuild — fallback layout selection for skeleton styles (nil BuildFn).
-//
-// Selects a core layout based on panel pixel dimensions:
-//   - w ≥ 240 && h ≥ 240 → buildFull  (multi-row device detail)
-//   - w ≥ 128            → buildCompact (single condensed row)
-//   - w < 128            → buildMinimal (device name only)
-// ──────────────────────────────────────────────────────────────────────────────
-
-func adaptiveBuild(snapshot source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	hints := ctx.Hints()
-	w := hints.PixelWidth
-	h := hints.PixelHeight
-
-	var result style.ViewData
-	switch {
-	case w >= 240 && h >= 240:
-		result = buildFull(snapshot, pol, ctx)
-	case w >= 128:
-		result = buildCompact(snapshot, pol, ctx)
-	default:
-		result = buildMinimalLayout(snapshot, pol, ctx)
-	}
-
-	if len(result.Items) == 0 || style.AllEmptyItems(result.Items) {
-		result.Items = []string{"usb"}
-	}
-	return result
+// buildCompactStyle is the badge, for panels from 128 wide.
+func buildCompactStyle(snapshot source.Snapshot, ctx style.StyleContext, _ def) style.ViewData {
+	return buildCompact(snapshot, ctx)
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// buildFull — multi-row layout for panels ≥ 240×240.
-//
-// Rows:
-//   - Row 0: Device name at TierLarge
-//   - Row 1: VID:PID at TierSmall
-//   - Row 2: Bus N Dev M at TierSmall
-//   - Row 3: SN <serial> at TierSmall (if serial present)
-//   - Row 4: Status at TierSmall
-//
-// Landscape panels: center each row. Portrait panels: left-align.
-// Rows clamped to bridge.MaxVisibleRows().
-// Text truncated per tier's available character width.
+// buildFull — the hero layout for panels ≥ 240×240: class glyph, device name,
+// accent bar and detail rows (VID:PID, bus and device number, serial, status),
+// all drawn as sprites by buildHero in hero.go.
 // ──────────────────────────────────────────────────────────────────────────────
 
-func buildFull(snapshot source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
-	// buildFull now delegates to the sprite-plane hero layout (hero.go): a large,
+func buildFull(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData {
+	// buildFull delegates to the sprite-plane hero layout (hero.go): a large,
 	// class-colored device-class glyph as the focal point, the device name as a
 	// big title, a class accent bar, and quiet supporting detail rows. Everything
-	// is composited as absolute-positioned sprites with empty ViewData.Items, so
+	// is composited as absolute-positioned sprites with empty ViewData.Text.Rows, so
 	// the two-plane (row-text vs pixel-sprite) alignment hazard cannot occur.
-	return buildHero(snapshot, pol, ctx)
+	return buildHero(snapshot, ctx)
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// buildCompact — single-row layout for panels 128–239px wide.
-//
-// Row 0: "<device-name> <VID>:<PID>" at TierSmall, centered.
+// buildCompact — the badge layout for panels 128–239px wide: class glyph over
+// the device name, with "<VID>:<PID>" as a sub-line.
 // ──────────────────────────────────────────────────────────────────────────────
 
-func buildCompact(snapshot source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func buildCompact(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData {
 	// Compact panels get the badge treatment: a class glyph above the name with
 	// the VID:PID as a quiet sub-line, vertically centered. On short landscape
 	// strips without vertical room, buildCompactBadge drops the glyph and falls
-	// back to name + sub-line. This replaces the old lone condensed text line,
-	// which rode in the Items plane and looked bare.
+	// back to name + sub-line. A lone condensed text line would ride in the
+	// text-row plane and look bare.
 	if !snapshot.HasLast {
 		return buildCompactBadge(snapshot, ctx, "Waiting for USB...", "")
 	}
@@ -121,17 +85,16 @@ func buildCompact(snapshot source.Snapshot, pol source.Policy, ctx style.StyleCo
 
 // buildMinimal is the BuildFn-compatible wrapper for buildMinimalLayout.
 // It delegates to the 3-arg layout function, ignoring the def parameter.
-func buildMinimal(snapshot source.Snapshot, pol source.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildMinimalLayout(snapshot, pol, ctx)
+func buildMinimal(snapshot source.Snapshot, ctx style.StyleContext, _ def) style.ViewData {
+	return buildMinimalLayout(snapshot, ctx)
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// buildMinimalLayout — single-row layout for panels < 128px wide.
-//
-// Row 0: device name at TierLarge, left-aligned.
+// buildMinimalLayout — the badge layout for panels < 128px wide: class glyph
+// over the device name, with no sub-line.
 // ──────────────────────────────────────────────────────────────────────────────
 
-func buildMinimalLayout(snapshot source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func buildMinimalLayout(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData {
 	// Minimal panels are narrow but TALL (width < 128, height ≥ 128): a lone
 	// centered name floated in a mostly-empty strip and read as "failed to load".
 	// Give them the class glyph stacked above the name — it fills the vertical
@@ -170,6 +133,5 @@ func coreSafeValue(v, fallback string) string {
 	return v
 }
 
-// The device-name fit (largest tier whose whole name fits the width) now lives
-// in the sprite builders via ctx.FitTier (hero.go); the former hand-rolled
-// nameTierLadder / fitName / truncatePlain helpers were removed with it.
+// The device-name fit (largest tier whose whole name fits the width) lives in
+// the sprite builders via ctx.FitTier (hero.go).

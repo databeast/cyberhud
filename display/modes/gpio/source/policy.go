@@ -1,46 +1,28 @@
 package source
 
 import (
-	"fmt"
-
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 )
-
-// AllowedFGColors lists all valid fgcolor policy values.
-var AllowedFGColors = []string{"cyan", "green", "amber", "red", "white", "none"}
 
 // Policy captures all runtime-configurable parameters for the GPIO mode.
 type Policy struct {
-	Style     string         // registry style name (legacy or resolution-specific)
-	Color     bool           // whether to emit per-row Colors
-	Font      string         // "auto" or a registered font ID
-	PinLabels map[int]string // BCM pin number -> user label (for "detail" style)
-	FGColor   string         // "cyan", "green", "amber", "red", "white", "none"
-}
-
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "style", Type: "string", Summary: "Visual presentation style."},
-		{Key: "color", Type: "bool", Summary: "Whether to color-code pin rows by level.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
-		{Key: "fgcolor", Type: "string", Summary: "Foreground color for GPIO display elements.", Default: "cyan", Allowed: AllowedFGColors},
-	}
+	Color   bool                   // whether to color-code live and idle functions
+	FGColor sharedcolor.AccentName // accent for live functions
 }
 
 // DefaultPolicy returns the default GPIO policy.
 func DefaultPolicy() Policy {
-	return Policy{Style: "", Color: true, Font: "auto", FGColor: "cyan"}
+	return Policy{Color: true, FGColor: "cyan"}
 }
 
-func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%v|%s|%s|%d", p.Style, p.Color, p.Font, p.FGColor, len(p.PinLabels))
-}
+// FGColors is the fgcolor codec: the standard accents.
+var FGColors = policykit.Enum(sharedcolor.StandardAccents...)
 
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"style":   p.Style,
-		"color":   p.Color,
-		"font":    p.Font,
-		"fgcolor": p.FGColor,
-	}
+// Keys is the policy's declaration.
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("color", policykit.Bool(), func(p *Policy) *bool { return &p.Color },
+		"Whether to color-code live and idle functions."),
+	policykit.Field("fgcolor", FGColors, func(p *Policy) *sharedcolor.AccentName { return &p.FGColor },
+		"Accent color for live functions."),
 }

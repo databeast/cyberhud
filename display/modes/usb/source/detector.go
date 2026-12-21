@@ -1,13 +1,10 @@
 package source
 
 import (
-	"fmt"
-	"os"
-	"path/filepath"
-	"sort"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // DeviceInfo holds a compact USB identity for bench display.
@@ -25,75 +22,6 @@ type DeviceInfo struct {
 
 func (d DeviceInfo) identity() string {
 	return strings.ToLower(strings.TrimSpace(d.VendorID)) + ":" + strings.ToLower(strings.TrimSpace(d.ProductID)) + ":" + strings.TrimSpace(d.Serial)
-}
-
-func ScanDevices(root string, policy Policy) ([]DeviceInfo, error) {
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		return nil, err
-	}
-	type candidate struct {
-		info    DeviceInfo
-		modTime time.Time
-	}
-	candidates := make([]candidate, 0, len(entries))
-	seen := make(map[string]bool)
-	for _, ent := range entries {
-		name := strings.TrimSpace(ent.Name())
-		if name == "" || strings.Contains(name, ":") {
-			continue
-		}
-		devDir := filepath.Join(root, name)
-		// Deduplicate symlinks that resolve to the same directory.
-		resolved, resolveErr := filepath.EvalSymlinks(devDir)
-		if resolveErr != nil {
-			resolved = devDir
-		}
-		if seen[resolved] {
-			continue
-		}
-		seen[resolved] = true
-		vendor := readTrimmed(filepath.Join(devDir, "idVendor"))
-		productID := readTrimmed(filepath.Join(devDir, "idProduct"))
-		if vendor == "" || productID == "" {
-			continue
-		}
-		product := readTrimmed(filepath.Join(devDir, "product"))
-		deviceClass := readTrimmed(filepath.Join(devDir, "bDeviceClass"))
-		if policy.HideRootHubs && isRootHub(product, deviceClass) {
-			continue
-		}
-		fi, statErr := os.Stat(devDir)
-		modTime := time.Time{}
-		if statErr == nil {
-			modTime = fi.ModTime()
-		}
-		candidates = append(candidates, candidate{
-			info: DeviceInfo{
-				Key:          name,
-				VendorID:     strings.ToUpper(vendor),
-				ProductID:    strings.ToUpper(productID),
-				Manufacturer: readTrimmed(filepath.Join(devDir, "manufacturer")),
-				Product:      product,
-				Serial:       readTrimmed(filepath.Join(devDir, "serial")),
-				BusNum:       readTrimmed(filepath.Join(devDir, "busnum")),
-				DevNum:       readTrimmed(filepath.Join(devDir, "devnum")),
-				DeviceClass:  classifyDevice(devDir),
-			},
-			modTime: modTime,
-		})
-	}
-	sort.Slice(candidates, func(i, j int) bool {
-		if candidates[i].modTime.Equal(candidates[j].modTime) {
-			return candidates[i].info.Key < candidates[j].info.Key
-		}
-		return candidates[i].modTime.After(candidates[j].modTime)
-	})
-	out := make([]DeviceInfo, 0, len(candidates))
-	for _, c := range candidates {
-		out = append(out, c.info)
-	}
-	return out, nil
 }
 
 func Transition(prev map[string]DeviceInfo, curr []DeviceInfo, last Snapshot, now time.Time) (map[string]DeviceInfo, Snapshot, bool) {
@@ -128,123 +56,71 @@ func Transition(prev map[string]DeviceInfo, curr []DeviceInfo, last Snapshot, no
 	return next, snapshot, changed
 }
 
-func readTrimmed(path string) string {
-	b, err := os.ReadFile(path)
+// ScanDevices is the host's USB devices (host.USBDevices), most recently
+// plugged first, without root hubs when the policy hides them.
+func ScanDevices(policy Policy) ([]DeviceInfo, error) {
+	devs, err := host.USBDevices()
 	if err != nil {
-		return ""
+		return nil, err
 	}
-	return strings.TrimSpace(string(b))
+	out := make([]DeviceInfo, 0, len(devs))
+	for _, d := range devs {
+		if policy.HideRootHubs && isRootHub(d) {
+			continue
+		}
+		out = append(out, DeviceInfo{
+			Key:          d.Path,
+			VendorID:     d.Vendor.String(),
+			ProductID:    d.Product.String(),
+			Manufacturer: d.Manufacturer,
+			Product:      d.Name,
+			Serial:       d.Serial,
+			BusNum:       d.Bus,
+			DevNum:       d.Dev,
+			DeviceClass:  classLabel(d),
+		})
+	}
+	return out, nil
 }
 
-func isRootHub(product, classCode string) bool {
-	if strings.Contains(strings.ToLower(strings.TrimSpace(product)), "root hub") {
+// hubClass is the USB hub device class.
+const hubClass = 0x09
+
+func isRootHub(d host.USBDevice) bool {
+	if strings.Contains(strings.ToLower(d.Name), "root hub") {
 		return true
 	}
-	classCode = strings.ToLower(strings.TrimSpace(classCode))
-	classCode = strings.TrimPrefix(classCode, "0x")
-	return classCode == "09"
+	return d.HasClass && d.Class == hubClass
 }
 
-// classCodeMap maps lowercase two-char hex class codes to human-readable labels.
-var classCodeMap = map[string]string{
-	"09": "Hub",
-	"08": "Storage",
-	"03": "HID",
-	"01": "Audio",
-	"02": "Network",
-	"07": "Printer",
-	"0e": "Video",
-	"e0": "Wireless",
+// classLabels maps USB class codes to human-readable labels.
+var classLabels = map[uint8]string{
+	0x09: "Hub",
+	0x08: "Storage",
+	0x03: "HID",
+	0x01: "Audio",
+	0x02: "Network",
+	0x07: "Printer",
+	0x0e: "Video",
+	0xe0: "Wireless",
 }
 
-// classifyDevice reads bDeviceClass (and optionally bInterfaceClass) from the
-// given sysfs device directory and returns a human-readable device class label.
-func classifyDevice(devDir string) string {
-	raw := readTrimmed(filepath.Join(devDir, "bDeviceClass"))
-	code := normalizeClassCode(raw)
-	if code == "" {
+// classLabel is the device's class as a label: the device's own class, or
+// for a class defined per interface, its lowest interface's; "Device" when
+// neither is known or the class has no label.
+func classLabel(d host.USBDevice) string {
+	if !d.HasClass {
 		return "Device"
 	}
-
-	if code == "00" {
-		// Class defined at interface level — read from lowest-numbered interface subdir.
-		code = readInterfaceClass(devDir)
-		if code == "" {
+	code := d.Class
+	if code == 0 {
+		if !d.HasIfaceClass {
 			return "Device"
 		}
+		code = d.InterfaceClass
 	}
-
-	if label, ok := classCodeMap[code]; ok {
+	if label, ok := classLabels[code]; ok {
 		return label
 	}
 	return "Device"
-}
-
-// normalizeClassCode normalizes a raw sysfs class code value to a lowercase
-// two-character hex string. It handles formats like "0x09", "09", "9", etc.
-func normalizeClassCode(raw string) string {
-	if raw == "" {
-		return ""
-	}
-	raw = strings.ToLower(strings.TrimSpace(raw))
-	raw = strings.TrimPrefix(raw, "0x")
-	if raw == "" {
-		return ""
-	}
-	// Parse as hex to validate and normalize.
-	val, err := strconv.ParseUint(raw, 16, 8)
-	if err != nil {
-		return ""
-	}
-	return fmt.Sprintf("%02x", val)
-}
-
-// readInterfaceClass finds the lowest-numbered interface subdirectory under
-// devDir and reads its bInterfaceClass attribute.
-func readInterfaceClass(devDir string) string {
-	entries, err := os.ReadDir(devDir)
-	if err != nil {
-		return ""
-	}
-
-	// Interface subdirectories have names like "1-2:1.0", "1-2:1.1", etc.
-	// The interface number is the part after the last dot.
-	type ifaceEntry struct {
-		path  string
-		ifNum int
-	}
-
-	var ifaces []ifaceEntry
-	for _, ent := range entries {
-		name := ent.Name()
-		if !strings.Contains(name, ":") {
-			continue
-		}
-		// Extract interface number from the last segment after "."
-		dotIdx := strings.LastIndex(name, ".")
-		if dotIdx < 0 || dotIdx >= len(name)-1 {
-			continue
-		}
-		numStr := name[dotIdx+1:]
-		num, err := strconv.Atoi(numStr)
-		if err != nil {
-			continue
-		}
-		ifaces = append(ifaces, ifaceEntry{
-			path:  filepath.Join(devDir, name),
-			ifNum: num,
-		})
-	}
-
-	if len(ifaces) == 0 {
-		return ""
-	}
-
-	// Sort by interface number to find the lowest.
-	sort.Slice(ifaces, func(i, j int) bool {
-		return ifaces[i].ifNum < ifaces[j].ifNum
-	})
-
-	raw := readTrimmed(filepath.Join(ifaces[0].path, "bInterfaceClass"))
-	return normalizeClassCode(raw)
 }

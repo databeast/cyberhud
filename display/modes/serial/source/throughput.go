@@ -23,7 +23,7 @@ func (t *ThroughputTracker) Add(n int) {
 }
 
 // Tick advances the sampling window if 1 second has elapsed.
-// Called from the read loop or a periodic timer.
+// Called on every iteration of the monitor's read loop.
 func (t *ThroughputTracker) Tick(now time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -66,7 +66,8 @@ func (t *ThroughputTracker) History() [32]int {
 	return out
 }
 
-// Reset clears all 32 entries to zero (called on disconnect/port change).
+// Reset clears all 32 entries to zero (called when the port or baud changes
+// and when the output buffer is cleared).
 func (t *ThroughputTracker) Reset() {
 	t.mu.Lock()
 	defer t.mu.Unlock()

@@ -36,40 +36,24 @@ CyberHUD provides a single panel definition for this board.
 
 ## Pin Assignments
 
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| SPI MOSI | GPIO10 | SPI0 data out |
-| SPI SCLK | GPIO11 | SPI0 clock |
-| SPI CS | GPIO8 | SPI0 chip-select (CE0) |
-| DC (Data/Command) | GPIO24 | High = data, Low = command |
-| RST (Reset) | GPIO25 | Active-low reset |
-| KEY1 | GPIO21 | Physical button 1 |
-| KEY2 | GPIO20 | Physical button 2 |
-| KEY3 | GPIO16 | Physical button 3 |
-| Joystick Up | GPIO19 | Active-low |
-| Joystick Down | GPIO6 | Active-low |
-| Joystick Left | GPIO5 | Active-low |
-| Joystick Right | GPIO26 | Active-low |
-| Joystick Press | GPIO13 | Active-low; see pin conflict note below |
+--8<-- "_generated/pins/waveshare-1-3-oled-hat.md"
 
 SPI communication uses `/dev/spidev0.0` (CE0). No backlight pin is required — OLED pixels are self-emitting.
 
 ## Input Details
 
-### Buttons & Joystick
+| Input ID | Label | GPIO Pin |
+|----------|-------|----------|
+| `UP` | Joystick up | GPIO6 |
+| `DOWN` | Joystick down | GPIO19 |
+| `OK` | Joystick press | GPIO13 |
+| `BUT1` | KEY1 (top-left, closest to the USB ports) | GPIO21 |
+| `BUT2` | KEY2 (middle) | GPIO20 |
+| `BUT3` | KEY3 (bottom-left) | GPIO16 |
+| `LEFT` | Joystick left | GPIO5 |
+| `RIGHT` | Joystick right | GPIO26 |
 
-| Input | GPIO Pin | Location / Label |
-|-------|----------|-----------------|
-| KEY1 | GPIO21 | Top-left button (closest to USB ports) |
-| KEY2 | GPIO20 | Middle button |
-| KEY3 | GPIO16 | Bottom-left button |
-| Joystick Up | GPIO19 | Joystick pushed upward |
-| Joystick Down | GPIO6 | Joystick pushed downward |
-| Joystick Left | GPIO5 | Joystick pushed left |
-| Joystick Right | GPIO26 | Joystick pushed right |
-| Joystick Press | GPIO13 | Joystick pressed inward (center click) |
-
-All inputs are active-low with internal pull-ups enabled by the HAT hardware.
+All inputs are active-low with internal pull-ups enabled by the HAT hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, `UP` and `DOWN` switch to the previous and next mode, and the other inputs, in the order listed, run the current mode's actions.
 
 ## GPIO13 Pin Conflict
 
@@ -77,7 +61,7 @@ All inputs are active-low with internal pull-ups enabled by the HAT hardware.
 
     GPIO13 is used by both the joystick press input on this HAT **and** the cyberhud 3-pin output connector. When this panel is active, the 3-pin GPIO13 connector is **unavailable** for external peripherals.
 
-**Workaround:** If you need the 3-pin GPIO13 connector for another peripheral, you can disable joystick press input in your configuration and use only the three buttons and four joystick directions. The 3-pin GPIO18 connector remains free and can be used without conflict.
+**Workaround:** The panel claims GPIO13 whether or not `OK` is bound. Use the 3-pin GPIO18 connector for another peripheral; it remains free and can be used without conflict.
 
 Run `cyberhudctl gpio pins` to see a live report of pin conflicts for your active panel.
 
@@ -97,7 +81,6 @@ sudo journalctl -u cyberhudd.service -n 50
 | Display is completely dark | DC or RST pin not accessible, or wrong panel name | Verify GPIO24 and GPIO25 are not claimed by another overlay; check panel name spelling |
 | Display shows garbled pixels | Column offset mismatch | The panel definition includes a 2-pixel column offset for the SH1106; ensure you are using the latest build |
 | Partial image or shifted content | SH1106 has 132-column RAM but 128-column display | This is handled automatically; update to the latest release if you see misalignment |
-| Joystick directions seem swapped | Using an older build with the pin mapping bug | Update to the latest cyberhud release which corrects JoyUp/JoyDown assignments |
 
 ## Related Pages
 

@@ -166,7 +166,7 @@ export function renderFrame(
     canvasWidth: number,
     canvasHeight: number,
 ): void {
-    // Step 1: Clear canvas (transparent background — Requirement 6.3)
+    // Step 1: Clear canvas (transparent background)
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
     // Pre-compute per-square render data for two-pass rendering (glow then fill)
@@ -180,7 +180,7 @@ export function renderFrame(
     const squareRenderList: SquareRenderData[] = [];
 
     for (const cluster of clusters) {
-        // Compute cluster spawn fade-in factor (Requirement 1.10)
+        // Compute cluster spawn fade-in factor
         const elapsed = time - cluster.spawnTime;
         let fadeInFactor: number;
         if (elapsed <= 0) {
@@ -221,7 +221,7 @@ export function renderFrame(
             // Combine: base * glow * fadeIn
             let opacity = baseOpacity * glowMultiplier * fadeInFactor;
 
-            // Apply central zone opacity cap as final multiplier (Requirement 6.4)
+            // Apply central zone opacity cap as final multiplier
             const cap = getCentralZoneOpacityCap(squareAbsX, viewportWidth);
             opacity = Math.min(opacity, cap);
 
@@ -263,7 +263,7 @@ export function renderFrame(
         renderSquare(ctx, item.absX, item.absY, item.square, item.opacity);
     }
 
-    // Step 4: Draw all fragment text (Requirement 3.1 — text painted after all squares)
+    // Step 4: Draw all fragment text (text is painted after all squares)
     for (const fragment of fragments) {
         // Compute fragment opacity from its lifecycle phase
         let opacity = computeFragmentOpacity(fragment, time);
@@ -271,7 +271,7 @@ export function renderFrame(
         // Skip expired or invisible fragments
         if (opacity <= 0) continue;
 
-        // Apply central zone opacity cap (Requirement 6.4)
+        // Apply central zone opacity cap
         const cap = getCentralZoneOpacityCap(fragment.x, viewportWidth);
         opacity = Math.min(opacity, cap);
 

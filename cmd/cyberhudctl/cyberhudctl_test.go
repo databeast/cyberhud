@@ -8,8 +8,10 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
-	"time"
+
+	"github.com/databeast/cyberhud/internal/consoleproto"
 )
 
 // --- From: freeze_test.go ---
@@ -52,8 +54,18 @@ func TestProtocolCommand(t *testing.T) {
 		{name: "display policy by region", args: []string{"display", "policy", "main.0"}, want: "display policy main.0"},
 		{name: "freeze as protocol command", args: []string{"freeze"}, want: "freeze"},
 		{name: "freeze policy", args: []string{"freeze", "policy"}, want: "freeze policy"},
+		{name: "freeze bindings", args: []string{"freeze", "bindings"}, want: "freeze bindings"},
+		{name: "input list", args: []string{"input", "list"}, want: "input list"},
+		{name: "input actions", args: []string{"input", "actions"}, want: "input actions"},
+		{name: "input bindings", args: []string{"input", "bindings"}, want: "input bindings"},
+		{name: "input bind", args: []string{"input", "bind", "BUT1", "long", "global:pause"}, want: "input bind BUT1 long global:pause"},
+		{name: "input bind short rejected", args: []string{"input", "bind", "BUT1", "long"}, wantErr: true},
+		{name: "input unbind", args: []string{"input", "unbind", "BUT1", "long"}, want: "input unbind BUT1 long"},
+		{name: "input timing query", args: []string{"input", "timing"}, want: "input timing"},
+		{name: "input timing set", args: []string{"input", "timing", "long=800"}, want: "input timing long=800"},
+		{name: "input unknown sub rejected", args: []string{"input", "nope"}, wantErr: true},
+		{name: "input bare rejected", args: []string{"input"}, wantErr: true},
 		{name: "policy dump", args: []string{"policy", "dump"}, want: "policy dump"},
-		{name: "region passthrough", args: []string{"region", "main.0"}, want: "region main.0"},
 		{name: "bad level", args: []string{"gpio", "set", "4", "9"}, wantErr: true},
 		{name: "missing", args: nil, wantErr: true},
 	}
@@ -172,14 +184,15 @@ func TestRun_HelpModesPretty(t *testing.T) {
 	}
 }
 
-func TestFormatHelpModesResponseFallback(t *testing.T) {
-	if got := formatHelpModesResponse("OK stemma_devices=1"); got != "" {
-		t.Fatalf("formatHelpModesResponse fallback expected empty, got %q", got)
+func TestFormatHelpModesFallback(t *testing.T) {
+	resp := consoleproto.Response{OK: true, Head: "stemma_devices=1"}
+	if got := formatHelpModes(consoleproto.ParseHelpModes(resp)); got != "" {
+		t.Fatalf("formatHelpModes fallback expected empty, got %q", got)
 	}
 }
 
-func TestParseKeyValueLineQuoted(t *testing.T) {
-	kv := parseKeyValueLine(`verb=image usage="image <set|policy|clear> ..." scope=any`)
+func TestFieldsQuoted(t *testing.T) {
+	kv := consoleproto.Fields(`verb=image usage="image <set|policy|clear> ..." scope=any`)
 	if kv["verb"] != "image" {
 		t.Fatalf("verb=%q", kv["verb"])
 	}
@@ -250,7 +263,7 @@ func TestRun_StyleSetWithFitnessNotes(t *testing.T) {
 	stop := startFakeServer(t, sock, func(line string) []string {
 		if strings.HasPrefix(line, "display config") {
 			return []string{
-				"OK thermal style=graph font=auto refresh_ms=2000 warn_threshold=70 crit_threshold=90 show_border=false unit=C color_accent=thermal show_led=false show_refresh_bar=false",
+				"OK thermal substyle=graph refresh_ms=2000 warn_threshold=70 crit_threshold=90 show_border=false unit=C color_accent=thermal",
 				"note: style requires minimum width 200 but panel is 128",
 				"note: style prefers 240×240 but panel is 128×64",
 			}
@@ -260,7 +273,7 @@ func TestRun_StyleSetWithFitnessNotes(t *testing.T) {
 	defer stop()
 
 	var out, errOut bytes.Buffer
-	exit := run([]string{"-socket", sock, "display", "config", "0", "style=graph"}, &out, &errOut)
+	exit := run([]string{"-socket", sock, "display", "config", "0", "substyle=graph"}, &out, &errOut)
 	if exit != 0 {
 		t.Fatalf("run() exit = %d; notes should not cause non-zero exit; errOut=%q", exit, errOut.String())
 	}
@@ -283,7 +296,7 @@ func TestRun_StyleSetNoNotes(t *testing.T) {
 	stop := startFakeServer(t, sock, func(line string) []string {
 		if strings.HasPrefix(line, "display config") {
 			return []string{
-				"OK clock style=digital show_seconds=true time_format=24h",
+				"OK clock substyle=odometer show_seconds=true time_format=24h",
 			}
 		}
 		return []string{"ERR unknown"}
@@ -291,7 +304,7 @@ func TestRun_StyleSetNoNotes(t *testing.T) {
 	defer stop()
 
 	var out, errOut bytes.Buffer
-	exit := run([]string{"-socket", sock, "display", "config", "0", "style=digital"}, &out, &errOut)
+	exit := run([]string{"-socket", sock, "display", "config", "0", "substyle=odometer"}, &out, &errOut)
 	if exit != 0 {
 		t.Fatalf("run() exit = %d, errOut=%q", exit, errOut.String())
 	}
@@ -321,28 +334,48 @@ func TestSendMultipleCommands_AllSucceed(t *testing.T) {
 	})
 	defer stop()
 
-	cmds := []string{
-		"display set main.0 attract_matrix",
-		"display config main.0 density=0.8",
+	var out, errOut bytes.Buffer
+	exit := run([]string{"-socket", sock,
+		"display", "set", "main.0", "attract_matrix", ";",
+		"display", "config", "main.0", "density=0.8"}, &out, &errOut)
+	if exit != 0 {
+		t.Fatalf("run() exit = %d, errOut=%q", exit, errOut.String())
 	}
-	responses, err := sendMultipleCommands(sock, cmds, 2*time.Second)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	got := out.String()
+	if !strings.Contains(got, "OK region=main.0 mode=attract_matrix") {
+		t.Fatalf("missing first response: %q", got)
 	}
-	if len(responses) != 2 {
-		t.Fatalf("expected 2 responses, got %d", len(responses))
+	if !strings.Contains(got, "OK attract_matrix density=0.8") {
+		t.Fatalf("missing second response: %q", got)
 	}
-	if !strings.Contains(responses[0], "OK region=main.0 mode=attract_matrix") {
-		t.Fatalf("unexpected first response: %q", responses[0])
+}
+
+// recorder records the commands a fake server receives, other than quit.
+type recorder struct {
+	mu   sync.Mutex
+	cmds []string
+}
+
+func (r *recorder) record(line string) {
+	if line == "quit" {
+		return
 	}
-	if !strings.Contains(responses[1], "OK attract_matrix density=0.8") {
-		t.Fatalf("unexpected second response: %q", responses[1])
-	}
+	r.mu.Lock()
+	r.cmds = append(r.cmds, line)
+	r.mu.Unlock()
+}
+
+func (r *recorder) got() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.cmds...)
 }
 
 func TestSendMultipleCommands_StopsOnError(t *testing.T) {
 	sock := testSocketPath(t)
+	var rec recorder
 	stop := startFakeServer(t, sock, func(line string) []string {
+		rec.record(line)
 		switch line {
 		case "display set main.0 attract_matrix":
 			return []string{"OK region=main.0 mode=attract_matrix"}
@@ -358,34 +391,33 @@ func TestSendMultipleCommands_StopsOnError(t *testing.T) {
 	})
 	defer stop()
 
-	cmds := []string{
-		"display set main.0 attract_matrix",
-		"display set main.0 nonexistent",
-		"display config main.0 density=0.8", // should not execute
+	var out, errOut bytes.Buffer
+	exit := run([]string{"-socket", sock,
+		"display", "set", "main.0", "attract_matrix", ";",
+		"display", "set", "main.0", "nonexistent", ";",
+		"display", "config", "main.0", "density=0.8"}, &out, &errOut)
+	if exit != 1 {
+		t.Fatalf("run() exit = %d, want 1", exit)
 	}
-	responses, err := sendMultipleCommands(sock, cmds, 2*time.Second)
-	if err == nil {
-		t.Fatalf("expected error, got nil")
+	if !strings.Contains(out.String(), "OK region=main.0 mode=attract_matrix") {
+		t.Fatalf("expected the first response, got %q", out.String())
 	}
-	// Should have 2 responses: the first success and the error
-	if len(responses) != 2 {
-		t.Fatalf("expected 2 responses (success + error), got %d: %v", len(responses), responses)
+	if !strings.Contains(errOut.String(), "nonexistent") {
+		t.Fatalf("expected the failure reported, got %q", errOut.String())
 	}
-	if !strings.Contains(responses[0], "OK") {
-		t.Fatalf("expected first response to be OK, got %q", responses[0])
-	}
-	if !strings.Contains(responses[1], "ERR") {
-		t.Fatalf("expected second response to be ERR, got %q", responses[1])
+	want := []string{"display set main.0 attract_matrix", "display set main.0 nonexistent"}
+	if got := rec.got(); strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("sent %q, want %q (nothing after the failure)", got, want)
 	}
 }
 
 func TestSendMultipleCommands_EmptyCmds(t *testing.T) {
-	_, err := sendMultipleCommands("/nonexistent.sock", nil, 2*time.Second)
-	if err == nil {
-		t.Fatalf("expected error for empty commands, got nil")
+	var out, errOut bytes.Buffer
+	if exit := run([]string{"-socket", "/nonexistent.sock", ";"}, &out, &errOut); exit != 2 {
+		t.Fatalf("run() exit = %d, want 2", exit)
 	}
-	if !strings.Contains(err.Error(), "no commands") {
-		t.Fatalf("expected 'no commands' error, got %q", err.Error())
+	if !strings.Contains(errOut.String(), "no commands") {
+		t.Fatalf("expected 'no commands' error, got %q", errOut.String())
 	}
 }
 
@@ -394,12 +426,13 @@ func TestSendMultipleCommands_MultiLineResponse(t *testing.T) {
 	stop := startFakeServer(t, sock, func(line string) []string {
 		switch line {
 		case "display regions":
-			// Multi-line response ending with OK
 			return []string{
-				"surface=main index=0 mode=attract_matrix modes=attract_matrix,clock,ticker",
-				"surface=left-aux index=0 mode=clock modes=clock,ticker",
-				"OK 2 regions",
+				"OK",
+				"  region=main.0 mode=attract_matrix modes=attract_matrix,clock,ticker",
+				"  region=left-aux.0 mode=clock modes=clock,ticker",
 			}
+		case "display set main.0 clock":
+			return []string{"OK region=main.0 mode=clock"}
 		case "quit":
 			return nil
 		default:
@@ -408,19 +441,17 @@ func TestSendMultipleCommands_MultiLineResponse(t *testing.T) {
 	})
 	defer stop()
 
-	cmds := []string{"display regions"}
-	responses, err := sendMultipleCommands(sock, cmds, 2*time.Second)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+	// A multi-line response is printed whole, and the next command's
+	// response follows it.
+	var out, errOut bytes.Buffer
+	exit := run([]string{"-socket", sock, "display", "regions", ";", "display", "set", "main.0", "clock"}, &out, &errOut)
+	if exit != 0 {
+		t.Fatalf("run() exit = %d, errOut=%q", exit, errOut.String())
 	}
-	if len(responses) != 1 {
-		t.Fatalf("expected 1 response, got %d", len(responses))
-	}
-	if !strings.Contains(responses[0], "surface=main") {
-		t.Fatalf("expected multi-line response with surface data, got %q", responses[0])
-	}
-	if !strings.Contains(responses[0], "OK 2 regions") {
-		t.Fatalf("expected OK terminator in response, got %q", responses[0])
+	want := "OK\nregion=main.0 mode=attract_matrix modes=attract_matrix,clock,ticker\n" +
+		"region=left-aux.0 mode=clock modes=clock,ticker\nOK region=main.0 mode=clock\n"
+	if got := out.String(); got != want {
+		t.Fatalf("output\n%q\nwant\n%q", got, want)
 	}
 }
 

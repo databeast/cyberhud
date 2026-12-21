@@ -63,13 +63,6 @@ type ParseConfig struct {
 	Ranges []CodepointRange // Codepoint ranges to include (nil/empty defaults to ASCII 32-126)
 }
 
-// Parse reads a BDF font from r and returns the parsed Font.
-// Only ASCII codepoints 32–126 are retained; all others are skipped.
-// Returns an error if the BDF data is malformed or contains no matching glyphs.
-func Parse(r io.Reader) (*Font, error) {
-	return ParseWithConfig(r, ParseConfig{})
-}
-
 // ParseWithConfig reads a BDF font, retaining only glyphs within configured ranges.
 // Falls back to ASCII 32-126 when cfg.Ranges is nil or empty.
 func ParseWithConfig(r io.Reader, cfg ParseConfig) (*Font, error) {

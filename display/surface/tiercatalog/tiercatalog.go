@@ -19,7 +19,6 @@ const (
 	TierHuge     Tier = "huge"
 	TierColossal Tier = "colossal"
 	TierFull     Tier = "full"
-	TierFullsize Tier = "fullsize" // Backward-compat alias; resolves to TierFull in Catalog.Get
 )
 
 // DefaultTargetsMM defines the default physical height targets in millimeters.
@@ -54,11 +53,12 @@ type Entry struct {
 	FontID       string // Identifies the selected font face; empty when unset.
 }
 
-// defaultMinChars is the MinChars applied when a caller passes zero or a
-// negative value. Ten characters is the legibility floor the display system
-// assumes: a region that cannot show ten monospace glyphs across is treated as
-// too narrow for text at that tier.
-const defaultMinChars = 10
+// LegibilityMinChars is the number of monospace characters a region must fit
+// across before a tier counts as legible there. It is the one legibility knob:
+// tiercatalog filters candidate fonts by PixelWidth/MinChars, so it
+// decides how large a font any region may use. It is also the MinChars applied
+// when a caller passes zero or a negative value.
+const LegibilityMinChars = 10
 
 // Catalog maps tiers to their target font metrics for a specific region.
 type Catalog struct {
@@ -78,20 +78,22 @@ type Catalog struct {
 // the tier has no assignment.
 //
 // Prefer [Catalog.Entry] in styles and renderers: it cannot fail, and its
-// fallbacks resolve to real registered fonts instead of the fabricated metrics
-// that callers used to substitute by hand. Get remains for callers to whom the
-// absence of a tier is itself meaningful.
+// fallbacks resolve to real registered fonts instead of fabricated metrics.
+// Use Get only where the absence of a tier is itself meaningful.
 func (c Catalog) Get(tier Tier) (Entry, bool) {
-	e, ok := c.entries[NormalizeTier(tier)]
+	e, ok := c.entries[tier]
 	return e, ok
 }
 
-// Tiers returns all defined tiers in ascending size order.
+// Tiers returns the tiers that have entries, in ascending size order. The
+// zero Catalog has none. The result is a new slice each call.
 func (c Catalog) Tiers() []Tier {
-	// A copy: tierOrder is the package's canonical order and must not be
-	// reachable by callers that sort or edit the result.
-	out := make([]Tier, len(tierOrder))
-	copy(out, tierOrder)
+	var out []Tier
+	for _, t := range tierOrder {
+		if e, ok := c.entries[t]; ok && e.usable() {
+			out = append(out, t)
+		}
+	}
 	return out
 }
 
@@ -174,7 +176,7 @@ func Build(p Params) (Catalog, error) {
 	// directly.
 	requestedMinChars := p.MinChars
 	if requestedMinChars <= 0 {
-		requestedMinChars = defaultMinChars
+		requestedMinChars = LegibilityMinChars
 	}
 	effectiveMinChars := requestedMinChars
 	if p.AllowRelaxedMinChars {

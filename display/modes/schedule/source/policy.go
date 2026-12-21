@@ -1,95 +1,90 @@
 package source
 
 import (
-	"fmt"
 	"strings"
+	"time"
 
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 )
+
+// TimeFormat is the event time display format.
+type TimeFormat string
+
+const (
+	Time24h TimeFormat = "24h"
+	Time12h TimeFormat = "12h"
+)
+
+// TimeFormats is the time_format codec.
+var TimeFormats = policykit.Enum(Time24h, Time12h)
 
 // Policy controls runtime behavior for the schedule mode.
 //
 // Source is the calendar location: an http(s):// URL or a local filesystem path
-// to an iCalendar (.ics) file. RefreshSec is how often the background fetcher
+// to an iCalendar (.ics) file. Refresh is how often the background fetcher
 // re-reads it. The remaining fields are presentation knobs owned here so every
 // panel size honours them uniformly.
 type Policy struct {
-	Source      string // http(s) URL or local path to an .ics file; empty disables fetching
-	RefreshSec  int    // Seconds between calendar re-fetches
-	TimeFormat  string // "24h" or "12h"
-	ShowUpcoming bool  // Show the next upcoming event beneath the active one
-	Style       string // empty means auto-detect via style fitness
-	Font        string // "auto" or a specific font ID
+	Source       string        // http(s) URL or local path to an .ics file; empty disables fetching
+	Refresh      time.Duration // between calendar re-fetches, at least MinRefresh
+	TimeFormat   TimeFormat
+	ShowUpcoming bool // Show the next upcoming event beneath the active one
 }
 
 const (
-	DefaultRefreshSec = 300
-	MinRefreshSec     = 30
+	DefaultRefresh = 300 * time.Second
+	MinRefresh     = 30 * time.Second
 )
-
-// AllowedTimeFormats lists the accepted time_format values.
-var AllowedTimeFormats = []string{"24h", "12h"}
 
 // DefaultPolicy returns baseline schedule behavior.
 func DefaultPolicy() Policy {
 	return Policy{
 		Source:       "",
-		RefreshSec:   DefaultRefreshSec,
-		TimeFormat:   "24h",
+		Refresh:      DefaultRefresh,
+		TimeFormat:   Time24h,
 		ShowUpcoming: true,
-		Style:        "",
-		Font:         "auto",
 	}
 }
 
-// Options publishes the configurable options for the schedule mode.
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "source", Type: "string", Summary: "Calendar location: an http(s) URL or a local path to an .ics file.", Default: ""},
-		{Key: "refresh_sec", Type: "int", Summary: "Seconds between calendar re-fetches.", Default: "300"},
-		{Key: "time_format", Type: "string", Summary: "Event time display format.", Default: "24h", Allowed: AllowedTimeFormats},
-		{Key: "show_upcoming", Type: "bool", Summary: "Show the next upcoming event beneath the active one.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
-	}
-}
-
-// Fingerprint returns a stable token over all policy fields, used for change
-// detection in the render cache key.
-func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%d|%s|%t|%s|%s", p.Source, p.RefreshSec, p.TimeFormat, p.ShowUpcoming, p.Style, p.Font)
-}
-
-// ToMap renders the policy as a JSON-serializable map using snake_case wire keys.
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"source":        p.Source,
-		"refresh_sec":   p.RefreshSec,
-		"time_format":   p.TimeFormat,
-		"show_upcoming": p.ShowUpcoming,
-		"style":         p.Style,
-		"font":          p.Font,
-	}
-}
-
-// NormalizePolicy applies source-owned, registry-independent policy defaults.
-func NormalizePolicy(p Policy) Policy {
-	d := DefaultPolicy()
-	p.Source = strings.TrimSpace(p.Source)
-	if p.RefreshSec < MinRefreshSec {
-		if p.RefreshSec <= 0 {
-			p.RefreshSec = d.RefreshSec
-		} else {
-			p.RefreshSec = MinRefreshSec
+// sourceCodec is source: empty (disables fetching) or a URL or path without
+// whitespace control characters.
+func sourceCodec() policykit.Codec[string] {
+	c := policykit.String(func(v string) string {
+		if strings.ContainsAny(v, "\t\n\r") {
+			return "must be a URL or path without whitespace control characters"
 		}
+		return ""
+	})
+	c.Usage = "url|path"
+	c.Normalize = func(v, _ string) string { return strings.TrimSpace(v) }
+	return c
+}
+
+// refreshCodec is refresh_sec: whole seconds, at least MinRefresh. A stored
+// zero or less is the default; a stored value below MinRefresh is raised to it.
+func refreshCodec() policykit.Codec[time.Duration] {
+	c := policykit.DurationSAtLeast(MinRefresh)
+	c.Usage = "seconds"
+	c.Normalize = func(d, def time.Duration) time.Duration {
+		switch {
+		case d <= 0:
+			return def
+		case d < MinRefresh:
+			return MinRefresh
+		}
+		return d
 	}
-	p.TimeFormat = strings.ToLower(strings.TrimSpace(p.TimeFormat))
-	if p.TimeFormat != "12h" {
-		p.TimeFormat = "24h"
-	}
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	p.Font = strings.TrimSpace(p.Font)
-	if p.Font == "" {
-		p.Font = "auto"
-	}
-	return p
+	return c
+}
+
+// Keys is the policy's declaration.
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("source", sourceCodec(), func(p *Policy) *string { return &p.Source },
+		"Calendar location: an http(s) URL or a local path to an .ics file."),
+	policykit.Field("refresh_sec", refreshCodec(), func(p *Policy) *time.Duration { return &p.Refresh },
+		"Seconds between calendar re-fetches."),
+	policykit.Field("time_format", TimeFormats, func(p *Policy) *TimeFormat { return &p.TimeFormat },
+		"Event time display format."),
+	policykit.Field("show_upcoming", policykit.Bool(), func(p *Policy) *bool { return &p.ShowUpcoming },
+		"Show the next upcoming event beneath the active one."),
 }

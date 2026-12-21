@@ -6,8 +6,8 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// menuRegistry is the per-mode StyleRegistry for the menu display mode.
-var menuRegistry = style.NewRegistry[source.MenuSnapshot, source.Policy](
+// menuRegistry is the per-mode style registry for the menu display mode.
+var menuRegistry = style.NewRegistry[source.MenuSnapshot](
 	styles.FramedStyle,
 	styles.PlainStyle,
 	styles.MonoSlow800x480Style,
@@ -39,6 +39,6 @@ var menuRegistry = style.NewRegistry[source.MenuSnapshot, source.Policy](
 )
 
 // MenuRegistryEnumerate exposes registered menu styles for snapshot tests.
-func MenuRegistryEnumerate() []style.Style[source.MenuSnapshot, source.Policy] {
+func MenuRegistryEnumerate() []style.Style[source.MenuSnapshot] {
 	return menuRegistry.Enumerate()
 }

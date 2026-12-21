@@ -1,48 +1,38 @@
 package textlabel
 
 import (
-	"image"
-
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
 // Compile-time interface assertions.
 var (
-	_ widgets.Renderable   = (*textlabelWidget)(nil)
-	_ widgets.Described    = (*textlabelWidget)(nil)
-	_ widgets.Configurable = (*textlabelWidget)(nil)
+	_ widgets.Renderable = (*Widget)(nil)
 )
 
-// textlabelWidget is the internal struct implementing Renderable, Described,
-// and Configurable for the textlabel widget.
-type textlabelWidget struct {
+// Widget is the internal struct implementing Renderable, Informer
+// for the textlabel widget.
+type Widget struct {
 	cfg   Config
 	opts  widgets.OptionSet
 	cache widgets.RenderCache[Config, widgets.Sprite]
 }
 
 // New creates a textlabel widget instance satisfying widgets.Renderable.
-// The returned value also implements widgets.Described and widgets.Configurable.
-// When WithCaching is provided, the render path is wrapped in a render cache.
-// When WithLabel is provided, the sprite label is overridden.
-func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
-	optSet := widgets.ApplyOptions(opts...)
-
-	w := &textlabelWidget{
+// The returned value also implements widgets.Informer.
+// The render path is wrapped in a render cache, so an unchanged config reuses
+// its sprite. When WithLabel is provided, the sprite label is overridden.
+func New(cfg Config, opts ...widgets.Option) *Widget {
+	w := &Widget{
 		cfg:  cfg,
-		opts: optSet,
+		opts: widgets.ApplyOptions(opts...),
 	}
-
-	if optSet.CachingEnabled {
-		w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
-	}
-
+	w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
 	return w
 }
 
 // RenderFrame executes the textlabel render logic and returns a positioned
 // Sprite, or nil if the widget cannot render (invalid bounds).
-func (w *textlabelWidget) RenderFrame() *widgets.Sprite {
+func (w *Widget) RenderFrame() *widgets.Sprite {
 	if w.cache != nil {
 		return w.cache.Render(w.cfg)
 	}
@@ -50,7 +40,7 @@ func (w *textlabelWidget) RenderFrame() *widgets.Sprite {
 }
 
 // renderSprite performs the actual rendering, producing a *widgets.Sprite.
-func (w *textlabelWidget) renderSprite(cfg Config) *widgets.Sprite {
+func (w *Widget) renderSprite(cfg Config) *widgets.Sprite {
 	sprite := Render(cfg)
 	if sprite == nil {
 		return nil
@@ -64,29 +54,10 @@ func (w *textlabelWidget) renderSprite(cfg Config) *widgets.Sprite {
 	return sprite
 }
 
-// Describe returns the widget's Descriptor for registry and suppression evaluation.
-func (w *textlabelWidget) Describe() widgets.Descriptor {
-	return widgets.Descriptor{
-		Name:         "textlabel",
-		MinWidth:     1,
-		MinHeight:    1,
-		Capabilities: []string{"static-safe"},
-	}
-}
+// SlowSafe implements widgets.Informer: the widget draws a settled frame, safe on a slow panel.
+func (w *Widget) SlowSafe() bool { return true }
 
-// Configure updates the widget's configuration for the next RenderFrame call.
-// Accepts a Config value; panics on type mismatch (programming error).
-func (w *textlabelWidget) Configure(cfg interface{}) {
-	w.cfg = cfg.(Config)
-}
-
-// init registers the textlabel widget type in the global widget registry.
-func init() {
-	widgets.Register("textlabel", func() widgets.Described {
-		return &textlabelWidget{
-			cfg: Config{
-				Bounds: image.Rect(0, 0, 10, 10),
-			},
-		}
-	})
+// SetConfig replaces the widget's parameters between frames.
+func (w *Widget) SetConfig(cfg Config) {
+	w.cfg = cfg
 }

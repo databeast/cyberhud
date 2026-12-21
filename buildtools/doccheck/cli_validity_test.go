@@ -20,6 +20,9 @@ var knownVerbs = map[string]bool{
 	"policy":  true,
 	"region":  true,
 	"raw":     true,
+
+	"input":       true,
+	"list-panels": true,
 }
 
 // cyberhudctlVerbRe captures the first argument (verb) after "cyberhudctl".

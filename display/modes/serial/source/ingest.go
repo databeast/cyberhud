@@ -4,6 +4,9 @@ import (
 	"strings"
 )
 
+// ingestBytes splits one chunk read from the port into lines (CR, LF and CRLF
+// all end a line, including a CRLF split across two chunks) and appends them,
+// holding any unterminated tail in state.partial for the next chunk.
 func ingestBytes(b []byte) {
 	if len(b) == 0 {
 		return
@@ -48,6 +51,9 @@ func ingestBytes(b []byte) {
 	state.updatedAt = state.now()
 }
 
+// flushPartialLocked emits any unterminated line as a finished one, so output
+// that stops without a newline is not lost when the port closes. Despite the
+// name it takes state's lock itself: call it without holding the lock.
 func flushPartialLocked() {
 	state.Lock()
 	defer state.Unlock()

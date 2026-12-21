@@ -75,7 +75,7 @@ func TestProperty25_ShineSuppressedWhenOffOrDiameterLessThan5(t *testing.T) {
 			t.Fatalf("expected non-nil result for Diameter=%d", diameter)
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		bounds := img.Bounds()
 
 		// Scan all pixels for any white/highlight-colored pixels.
@@ -142,7 +142,7 @@ func TestProperty26_ShineOpacityModulatedByBrightness(t *testing.T) {
 			t.Fatalf("expected non-nil result for Diameter=%d", diameter)
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 
 		// Compute expected alpha.
 		resolvedOpacity := shineOpacity
@@ -173,7 +173,7 @@ func TestProperty26_ShineOpacityModulatedByBrightness(t *testing.T) {
 		// premultiplied white blended over it.
 		noShine := cfg
 		noShine.ShineStyle = ShineNone
-		bodyPixel := Render(noShine).Image.(*image.RGBA).RGBAAt(dotCx, dotCy)
+		bodyPixel := Render(noShine).Image.RGBAAt(dotCx, dotCy)
 		want := image.NewRGBA(image.Rect(0, 0, 1, 1))
 		want.SetRGBA(0, 0, bodyPixel)
 		blendOver(want, 0, 0, premultiply(color.RGBA{R: 255, G: 255, B: 255, A: 255}, expectedAlpha))

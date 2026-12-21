@@ -1,3 +1,8 @@
+// Command fontgen generates a Go source file for one bitmap font face from an
+// upstream BDF file (cloned at a pinned commit or downloaded against a pinned
+// checksum, see sources.go) or from a TrueType file rasterised at a target
+// height. The files it writes (display/surface/fonts/gen_*.go) are produced
+// by `go generate` through `make generate`.
 package main
 
 import (
@@ -9,17 +14,10 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/buildtools/fontgen/bdf"
-	"github.com/databeast/cyberhud/buildtools/fontgen/clone"
 	"github.com/databeast/cyberhud/buildtools/fontgen/codegen"
 	"github.com/databeast/cyberhud/buildtools/fontgen/ttf"
+	"github.com/databeast/cyberhud/buildtools/internal/fetch"
 )
-
-// Known upstream repository URLs.
-var repoURLs = map[string]string{
-	"spleen":   "https://github.com/fcambus/spleen.git",
-	"cozette":  "https://github.com/slavfox/Cozette.git",
-	"terminus": "https://github.com/mikebeaton/terminus-font-4.49.1.git",
-}
 
 func main() {
 	var (
@@ -36,6 +34,7 @@ func main() {
 		downloadURL  string
 		targetHeight int
 		ranges       string
+		named        bool
 	)
 
 	flag.StringVar(&bdfPath, "bdf", "", "path to BDF file (relative to cloned repo root, or filename for -download)")
@@ -51,16 +50,17 @@ func main() {
 	flag.StringVar(&downloadURL, "download", "", "URL to download BDF file directly (alternative to -clone)")
 	flag.IntVar(&targetHeight, "targetheight", 0, "target glyph height in pixels (ppem) for TTF rasterization")
 	flag.StringVar(&ranges, "ranges", "", "comma-separated low-high codepoint ranges (e.g. \"33-126,65382-65437\")")
+	flag.BoolVar(&named, "named", false, "register the face by name only (RegisterNamed): a decorative face never chosen by size for text")
 
 	flag.Parse()
 
-	if err := run(bdfPath, ttfPath, outPath, fontID, pkg, width, height, advance, rowheight, cloneName, downloadURL, targetHeight, ranges); err != nil {
+	if err := run(bdfPath, ttfPath, outPath, fontID, pkg, width, height, advance, rowheight, cloneName, downloadURL, targetHeight, ranges, named); err != nil {
 		fmt.Fprintf(os.Stderr, "fontgen: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(bdfPath, ttfPath, outPath, fontID, pkg string, width, height, advance, rowheight int, cloneName, downloadURL string, targetHeight int, ranges string) error {
+func run(bdfPath, ttfPath, outPath, fontID, pkg string, width, height, advance, rowheight int, cloneName, downloadURL string, targetHeight int, ranges string, named bool) error {
 	// Validate required flags.
 	if outPath == "" {
 		return fmt.Errorf("missing required flag: -out")
@@ -108,9 +108,9 @@ func run(bdfPath, ttfPath, outPath, fontID, pkg string, width, height, advance, 
 	arrayName := idToIdentifier(fontID) + "Rows"
 
 	if useTTF {
-		return runTTF(ttfPath, outPath, fontID, pkg, width, height, advance, rowheight, targetHeight, parsedRanges, structName, constName, arrayName)
+		return runTTF(ttfPath, outPath, fontID, pkg, width, height, advance, rowheight, targetHeight, parsedRanges, structName, constName, arrayName, named)
 	}
-	return runBDF(bdfPath, outPath, fontID, pkg, width, height, advance, rowheight, cloneName, downloadURL, parsedRanges, structName, constName, arrayName)
+	return runBDF(bdfPath, outPath, fontID, pkg, width, height, advance, rowheight, cloneName, downloadURL, parsedRanges, structName, constName, arrayName, named)
 }
 
 // codepointRange is the internal representation of a parsed range pair.
@@ -154,7 +154,7 @@ func parseRangesFlag(s string) ([]codepointRange, error) {
 }
 
 // runTTF handles the TTF input path.
-func runTTF(ttfPath, outPath, fontID, pkg string, width, height, advance, rowheight, targetHeight int, ranges []codepointRange, structName, constName, arrayName string) error {
+func runTTF(ttfPath, outPath, fontID, pkg string, width, height, advance, rowheight, targetHeight int, ranges []codepointRange, structName, constName, arrayName string, named bool) error {
 	if targetHeight <= 0 {
 		return fmt.Errorf("-targetheight is required when using -ttf")
 	}
@@ -212,6 +212,7 @@ func runTTF(ttfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 		GlyphAdvance: advance,
 		RowHeight:    rowheight,
 		GlyphMap:     glyphMap,
+		Named:        named,
 	}
 
 	if err := codegen.Emit(outFile, emitCfg); err != nil {
@@ -222,7 +223,7 @@ func runTTF(ttfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 }
 
 // runBDF handles the BDF input path.
-func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowheight int, cloneName, downloadURL string, ranges []codepointRange, structName, constName, arrayName string) error {
+func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowheight int, cloneName, downloadURL string, ranges []codepointRange, structName, constName, arrayName string, named bool) error {
 	if bdfPath == "" {
 		return fmt.Errorf("missing required flag: -bdf")
 	}
@@ -233,37 +234,32 @@ func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 		return fmt.Errorf("-clone and -download are mutually exclusive")
 	}
 
-	// Resolve the module root so cache paths work regardless of cwd.
-	modRoot, err := findModuleRoot()
+	// Step 1: Ensure the pinned BDF source is in the cache.
+	cacheDir, err := fetch.Cache("fontgen")
 	if err != nil {
 		return fmt.Errorf("cannot locate module root: %w", err)
 	}
-
-	// Step 1: Ensure the BDF source is available.
 	var fullBDFPath string
 
 	if downloadURL != "" {
-		// Download mode: fetch BDF file directly from URL.
-		cacheDir := filepath.Join(modRoot, "tools/fontgen/.cache/downloads")
-		if err := clone.DownloadFile(downloadURL, cacheDir, bdfPath); err != nil {
-			return fmt.Errorf("download: %w", err)
+		sum, ok := downloads[downloadURL]
+		if !ok {
+			return fmt.Errorf("download URL %q is not pinned in sources.go", downloadURL)
 		}
-		fullBDFPath = filepath.Join(cacheDir, bdfPath)
+		fullBDFPath = filepath.Join(cacheDir, "downloads", bdfPath)
+		if err := fetch.Get(fetch.File{URL: downloadURL, SHA256: sum}, fullBDFPath); err != nil {
+			return err
+		}
 	} else {
-		// Clone mode: clone/pull upstream repo.
-		repoURL, ok := repoURLs[cloneName]
+		repo, ok := repos[cloneName]
 		if !ok {
 			return fmt.Errorf("unknown clone target %q (valid: spleen, terminus)", cloneName)
 		}
-		cacheDir := filepath.Join(modRoot, "tools/fontgen/.cache", cloneName)
-		cfg := clone.RepoConfig{
-			URL:      repoURL,
-			CacheDir: cacheDir,
-		}
-		if err := clone.EnsureRepo(cfg); err != nil {
+		dir := filepath.Join(cacheDir, cloneName)
+		if err := fetch.Checkout(repo, dir); err != nil {
 			return fmt.Errorf("clone %s: %w", cloneName, err)
 		}
-		fullBDFPath = filepath.Join(cacheDir, bdfPath)
+		fullBDFPath = filepath.Join(dir, bdfPath)
 	}
 	f, err := os.Open(fullBDFPath)
 	if err != nil {
@@ -271,7 +267,7 @@ func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 	}
 	defer f.Close()
 
-	// Parse with ranges — default to ASCII 32-126 when no ranges provided.
+	// Step 2: Parse with ranges — default to ASCII 32-126 when no ranges provided.
 	var bdfCfg bdf.ParseConfig
 	if len(ranges) > 0 {
 		bdfRanges := make([]bdf.CodepointRange, len(ranges))
@@ -311,6 +307,7 @@ func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 		GlyphAdvance: advance,
 		RowHeight:    rowheight,
 		GlyphMap:     glyphMap,
+		Named:        named,
 	}
 
 	if err := codegen.Emit(outFile, emitCfg); err != nil {
@@ -350,22 +347,4 @@ func idToExportedIdentifier(id string) string {
 		}
 	}
 	return string(result)
-}
-
-// findModuleRoot walks up from the current working directory looking for go.mod.
-func findModuleRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", fmt.Errorf("go.mod not found in any parent directory")
-		}
-		dir = parent
-	}
 }

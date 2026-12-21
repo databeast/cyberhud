@@ -21,10 +21,10 @@ cyberhudctl display pager source=/var/log/syslog
 
 The pager mode manages a background reader goroutine that tails the configured source path, splitting incoming data on newlines into a thread-safe ring buffer. The rendering strategy is selected automatically based on the panel's surface classification:
 
-- **Fast displays** (OLED, TFT): The presentation is chosen by style. Each fast panel size has three sub-styles:
-    - `<capability>-<W>x<H>` (the default) scrolls lines upward at `scroll_speed` pixels per second, speeding up when the buffer exceeds visible capacity.
-    - `<capability>-<W>x<H>-typer` reveals incoming text at `type_speed` characters per second, including incomplete lines, wrapping long lines and scrolling up a row when the screen fills.
-    - `<capability>-<W>x<H>-smooth` scrolls with eased acceleration and fades lines in and out at the top and bottom edges.
+- **Fast displays** (OLED, TFT): The presentation is chosen by the `substyle` option. Each fast panel size has three styles:
+    - `<capability>-<W>x<H>` (no sub-style, the default) scrolls lines upward at `scroll_speed` pixels per second, speeding up when the buffer exceeds visible capacity.
+    - `<capability>-<W>x<H>-typer` (`substyle=typer`) reveals incoming text at `type_speed` characters per second, including incomplete lines, wrapping long lines and scrolling up a row when the screen fills.
+    - `<capability>-<W>x<H>-smooth` (`substyle=smooth`) scrolls with eased acceleration and fades lines in and out at the top and bottom edges.
 
     Unread input can be discarded if it exceeds the buffer capacity.
 - **Slow displays** (MonoSlow, GrayscaleSlow, ColorSlow): Page transitions display one screenful of new lines at a time, advancing with a fade-out/fade-in animation. The current page stays visible when there are no unread lines. Reading cadence is derived from visible row count and `line_time_ms`, with `max_wait_s` as an upper bound before partial pages are shown. If unread lines exceed the buffer capacity, the oldest are discarded.
@@ -33,19 +33,7 @@ When the source is empty or unset, the mode displays a neutral status message in
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `source` | string | Absolute path to file, pipe, or Unix domain socket to tail for incoming text data | | any valid string (absolute filesystem path) |
-| `scroll_speed` | int | Pixels per second for smooth scroll on fast displays controlling upward text flow velocity | 60 | any valid int (1–1000) |
-| `type_speed` | int | Characters per second revealed by typer on fast displays | 30 | any valid int (1–1000) |
-| `max_lines` | int | Maximum buffered lines in the ring buffer limiting how much scrollback the mode retains | 24 | any valid int (1–1000) |
-| `scan_ms` | int | Reconnect interval in milliseconds controlling how often the mode retries a missing data source | 500 | any valid int (100–30000) |
-| `font` | string | Font family identifier for text rendering, or empty string for automatic panel-fitted selection | | any valid string (font ID or empty for auto) |
-| `fade_out_ms` | int | Fade-out duration in milliseconds for page transitions on slow-refresh displays | 300 | any valid int (0+) |
-| `fade_in_ms` | int | Fade-in duration in milliseconds for page transitions on slow-refresh displays | 300 | any valid int (0+) |
-| `line_time_ms` | int | Per-line reading time in milliseconds controlling page cadence pacing on slow displays | 1000 | any valid int (1+) |
-| `max_wait_s` | int | Maximum wait seconds for a full page before showing a partial page on slow displays | 30 | any valid int (1+) |
-| `style` | string | Visual style name controlling resolution-specific rendering, empty for automatic fitness selection | mono-slow-122x250 | any valid string (style names or empty for auto) |
+--8<-- "_generated/options/pager.md"
 
 ## Policy Fields
 
@@ -56,8 +44,7 @@ When the source is empty or unset, the mode displays a neutral status message in
 | type_speed | int | [1, 1000] | 30 | Characters per second for typer |
 | max_lines | int | [1, 1000] | 24 | Maximum buffered lines in the ring buffer |
 | scan_ms | int | [100, 30000] | 500 | Reconnect/retry interval in milliseconds |
-| font | string | any | (empty) | Font family identifier; empty for auto-selection |
-| style | string | any | (empty) | Visual style name; empty for default |
+| substyle | string | empty, typer, smooth | (empty) | Presentation; empty picks one for each region |
 | fade_out_ms | int | >= 0 | 300 | Fade-out duration in ms for page transitions |
 | fade_in_ms | int | >= 0 | 300 | Fade-in duration in ms for page transitions |
 | line_time_ms | int | >= 1 | 1000 | Per-line reading time in ms for page cadence |
@@ -89,10 +76,10 @@ Configure scroll speed and buffer size:
 cyberhudctl display pager scroll_speed=120 max_lines=48
 ```
 
-Use the typewriter sub-style on a fast 128x64 display:
+Use the typewriter sub-style:
 
 ```sh
-cyberhudctl display pager style=mono-fast-128x64-typer type_speed=30
+cyberhudctl display pager substyle=typer type_speed=30
 ```
 
 Adjust page transition timing for slow displays:
@@ -113,14 +100,22 @@ The pager mode adapts its rendering strategy based on the panel's capability cla
 
 | Capability | Description | Behavior |
 |---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — scroll, typer, or smooth sub-style, automatic font fitting |
+| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — scroll, typer, or smooth sub-style |
 | MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300) | Fully supported — page-transition mode with fade-out/fade-in animation timed to reading cadence |
 | GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320) | Fully supported — scroll, typer, or smooth sub-style with grayscale text rendering |
 | GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300) | Fully supported — page-transition mode, static rendering between transitions to avoid artifacts |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320) | Fully supported — scroll, typer, or smooth sub-style with monochrome text on color surface |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300) | Fully supported — page-transition mode with static frames between updates |
 
-The pager is non-interactive and does not require buttons or joystick input. All panels are supported regardless of input controls or resolution — the font is automatically fitted to the available display area.
+All panels are supported regardless of input controls or resolution — the pager sets its text in the panel's normal font tier and shows as many rows and columns as fit.
+
+## Actions
+
+The pager advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next style | `next_style` | Switch to the next sub-style; the animation changes on the next frame |
 
 ## Related Pages
 

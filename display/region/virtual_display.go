@@ -50,6 +50,9 @@ func NewVirtualDisplayFromScreens(screens []ScreenPosition) (*VirtualDisplay, er
 		if w <= 0 || h <= 0 {
 			return nil, fmt.Errorf("virtual display: screen %q has invalid dimensions %dx%d", s.Name, w, h)
 		}
+		if !s.Capability.Valid() {
+			return nil, fmt.Errorf("virtual display: screen %q declares no capability", s.Name)
+		}
 	}
 
 	// Compute minimum bounding rectangle encompassing all screens.

@@ -1,11 +1,10 @@
 package usb
 
 import (
-	"strings"
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/usb/source"
 )
 
@@ -14,76 +13,43 @@ type Snapshot = source.Snapshot
 
 func DefaultPolicy() Policy { return source.DefaultPolicy() }
 
-// usbSnapshotter implements catalog.PolicySnapshotter for the usb mode.
-type usbSnapshotter struct{}
+// minPoll is the shortest fallback polling interval.
+const minPoll = 100 * time.Millisecond
 
-// SnapshotPolicy returns the current usb policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (usbSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := PolicySnapshot()
-	return map[string]interface{}{
-		"poll_ms":           p.PollMS,
-		"hold_unplugged_ms": p.HoldUnpluggedMS,
-		"hide_root_hubs":    p.HideRootHubs,
-		"style":             p.Style,
-	}
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (usbSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := DefaultPolicy()
-
-	if v, ok := data["poll_ms"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.PollMS = n
-		}
-	}
-	if v, ok := data["hold_unplugged_ms"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.HoldUnpluggedMS = n
-		}
-	}
-	if v, ok := data["hide_root_hubs"]; ok {
-		if b, ok := cmdutil.ToBool(v); ok {
-			p.HideRootHubs = b
-		}
-	}
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
-		}
-	}
-
-	SetPolicy(p)
-	return nil
-}
+// policy is the mode's live policy. The substyle key's values come from the
+// registry, which the source package cannot see, so the keys live here. Any
+// change rescans at once, so a new interval or filter shows immediately.
+var policy = policykit.New(policykit.Spec[Policy]{
+	Verb:    "usb",
+	Default: source.DefaultPolicy,
+	Keys: []policykit.Key[Policy]{
+		policykit.Field("poll_ms", policykit.DurationMSAtLeast(minPoll), func(p *Policy) *time.Duration { return &p.Poll },
+			"Milliseconds between fallback polling scans.", policykit.UsageHint("n")),
+		policykit.Field("hold_unplugged_ms", policykit.DurationMSAtLeast(0), func(p *Policy) *time.Duration { return &p.HoldUnplugged },
+			"How long to keep a disconnected device visible (0 keeps indefinitely).", policykit.UsageHint("n")),
+		policykit.Field("hide_root_hubs", policykit.Bool(), func(p *Policy) *bool { return &p.HideRootHubs },
+			"Hide USB root hubs from bench identification results."),
+		policykit.Field("substyle", policykit.Substyle(usbRegistry.Substyles(), usbRegistry.NormalizeSubstyle),
+			func(p *Policy) *string { return &p.Substyle }, "Presentation; empty picks one for each region."),
+	},
+	OnChange: func(_, _ Policy) { forceRescan() },
+})
 
 func init() {
-	catalog.RegisterSnapshotter("usb", usbSnapshotter{})
+	policy.Register("Inspect and configure USB bench detection policy.")
 }
 
-func normalizePolicy(policy source.Policy) source.Policy {
-	d := source.DefaultPolicy()
-	if policy.PollMS < 100 {
-		policy.PollMS = d.PollMS
-	}
-	if policy.HoldUnpluggedMS < 0 {
-		policy.HoldUnpluggedMS = d.HoldUnpluggedMS
-	}
-	// Normalize style using registry lookup; empty means auto-detect via fitness.
-	policy.Style = strings.ToLower(strings.TrimSpace(policy.Style))
-	if policy.Style != "" && usbRegistry.Lookup(policy.Style) == nil {
-		policy.Style = ""
-	}
-	return policy
-}
+// SetPolicy updates the USB mode policy and rescans.
+func SetPolicy(p source.Policy) { policy.Set(p) }
+
+// PolicySnapshot returns the current USB mode policy.
+func PolicySnapshot() source.Policy { return policy.Get() }
 
 func applyHoldPolicy(snapshot *Snapshot, now time.Time, policy Policy) bool {
-	if snapshot == nil || !snapshot.HasLast || snapshot.Connected || policy.HoldUnpluggedMS <= 0 {
+	if snapshot == nil || !snapshot.HasLast || snapshot.Connected || policy.HoldUnplugged <= 0 {
 		return false
 	}
-	if now.Sub(snapshot.LastConnectedAt) < time.Duration(policy.HoldUnpluggedMS)*time.Millisecond {
+	if now.Sub(snapshot.LastConnectedAt) < policy.HoldUnplugged {
 		return false
 	}
 	snapshot.HasLast = false
@@ -91,4 +57,17 @@ func applyHoldPolicy(snapshot *Snapshot, now time.Time, policy Policy) bool {
 	snapshot.Device = source.DeviceInfo{}
 	snapshot.LastConnectedAt = time.Time{}
 	return true
+}
+
+func init() {
+	catalog.Register(catalog.Definition{
+		ID:       "usb",
+		Title:    "USB Bench",
+		Category: "System",
+		Scope:    "any",
+		Summary:  "Highlights the most recently connected USB device for bench identification.",
+		Order:    35,
+		Options:  policy.Options(),
+		Actions:  actions,
+	})
 }

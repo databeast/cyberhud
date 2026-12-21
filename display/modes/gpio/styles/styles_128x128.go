@@ -7,41 +7,33 @@ import "github.com/databeast/cyberhud/display/style"
 // These are hand-tweakable declarations over the shared layouts in core.go.
 
 var MonoSlow128x128Style = def{
-	name: "mono-slow-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 128},
 }
 
 var MonoStyle128x128 = def{
-	name: "mono-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 128},
 }
 
 var GrayscaleSlow128x128Style = def{
-	name: "grayscale-slow-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 128},
 }
 
 var GrayscaleSlow32x128Style = def{
-	name: "grayscale-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 32, H: 128},
 }
 
 var GrayscaleFast160x128Style = def{
-	name: "grayscale-fast-160x128",
-	reqs: style.SurfaceRequirements{MinWidth: 160, MinHeight: 128, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 160, H: 128},
 }
 
 var GrayscaleFast128x128Style = def{
-	name: "grayscale-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 128},
 }
 
 var ColorSlow128x128Style = def{
-	name: "color-slow-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 128},
 }
 
 var ColorStyle128x128 = def{
-	name: "color-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 128},
 }

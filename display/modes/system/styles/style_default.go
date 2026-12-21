@@ -29,8 +29,7 @@ var (
 // health verdict the eye lands on first. On color panels the hostname is
 // tinted and the whole card leans healthy-green / problem-red; on mono/grayscale
 // it falls back to plain bright text plus the status glyph.
-func buildDefaultStyle(snapshot source.SystemSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	_ = pol
+func buildDefaultStyle(snapshot source.SystemSnapshot, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 0})
 	isColor := isColorPanel(ctx)
@@ -64,26 +63,15 @@ func buildDefaultStyle(snapshot source.SystemSnapshot, pol source.Policy, ctx st
 	// Each row keeps its whole text and is sized DOWN (from the default tier) to
 	// fit the width, rather than truncated to a clipped value. FitTier's floor is
 	// the smallest catalog tier; a value too long even there hard-clips at the
-	// edge — never an ellipsis (the bitmap fonts render U+2026 as tofu).
-	items := make([]string, len(rows))
-	tiers := make([]tiercatalog.Tier, len(rows))
-	rowHeights := make([]int, len(rows))
-	var colors []color.Color
-	if isColor {
-		colors = make([]color.Color, len(rows))
-	}
+	// edge — never an ellipsis (the bitmap fonts render U+2026 as tofu). Rows
+	// stack from the top-left; those below the panel's bottom are not shown.
+	out := make([]style.Row, len(rows))
+	used, visible := 0, 0
 	for i, r := range rows {
-		tier, ok := ctx.FitTier(r.text, cw, tiercatalog.TierNormal)
-		if !ok {
-			if all := ctx.FontCatalog().Tiers(); len(all) > 0 {
-				tier = all[0]
-			}
-		}
-		items[i] = r.text
-		tiers[i] = tier
-		rowHeights[i] = ctx.Metrics(tier).RowHeight()
-		if isColor {
-			colors[i] = r.col
+		m := ctx.Metrics(fitTier(ctx, r.text, cw))
+		out[i] = style.Row{Text: r.text, Font: m, Height: m.RowHeight(), Color: r.col}
+		if used += m.RowHeight(); used <= bridge.AvailableContentHeight() {
+			visible++
 		}
 	}
 
@@ -99,16 +87,29 @@ func buildDefaultStyle(snapshot source.SystemSnapshot, pol source.Policy, ctx st
 		if img, ok := snapshot.GetIcon(iconName); ok && img != nil {
 			iconSize := 8
 			spriteX := bridge.TopRightAnchorX(iconSize)
-			_, oy := bridge.ContentOrigin()
+			_, wOy := bridge.ContentOrigin()
+			oy := int(wOy) // world pixels
 			sprites = append(sprites, widgets.Sprite{
-				Image:    img,
-				Position: image.Point{X: spriteX, Y: oy},
-				Label:    "status-" + iconName,
+				Image: img,
+				Place: widgets.At(image.Point{X: int(spriteX), Y: oy}),
+				Label: "status-" + iconName,
 			})
 		}
 	}
 
-	return style.ViewData{Items: items, Colors: colors, Tiers: tiers, RowHeights: rowHeights, Sprites: sprites}
+	return style.ViewData{Text: style.TextBlock{Rows: out, Visible: max(visible, 1)}, Sprites: sprites}
+}
+
+// fitTier is the largest tier, from the default down, at which text fits
+// width, or the smallest tier when none does.
+func fitTier(ctx style.StyleContext, text string, width int) tiercatalog.Tier {
+	tier, ok := ctx.FitTier(text, width, tiercatalog.TierNormal)
+	if !ok {
+		if all := ctx.FontCatalog().Tiers(); len(all) > 0 {
+			tier = all[0]
+		}
+	}
+	return tier
 }
 
 // pick returns a when cond, else b. Used to drop per-row colors on mono panels.

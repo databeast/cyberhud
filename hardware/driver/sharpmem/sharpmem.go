@@ -39,6 +39,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -55,9 +56,7 @@ func init() {
 		ID:         "sharpmem",
 		Title:      "Sharp Memory LCD",
 		Summary:    "SPI write-only 1-bit memory LCD (black-on-gray), fast refresh, no backlight.",
-		Monochrome: true,
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoFast,
+		Capability: panelcap.MonoFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels.", Default: "168"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "144"},
@@ -120,7 +119,6 @@ func (d *Dev) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: true, SupportsHorizontalScroll: true, SupportsAutoScroll: true,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapMonoFast,
 		DefaultTickerDirection: textlayout.TickerDirectionVertical, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }

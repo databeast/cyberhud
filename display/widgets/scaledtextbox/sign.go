@@ -61,8 +61,16 @@ func sign(cfg Config) uint64 {
 	// Hash Label
 	h.Write([]byte(cfg.Label))
 
-	// Hash FontOverrides length
+	// Hash FontOverrides: length, then each face's ID (empty for nil)
 	binary.Write(h, binary.LittleEndian, int32(len(cfg.FontOverrides)))
+	for _, f := range cfg.FontOverrides {
+		id := ""
+		if f != nil {
+			id = f.ID()
+		}
+		binary.Write(h, binary.LittleEndian, int32(len(id)))
+		h.Write([]byte(id))
+	}
 
 	return h.Sum64()
 }

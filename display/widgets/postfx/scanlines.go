@@ -73,5 +73,5 @@ func Scanlines(cfg ScanlinesConfig, at time.Time) *widgets.Sprite {
 			i += 4
 		}
 	}
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "postfx-scanlines"}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "postfx-scanlines"}
 }

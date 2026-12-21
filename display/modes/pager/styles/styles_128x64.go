@@ -8,8 +8,8 @@ import (
 // Pager style declarations for 128x64 panels.
 
 var MonoFast128x64Style = def{
-	name: "mono-fast-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.MonoFast, W: 128, H: 64},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{BuildFn: buildMonoFast128x64},
 }
 
@@ -18,15 +18,15 @@ var MonoFast128x64Style = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildMonoFast128x64(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildMonoFast128x64(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var MonoFast128x64TyperStyle = def{
-	name: "mono-fast-128x64-typer",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.MonoFast, W: 128, H: 64, Sub: "typer"},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{Presentation: source.PresentTyper, BuildFn: buildMonoFast128x64Typer},
 }
 
@@ -35,15 +35,15 @@ var MonoFast128x64TyperStyle = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildMonoFast128x64Typer(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildMonoFast128x64Typer(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }
 
 var MonoFast128x64SmoothStyle = def{
-	name: "mono-fast-128x64-smooth",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast, MinRows: 1, MinCharsPerLine: 1},
+	id:   style.ID{Cap: style.MonoFast, W: 128, H: 64, Sub: "smooth"},
+	need: style.TextNeed{Rows: 1, Chars: 1},
 	p:    Params{Presentation: source.PresentSmooth, BuildFn: buildMonoFast128x64Smooth},
 }
 
@@ -53,8 +53,8 @@ var MonoFast128x64SmoothStyle = def{
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
-func buildMonoFast128x64Smooth(snap source.PagerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := coreBuild(snap, pol, ctx, d)
+func buildMonoFast128x64Smooth(snap source.PagerSnapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := coreBuild(snap, ctx, d)
 	// Per-style additions go here.
 	return vd
 }

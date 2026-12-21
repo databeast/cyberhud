@@ -40,12 +40,12 @@ func TestAddListRemove(t *testing.T) {
 func TestAddRejects(t *testing.T) {
 	reset(t)
 	for _, args := range [][]string{
-		{"add", "wifi", "label=x"},                       // missing ssid
-		{"add", "bogus", "label=x"},                      // unknown kind
-		{"add", "text", "text=hi"},                       // no label
-		{"add", "text", "label=caf\u00e9", "text=hi"},    // non-ASCII label
-		{"add", "url", "label=x", "url=https://"},        // payload does not build
-		{"add", "text", "label=x", "text=hi", "nope=1"},  // unknown field
+		{"add", "wifi", "label=x"},                      // missing ssid
+		{"add", "bogus", "label=x"},                     // unknown kind
+		{"add", "text", "text=hi"},                      // no label
+		{"add", "text", "label=caf\u00e9", "text=hi"},   // non-ASCII label
+		{"add", "url", "label=x", "url=https://"},       // payload does not build
+		{"add", "text", "label=x", "text=hi", "nope=1"}, // unknown field
 	} {
 		if got := HandleCommand(args); !strings.HasPrefix(got, "ERR") {
 			t.Errorf("%v = %q, want ERR", args, got)
@@ -73,7 +73,7 @@ func TestPolicyPersistsThroughJSON(t *testing.T) {
 	reset(t)
 	HandleCommand([]string{"add", "host-url", "label=Web", "UI", "port=8080"})
 	HandleCommand([]string{"dwell_ms=4000"})
-	data, err := json.Marshal(qrSnapshotter{}.SnapshotPolicy())
+	data, err := json.Marshal(policy.Snapshotter().SnapshotPolicy())
 	if err != nil {
 		t.Fatal(err)
 	}

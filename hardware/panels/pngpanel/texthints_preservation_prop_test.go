@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
@@ -29,8 +30,8 @@ func TestProperty_Preservation_FullColorCapability(t *testing.T) {
 		hints := panel.TextHints()
 
 		// Capability must be CapColorFast (5) for full-color panels.
-		if hints.Capability != textlayout.CapColorFast {
-			t.Fatalf("FullColor Capability = %d, want %d (CapColorFast)", hints.Capability, textlayout.CapColorFast)
+		if hints.Capability != panelcap.ColorFast {
+			t.Fatalf("FullColor Capability = %d, want %d (CapColorFast)", hints.Capability, panelcap.ColorFast)
 		}
 
 		// All scroll flags must be true.
@@ -77,8 +78,8 @@ func TestProperty_Preservation_MonochromeCapability(t *testing.T) {
 		hints := panel.TextHints()
 
 		// Capability must be CapMonoSlow (0) for monochrome panels.
-		if hints.Capability != textlayout.CapMonoSlow {
-			t.Fatalf("Monochrome Capability = %d, want %d (CapMonoSlow)", hints.Capability, textlayout.CapMonoSlow)
+		if hints.Capability != panelcap.MonoSlow {
+			t.Fatalf("Monochrome Capability = %d, want %d (CapMonoSlow)", hints.Capability, panelcap.MonoSlow)
 		}
 
 		// PreferEventRefresh must be true.
@@ -124,20 +125,6 @@ func TestProperty_Preservation_GlyphMetrics(t *testing.T) {
 		}
 
 		hints := panel.TextHints()
-
-		// Glyph metrics must be absent; Region selects the baseline font later.
-		if hints.GlyphWidth != 0 {
-			t.Fatalf("GlyphWidth = %d, want 0", hints.GlyphWidth)
-		}
-		if hints.GlyphHeight != 0 {
-			t.Fatalf("GlyphHeight = %d, want 0", hints.GlyphHeight)
-		}
-		if hints.GlyphAdvance != 0 {
-			t.Fatalf("GlyphAdvance = %d, want 0", hints.GlyphAdvance)
-		}
-		if hints.RowHeight != 0 {
-			t.Fatalf("RowHeight = %d, want 0", hints.RowHeight)
-		}
 
 		// DefaultLineMode must always be truncate.
 		if hints.DefaultLineMode != textlayout.LineModeTruncate {

@@ -27,6 +27,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -46,19 +47,19 @@ const (
 	funcRegReset    byte = 0x3F
 	resetValue      byte = 0xAE
 
-	pagePWM0    byte = 0x00 // LEDs 0..179
-	pagePWM1    byte = 0x01 // LEDs 180..350
-	pageScale0  byte = 0x02 // scaling 0..179
-	pageScale1  byte = 0x03 // scaling 180..350
-	pageFunc    byte = 0x04
-	maxPage     byte = 0x04
-	pageUnset   byte = 0xFF // sentinel: no page selected yet
-	ledCount         = 351  // total PWM channels
-	page0Count       = 180  // channels addressable on page 0
-	page1Count       = ledCount - page0Count
+	pagePWM0   byte = 0x00 // LEDs 0..179
+	pagePWM1   byte = 0x01 // LEDs 180..350
+	pageScale0 byte = 0x02 // scaling 0..179
+	pageScale1 byte = 0x03 // scaling 180..350
+	pageFunc   byte = 0x04
+	maxPage    byte = 0x04
+	pageUnset  byte = 0xFF // sentinel: no page selected yet
+	ledCount        = 351  // total PWM channels
+	page0Count      = 180  // channels addressable on page 0
+	page1Count      = ledCount - page0Count
 
 	// defaultGlobalCurrent balances brightness against the ~40mA/column sink
-	// limit; Adafruit examples use a mid value. Tunable later if needed.
+	// limit; Adafruit examples use a mid value.
 	defaultGlobalCurrent byte = 0xFF
 )
 
@@ -67,9 +68,7 @@ func init() {
 		ID:         "is31fl3741",
 		Title:      "IS31FL3741",
 		Summary:    "I2C RGB LED matrix controller (24-bit color) used by the Adafruit 13x9 RGB matrix.",
-		Monochrome: false,
-		ColorDepth: driver.DepthColor,
-		Capability: textlayout.CapColorFast,
+		Capability: panelcap.ColorFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Matrix width in pixels.", Default: "13"},
 			{Key: "height", Type: "int", Summary: "Matrix height in pixels.", Default: "9"},
@@ -178,7 +177,6 @@ func (d *IS31FL3741) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: false, SupportsHorizontalScroll: false, SupportsAutoScroll: false,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapColorFast,
 		DefaultTickerDirection: textlayout.TickerDirectionNone, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }

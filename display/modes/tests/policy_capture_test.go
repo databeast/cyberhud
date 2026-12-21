@@ -7,15 +7,14 @@ import (
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeid"
 	"github.com/databeast/cyberhud/display/wallpaper"
 
-	// Register the three modes migrated onto the uniform cmdutil.CmdHandler
-	// policy path. Their init() funcs register both the command and the
-	// snapshotter required for PolicyStore capture.
-	_ "github.com/databeast/cyberhud/display/modes/gauges"
-	_ "github.com/databeast/cyberhud/display/modes/image"
-	_ "github.com/databeast/cyberhud/display/modes/testwidgets"
-	_ "github.com/databeast/cyberhud/display/modes/ticker"
+	// Register every mode, and the mode-universal decorations (border,
+	// wallpaper), the way the daemon does: the modes' init() funcs register
+	// the command and the snapshotter required for PolicyStore capture, and
+	// all's init registers the decoration keys every mode accepts.
+	_ "github.com/databeast/cyberhud/display/modes/all"
 )
 
 // TestMigratedModesCapturePolicyOnApply verifies that applying a key=value
@@ -33,7 +32,7 @@ func TestMigratedModesCapturePolicyOnApply(t *testing.T) {
 	}{
 		{verb: "image", args: []string{"fit=stretch"}, wantKey: "fit", wantValue: "stretch"},
 		{verb: "ticker", args: []string{"accent=green"}, wantKey: "accent", wantValue: "green"},
-		{verb: "gauges", args: []string{"shape=ring"}, wantKey: "shape", wantValue: "ring"},
+		{verb: "gauges", args: []string{"type=ring"}, wantKey: "type", wantValue: "ring"},
 		// The framework's border keys are captured through the same chain,
 		// alongside the mode's own keys.
 		{verb: "ticker", args: []string{"accent=amber", "border=true"}, wantKey: "border", wantValue: "true"},
@@ -58,8 +57,8 @@ func TestMigratedModesCapturePolicyOnApply(t *testing.T) {
 
 			// Decoration values are process-wide per mode; leave them as found.
 			t.Cleanup(func() {
-				border.Decoration.Clear(tc.verb)
-				wallpaper.Decoration.Clear(tc.verb)
+				border.Decoration.Clear(modeid.ID(tc.verb))
+				wallpaper.Decoration.Clear(modeid.ID(tc.verb))
 			})
 
 			// Install a capture hook mirroring the daemon's PolicyStore wiring.

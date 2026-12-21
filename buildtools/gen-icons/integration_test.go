@@ -102,9 +102,7 @@ func TestIntegration_EndToEnd(t *testing.T) {
 
 	// --- Step 6: Emit face file using codegen.Emit ---
 	faceID := "material-icons-24"
-	structName := idToIdentifier(faceID) + "Face"
-	constName := idToIdentifier(faceID) + "ID"
-	arrayName := idToIdentifier(faceID)
+	structName, constName, arrayName := faceNames(faceID)
 
 	emitCfg := codegen.EmitConfig{
 		PackageName:  "font",
@@ -118,6 +116,7 @@ func TestIntegration_EndToEnd(t *testing.T) {
 		RowHeight:    targetHeight,
 		GlyphMap:     glyphMap,
 		FallbackChar: '?',
+		Named:        true, // as face.go emits icon faces
 	}
 
 	var faceBuf bytes.Buffer
@@ -148,14 +147,12 @@ func TestIntegration_EndToEnd(t *testing.T) {
 		t.Fatal("face file missing init() function")
 	}
 
-	// Verify face file contains "Register(" call.
+	// Verify face file registers the face by name only: icons are never
+	// chosen by size to set text.
 	faceSrc := faceBuf.String()
-	if !strings.Contains(faceSrc, "Register(") {
-		t.Fatal("face file missing Register( call")
-	}
-	hasRegister = strings.Contains(faceSrc, "Register(")
+	hasRegister = strings.Contains(faceSrc, "RegisterNamed(")
 	if !hasRegister {
-		t.Fatal("face file missing Register( call")
+		t.Fatal("face file missing RegisterNamed( call")
 	}
 
 	// Verify face file contains ID method with correct face ID.

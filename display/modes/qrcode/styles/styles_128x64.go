@@ -8,27 +8,25 @@ import (
 // QR code style declarations for 128x64 panels.
 
 var MonoSlow128x64Style = def{
-	name: "mono-slow-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMonoSlow128x64},
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 64},
+	p:  Params{BuildFn: buildMonoSlow128x64},
 }
 
 // buildMonoSlow128x64 builds the mono-slow-128x64 style, 128x64, for
-// a 1-bit e-paper panel with slow refresh.
+// a 1-bit slow panel.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code.
-func buildMonoSlow128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := qrBuild(snap, pol, ctx, d.p)
+func buildMonoSlow128x64(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var MonoFast128x64Style = def{
-	name: "mono-fast-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast128x64},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 64},
+	p:  Params{BuildFn: buildMonoFast128x64},
 }
 
 // buildMonoFast128x64 builds the mono-fast-128x64 style, 128x64, for
@@ -37,34 +35,32 @@ var MonoFast128x64Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code.
-func buildMonoFast128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := qrBuild(snap, pol, ctx, d.p)
+func buildMonoFast128x64(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleSlow128x64Style = def{
-	name: "grayscale-slow-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow128x64},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 64},
+	p:  Params{BuildFn: buildGrayscaleSlow128x64},
 }
 
 // buildGrayscaleSlow128x64 builds the grayscale-slow-128x64 style, 128x64, for
-// a grayscale e-paper panel with slow refresh.
+// a grayscale slow panel.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code.
-func buildGrayscaleSlow128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := qrBuild(snap, pol, ctx, d.p)
+func buildGrayscaleSlow128x64(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var GrayscaleFast128x64Style = def{
-	name: "grayscale-fast-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast128x64},
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 64},
+	p:  Params{BuildFn: buildGrayscaleFast128x64},
 }
 
 // buildGrayscaleFast128x64 builds the grayscale-fast-128x64 style, 128x64, for
@@ -73,34 +69,32 @@ var GrayscaleFast128x64Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code.
-func buildGrayscaleFast128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := qrBuild(snap, pol, ctx, d.p)
+func buildGrayscaleFast128x64(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorSlow128x64Style = def{
-	name: "color-slow-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow128x64},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 64},
+	p:  Params{BuildFn: buildColorSlow128x64},
 }
 
 // buildColorSlow128x64 builds the color-slow-128x64 style, 128x64, for
-// a color e-paper panel with slow refresh.
+// a color slow panel.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code.
-func buildColorSlow128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := qrBuild(snap, pol, ctx, d.p)
+func buildColorSlow128x64(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }
 
 var ColorFast128x64Style = def{
-	name: "color-fast-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast128x64},
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 64},
+	p:  Params{BuildFn: buildColorFast128x64},
 }
 
 // buildColorFast128x64 builds the color-fast-128x64 style, 128x64, for
@@ -109,8 +103,8 @@ var ColorFast128x64Style = def{
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
 // engine call with custom layout code.
-func buildColorFast128x64(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	vd := qrBuild(snap, pol, ctx, d.p)
+func buildColorFast128x64(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
 	// Per-style additions go here.
 	return vd
 }

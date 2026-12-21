@@ -13,77 +13,65 @@ import (
 // this specific resolution and PPI.
 
 var MonoSlow480x320Style = styleDef{
-	name: "mono-slow-480x320",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 480, H: 320},
 }
 
 var MonoSlow320x480Style = styleDef{
-	name: "mono-slow-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 320, H: 480},
 }
 
 var GrayscaleSlow480x320Style = styleDef{
-	name: "grayscale-slow-480x320",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 480, H: 320},
 }
 
 var GrayscaleSlow320x480Style = styleDef{
-	name: "grayscale-slow-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 320, H: 480},
 }
 
 var GrayscaleFast480x320Style = styleDef{
-	name: "grayscale-fast-480x320",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 320},
+	p:  Params{Fast: true},
 }
 
 var GrayscaleFast320x480Style = styleDef{
-	name: "grayscale-fast-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 320, H: 480},
+	p:  Params{Fast: true},
 }
 
 var ColorSlow480x320Style = styleDef{
-	name: "color-slow-480x320",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 480, H: 320},
 }
 
 var ColorSlow320x480Style = styleDef{
-	name: "color-slow-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 320, H: 480},
 }
 
 var ColorLarge480x320Style = styleDef{
-	name: "color-fast-480x320",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.ColorFast},
-	p:    Params{Fast: true, Color: true},
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 320},
+	p:  Params{Fast: true, Color: true},
 }
 
 var ColorLarge320x480Style = styleDef{
-	name: "color-fast-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.ColorFast},
-	p:    Params{Fast: true, Color: true},
+	id: style.ID{Cap: style.ColorFast, W: 320, H: 480},
+	p:  Params{Fast: true, Color: true},
 }
 
 // ColorFast480x320OdometerStyle is the 480x320 clock on odometer wheels.
 var ColorFast480x320OdometerStyle = styleDef{
-	name: "color-fast-480x320-odometer",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.ColorFast},
-	p:    Params{Fast: true, Color: true, Cadence: OdometerCadence, BuildFn: buildColorFast480x320Odometer},
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 320, Sub: "odometer"},
+	p:  Params{Fast: true, Color: true, Cadence: OdometerCadence, BuildFn: buildColorFast480x320Odometer},
 }
 
-func buildColorFast480x320Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
-	return odometerBuild(data, pol, ctx, d)
+func buildColorFast480x320Odometer(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(v, ctx, d)
 }
 
 // GrayscaleFast480x320OdometerStyle is the 480x320 clock on odometer wheels.
 var GrayscaleFast480x320OdometerStyle = styleDef{
-	name: "grayscale-fast-480x320-odometer",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true, Cadence: OdometerCadence, BuildFn: buildGrayscaleFast480x320Odometer},
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 320, Sub: "odometer"},
+	p:  Params{Fast: true, Cadence: OdometerCadence, BuildFn: buildGrayscaleFast480x320Odometer},
 }
 
-func buildGrayscaleFast480x320Odometer(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
-	return odometerBuild(data, pol, ctx, d)
+func buildGrayscaleFast480x320Odometer(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	return odometerBuild(v, ctx, d)
 }

@@ -275,7 +275,7 @@ func TestProperty13_AnimationModulatesGlowInSyncWithBrightness(t *testing.T) {
 			t.Fatal("expected non-nil sprite")
 		}
 
-		img := result.Image.(*image.RGBA)
+		img := result.Image
 		outputSize := img.Bounds().Dx()
 		center := float64(outputSize) / 2.0
 		shapeRadius := float64(diameter) / 2.0

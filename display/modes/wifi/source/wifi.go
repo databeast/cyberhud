@@ -9,7 +9,6 @@ package source
 // headless box it is the one operationally critical field and is always shown.)
 func DefaultPolicy() Policy {
 	return Policy{
-		Style:         "",
 		FGColor:       "green",
 		SignalDisplay: "bars",
 		ShowFrequency: false,

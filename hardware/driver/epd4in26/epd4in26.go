@@ -14,6 +14,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -41,20 +42,18 @@ const (
 
 func init() {
 	driver.Register(driver.Definition{
-		ID:         "epd4in26",
-		Title:      "EPD 4.26\"",
-		Summary:    "SPI monochrome e-ink controller for Waveshare 4.26-inch 800x480 B/W display.",
-		Monochrome: true,
+		ID:      "epd4in26",
+		Title:   "EPD 4.26\"",
+		Summary: "SPI monochrome e-ink controller for Waveshare 4.26-inch 800x480 B/W display.",
 		// NOTE: the Waveshare 4.26" panel is 4-level grayscale in hardware, but this
-		// driver's packFrame hard-thresholds to 1 bit (see packFrame). ColorDepth
-		// reflects what the driver actually drives today — mono1 — not the panel's
+		// driver's packFrame hard-thresholds to 1 bit (see packFrame). Capability
+		// reflects what the driver actually drives today — mono — not the panel's
 		// latent capability. Declaring gray here while rendering 1-bit would make
 		// the panel advertise a luminance range it never produces. Teaching
 		// packFrame to emit 4-level gray is a separate render change; when that
-		// lands, bump ColorDepth to DepthGray and Capability to CapGrayscaleSlow.
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoSlow,
-		IsEPaper:   true,
+		// lands, change Capability to panelcap.GrayscaleSlow.
+		Capability:          panelcap.MonoSlow,
+		RetainsWithoutPower: true,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels.", Default: "800"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "480"},
@@ -125,7 +124,6 @@ func (d *EPD4in26) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: false, SupportsHorizontalScroll: false, SupportsAutoScroll: false,
 		PreferEventRefresh:     true,
-		Capability:             textlayout.CapMonoSlow,
 		DefaultTickerDirection: textlayout.TickerDirectionNone, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
@@ -227,8 +225,7 @@ func (d *EPD4in26) packFrame(src draw.Image) []byte {
 			// E-paper: bit set (1) = white, bit cleared (0) = black.
 			// So bright source pixels should CLEAR bits (become black on e-paper)
 			// to produce the inverted look: bright content → dark ink on white paper.
-			luma := (299*r + 587*g + 114*b) / 1000
-			if luma >= 0x8000 {
+			if driver.Luminance(r, g, b) > driver.MonoThreshold {
 				buf[y*lineBytes+x/8] &^= 0x80 >> uint(x%8)
 			}
 		}

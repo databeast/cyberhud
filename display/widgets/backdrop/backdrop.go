@@ -5,7 +5,7 @@
 // Each backdrop is a pure function of its config and a frame instant. Nothing is
 // cached and nothing reads a clock; the caller passes the frame time it got from
 // StyleContext.FrameTime. Passing the zero time gives the settled frame, which is
-// what a slow (e-paper) panel should draw. The grid drifts, the shimmer
+// what a slow panel should draw. The grid drifts, the shimmer
 // twinkles, and the gradient can breathe (pulse its intensity).
 //
 // Backdrops are meant to sit beneath text: put the returned sprite at Z: -1.

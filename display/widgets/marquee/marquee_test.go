@@ -86,9 +86,9 @@ func TestIntegration_MarqueeComposition(t *testing.T) {
 	// Create a gradient color slice (green trailing to black)
 	accent := color.RGBA{R: 0, G: 255, B: 0, A: 255}
 	trailLen := 8
-	colors := stylecolor.Gradient(accent, trailLen)
-	if len(colors) != trailLen {
-		t.Fatalf("Gradient returned %d colors, want %d", len(colors), trailLen)
+	colors := make([]color.RGBA, trailLen)
+	for i := range colors {
+		colors[i] = stylecolor.Scale(accent, float64(trailLen-1-i)/float64(trailLen-1))
 	}
 
 	// Create strip bounds: one column wide, tall enough for several cells
@@ -130,12 +130,12 @@ func TestIntegration_MarqueeComposition(t *testing.T) {
 			imgBounds.Dx(), imgBounds.Dy(), expectedWidth, expectedHeight)
 	}
 
-	if sprite.Position != bounds.Min {
-		t.Errorf("Sprite.Position = %v, want %v", sprite.Position, bounds.Min)
+	if sprite.Place.Rect.Min != bounds.Min {
+		t.Errorf("Sprite.Position = %v, want %v", sprite.Place.Rect.Min, bounds.Min)
 	}
 
 	// Verify at least some pixels are non-zero (characters were rendered)
-	rgba, ok := sprite.Image.(*image.RGBA)
+	rgba, ok := sprite.Image, sprite.Image != nil
 	if !ok {
 		t.Fatal("Sprite.Image is not *image.RGBA")
 	}
@@ -320,9 +320,9 @@ func TestProp_MarqueeSpriteDimensions(t *testing.T) {
 		}
 
 		// Position must equal Bounds.Min
-		if sprite.Position != cfg.Bounds.Min {
+		if sprite.Place.Rect.Min != cfg.Bounds.Min {
 			t.Fatalf("Sprite.Position = %v, want Bounds.Min = %v",
-				sprite.Position, cfg.Bounds.Min)
+				sprite.Place.Rect.Min, cfg.Bounds.Min)
 		}
 	})
 }

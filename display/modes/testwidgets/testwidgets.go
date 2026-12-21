@@ -11,7 +11,6 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
@@ -32,15 +31,6 @@ var (
 	colorBackground = color.RGBA{0x00, 0x00, 0x00, 0xFF}
 	colorLabel      = color.RGBA{0xFF, 0xFF, 0x00, 0xFF}
 )
-
-// Handler implements action.Handler for the testwidgets mode (no-op, non-interactive).
-type Handler struct{}
-
-// HandleAction returns a zero-value Result for all actions since the testwidgets
-// mode is non-interactive.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return action.Result{}
-}
 
 // galleryEntry returns the entry the gallery shows at instant now.
 func galleryEntry(now time.Time) entry {
@@ -70,7 +60,7 @@ func composeFrame(hints textlayout.TextHints, face font.Face, label string, area
 
 	if sprite != nil && sprite.Image != nil {
 		src := sprite.Image.Bounds()
-		origin := area.Min.Add(sprite.Position)
+		origin := area.Min.Add(sprite.Place.Rect.Min)
 		dst := image.Rectangle{Min: origin, Max: origin.Add(src.Size())}.Intersect(area)
 		draw.Draw(img, dst, sprite.Image, src.Min.Add(dst.Min.Sub(origin)), draw.Over)
 	}

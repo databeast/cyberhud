@@ -8,17 +8,12 @@ import (
 
 // GrayscaleSlow320x240Style renders the ZMQ message feed on a 320x240 grayscale-slow panel.
 var GrayscaleSlow320x240Style = def{
-	name: "grayscale-slow-320x240",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   320,
-		MinHeight:  240,
-		Capability: style.GrayscaleSlow,
-	},
-	p: Params{BuildFn: buildGrayscaleSlow320x240},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 320, H: 240},
+	p:  Params{BuildFn: buildGrayscaleSlow320x240},
 }
 
-func buildGrayscaleSlow320x240(snap content.ZMQData, pol content.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildItemsOnly(snap, pol, ctx, itemsConfig{
+func buildGrayscaleSlow320x240(snap content.ZMQData, ctx style.StyleContext, _ def) style.ViewData {
+	return buildItemsOnly(snap, ctx, itemsConfig{
 		tier:       tiercatalog.TierNormal,
 		paddingPct: 2,
 	})

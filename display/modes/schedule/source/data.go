@@ -31,13 +31,13 @@ func (e Event) Active(t time.Time) bool {
 // parsed, time-sorted event set so the render path can pick the event active for
 // the current instant on every tick, independent of the fetch cadence.
 type Snapshot struct {
-	Sequence   uint64    // Bumped on every state mutation; drives render change detection.
-	Loaded     bool      // True once a calendar has been successfully parsed at least once.
-	Source     string    // The source the snapshot was built from.
-	LastError  string    // Most recent fetch/parse error, empty when healthy.
-	FetchedAt  time.Time // When the calendar was last successfully fetched.
-	Events     []Event   // All future-or-current events, sorted by start ascending.
-	CalendarName string  // X-WR-CALNAME / NAME if the calendar declared one.
+	Sequence     uint64    // Bumped on every state mutation.
+	Loaded       bool      // True once a calendar has been successfully parsed at least once.
+	Source       string    // The source the snapshot was built from.
+	LastError    string    // Most recent fetch/parse error, empty when healthy.
+	FetchedAt    time.Time // When the calendar was last successfully fetched.
+	Events       []Event   // All future-or-current events, sorted by start ascending.
+	CalendarName string    // X-WR-CALNAME / NAME if the calendar declared one.
 
 	// Now is the instant the view is being rendered for, stamped by the render
 	// path. The active-event decision moves with the clock even when the fetched

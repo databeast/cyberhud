@@ -8,11 +8,10 @@ import (
 // Load style declarations for 296x128 panels (landscape).
 
 var ColorSlow296x128Style = def{
-	name: "color-slow-296x128",
-	reqs: style.SurfaceRequirements{MinWidth: 296, MinHeight: 128, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow296x128},
+	id: style.ID{Cap: style.ColorSlow, W: 296, H: 128},
+	p:  Params{BuildFn: buildColorSlow296x128},
 }
 
-func buildColorSlow296x128(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return strainListBuild(snap, pol, ctx, d.p)
+func buildColorSlow296x128(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return strainListBuild(snap, ctx, d.p)
 }

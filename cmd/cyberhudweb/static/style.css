@@ -95,9 +95,33 @@ h2 {
   max-height: 440px;
   height: auto;
   display: block;
-  margin: 0 auto;
+  margin: 0;
+  flex: 1 1 360px;
+  min-width: 0;
   background: var(--panel-2);
   border-radius: 6px;
+}
+/* The slice/orient controls sit to the right of the map and wrap below it
+   when the window is too narrow for both. */
+.layout-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: clamp(16px, 2vw, 28px);
+}
+.layout-side {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.layout-sub h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
 }
 .vd-outline {
   fill: none;
@@ -187,6 +211,74 @@ button:disabled { opacity: 0.55; cursor: default; }
   background: rgba(79,209,197,0.10);
 }
 .freeze button:hover:not(:disabled) { border-color: var(--accent); }
+
+/* screen layout controls */
+.region-alias { color: var(--accent); margin-left: 8px; }
+.layout-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.layout-form .screen-name { font-weight: 700; }
+.layout-form .screen-size { color: var(--muted); }
+.layout-form .screen-pending { color: var(--notice); }
+.region-orient { display: flex; align-items: center; gap: 6px; }
+.layout-form select,
+.region-orient select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 8px;
+}
+.freeze-layout button {
+  border-color: var(--accent-dim);
+  background: rgba(79,209,197,0.10);
+}
+
+/* option-group tabs: the mode's own options, then each universal feature.
+   Without JS every group shows under its legend; with JS one tab shows. */
+.opt-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.opt-tab {
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.opt-tab.active { color: var(--text); border-color: var(--accent-dim); }
+.opt-tab-panel { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
+.opt-tab-legend { color: var(--muted); padding: 0; margin-bottom: 6px; }
+.config.tabbed .opt-tab-legend { display: none; }
+.config:not(.tabbed) .opt-tabs { display: none; }
+
+/* a mode's advertised actions, in its priority order */
+.mode-actions { margin: 8px 0 12px; }
+.mode-action-list { margin: 4px 0 0; padding-left: 22px; }
+.mode-action-list li { margin: 2px 0; }
+.mode-action-id { color: var(--muted); }
+
+/* input bindings table */
+.input-controls h2 .screen-size { color: var(--muted); font-weight: 400; margin-left: 8px; }
+.input-table { border-collapse: collapse; margin-bottom: 10px; }
+.input-table th,
+.input-table td { padding: 4px 10px 4px 0; text-align: left; vertical-align: middle; }
+.input-table thead th { color: var(--muted); font-weight: 400; }
+.input-form { display: flex; align-items: center; gap: 6px; }
+.input-form select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 5px 8px;
+}
 
 /* category jump chips */
 .cat-jump {

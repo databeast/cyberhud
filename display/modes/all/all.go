@@ -2,9 +2,17 @@
 // each mode package's init, which publishes the mode to the catalog and the
 // mode registry. The daemon and build tools that need the full mode set import
 // this package instead of listing the modes themselves.
+//
+// It also registers the mode-universal decorations (border frame, wallpaper)
+// with the command and policy plumbing, so every mode accepts their keys.
+// That is done here, at the composition root, rather than as an import side
+// effect of the render-plane packages.
 package all
 
 import (
+	"github.com/databeast/cyberhud/display/border"
+	"github.com/databeast/cyberhud/display/wallpaper"
+
 	_ "github.com/databeast/cyberhud/display/modes/attract_biohazard"
 	_ "github.com/databeast/cyberhud/display/modes/attract_biometric"
 	_ "github.com/databeast/cyberhud/display/modes/attract_bokeh"
@@ -35,9 +43,11 @@ import (
 	_ "github.com/databeast/cyberhud/display/modes/cpu"
 	_ "github.com/databeast/cyberhud/display/modes/cycle"
 	_ "github.com/databeast/cyberhud/display/modes/dashboard"
+	_ "github.com/databeast/cyberhud/display/modes/gauges"
 	_ "github.com/databeast/cyberhud/display/modes/gpio"
 	_ "github.com/databeast/cyberhud/display/modes/gpio_control"
 	_ "github.com/databeast/cyberhud/display/modes/image"
+	_ "github.com/databeast/cyberhud/display/modes/launch"
 	_ "github.com/databeast/cyberhud/display/modes/load"
 	_ "github.com/databeast/cyberhud/display/modes/menu"
 	_ "github.com/databeast/cyberhud/display/modes/pager"
@@ -58,3 +68,10 @@ import (
 	_ "github.com/databeast/cyberhud/display/modes/wifi"
 	_ "github.com/databeast/cyberhud/display/modes/zmq"
 )
+
+func init() {
+	// Wallpaper first: its keys come before the border's in every mode's
+	// options and query output, as they always have.
+	wallpaper.Register()
+	border.Register()
+}

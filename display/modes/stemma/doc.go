@@ -25,23 +25,22 @@
 //     plus the counts. policy.go defines the Policy and its options metadata.
 //   - render.go and instance.go own the mode lifecycle: hold the scanner
 //     between Activate and Deactivate, resolve a Snapshot, resolve the style,
-//     build, and fingerprint the device list for the render cache key. The
-//     mode has no animation, so it has no tick rate and no clock.
+//     and build. The mode has no animation, so it has no tick rate and no clock.
 //   - styles/ owns placement only. A style receives a fully resolved Snapshot
 //     and decides where things go and how big they are. It never touches a
 //     Device and never decides what a row says.
-//   - cmd.go, policy.go and instance.go wire the policy into the catalog, the
-//     console command (cmdutil.CmdHandler), and policy persistence (a
-//     registered snapshotter), so `display stemma style=...` works and is
-//     saved by `freeze policy`.
+//   - policy.go and instance.go declare the policy with policykit, which builds
+//     the console command and policy persistence, and register the catalog
+//     entry, so `display stemma substyle=...` works and is saved by
+//     `freeze policy`.
 //
 // # Styles: one engine per layout, one def and one function per panel
 //
 // styles/ holds three layout engines, each a function of the Snapshot:
 // listBuild (one row per device with a status icon, centered as a block),
 // summaryBuild (one centered line counting the devices that answered) and
-// posterBuild (a header over a centered list, used by the 800x480 mono
-// e-paper style). The list and summary share the row solver in place.go:
+// posterBuild (a header over a centered list, used by the 800x480 mono-slow
+// style). The list and summary share the row solver in place.go:
 // they take the largest font tier, up to the style's Params.MaxTier, at which
 // the content fits.
 //
@@ -51,7 +50,7 @@
 // returns its view; that is the default, not a requirement. A panel can be
 // changed alone by tuning its Params, adding calls after the engine, or
 // ignoring the engines and laying itself out from scratch (see
-// styles/styles_pattern.go). registry.go registers every def, and styles.go
+// styles/pattern.go). registry.go registers every def, and styles.go
 // checks every registered name against the <capability>-<W>x<H> pattern at
 // startup.
 //
@@ -62,7 +61,7 @@
 //
 // # Policy
 //
-// style picks a style by name (empty means fitness-based selection).
+// substyle picks a presentation by name (empty means fitness-based selection).
 //
 // # Tests and snapshots
 //
@@ -74,8 +73,8 @@
 //
 // Promise (verbatim from catalog registration in instance.go):
 //
-//	Name:        "STEMMA"
-//	Description: "Detected STEMMA QT / QWIIC device list or compact device summary."
+//	Title:   "STEMMA"
+//	Summary: "Detected STEMMA QT / QWIIC device list or compact device summary."
 //
 // Class: informational. The rows are the information; the status icon and row
 // color carry presence.
@@ -96,8 +95,8 @@
 //     source never emits one.
 //   - Row text is legible on every panel. Color panels draw present rows green
 //     and absent rows red; grayscale panels draw present white and absent
-//     mid-gray; 1-bit panels draw every row white, because the green and red
-//     both fall below the 1-bit threshold and would draw as black.
+//     mid-gray; 1-bit panels draw every row white, because green and red may land
+//     on either side of a panel's on threshold.
 //   - With nothing found, the panel says so ("(no devices found)").
 //
 // Intentional (do NOT report as defects):

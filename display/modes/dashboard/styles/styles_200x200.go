@@ -9,35 +9,29 @@ import "github.com/databeast/cyberhud/display/style"
 // dashboard's look for this specific display.
 
 var MonoSlow200x200Style = styleDef{
-	name: "mono-slow-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 200, H: 200},
 }
 
 var MonoFast200x200Style = styleDef{
-	name: "mono-fast-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 200, H: 200},
 }
 
 var GrayscaleSlow200x200Style = styleDef{
-	name: "grayscale-slow-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.GrayscaleSlow},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 200, H: 200},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var GrayscaleFast200x200Style = styleDef{
-	name: "grayscale-fast-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.GrayscaleFast},
-	p:    Params{Layout: LayoutGrayscaleDashboard},
+	id: style.ID{Cap: style.GrayscaleFast, W: 200, H: 200},
+	p:  Params{Layout: LayoutGrayscaleDashboard},
 }
 
 var ColorSlow200x200Style = styleDef{
-	name: "color-slow-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.ColorSlow},
-	p:    Params{Layout: LayoutColorSkeleton},
+	id: style.ID{Cap: style.ColorSlow, W: 200, H: 200},
+	p:  Params{Layout: LayoutColorSkeleton},
 }
 
 var ColorFast200x200Style = styleDef{
-	name: "color-fast-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.ColorFast},
-	p:    Params{Layout: LayoutColorFastSkeleton},
+	id: style.ID{Cap: style.ColorFast, W: 200, H: 200},
+	p:  Params{Layout: LayoutColorFastSkeleton},
 }

@@ -1,18 +1,12 @@
 package attract_slogans
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
-
-// snapshotOutputDir is where snapshot PNGs and GIFs are written.
-var snapshotOutputDir = filepath.Join("snapshots")
-
 
 // stillSlogan is the slogan every still shows: long enough to wrap on most
 // panels, short enough to be set large.
@@ -22,47 +16,62 @@ const stillSlogan = "Brain the size of a planet and I'm used for this?"
 // has finished, on every panel.
 const stillFrames = 100
 
-// TestSlogansPNGSnapshots renders one still per registered style through the
-// production pipeline into snapshots/.
-func TestSlogansPNGSnapshots(t *testing.T) {
-	styles := slogansRegistry.Enumerate()
-	if len(styles) == 0 {
-		t.Fatal("slogansRegistry contains zero styles")
-	}
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("clean snapshot dir: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("create snapshot dir: %v", err)
-	}
-	t.Cleanup(func() {
-		source.SetSlogansForTest(nil)
-		SetPolicy(DefaultPolicy())
-	})
-	for _, s := range styles {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) {
-			reqs := s.Requirements()
+// TestSlogansStylePins checks that each style is the one drawn on its own
+// panel, so its snapshot shows it.
+func TestSlogansStylePins(t *testing.T) {
+	snapshot.AssertSubstylePins(t, modeID, slogansRegistry)
+}
+
+// restore returns the mode to its own slogans and default policy.
+func restore() {
+	source.UseSlogans(nil)
+	SetPolicy(DefaultPolicy())
+}
+
+// snapshotMode is slogans' snapshots: one still per style in the first
+// slogan's hold, and three slogans' full programs as GIFs, each with a
+// different entrance and exit, at the shortest dwell.
+func snapshotMode() snapshot.Mode {
+	styles := snapshot.FromRegistry(slogansRegistry)
+	const interval = 50 * time.Millisecond
+	return snapshot.Mode{
+		ID:     modeID,
+		Styles: styles,
+		Reset: func() {
+			SetPolicy(DefaultPolicy())
+			source.UseSlogans([]string{stillSlogan})
+		},
+		Prepare: func(snapshot.StyleInfo) func() {
 			p := DefaultPolicy()
-			p.Style = s.Name()
 			// No glitch while the still is taken: a burst could land on it.
 			p.Effects.NoGlitch = true
-			path := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode(modeID),
-				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithReset(func() {
-					SetPolicy(DefaultPolicy())
-					source.SetSlogansForTest([]string{stillSlogan})
-				}),
-				testsnapshot.WithPreRender(func() { SetPolicy(p) }),
-				testsnapshot.WithFrameCount(stillFrames),
-			)
-			testsnapshot.VerifyAll(t, path, reqs.MinWidth, reqs.MinHeight)
-		})
+			return func() { SetPolicy(p) }
+		},
+		Options: func(snapshot.StyleInfo) []snapshot.SnapshotOption {
+			return []snapshot.SnapshotOption{snapshot.WithFrameCount(stillFrames)}
+		},
+		GIFs: snapshot.StandardGIFs(styles,
+			snapshot.WithFrameCount(int(15*time.Second/interval)),
+			snapshot.WithFrameInterval(interval),
+			snapshot.WithReset(func() { source.UseSlogans(gifSlogans) }),
+			snapshot.WithPreRender(func() {
+				p := DefaultPolicy()
+				p.Order = "sequential"
+				p.Dwell = source.MinDwell
+				SetPolicy(p)
+			}),
+		),
 	}
+}
+
+func TestSnapshotsPNG(t *testing.T) {
+	t.Cleanup(restore)
+	snapshot.Run(t, snapshotMode())
+}
+
+func TestSnapshotsGIF(t *testing.T) {
+	t.Cleanup(restore)
+	snapshot.RunGIFs(t, snapshotMode())
 }
 
 // gifSlogans are the slogans the animated snapshots play: a short shout, a
@@ -71,34 +80,4 @@ var gifSlogans = []string{
 	"HACK THE PLANET!",
 	"64K RAM SYSTEM\nREADY >",
 	"The Sky was the color of television, tuned to a dead channel",
-}
-
-// TestSlogansGIFSnapshots records three slogans' full programs, each with a
-// different entrance and exit, at the shortest dwell. It runs after the PNG
-// test, which clears snapshots/.
-func TestSlogansGIFSnapshots(t *testing.T) {
-	t.Cleanup(func() {
-		source.SetSlogansForTest(nil)
-		SetPolicy(DefaultPolicy())
-	})
-	const interval = 50 * time.Millisecond
-	frames := int(15 * time.Second / interval)
-	for _, s := range testsnapshot.SelectGIFStyles(slogansRegistry.Enumerate(), testsnapshot.StandardGIFStyles...) {
-		s := s
-		testsnapshot.RenderGIFSet(t, modeID, snapshotOutputDir,
-			[]testsnapshot.GIFStyle{s},
-			testsnapshot.WithFrameCount(frames),
-			testsnapshot.WithFrameInterval(interval),
-			testsnapshot.WithReset(func() {
-				source.SetSlogansForTest(gifSlogans)
-			}),
-			testsnapshot.WithPreRender(func() {
-				p := DefaultPolicy()
-				p.Style = s.Name
-				p.Order = "sequential"
-				p.Dwell = source.MinDwell
-				SetPolicy(p)
-			}),
-		)
-	}
 }

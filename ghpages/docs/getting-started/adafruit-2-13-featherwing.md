@@ -42,11 +42,7 @@ CyberHUD drives this board from the Raspberry Pi, but there is no fixed pinout �
 
 Wire the board's SPI lines (SCK, MOSI) and its chip-select (ECS) to a Raspberry Pi SPI bus — `SPI0` CE0 is `/dev/spidev0.0`. Chip-select is selected by the SPI bus you choose, not by a config key. Then wire these three control lines to any free GPIOs and declare them:
 
-| Board pin | Config key | CLI flag | Purpose |
-|-----------|-----------|----------|---------|
-| D/C | `display.dc` | `-display-dc` | Data/command select (high = data) |
-| RST | `display.rst` | `-display-rst` | Active-low reset |
-| BUSY | `display.busy` | `-display-busy` | Reads high while the controller refreshes |
+--8<-- "_generated/pins/adafruit-2-13-featherwing.md"
 
 The board's SRAM (SRCS) and microSD (SDCS) chip-selects are not used by CyberHUD and can be left unconnected. Example config for a board wired with D/C→GPIO22, RST→GPIO27, BUSY→GPIO17:
 

@@ -12,17 +12,7 @@ The slogans mode shows retro-futurist one-liners, one at a time, set as large as
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `style` | string | Visual presentation style; auto picks the best fit for the panel | auto | auto, or any registered style name |
-| `palette` | string | Color scheme for the slogans and horizon | sunset | sunset, amber, green, chrome |
-| `order` | string | Shuffle the slogans or show them in list order | shuffle | shuffle, sequential |
-| `dwell` | int | Minimum seconds each slogan is held (2-60); long slogans hold longer | 6 | 2-60 |
-| `glitch` | bool | Tear slogans in and out and burst signal glitches while one is held | true | true, false |
-| `chroma` | bool | Colour fringes either side of the text, flaring with each glitch | true | true, false |
-| `glow` | bool | Breathing phosphor halo around the text | true | true, false |
-| `scanlines` | bool | CRT scanlines with a slow rolling band over the whole panel | true | true, false |
-| `crt` | bool | Let slogans arrive with the tube warming up and leave with it switching off | true | true, false |
+--8<-- "_generated/options/attract_slogans.md"
 
 The horizon is the mode's default [wallpaper](../configuration/wallpaper.md) (`wallpaper=horizon`), drawn in the palette's color; every `wallpaper_*` key applies, and `wallpaper=none` turns it off.
 
@@ -45,6 +35,12 @@ Amber tube, slogans in list order, held at least ten seconds:
 
 ```sh
 cyberhudctl display attract_slogans palette=amber order=sequential dwell=10
+```
+
+Show your own slogans instead of the built-in list (`file=` goes back to it):
+
+```sh
+cyberhudctl display attract_slogans file=/etc/cyberhud/slogans.txt
 ```
 
 Keep the chrome but drop the glitching:

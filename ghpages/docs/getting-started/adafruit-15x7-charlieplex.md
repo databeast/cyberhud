@@ -1,6 +1,6 @@
 # Adafruit 15×7 CharliePlex
 
-The Adafruit 15×7 CharliePlex LED Matrix FeatherWing is a compact monochrome green LED display driven by the IS31FL3731 controller. It communicates over I2C and provides a 15×7 pixel grid suitable for scrolling text, simple icons, and status indicators.
+The Adafruit 15×7 CharliePlex LED Matrix FeatherWing is a compact single-color LED display with per-LED brightness, driven by the IS31FL3731 controller. It communicates over I2C and provides a 15×7 pixel grid suitable for scrolling text, simple icons, and status indicators.
 
 CyberHUD provides a single panel definition for this board.
 
@@ -29,7 +29,7 @@ CyberHUD provides a single panel definition for this board.
 | Property | Value |
 |----------|-------|
 | Resolution | 15 × 7 pixels |
-| Color format | Monochrome (green LED) |
+| Color format | Grayscale (single-color LEDs, 8-bit PWM per LED) |
 | Controller | IS31FL3731 |
 | Interface | I2C |
 | Input | None |

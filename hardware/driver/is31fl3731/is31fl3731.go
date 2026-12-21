@@ -9,6 +9,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 func init() {
@@ -16,9 +17,7 @@ func init() {
 		ID:         "is31fl3731",
 		Title:      "IS31FL3731",
 		Summary:    "Charlieplexed LED matrix controller (I2C)",
-		Monochrome: false,
-		ColorDepth: driver.DepthGray,
-		Capability: textlayout.CapGrayscaleFast,
+		Capability: panelcap.GrayscaleFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels", Default: "15"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels", Default: "7"},
@@ -244,7 +243,6 @@ func (d *IS31FL3731) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: false, SupportsHorizontalScroll: false, SupportsAutoScroll: false,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapGrayscaleFast,
 		DefaultTickerDirection: textlayout.TickerDirectionNone, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }

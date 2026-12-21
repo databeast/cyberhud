@@ -13,7 +13,7 @@ const (
 	KindBool      Kind = iota // "true" / "false"
 	KindEnum                  // one of Allowed()
 	KindInt                   // integer in [Min, Max]
-	KindColorList             // "none", or MinItems..MaxItems comma-separated names from Allowed()
+	KindColorList             // "none", or MinItems..MaxItems comma-separated color names (see ParseColorName)
 )
 
 // Spec describes one key of a decoration whose resolved settings are S. A
@@ -23,8 +23,7 @@ type Spec[S any] struct {
 	Key     Key
 	Kind    Kind
 	Summary string
-	// Allowed lists the accepted values of a KindEnum key, or the accepted
-	// names of a KindColorList key.
+	// Allowed lists the accepted values of a KindEnum key.
 	Allowed func() []string
 	// Min and Max bound a KindInt key.
 	Min, Max int
@@ -79,13 +78,12 @@ func (s Spec[S]) normalize(value string) (string, string) {
 		if len(parts) < lo || len(parts) > hi {
 			return "", fmt.Sprintf("must be none or %d-%d comma-separated colors", lo, hi)
 		}
-		allowed := s.Allowed()
 		for i, p := range parts {
-			p = strings.TrimSpace(p)
-			if !contains(allowed, p) {
-				return "", fmt.Sprintf("unknown color %q; colors are [%s]", p, strings.Join(allowed, ", "))
+			n, err := ParseColorName(strings.TrimSpace(p))
+			if err != nil {
+				return "", err.Error()
 			}
-			parts[i] = p
+			parts[i] = string(n)
 		}
 		return strings.Join(parts, ","), ""
 	}
@@ -135,13 +133,4 @@ func ColorList(v string) []ColorName {
 func Atoi(v string) int {
 	n, _ := strconv.Atoi(v)
 	return n
-}
-
-func contains(list []string, v string) bool {
-	for _, x := range list {
-		if x == v {
-			return true
-		}
-	}
-	return false
 }

@@ -13,7 +13,9 @@ import (
 // for horizontal, 9-o'clock for vertical) proportional to cfg.Value.
 //
 // Unfilled annulus pixels (the "track") are drawn in the background color.
-// Pixels outside the annulus are also background.
+// Pixels outside the annulus (the corners and the hole) stay transparent, so
+// a non-black track color does not paint the ring's whole bounding square and
+// whatever sits beneath the sprite, or inside the hole, shows through.
 // When a valid GradientFill (≥2 stops) is provided, the fill color is
 // interpolated along the angular extent of the fill arc.
 func renderRing(cfg Config, geom RenderGeometry) *image.RGBA {
@@ -60,41 +62,41 @@ func renderRing(cfg Config, geom RenderGeometry) *image.RGBA {
 			dy := float64(y) + 0.5 - cy
 			dist := math.Sqrt(dx*dx + dy*dy)
 
+			// Outside the annulus → transparent.
 			if dist < innerR || dist > outerR {
-				// Outside the annulus → background.
+				continue
+			}
+
+			// Within the annulus — determine if this pixel is in the fill arc.
+			// Compute clockwise angle from 12-o'clock (north).
+			angle := math.Atan2(dx, -dy)
+			// Normalize to [0, 2π).
+			if angle < 0 {
+				angle += 2.0 * math.Pi
+			}
+
+			// Adjust for the start offset (orientation).
+			relative := angle - startOffset
+			if relative < 0 {
+				relative += 2.0 * math.Pi
+			}
+
+			if relative >= sweepAngle {
+				// Track (unfilled annulus) → background.
 				img.SetRGBA(x, y, bg)
+				continue
+			}
+
+			// Filled portion.
+			if useGradient {
+				// Gradient position: 0.0 at start angle, 1.0 at completion.
+				var t float64
+				if sweepAngle > 0 {
+					t = relative / sweepAngle
+				}
+				img.SetRGBA(x, y, interpolateGradient(cfg.Gradient.Stops, t))
 			} else {
-				// Within the annulus — determine if this pixel is in the fill arc.
-				// Compute clockwise angle from 12-o'clock (north).
-				angle := math.Atan2(dx, -dy)
-				// Normalize to [0, 2π).
-				if angle < 0 {
-					angle += 2.0 * math.Pi
-				}
-
-				// Adjust for the start offset (orientation).
-				relative := angle - startOffset
-				if relative < 0 {
-					relative += 2.0 * math.Pi
-				}
-
-				if relative < sweepAngle {
-					// Filled portion.
-					if useGradient {
-						// Gradient position: 0.0 at start angle, 1.0 at completion.
-						var t float64
-						if sweepAngle > 0 {
-							t = relative / sweepAngle
-						}
-						c := interpolateGradient(cfg.Gradient.Stops, t)
-						img.SetRGBA(x, y, c)
-					} else {
-						img.SetRGBA(x, y, fg)
-					}
-				} else {
-					// Track (unfilled annulus) → background.
-					img.SetRGBA(x, y, bg)
-				}
+				img.SetRGBA(x, y, fg)
 			}
 		}
 	}

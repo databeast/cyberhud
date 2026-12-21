@@ -7,61 +7,49 @@ import "github.com/databeast/cyberhud/display/style"
 // These are hand-tweakable declarations over the shared layouts in core.go.
 
 var MonoSlow240x135Style = def{
-	name: "mono-slow-240x135",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 240, H: 135},
 }
 
 var MonoSlow135x240Style = def{
-	name: "mono-slow-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 135, H: 240},
 }
 
 var MonoFast240x135Style = def{
-	name: "mono-fast-240x135",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 240, H: 135},
 }
 
 var MonoFast135x240Style = def{
-	name: "mono-fast-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 135, H: 240},
 }
 
 var GrayscaleSlow135x240Style = def{
-	name: "grayscale-slow-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 135, H: 240},
 }
 
 var GrayscaleSlow240x135Style = def{
-	name: "grayscale-slow-240x135",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 240, H: 135},
 }
 
 var GrayscaleFast240x135Style = def{
-	name: "grayscale-fast-240x135",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 240, H: 135},
 }
 
 var GrayscaleFast135x240Style = def{
-	name: "grayscale-fast-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 135, H: 240},
 }
 
 var ColorSlow135x240Style = def{
-	name: "color-slow-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 135, H: 240},
 }
 
 var ColorSlow240x135Style = def{
-	name: "color-slow-240x135",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 240, H: 135},
 }
 
 var ColorStyle240x135 = def{
-	name: "color-fast-240x135",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 240, H: 135},
 }
 
 var ColorStyle135x240 = def{
-	name: "color-fast-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 135, H: 240},
 }

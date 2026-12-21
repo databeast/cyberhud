@@ -384,8 +384,8 @@ func TestProperty_FrameSequence_Precedence(t *testing.T) {
 
 		// Both renders should produce identical pixel output, proving Frames
 		// took precedence over the SVG field.
-		imgBoth := spriteBoth.Image.(*image.RGBA)
-		imgFrameOnly := spriteFrameOnly.Image.(*image.RGBA)
+		imgBoth := spriteBoth.Image
+		imgFrameOnly := spriteFrameOnly.Image
 
 		if imgBoth.Bounds() != imgFrameOnly.Bounds() {
 			t.Fatalf("image bounds differ: both=%v, frameOnly=%v",
@@ -417,7 +417,7 @@ func TestProperty_FrameSequence_Precedence(t *testing.T) {
 			t.Fatal("Render with only SVG (red) returned nil")
 		}
 
-		imgSVGOnly := spriteSVGOnly.Image.(*image.RGBA)
+		imgSVGOnly := spriteSVGOnly.Image
 
 		// Find at least one pixel that differs between the Frames render (blue)
 		// and the SVG-only render (red), proving they are visually different.
@@ -518,8 +518,8 @@ func TestProperty_FrameSequence_Precedence_VaryingIndex(t *testing.T) {
 		}
 
 		// Pixel-level comparison: both must be identical.
-		imgBoth := spriteBoth.Image.(*image.RGBA)
-		imgFrameOnly := spriteFrameOnly.Image.(*image.RGBA)
+		imgBoth := spriteBoth.Image
+		imgFrameOnly := spriteFrameOnly.Image
 
 		b := imgBoth.Bounds()
 		for y := b.Min.Y; y < b.Max.Y; y++ {
@@ -864,8 +864,8 @@ func TestProperty_Sprite_PositionInvariant(t *testing.T) {
 		}
 
 		expected := cfg.Bounds.Min
-		if sprite.Position != expected {
-			t.Fatalf("sprite.Position = %v, want %v (Bounds.Min)", sprite.Position, expected)
+		if sprite.Place.Rect.Min != expected {
+			t.Fatalf("sprite.Place.Rect.Min = %v, want %v (Bounds.Min)", sprite.Place.Rect.Min, expected)
 		}
 	})
 }

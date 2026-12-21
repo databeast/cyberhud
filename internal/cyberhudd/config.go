@@ -3,11 +3,15 @@ package cyberhudd
 import (
 	"bytes"
 	"encoding/json"
-	"flag"
 	"fmt"
+	"log"
 	"os"
+	"reflect"
+	"sort"
 	"strings"
-	"time"
+
+	"github.com/databeast/cyberhud/display/region"
+	"github.com/databeast/cyberhud/runtime/inputbindings"
 )
 
 type fileConfig struct {
@@ -16,6 +20,19 @@ type fileConfig struct {
 	Scan     string                     `json:"scan,omitempty"`
 	Display  fileDisplayConfig          `json:"display"`
 	Policies map[string]json.RawMessage `json:"policies,omitempty"` // modeID → policy JSON
+	// Input is the gesture timing.
+	Input *fileInputConfig `json:"input,omitempty"`
+	// Bindings are the input bindings, keyed by panel name, so one file
+	// holds bindings for panels that are swapped. Written by "freeze
+	// bindings".
+	Bindings map[string]inputbindings.FileTable `json:"bindings,omitempty"`
+}
+
+// fileInputConfig is the gesture timing, in milliseconds. An unset value is
+// the default.
+type fileInputConfig struct {
+	LongPressMS   *int `json:"long_press_ms,omitempty"`
+	DoublePressMS *int `json:"double_press_ms,omitempty"`
 }
 
 type fileDisplayConfig struct {
@@ -28,14 +45,19 @@ type fileDisplayConfig struct {
 	PPI *float64 `json:"ppi,omitempty"`
 
 	// ─── SCREEN ORIENTATION ───────────────────────────────────────────────
-	// Set this to correct for how your display is physically mounted.
-	// Accepts either:
-	//   - a plain orientation string applied to every screen, e.g. "flip"
-	//     (equivalent to the -orientation CLI flag); or
+	// Set this to correct for how your display is physically mounted. There
+	// is no command-line flag for it. Accepts either:
+	//   - a plain orientation string applied to every screen, e.g. "flip"; or
 	//   - an object mapping screen names to per-screen orientations, e.g.
 	//     {"main": "normal", "left-aux": "cw", "right-aux": "ccw"}.
-	// Valid orientation values: "normal", "flip", "cw", "ccw".
+	// Valid orientation values: "normal", "cw", "flip", "ccw".
+	// Written by "freeze orientation".
 	Orientation *orientationField `json:"orientation,omitempty"`
+
+	// Layout slices screens into regions. Keys are screen names; each value
+	// lists that screen's regions in index order, in screen-local pixels.
+	// Written by "freeze layout".
+	Layout map[string][]region.SliceConfig `json:"layout,omitempty"`
 
 	Width   *int   `json:"width,omitempty"`
 	Height  *int   `json:"height,omitempty"`
@@ -49,21 +71,15 @@ type fileDisplayConfig struct {
 	BL   string `json:"bl,omitempty"`
 	Busy string `json:"busy,omitempty"`
 
-	InputKey1  string `json:"input_key1,omitempty"`
-	InputKey2  string `json:"input_key2,omitempty"`
-	InputKey3  string `json:"input_key3,omitempty"`
-	InputUp    string `json:"input_up,omitempty"`
-	InputDown  string `json:"input_down,omitempty"`
-	InputLeft  string `json:"input_left,omitempty"`
-	InputRight string `json:"input_right,omitempty"`
-	InputPress string `json:"input_press,omitempty"`
+	// Inputs overrides or adds the panel's input pins, keyed by input ID
+	// ("UP", "BUT1", ...), for a panel wired by hand.
+	Inputs map[string]string `json:"inputs,omitempty"`
 }
 
 // orientationField represents the display.orientation JSON value, which may
 // be provided in either of two forms:
 //
-//   - a plain string, e.g. "flip" — applied uniformly to every screen,
-//     equivalent to the -orientation CLI flag; or
+//   - a plain string, e.g. "flip" — applied uniformly to every screen; or
 //   - an object mapping screen names to orientations, e.g.
 //     {"main": "normal", "left-aux": "cw"} — for per-screen overrides on
 //     multi-screen panels (or single-screen panels using the "main" key).
@@ -110,153 +126,50 @@ func loadConfig(path string) (*fileConfig, error) {
 	if err := json.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("parse config: %w", err)
 	}
+	for _, key := range unknownConfigKeys(data) {
+		log.Printf("WARNING: config %s: unknown key %q (ignored)", path, key)
+	}
 	return cfg, nil
 }
 
-func visitedFlags() map[string]bool {
-	seen := map[string]bool{}
-	flag.Visit(func(f *flag.Flag) {
-		seen[f.Name] = true
-	})
-	return seen
-}
-
-func mergeConfig(
-	cfg *fileConfig,
-	seen map[string]bool,
-	socketPath *string,
-	i2cBuses *string,
-	scanInterval *time.Duration,
-	noDisplay *bool,
-	noInput *bool,
-	displayProfileName *string,
-	displayWidth *int,
-	displayHeight *int,
-	displayMADCTL *string,
-	displayRotate *string,
-	displayXOffset *int,
-	displayYOffset *int,
-	displayDC *string,
-	displayRST *string,
-	displayBL *string,
-	displayBusy *string,
-	inputKey1 *string,
-	inputKey2 *string,
-	inputKey3 *string,
-	inputUp *string,
-	inputDown *string,
-	inputLeft *string,
-	inputRight *string,
-	inputPress *string,
-) error {
-	if cfg == nil {
+// unknownConfigKeys returns the path of every object key in data that
+// fileConfig does not define, such as "display.orientaton", sorted. Free-form maps (policies, layout, per-screen orientation) are not
+// walked into.
+func unknownConfigKeys(data []byte) []string {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil
 	}
-	if !seen["socket"] && strings.TrimSpace(cfg.Socket) != "" {
-		*socketPath = strings.TrimSpace(cfg.Socket)
-	}
-	if !seen["i2c"] && strings.TrimSpace(cfg.I2C) != "" {
-		*i2cBuses = strings.TrimSpace(cfg.I2C)
-	}
-	if !seen["scan"] && strings.TrimSpace(cfg.Scan) != "" {
-		d, err := time.ParseDuration(strings.TrimSpace(cfg.Scan))
-		if err != nil {
-			return fmt.Errorf("config scan: %w", err)
-		}
-		*scanInterval = d
-	}
+	var out []string
+	walkConfigKeys("", raw, reflect.TypeOf(fileConfig{}), &out)
+	sort.Strings(out)
+	return out
+}
 
-	d := cfg.Display
-	if !seen["nodisplay"] && d.Disabled != nil {
-		*noDisplay = *d.Disabled
+func walkConfigKeys(prefix string, raw map[string]json.RawMessage, t reflect.Type, out *[]string) {
+	fields := map[string]reflect.Type{}
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if name == "" || name == "-" {
+			continue
+		}
+		fields[name] = f.Type
 	}
-	if !seen["panel"] && strings.TrimSpace(d.Profile) != "" {
-		*displayProfileName = strings.TrimSpace(d.Profile)
-	}
-	if !seen["noinput"] && d.DisableInput != nil {
-		*noInput = *d.DisableInput
-	}
-	if !seen["display-width"] && d.Width != nil {
-		*displayWidth = *d.Width
-	}
-	if !seen["display-height"] && d.Height != nil {
-		*displayHeight = *d.Height
-	}
-	if !seen["display-madctl"] && strings.TrimSpace(d.MADCTL) != "" {
-		*displayMADCTL = strings.TrimSpace(d.MADCTL)
-	}
-	if !seen["display-rotate"] && d.Rotate != nil {
-		if *d.Rotate {
-			*displayRotate = "true"
-		} else {
-			*displayRotate = "false"
+	for key, val := range raw {
+		ft, ok := fields[key]
+		if !ok {
+			*out = append(*out, prefix+key)
+			continue
+		}
+		if ft.Kind() == reflect.Pointer {
+			ft = ft.Elem()
+		}
+		if ft.Kind() == reflect.Struct {
+			var sub map[string]json.RawMessage
+			if json.Unmarshal(val, &sub) == nil {
+				walkConfigKeys(prefix+key+".", sub, ft, out)
+			}
 		}
 	}
-	if !seen["display-x-offset"] && d.XOffset != nil {
-		*displayXOffset = *d.XOffset
-	}
-	if !seen["display-y-offset"] && d.YOffset != nil {
-		*displayYOffset = *d.YOffset
-	}
-	if !seen["display-dc"] && strings.TrimSpace(d.DC) != "" {
-		*displayDC = strings.TrimSpace(d.DC)
-	}
-	if !seen["display-rst"] && strings.TrimSpace(d.RST) != "" {
-		*displayRST = strings.TrimSpace(d.RST)
-	}
-	if !seen["display-bl"] && strings.TrimSpace(d.BL) != "" {
-		*displayBL = strings.TrimSpace(d.BL)
-	}
-	if !seen["display-busy"] && strings.TrimSpace(d.Busy) != "" {
-		*displayBusy = strings.TrimSpace(d.Busy)
-	}
-	if !seen["input-key1"] && strings.TrimSpace(d.InputKey1) != "" {
-		*inputKey1 = strings.TrimSpace(d.InputKey1)
-	}
-	if !seen["input-key2"] && strings.TrimSpace(d.InputKey2) != "" {
-		*inputKey2 = strings.TrimSpace(d.InputKey2)
-	}
-	if !seen["input-key3"] && strings.TrimSpace(d.InputKey3) != "" {
-		*inputKey3 = strings.TrimSpace(d.InputKey3)
-	}
-	if !seen["input-up"] && strings.TrimSpace(d.InputUp) != "" {
-		*inputUp = strings.TrimSpace(d.InputUp)
-	}
-	if !seen["input-down"] && strings.TrimSpace(d.InputDown) != "" {
-		*inputDown = strings.TrimSpace(d.InputDown)
-	}
-	if !seen["input-left"] && strings.TrimSpace(d.InputLeft) != "" {
-		*inputLeft = strings.TrimSpace(d.InputLeft)
-	}
-	if !seen["input-right"] && strings.TrimSpace(d.InputRight) != "" {
-		*inputRight = strings.TrimSpace(d.InputRight)
-	}
-	if !seen["input-press"] && strings.TrimSpace(d.InputPress) != "" {
-		*inputPress = strings.TrimSpace(d.InputPress)
-	}
-	return nil
-}
-
-// orientationFromConfig extracts the uniform (all-screens) orientation string
-// from the config file, i.e. when display.orientation was given as a plain
-// string rather than a per-screen object. Returns "" if no config, no
-// orientation specified, or the orientation was given as a per-screen object.
-func orientationFromConfig(cfg *fileConfig) string {
-	if cfg == nil || cfg.Display.Orientation == nil {
-		return ""
-	}
-	return cfg.Display.Orientation.Single
-}
-
-// screenOrientationsFromConfig extracts per-screen orientation overrides from
-// the config file. Returns nil if no config or the orientation was given as a
-// plain string rather than a per-screen object.
-func screenOrientationsFromConfig(cfg *fileConfig) map[string]string {
-	if cfg == nil || cfg.Display.Orientation == nil {
-		return nil
-	}
-	if len(cfg.Display.Orientation.PerScreen) == 0 {
-		return nil
-	}
-	return cfg.Display.Orientation.PerScreen
 }

@@ -7,11 +7,9 @@
   },
   "policies": {
     "dashboard": {
-      "style": "color-fast-240x240",
       "color_accent": "cyan"
     },
     "clock": {
-      "style": "color-fast-240x240",
       "show_seconds": true,
       "time_format": "24h",
       "date_format": "YYYY-MM-DD",
@@ -22,11 +20,10 @@
       "show_led": true,
       "seconds_bar": "horizontal",
       "show_daybar": true,
-      "show_border": true,
+      "border": true,
       "border_color": "cyan"
     },
     "ticker": {
-      "style": "plain",
       "font": "auto",
       "font_tier": "large",
       "line_mode": "truncate",

@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/frameclock"
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/surface"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
 func TestSetModeWithoutFactoryPanics(t *testing.T) {
@@ -18,7 +20,7 @@ func TestSetModeWithoutFactoryPanics(t *testing.T) {
 			t.Fatal("SetMode without a ModeFactory must panic")
 		}
 	}()
-	_ = r.SetMode("x")
+	_ = SetModeForTesting(r, "x")
 }
 
 func TestSetModeNormalizesIDBeforeFactoryAndCommits(t *testing.T) {
@@ -27,13 +29,13 @@ func TestSetModeNormalizesIDBeforeFactoryAndCommits(t *testing.T) {
 	in := &stubInstance{id: "clock"}
 	r.SetModeFactory(factoryOf(&asked, in))
 
-	if err := r.SetMode("  CLock\t"); err != nil {
+	if err := SetModeForTesting(r, "  CLock\t"); err != nil {
 		t.Fatal(err)
 	}
 	if len(asked) != 1 || asked[0] != "clock" {
 		t.Fatalf("factory asked for %q, want [clock]", asked)
 	}
-	if r.CurrentMode() != "clock" || r.Instance() != ModeInstance(in) || in.activated != 1 {
+	if r.CurrentMode() != "clock" || r.Instance() != modeapi.ModeInstance(in) || in.activated != 1 {
 		t.Fatalf("mode=%q instance=%v activated=%d", r.CurrentMode(), r.Instance(), in.activated)
 	}
 }
@@ -45,8 +47,10 @@ func TestSetModeOrdersActivateBeforeDeactivatingOld(t *testing.T) {
 	b := &stubInstance{id: "b", log: &log}
 	r.SetModeFactory(factoryOf(nil, a, b))
 
-	_ = r.SetMode("a")
-	_ = r.SetMode("b")
+	_ = SetModeForTesting(r, "a")
+	_ = SetModeForTesting(r, "b")
+	// The old instance is deactivated on its own goroutine.
+	r.waitForDeactivation("a")
 
 	want := "activate:a,activate:b,deactivate:a"
 	if got := strings.Join(log, ","); got != want {
@@ -61,14 +65,14 @@ func TestSetModeUnknownModeChangesNothing(t *testing.T) {
 	r, vd := newTestRegionVD(t, "r", image.Rect(0, 0, 4, 4))
 	old := &stubInstance{id: "old"}
 	r.SetModeFactory(factoryOf(nil, old))
-	_ = r.SetMode("old")
+	_ = SetModeForTesting(r, "old")
 	r.Surface().DrawRect(image.Rect(0, 0, 4, 4), red)
 
-	err := r.SetMode("nope")
-	if err == nil || !strings.Contains(err.Error(), "not registered") {
+	err := SetModeForTesting(r, "nope")
+	if !IsSwitchError(err, modeapi.ErrUnknownMode) {
 		t.Fatalf("err = %v", err)
 	}
-	if r.Instance() != ModeInstance(old) || r.CurrentMode() != "old" || old.deactivated != 0 {
+	if r.Instance() != modeapi.ModeInstance(old) || r.CurrentMode() != "old" || old.deactivated != 0 {
 		t.Fatal("unknown mode disturbed the active mode")
 	}
 	if got := vd.FrameBuffer().RGBAAt(0, 0); got != red {
@@ -81,7 +85,7 @@ func TestSetModeClearsSurfaceToOpaqueBlackOnSuccess(t *testing.T) {
 	r.SetModeFactory(factoryOf(nil, &stubInstance{id: "m"}))
 	r.Surface().DrawRect(image.Rect(0, 0, 4, 4), red)
 
-	if err := r.SetMode("m"); err != nil {
+	if err := SetModeForTesting(r, "m"); err != nil {
 		t.Fatal(err)
 	}
 	if got := vd.FrameBuffer().RGBAAt(2, 2); got != black {
@@ -93,14 +97,14 @@ func TestSetModeFactoryPanicIsReturnedAndStateKept(t *testing.T) {
 	r := newTestRegion(t, "r", image.Rect(0, 0, 4, 4))
 	old := &stubInstance{id: "old"}
 	r.SetModeFactory(factoryOf(nil, old))
-	_ = r.SetMode("old")
+	_ = SetModeForTesting(r, "old")
 
-	r.SetModeFactory(func(string, textlayout.TextHints) (ModeInstance, bool) { panic("boom") })
-	err := r.SetMode("x")
+	r.SetModeFactory(func(modeapi.ModeID, modeapi.Env) (modeapi.ModeInstance, bool) { panic("boom") })
+	err := SetModeForTesting(r, "x")
 	if err == nil || !strings.Contains(err.Error(), "boom") {
 		t.Fatalf("err = %v, want it to carry the panic value", err)
 	}
-	if r.Instance() != ModeInstance(old) || r.CurrentMode() != "old" || old.deactivated != 0 {
+	if r.Instance() != modeapi.ModeInstance(old) || r.CurrentMode() != "old" || old.deactivated != 0 {
 		t.Fatal("factory panic disturbed the active mode")
 	}
 }
@@ -111,13 +115,13 @@ func TestSetModeActivatePanicKeepsPreviousModeAndCleansUpNewInstance(t *testing.
 	old := &stubInstance{id: "old"}
 	bad := &stubInstance{id: "bad", activateFn: func() { panic("activate boom") }}
 	r.SetModeFactory(factoryOf(nil, old, bad))
-	_ = r.SetMode("old")
+	_ = SetModeForTesting(r, "old")
 
-	err := r.SetMode("bad")
+	err := SetModeForTesting(r, "bad")
 	if err == nil || !strings.Contains(err.Error(), "activate boom") {
 		t.Fatalf("err = %v", err)
 	}
-	if r.Instance() != ModeInstance(old) || r.CurrentMode() != "old" {
+	if r.Instance() != modeapi.ModeInstance(old) || r.CurrentMode() != "old" {
 		t.Fatal("failed activation replaced the active mode")
 	}
 	if old.deactivated != 0 {
@@ -137,7 +141,7 @@ func TestSetModeSurvivesPanicDuringCleanupDeactivate(t *testing.T) {
 		deactivateFn: func() { panic("second") },
 	}
 	r.SetModeFactory(factoryOf(nil, bad))
-	err := r.SetMode("bad")
+	err := SetModeForTesting(r, "bad")
 	if err == nil || !strings.Contains(err.Error(), "first") {
 		t.Fatalf("err = %v, want the original activate panic", err)
 	}
@@ -154,18 +158,18 @@ func TestFailedSetModeDoesNotResetTheClockSpeed(t *testing.T) {
 		&stubInstance{id: "old"},
 		&stubInstance{id: "bad", activateFn: func() { panic("x") }},
 	))
-	_ = r.SetMode("old")
+	_ = SetModeForTesting(r, "old")
 	if err := clock.SetSpeed(0.25); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := r.SetMode("bad"); err == nil {
+	if err := SetModeForTesting(r, "bad"); err == nil {
 		t.Fatal("expected failure")
 	}
 	if clock.Speed() != 0.25 {
 		t.Fatalf("clock speed is %v after a failed switch, want the previous mode's 0.25", clock.Speed())
 	}
-	if err := r.SetMode("missing"); err == nil {
+	if err := SetModeForTesting(r, "missing"); err == nil {
 		t.Fatal("expected failure")
 	}
 	if clock.Speed() != 0.25 {
@@ -173,18 +177,18 @@ func TestFailedSetModeDoesNotResetTheClockSpeed(t *testing.T) {
 	}
 }
 
-func TestSetModeInjectsHintsBeforeActivate(t *testing.T) {
+func TestSetModePassesHintsAtConstruction(t *testing.T) {
 	r := newTestRegion(t, "r", image.Rect(0, 0, 40, 20))
-	h := &hintedInstance{stubInstance{id: "h"}}
-	r.SetModeFactory(factoryOf(nil, h))
-	if err := r.SetMode("h"); err != nil {
+	h := &stubInstance{id: "h"}
+	r.SetModeFactory(func(_ modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		h.hints = env.Hints
+		return h, true
+	})
+	if err := SetModeForTesting(r, "h"); err != nil {
 		t.Fatal(err)
 	}
-	if !h.gotHints {
-		t.Fatal("SetPanelHints was not called")
-	}
 	if h.hintsAtActive.PixelWidth != 40 || h.hintsAtActive.PixelHeight != 20 {
-		t.Fatalf("Activate saw hints %dx%d, want 40x20 (hints must be injected first)", h.hintsAtActive.PixelWidth, h.hintsAtActive.PixelHeight)
+		t.Fatalf("Activate saw hints %dx%d, want 40x20 (hints must arrive at construction)", h.hintsAtActive.PixelWidth, h.hintsAtActive.PixelHeight)
 	}
 }
 
@@ -242,8 +246,8 @@ func TestTextHintsWithoutScreensUseDefaults(t *testing.T) {
 	if h.ScreenName != "" {
 		t.Errorf("ScreenName = %q with no screens", h.ScreenName)
 	}
-	if h.GlyphAdvance <= 0 || h.RowHeight <= 0 {
-		t.Errorf("glyph metrics unset: %+v", h)
+	if b := h.Baseline(); b.GlyphAdvance <= 0 || b.RowHeight <= 0 {
+		t.Errorf("glyph metrics unset: %+v", b)
 	}
 }
 
@@ -329,36 +333,24 @@ func TestSingleScreenPanelNeverSetsScreenName(t *testing.T) {
 	}
 }
 
-func TestBuildCatalogIfNeededLeavesPopulatedAndInvalidHintsAlone(t *testing.T) {
-	invalid := textlayout.TextHints{PixelWidth: 0, PixelHeight: 10}
-	if got := buildCatalogIfNeeded(invalid, 96); got.Catalog.PixelWidth() != 0 {
-		t.Error("a catalog was built for an invalid size")
+// A region's hints carry a catalog built for the region's own size, and its
+// baseline metrics are the catalog's normal tier.
+func TestTextHintsCatalogIsTheRegions(t *testing.T) {
+	screens := []ScreenPosition{{Index: 0, Name: "only", Bounds: image.Rect(0, 0, 200, 50)}}
+	r := newHintRegion(image.Rect(0, 0, 100, 50), screens, "p")
+	h := r.TextHints()
+	if h.Catalog.PixelWidth() != 100 || h.Catalog.PixelHeight() != 50 {
+		t.Fatalf("catalog built for %dx%d, want the region's 100x50", h.Catalog.PixelWidth(), h.Catalog.PixelHeight())
 	}
-	valid := buildCatalogIfNeeded(textlayout.DefaultTextHints(image.Rect(0, 0, 128, 64)), 96)
-	if valid.Catalog.PixelWidth() <= 0 {
-		t.Skip("no fonts registered in this test binary; catalog cannot be built")
-	}
-	again := buildCatalogIfNeeded(valid, 300)
-	if again.Catalog.PixelWidth() != valid.Catalog.PixelWidth() || again.PPI != valid.PPI {
-		t.Error("an already-populated catalog was rebuilt")
+	b, normal := h.Baseline(), h.Catalog.Entry(tiercatalog.TierNormal)
+	if b.GlyphAdvance != normal.GlyphAdvance || b.RowHeight != normal.RowHeight {
+		t.Errorf("baseline %+v is not the catalog's normal tier %+v", b, normal)
 	}
 }
 
-func TestCalcRegionCacheKey(t *testing.T) {
-	a := CalcRegionCacheKey("ab", "c")
-	if a != CalcRegionCacheKey("ab", "c") {
-		t.Fatal("not deterministic")
-	}
-	if a == CalcRegionCacheKey("a", "bc") {
-		t.Error("argument boundaries are not part of the key")
-	}
-	if CalcRegionCacheKey(1, 2) == CalcRegionCacheKey(2, 1) {
-		t.Error("key ignores argument order")
-	}
-	if CalcRegionCacheKey("x") == CalcRegionCacheKey("y") {
-		t.Error("different values collide")
-	}
-	if CalcRegionCacheKey() == CalcRegionCacheKey("") {
-		t.Error("no arguments collides with one empty argument")
+func TestResolveBuildsNoCatalogForAnInvalidSize(t *testing.T) {
+	h := textlayout.Resolve(textlayout.HintSpec{Width: 0, Height: 10, Base: textlayout.DefaultBase()})
+	if h.Catalog.PixelWidth() != 0 {
+		t.Error("a catalog was built for an invalid size")
 	}
 }

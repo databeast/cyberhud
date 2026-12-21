@@ -1,6 +1,6 @@
 # Test Icons
 
-Cycles through all registered Material Symbols icons, displaying each one enlarged with its name label. Useful for verifying icon rendering, confirming that expected icons are registered, and previewing glyph appearance at display size.
+Cycles through all registered icons, displaying each one enlarged with its name label. Useful for verifying icon rendering, confirming that expected icons are registered, and previewing glyph appearance at display size.
 
 ## Quick Start
 
@@ -24,7 +24,7 @@ This mode has no configurable options.
 
 ## Panel Compatibility
 
-Test icons is non-interactive and ignores all input actions. Works on all panels. Useful for verifying icon registration and rendering on any panel type.
+Test icons advertises no actions. Works on all panels. Useful for verifying icon registration and rendering on any panel type.
 
 ## Related Pages
 

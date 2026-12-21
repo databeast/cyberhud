@@ -4,7 +4,7 @@ import (
 	"sync"
 )
 
-// scrollState tracks the smooth-scroll position and velocity for fast displays.
+// ScrollState tracks the smooth-scroll position and velocity for fast displays.
 // It is advanced each frame (33ms tick) and produces the visible text window.
 // All fields are protected by mu since BuildView (render goroutine) and
 // SetBaseSpeed (command handler goroutine) access state concurrently.
@@ -16,7 +16,7 @@ type ScrollState struct {
 	paused    bool // true when buffer is empty
 }
 
-// newScrollState creates a scrollState with the given base speed (pixels/sec).
+// NewScrollState creates a ScrollState with the given base speed (pixels/sec).
 func NewScrollState(baseSpeed int) *ScrollState {
 	return &ScrollState{
 		baseSpeed: baseSpeed,

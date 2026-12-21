@@ -1,20 +1,20 @@
 package thermal_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	"github.com/databeast/cyberhud/display/modes/thermal"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
-	"github.com/databeast/cyberhud/display/modes/thermal/tests"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
 
-// snapshotOutputDir is the persistent directory where thermal snapshot PNGs are written.
-var snapshotOutputDir = filepath.Join("snapshots")
+// TestThermalSubstylePins guards the snapshot tests: pinning a style's
+// sub-style on its own panel must select that style.
+func TestThermalSubstylePins(t *testing.T) {
+	snapshot.AssertSubstylePins(t, "thermal", thermal.ThermalRegistry)
+}
 
 // testThermalSnapshot returns a deterministic ThermalSnapshot for snapshot rendering.
 func testThermalSnapshot() thermal.ThermalSnapshot {
@@ -75,97 +75,49 @@ func matchCategory(name string) (displayCategory, bool) {
 	return bestCat, true
 }
 
-// TestThermalPNGSnapshots enumerates all registered thermal styles and generates
-// a snapshot PNG for each via the full production render pipeline using the
-// snapshottest framework.
-func TestThermalPNGSnapshots(t *testing.T) {
-	styles := tests.ThermalRegistry.Enumerate()
-	if len(styles) == 0 {
-		t.Fatal("thermalRegistry contains zero styles")
-	}
-
-	// Pre-flight check: verify every style name is recognized by matchCategory
-	// (mirrors category.Match from the gallery pipeline).
-	var prefixList []string
-	for _, pm := range recognizedPrefixes {
-		prefixList = append(prefixList, pm.prefix)
-	}
-	knownPrefixes := strings.Join(prefixList, ", ")
-	for _, s := range styles {
-		if _, ok := matchCategory(s.Name()); !ok {
-			t.Fatalf("style %q does not match any recognized category prefix; recognized prefixes: [%s]",
-				s.Name(), knownPrefixes)
+// TestThermalStyleNamesHaveGalleryPrefix checks every style name is one the
+// gallery pipeline classifies (category.Match).
+func TestThermalStyleNamesHaveGalleryPrefix(t *testing.T) {
+	for _, s := range thermal.ThermalRegistry.Enumerate() {
+		if _, ok := matchCategory(s.ID().Name()); !ok {
+			t.Errorf("style %q does not match any recognized category prefix", s.ID().Name())
 		}
 	}
+}
 
-	// Ensure the output directory exists and is clean.
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
-
-	for _, s := range styles {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) {
-			reqs := s.Requirements()
-
-			// Use preferred dimensions for a representative screenshot; fall back
-			// to minimum if preferred is unset.
-			width, height := reqs.PreferredWidth, reqs.PreferredHeight
-			if width == 0 {
-				width = reqs.MinWidth
-			}
-			if height == 0 {
-				height = reqs.MinHeight
-			}
-			if width == 0 || height == 0 {
-				t.Skip("skipping: style has unconstrained dimensions")
-			}
-
-			// The gallery pipeline must recognize the name (category.Match);
-			// the panel simulated is the one the style's capability names.
-			if _, ok := matchCategory(s.Name()); !ok {
-				t.Fatalf("style %q: matchCategory returned no match", s.Name())
-			}
-			displayCat := testsnapshot.CategoryForName(s.Name())
-
-			// Build a policy that targets the current style.
+// snapshotMode is thermal's snapshots: every style over three steady zones
+// with a filled history, and the square median panel's overview as a GIF of
+// the CPU heating through warning into critical and recovering.
+func snapshotMode() snapshot.Mode {
+	return snapshot.Mode{
+		ID:     "thermal",
+		Styles: snapshot.FromRegistry(thermal.ThermalRegistry),
+		Reset: func() {
+			thermal.SetPolicy(thermal.DefaultPolicy())
+			thermal.ResetHistoryState()
+			thermal.ResetSnapshotState()
+		},
+		Prepare: func(s snapshot.StyleInfo) func() {
 			p := thermal.DefaultPolicy()
-			p.Style = s.Name()
-
-			// Seed deterministic snapshot and history data.
+			p.Substyle = s.Substyle
 			snap := testThermalSnapshot()
-
-			// Render through the snapshottest framework.
-			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode("thermal"),
-				testsnapshot.WithDimensions(width, height),
-				testsnapshot.WithDisplayCategory(displayCat),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithReset(func() {
-					_ = thermal.SetPolicy(thermal.DefaultPolicy())
-					tests.ResetHistoryState()
-					tests.ResetSnapshotState()
-				}),
-				testsnapshot.WithPreRender(func() {
-					_ = thermal.SetPolicy(p)
-					thermal.UpdateSnapshot(snap)
-					for _, z := range snap.Zones {
-						for i := 0; i < 64; i++ {
-							thermal.RecordHistory(z.ZoneID, z.TempC+float64(i%5)*0.1)
-						}
+			return func() {
+				thermal.SetPolicy(p)
+				thermal.UpdateSnapshot(snap)
+				for _, z := range snap.Zones {
+					for i := 0; i < 64; i++ {
+						thermal.RecordHistory(z.ZoneID, z.TempC+float64(i%5)*0.1)
 					}
-				}),
-			)
-
-			// Verify output using the framework's verification helpers.
-			testsnapshot.VerifyAll(t, pngPath, width, height)
-		})
+				}
+			}
+		},
+		GIFs: []snapshot.GIFSpec{heatGIF("color-fast-240x240-overview")},
 	}
 }
+
+func TestSnapshotsPNG(t *testing.T) { snapshot.Run(t, snapshotMode()) }
+
+func TestSnapshotsGIF(t *testing.T) { snapshot.RunGIFs(t, snapshotMode()) }
 
 // cpuHeat is the story the GIF tells, as the CPU zone's temperature at each
 // reading: a sustained load heats it past the warning threshold (70) and the
@@ -190,38 +142,27 @@ func recordThermal(snap thermal.ThermalSnapshot) {
 	}
 }
 
-// TestThermalGIFSnapshots records the story on the square median panel's
-// main view: the CPU heating through warning into critical and recovering.
-// The test owns the data: it stops the live sampler and feeds one scripted
-// reading every framesPerReading frames. Runs after the PNG test, which
-// clears the snapshot directory.
-func TestThermalGIFSnapshots(t *testing.T) {
+// heatGIF records the story on the named style. The test owns the data: it
+// stops the live sampler and feeds one scripted reading every
+// framesPerReading frames.
+func heatGIF(name string) snapshot.GIFSpec {
 	const framesPerReading = 15 // two readings a second at 33 ms frames
-	const name = "color-fast-240x240-overview"
 	p := thermal.DefaultPolicy()
-	p.Style = name
-	reset := func() {
-		_ = thermal.SetPolicy(thermal.DefaultPolicy())
-		tests.ResetHistoryState()
-		tests.ResetSnapshotState()
-	}
-	t.Cleanup(reset)
-	testsnapshot.RenderGIFSet(t, "thermal", snapshotOutputDir,
-		testsnapshot.SelectGIFStyles(tests.ThermalRegistry.Enumerate(), name),
-		testsnapshot.WithFrameCount(framesPerReading*len(cpuHeat)),
-		testsnapshot.WithReset(reset),
-		testsnapshot.WithPreRender(func() {
+	p.Substyle = thermal.ThermalRegistry.Lookup(name).ID().Substyle()
+	return snapshot.GIFSpec{Style: name, Options: []snapshot.SnapshotOption{
+		snapshot.WithFrameCount(framesPerReading * len(cpuHeat)),
+		snapshot.WithPreRender(func() {
 			source.Deactivate() // the scripted readings replace the host's
-			_ = thermal.SetPolicy(p)
+			thermal.SetPolicy(p)
 			calm := storyThermal(0)
 			for i := 0; i < 48; i++ { // a calm history before the story starts
 				recordThermal(calm)
 			}
 		}),
-		testsnapshot.WithBeforeFrame(func(frame int) {
+		snapshot.WithBeforeFrame(func(frame int) {
 			if frame > 0 && frame%framesPerReading == 0 {
 				recordThermal(storyThermal(min(frame/framesPerReading, len(cpuHeat)-1)))
 			}
 		}),
-	)
+	}}
 }

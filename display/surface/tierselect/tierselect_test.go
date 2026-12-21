@@ -89,7 +89,7 @@ func TestProperty3_WidthSafetySelect(t *testing.T) {
 			tiercatalog.TierSmall,
 			tiercatalog.TierNormal,
 			tiercatalog.TierLarge,
-			tiercatalog.TierFullsize,
+			tiercatalog.TierFull,
 		}
 
 		for _, tier := range tiers {
@@ -289,7 +289,7 @@ func TestProperty7_DeterminismSelect(t *testing.T) {
 			tiercatalog.TierSmall,
 			tiercatalog.TierNormal,
 			tiercatalog.TierLarge,
-			tiercatalog.TierFullsize,
+			tiercatalog.TierFull,
 		}).Draw(t, "reqTier")
 
 		req := tierselect.Request{
@@ -520,8 +520,7 @@ func TestSelect_PanicUnknownFamily(t *testing.T) {
 
 // TestSelect_PanicExhaustedFallback verifies that Select panics when the
 // fallback chain is fully exhausted. This can only occur when the font
-// registry is emptied after the catalog is built (registry corruption),
-// since fonts.ByHeight always returns a face from a non-empty registry.
+// registry is emptied after the catalog is built (registry corruption).
 func TestSelect_PanicExhaustedFallback(t *testing.T) {
 	restore := font.SnapshotAndClear()
 	defer restore()
@@ -541,15 +540,9 @@ func TestSelect_PanicExhaustedFallback(t *testing.T) {
 		t.Fatalf("Build failed: %v", err)
 	}
 
-	// Clear the registry completely after building the catalog.
-	// Then register a family so familyHasAnyVariant passes, but the registry
-	// has no actual entries when font.ByHeight is called (simulate corruption
-	// by clearing again between the family check and ByHeight call).
-	//
-	// In practice, the exhausted-fallback panic is a guard against registry
-	// corruption. With the current ByHeight implementation, it returns
-	// Default() when no fonts are registered. We verify the panic triggers
-	// by ensuring the registry is truly empty (no faces at all).
+	// Clear the registry completely after building the catalog. The
+	// exhausted-fallback panic is a guard against registry corruption; verify
+	// it triggers when the registry is truly empty (no faces at all).
 	innerRestore := font.SnapshotAndClear()
 	defer innerRestore()
 
@@ -574,73 +567,4 @@ func TestSelect_PanicExhaustedFallback(t *testing.T) {
 		Family: "lonely",
 		Tier:   tiercatalog.TierSmall,
 	})
-}
-
-// TestSelectMulti verifies that SelectMulti returns the correct number of
-// faces and each result matches calling Select individually.
-func TestSelectMulti(t *testing.T) {
-	restore := font.SnapshotAndClear()
-	defer restore()
-	registerStandardFonts()
-
-	cat := buildStandardCatalog(t)
-
-	reqs := []tierselect.Request{
-		{Family: "spleen", Tier: tiercatalog.TierNormal},
-		{Family: "terminus", Tier: tiercatalog.TierLarge},
-		{Family: "cozette", Tier: tiercatalog.TierLarge},
-		{Family: "spleen", Tier: tiercatalog.TierSmall},
-		{Family: "spleen", Tier: tiercatalog.TierFullsize},
-	}
-
-	faces := tierselect.SelectMulti(cat, reqs)
-
-	// Verify slice length.
-	if len(faces) != len(reqs) {
-		t.Fatalf("SelectMulti: got %d faces, want %d", len(faces), len(reqs))
-	}
-
-	// Verify each result matches an individual Select call.
-	expectedIDs := []string{
-		"spleen-6x12",   // spleen at normal (height 14) → closest ≤ 14 is height 12
-		"terminus-8x16", // terminus at large (height 16) → exact match
-		"cozette-6x13",  // cozette at large (height 16) → closest ≤ 16 is 13
-		"spleen-5x8",    // spleen at small (height 8) → exact match
-		"spleen-8x16",   // spleen at fullsize (height 16) → exact match
-	}
-
-	for i, face := range faces {
-		if face == nil {
-			t.Errorf("SelectMulti[%d]: got nil", i)
-			continue
-		}
-		if face.ID() != expectedIDs[i] {
-			t.Errorf("SelectMulti[%d]: got %q, want %q", i, face.ID(), expectedIDs[i])
-		}
-
-		// Also verify individual Select produces the same result.
-		individual := tierselect.Select(cat, reqs[i])
-		if individual.ID() != face.ID() {
-			t.Errorf("SelectMulti[%d]: multi=%q differs from individual Select=%q",
-				i, face.ID(), individual.ID())
-		}
-	}
-}
-
-// TestSelectMulti_Empty verifies that SelectMulti with zero requests returns
-// an empty (non-nil) slice.
-func TestSelectMulti_Empty(t *testing.T) {
-	restore := font.SnapshotAndClear()
-	defer restore()
-	registerStandardFonts()
-
-	cat := buildStandardCatalog(t)
-
-	faces := tierselect.SelectMulti(cat, nil)
-	if faces == nil {
-		t.Error("SelectMulti(nil): got nil slice, want non-nil empty slice")
-	}
-	if len(faces) != 0 {
-		t.Errorf("SelectMulti(nil): got %d faces, want 0", len(faces))
-	}
 }

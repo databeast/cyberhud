@@ -31,30 +31,59 @@ user of it.
 TTY values are distinct types so they cannot be assigned into a world field.
 Cross the boundary deliberately with `bridge.TTYToPixel(x, y)`.
 
+## Compositing depth - the text plane is the datum, sprites carry `Z`
+
+The renderer draws the text plane first, at depth 0, then draws sprites in
+ascending `widgets.Sprite.Z` order around it. The default `Z: 0` draws a sprite
+*on top of* the text (icons, bars, labels decorating a row). A sprite with
+`Z < 0` sinks *beneath* the text.
+
+A full-panel backdrop (gradient, fill, frame fill) is **`Z: -1`**. Left at the
+default it buries the text under an opaque sprite and the mode renders blank,
+with no error. If your text has vanished and a sprite covers the panel, the lever
+is the backdrop's `Z`, not the text's position. Within one depth, declaration
+order breaks ties.
+
+## Rendered text is ASCII-only - non-ASCII glyphs render as tofu
+
+The bitmap fonts carry ASCII and little else. A non-ASCII character in an
+`Items` row or a `textlabel` renders as the missing-glyph box, visible on the
+panel as a stray `?` (`"11:29–12:29"` shows as `"11:29?12:29"`). Use ASCII in
+any string a style draws:
+
+- `–` / `—` / `→` become `-` / `->`; `·` becomes `-` or `|`.
+- `…` becomes `...`, and budget three columns for it.
+- `°`, `×`, curly quotes: use ASCII or drop them.
+
+Icons take a different path: the icon font is addressed by codepoint through the
+icon widgets, not by typing the character into a text row.
+
 ## The recipe
 
 1. **Bridge:** `bridge := ctx.Layout(pct)`. Keep `pct` in one named constant
    (see `clockPaddingPct`) and reuse it for step 5. Do not call
    `layout.NewLayoutBridge` with a different padding for the same view.
 2. **Metrics:** measure with `ctx.Metrics(tier)`, or `ctx.DefaultMetrics()` for bare
-   rows with no tier. Never use raw `hints.RowHeight` / `hints.GlyphAdvance` or the
-   `textlayout` defaults - they belong to no real font. Emit the same tier you measured.
-3. **Solve rows once:** `result := bridge.LayoutRows([]layout.RowInput{{TextLen, Font}})`.
-   Do not compute `(availH - blockH) / 2` or per-row centring by hand;
+   rows with no tier. Never use hard-coded row heights or glyph advances - they
+   belong to no real font. Emit the same tier you measured.
+3. **Solve rows once:** `block := ctx.LayoutRows(pct, []style.RowSpec{{Text, Font: m}})`
+   (or `bridge.LayoutRows([]layout.RowInput{{TextLen, Font}})` when you need the raw
+   `RowsResult`). Do not compute `(availH - blockH) / 2` or per-row centring by hand;
    `FitRows`/`CenterBlockY`/`CenterX` already do it. Uniform single-font blocks may use
    `CenterBlockY` directly.
 4. **Place row-tied sprites with cell helpers:**
-   - `bridge.CellToPixel(row, col, m)` - world pixel of a character cell's top-left.
-   - `bridge.CellRect(row, col, m)` - the cell's world rectangle.
+   - `bridge.CellToPixel(layout.Cell{Row: r, Col: c}, m)` - world pixel of a character cell's top-left.
+   - `bridge.CellRect(layout.Cell{Row: r, Col: c}, m)` - the cell's world rectangle.
    - `bridge.PixelToCell(p, m)` - inverse; `ok` is false outside the content area.
    These are relative to the content origin and do NOT include `OffsetY`. When the
-   block is centred, add it: `bridge.CellToPixel(i, col, m).Add(image.Pt(0, int(vd.OffsetY)))`.
+   block is centred, add it: `bridge.CellToPixel(layout.Cell{Row: i, Col: col}, m).Add(image.Pt(0, int(vd.Text.OffsetY)))`.
    Prefer these over `ContentOrigin()` plus manual multiplication.
-5. **Return the whole solution in `ViewData`:** `Items`, `Tiers`, `LineOffsets`,
-   `OffsetY`, `RowHeights`, `Spacing`, `VisibleCount`, and `PaddingPct` (the same
-   value passed to `ctx.Layout`). Omitting a field makes the renderer re-derive it and
-   disagree with `OffsetY`. Call `style.GuardEmptyItems(&vd)` before returning a view
-   that may have no rows (systemd's `ladderBuild` does).
+5. **Return the whole solution in `ViewData.Text`:** the `style.TextBlock` from
+   `ctx.LayoutRows` carries `Rows` (each with its own font, `X` and `Height`),
+   `OffsetY`, `Spacing`, `Visible` and `PaddingPct` (the same value passed to
+   `ctx.Layout`). Return it as is. Re-deriving any of it in the renderer disagrees
+   with `OffsetY`. Call `modekit.GuardEmptyItems(&vd)` before returning a view
+   that may have no rows (the clock's `adaptiveBuild` does).
 6. **Sprite builders take the bridge:** helpers that emit row-aligned sprites accept
    `(bridge layout.LayoutCalculator, m layout.Metrics)`, not `hints` or a bare
    `rowHeight`. Examples: `gpio_control/styles.BuildSprites`, `stemma/styles.BuildSprites`.
@@ -82,13 +111,13 @@ strip) lines up with its text. See systemd's `rowBands`.
 
 ## Per-row fades and backdrops
 
-- `ViewData.Fades` (parallel to `Items`) fades row text. The renderer realizes
-  it per pixel: a dither dissolve on 1-bit panels, a blend elsewhere.
+- `Row.Fade` (set through `RowSpec.Fade`) fades that row's text. The renderer
+  realizes it per pixel: a dither dissolve on 1-bit panels, a blend elsewhere.
 - A sprite at `Z: -1` draws beneath the text plane (backdrops); the default
-  `Z: 0` draws over it (sweeps, readouts). Static rows no longer paint a
-  background band, so a backdrop shows through between glyphs.
-- A row drawn as a sprite instead (an odometer readout) must leave its `Items`
-  entry empty, or the text is drawn twice.
+  `Z: 0` draws over it (sweeps, readouts). Block rows paint no background band,
+  so a backdrop shows through between glyphs.
+- A row drawn as a sprite instead (an odometer readout) must leave its row text
+  empty, or the text is drawn twice.
 
 ## When NOT to use the cell helpers
 
@@ -106,6 +135,8 @@ at a font's own advance and row height.
 - Measured tier == emitted tier.
 - `PaddingPct` set whenever padding is non-zero.
 - Text fitted down by tier, never truncated or ellipsized.
+- Any full-panel backdrop sprite is `Z: -1`.
+- No non-ASCII characters in strings a style draws.
 - No clock read in the style: animated values arrive resolved in the snapshot,
   and time-driven widgets get `ctx.FrameTime()` (the zero time on slow panels).
 - Run `go build ./...` and the mode's tests (snapshot tests catch positional drift).

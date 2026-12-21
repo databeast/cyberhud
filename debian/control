@@ -12,6 +12,7 @@ Vcs-Browser: https://github.com/databeast/cyberhud
 Package: cyberhud
 Architecture: any
 Depends: ${misc:Depends}, acl, adduser, systemd, udev, debconf (>= 0.5) | debconf-2.0
+Recommends: cage
 Description: CyberHUD daemon and for GPIO-driven small-form Display Devices.
  cyberhudd provides a systemd-managed daemon (controllable via CLI and UNIX socket) to 
  drive and direct output to a number of commonly available small-form-factor display Devices

@@ -22,7 +22,7 @@ func countLit(img *image.RGBA) (n int) {
 
 func TestBracketsDrawFourCornersOnly(t *testing.T) {
 	cfg := BracketsConfig{Bounds: image.Rect(0, 0, 100, 60), Inset: 2, Arm: 10, Color: color.RGBA{255, 160, 0, 40}}
-	img := Brackets(cfg, time.Time{}).Image.(*image.RGBA)
+	img := Brackets(cfg, time.Time{}).Image
 	for _, p := range []image.Point{{2, 2}, {97, 2}, {2, 57}, {97, 57}, {11, 2}, {2, 11}} {
 		if !lit(img, p.X, p.Y) {
 			t.Errorf("expected bracket pixel at %v", p)
@@ -44,11 +44,11 @@ func TestBracketsDrawFourCornersOnly(t *testing.T) {
 
 func TestBracketsRetract(t *testing.T) {
 	cfg := BracketsConfig{Bounds: image.Rect(0, 0, 100, 60), Arm: 12, Color: color.RGBA{255, 255, 255, 255}}
-	full := countLit(Brackets(cfg, time.Time{}).Image.(*image.RGBA))
+	full := countLit(Brackets(cfg, time.Time{}).Image)
 	cfg.Retract = 0.5
-	half := countLit(Brackets(cfg, time.Time{}).Image.(*image.RGBA))
+	half := countLit(Brackets(cfg, time.Time{}).Image)
 	cfg.Retract = 1
-	gone := countLit(Brackets(cfg, time.Time{}).Image.(*image.RGBA))
+	gone := countLit(Brackets(cfg, time.Time{}).Image)
 	if !(full > half && half > gone && gone == 0) {
 		t.Fatalf("retract not monotonic: full %d, half %d, gone %d", full, half, gone)
 	}
@@ -56,12 +56,12 @@ func TestBracketsRetract(t *testing.T) {
 
 func TestBracketsBreatheMovesAndZeroTimeIsStill(t *testing.T) {
 	cfg := BracketsConfig{Bounds: image.Rect(0, 0, 120, 120), Arm: 20, Breathe: 3 * time.Second, Color: color.RGBA{255, 255, 255, 255}}
-	a := countLit(Brackets(cfg, t0).Image.(*image.RGBA))
-	b := countLit(Brackets(cfg, t0.Add(750*time.Millisecond)).Image.(*image.RGBA))
+	a := countLit(Brackets(cfg, t0).Image)
+	b := countLit(Brackets(cfg, t0.Add(750*time.Millisecond)).Image)
 	if a == b {
 		t.Fatal("breathing brackets did not change length")
 	}
-	if countLit(Brackets(cfg, time.Time{}).Image.(*image.RGBA)) != 4*(2*20-1) {
+	if countLit(Brackets(cfg, time.Time{}).Image) != 4*(2*20-1) {
 		t.Fatal("zero time must give the still arm length")
 	}
 	if Brackets(BracketsConfig{}, t0) != nil {

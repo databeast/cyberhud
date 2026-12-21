@@ -9,8 +9,8 @@ import (
 )
 
 // state holds the live schedule state behind a mutex. It mirrors the serial
-// mode's shape: a policy, the latest parsed data, a sequence counter for change
-// detection, and a stop channel for the background fetch goroutine.
+// mode's shape: a policy, the latest parsed data, a sequence counter, and a
+// stop channel for the background fetch goroutine.
 var state = struct {
 	sync.RWMutex
 	policy    Policy
@@ -35,11 +35,11 @@ func PolicySnapshot() Policy {
 	return state.policy
 }
 
-// SetPolicy updates the schedule policy. When the source changes, the cached
-// calendar is dropped so the next fetch repopulates from the new location.
+// SetPolicy applies a policy, which the mode has already normalized. When the
+// source changes, the cached calendar is dropped so the next fetch
+// repopulates from the new location.
 func SetPolicy(policy Policy) {
 	state.Lock()
-	policy = NormalizePolicy(policy)
 	prev := state.policy
 	state.policy = policy
 	if prev.Source != policy.Source {
@@ -109,9 +109,9 @@ func fetchLoop(stop <-chan struct{}) {
 	fetchOnce(PolicySnapshot())
 	for {
 		p := PolicySnapshot()
-		delay := time.Duration(p.RefreshSec) * time.Second
+		delay := p.Refresh
 		if delay <= 0 {
-			delay = DefaultRefreshSec * time.Second
+			delay = DefaultRefresh
 		}
 		select {
 		case <-stop:
@@ -172,32 +172,4 @@ func clock() time.Time {
 		return host.Now()
 	}
 	return fn()
-}
-
-// SetSnapshotForTest installs a fixed snapshot and policy for tests.
-func SetSnapshotForTest(s Snapshot, p Policy) {
-	state.Lock()
-	defer state.Unlock()
-	state.loaded = s.Loaded
-	state.source = s.Source
-	state.lastError = s.LastError
-	state.fetchedAt = s.FetchedAt
-	state.events = append([]Event(nil), s.Events...)
-	state.calName = s.CalendarName
-	state.seq = s.Sequence
-	state.policy = NormalizePolicy(p)
-}
-
-// ResetForTest returns state to defaults.
-func ResetForTest() {
-	state.Lock()
-	defer state.Unlock()
-	state.loaded = false
-	state.source = ""
-	state.lastError = ""
-	state.fetchedAt = time.Time{}
-	state.events = nil
-	state.calName = ""
-	state.seq = 0
-	state.policy = DefaultPolicy()
 }

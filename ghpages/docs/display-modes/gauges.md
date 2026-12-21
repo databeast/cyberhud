@@ -1,6 +1,6 @@
 # Gauges
 
-The gauges display mode renders user-supplied numeric data as progress bars, rings, arcs, and dial-style widgets. It is designed for personal dashboards and project-specific status displays where you want to provide your own values instead of reading a fixed system source.
+The gauges display mode draws values your own scripts push to it: a printer's nozzle temperature, a battery's charge, a tank level, a build's progress. CyberHUD reads none of them itself. You decide what each gauge measures, how it is drawn, and how the gauges are arranged.
 
 ## Quick Start
 
@@ -11,136 +11,151 @@ cyberhudctl display gauges set 42
 
 ## How It Works
 
-The gauges mode renders one or more progress-bar widgets arranged in an auto-computed grid (rows × columns) sized to fill the panel surface, with each tile containing a filled indicator and an optional text label above it. Data is supplied externally via the `cyberhudctl display gauges set` command — you push a single number, a JSON object, or a JSON array of gauge objects — and the display updates event-driven on the next render tick (1 second) after data arrives.
+You push gauges with `gauges set` or `gauges update`. Each gauge has a label, a value, and a range. The mode draws it in a tile of a grid that fills the panel, and redraws on the next render tick after a push.
 
-Each gauge value is normalized to a 0–1 percentage within its declared min/max range and rendered using the configured shape: **linear** (a horizontal progress bar filling left to right), **ring** (a circular outline that fills clockwise), **arc** (a semicircular sweep), or **pie** (a filled wedge). When `shape` is set to **auto** (the default), the mode selects `linear` unless the payload overrides it per gauge.
+Each gauge is drawn as one of nine **types**:
 
-When no data has been pushed yet (empty gauge set), the mode displays a placeholder "gauges idle" text row rather than rendering empty widgets. The grid layout auto-sizes based on panel pixel dimensions — columns and rows are computed to maximize tile area — but you can override both explicitly. On color panels, gauge fills use the configured accent color; on monochrome panels, fills render in white.
+| Type | What it draws |
+|------|---------------|
+| `linear` | A horizontal bar filling left to right, with the label and number on one row above it |
+| `vlinear` | A vertical bar filling bottom to top |
+| `segmented` | A horizontal bar in chunks, like an LED ladder |
+| `ring` | A ring filling clockwise, with the number inside it when it is big enough |
+| `arc` | An open dial sweep, like a speedometer, with the number inside it when it is big enough |
+| `pie` | A solid wedge filling clockwise |
+| `readout` | The number alone, as large as the tile allows |
+| `led` | An indicator lamp: lit, warning, or off |
+| `sparkline` | A small graph of the gauge's recent values |
 
-The mode is well suited to:
+A gauge names its own type with `"type"`. A gauge that names none uses the `type` option, so `gauges type=ring` turns every gauge that did not choose for itself into a ring.
 
-- a home server panel showing CPU, RAM, disk, and network usage
-- a 3D printer display showing print progress, nozzle temperature, and chamber heat
-- a solar or battery monitor showing charge level, inverter load, and voltage
-- a plant or aquarium dashboard showing moisture, water level, and pump duty cycle
+The grid is chosen from the panel's shape and the gauges' types, so four bars stack in one column and four rings make two by two. `columns` and `rows` fix either side, or both. When both are fixed the grid can be smaller than the number of gauges, and the gauges that do not fit are not drawn.
+
+When a tile is too small for everything, the mode drops the label first, then the number, and always keeps the gauge itself.
+
+### Thresholds
+
+A gauge can say when its value deserves attention:
+
+- `warn` and `crit`: the gauge is in warning or critical state when its value is **at or above** them.
+- `warn_low` and `crit_low`: the same, when its value is **at or below** them.
+
+A gauge for a battery uses `warn_low` and `crit_low`. A gauge for a temperature uses `warn` and `crit`. A gauge can use both.
+
+Each threshold is drawn as a tick on the gauge. On a color panel the fill and the number turn amber in warning state and red in critical state. A panel that cannot show color draws everything in white and writes the number with a leading `!` for warning or `!!` for critical, so the state still reads.
+
+### Stale values
+
+A script that stops pushing leaves its last value on the panel. Set `stale_after_s` to the longest a gauge may go without a push. A gauge past that shows `--` in place of its number, carries the status `STALE`, and on a color panel is dimmed. The default of `0` never marks a gauge stale.
+
+### Gauges are not saved
+
+The gauges are held in memory only. After a restart the mode shows `NO GAUGES` until your script pushes again, because a value from before the restart would be shown as current when it is not. The options are saved like every other mode's.
+
+## Pushing Gauges
+
+| Command | Effect |
+|---------|--------|
+| `gauges set <payload>` | Replaces every gauge. An empty payload clears them. |
+| `gauges update <payload>` | Replaces the gauges whose labels the payload names and adds the rest. Other gauges are left as they are. |
+| `gauges get` | Prints the gauges as a payload. |
+
+`update` replaces a gauge as a whole: a field the new payload leaves out goes back to its default.
+
+A payload is any of:
+
+- a bare number: `42`
+- one gauge object: `{"label":"Soil","value":42,"unit":"%"}`
+- an array of gauge objects and numbers: `[{"label":"Soil","value":42}, 17]`
+- an object holding the array: `{"gauges":[{"label":"Soil","value":42}]}`
+
+A gauge object has these fields. Only `value` is required.
+
+| Field | Meaning |
+|-------|---------|
+| `label` | The gauge's name. It is also how `update` finds the gauge, so labels must be unique. Defaults to `gauge-N`. |
+| `value` | The reading. A value outside the range is drawn at the end of the range, and its number is shown as it is. |
+| `type` | One of the nine types above. Defaults to the `type` option. |
+| `min`, `max` | The ends of the range. Default to `default_min` and `default_max`. `max` must be above `min`. |
+| `unit` | Written straight after the number, exactly as given: `"%"`, `"C"`, `" MB"`. |
+| `warn`, `crit` | Warning and critical when the value is at or above. |
+| `warn_low`, `crit_low` | Warning and critical when the value is at or below. |
+| `accent` | The fill color: a palette name or `none` for white. Defaults to the `accent` option. |
+| `status` | A short note shown beside the number when it fits. |
+
+The bitmap fonts draw printable ASCII only, so other characters in `label`, `unit` and `status` are dropped.
+
+A payload the mode cannot read is refused with an error that names the gauge and the problem, and the gauges stay as they were. At most 64 gauges are held.
 
 ## Options
 
 | Key | Type | Description | Default | Allowed Values |
 |-----|------|-------------|---------|----------------|
-| `style` | string | Visual style name for gauge rendering or empty for automatic fitness-based selection | gauges-default | any valid string (style names or empty for auto) |
-| `shape` | string | Default gauge shape used when the payload does not override it per individual gauge | auto | auto, linear, ring, arc, pie |
-| `show_labels` | bool | Render labels above each gauge tile showing the gauge name text for identification | true | true, false |
-| `label_tier` | string | Font tier used for gauge labels controlling text size relative to gauge tile height | normal | auto, small, normal, large, fullsize |
-| `accent` | string | Named accent color for gauge fill indicators providing visual theming on color panels | cyan | amber, cyan, emerald, green, red, white, none |
-| `default_min` | float | Default minimum value used when a gauge payload omits the min field boundary specification | 0 | any valid float |
-| `default_max` | float | Default maximum value used when a gauge payload omits the max field boundary specification | 100 | any valid float |
-| `columns` | int | Explicit gauge grid columns for layout, or 0 for automatic column count based on panel width | 0 | any valid int (0 for auto) |
-| `rows` | int | Explicit gauge grid rows for layout, or 0 for automatic row count based on panel height | 0 | any valid int (0 for auto) |
-| `tile_gap_px` | int | Gap between gauge tiles in pixels controlling visual spacing between adjacent gauge widgets | 1 | any valid int |
-| `padding_pct` | int | Layout inset percentage applied to the panel reducing the drawable area from panel edges | 0 | any valid int (0–50) |
-
-## Policy Fields
-
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `style` | string | gauges-default | Visual style name, or empty for automatic selection |
-| `shape` | string | auto | Default gauge shape (`auto`, `linear`, `ring`, `arc`, `pie`) |
-| `show_labels` | bool | true | Render a label above each gauge tile |
-| `label_tier` | string | normal | Font tier used for labels |
-| `accent` | string | cyan | Accent color for fills |
-| `default_min` | float | 0 | Default minimum when a payload omits `min` |
-| `default_max` | float | 100 | Default maximum when a payload omits `max` |
-| `columns` | int | 0 | Explicit grid columns, or 0 for auto |
-| `rows` | int | 0 | Explicit grid rows, or 0 for auto |
-| `tile_gap_px` | int | 1 | Pixel gap between gauge tiles |
-| `padding_pct` | int | 0 | Layout inset percentage |
+| `type` | string | Gauge type used when a gauge's payload names none | linear | linear, vlinear, segmented, ring, arc, pie, readout, led, sparkline |
+| `show_labels` | bool | Draw each gauge's label | true | true, false |
+| `show_values` | bool | Draw each gauge's number, with its unit | true | true, false |
+| `label_tier` | string | Largest font tier for labels; auto lets the style choose | auto | auto, small, normal, large, huge, colossal, full |
+| `accent` | string | Fill color of a gauge that names none | green | cyan, green, amber, red, white, none |
+| `default_min` | float | Range minimum of a gauge that names none | 0 | any number |
+| `default_max` | float | Range maximum of a gauge that names none | 100 | any number above `default_min` |
+| `columns` | int | Grid columns, or 0 to let the layout choose | 0 | 0 to 64 |
+| `rows` | int | Grid rows, or 0 to let the layout choose | 0 | 0 to 64 |
+| `tile_gap_px` | int | Gap between gauge tiles in pixels | 1 | 0 to 32 |
+| `padding_pct` | int | Inset of the grid from the panel edges, as a percentage | 0 | 0 to 25 |
+| `stale_after_s` | int | Seconds a gauge may go without a push before it is marked stale; 0 never does | 0 | 0 or more |
 
 ## CLI Examples
 
-Show a single gauge from a plain number:
+A greenhouse node, with a warning when the soil dries out and when the air runs hot:
 
 ```sh
-cyberhudctl display gauges set 72
+cyberhudctl display gauges set '[{"label":"Air","type":"ring","value":27.5,"max":50,"unit":"C","warn":32,"crit":38},{"label":"Soil","type":"linear","value":27,"unit":"%","warn_low":30,"crit_low":15},{"label":"pH","type":"readout","value":7.2,"max":14}]'
 ```
 
-Push a home server status payload:
+A solar and battery shed, as rings:
 
 ```sh
-cyberhudctl display gauges set '{"gauges":[{"label":"CPU","value":42,"min":0,"max":100},{"label":"RAM","value":73,"min":0,"max":100},{"label":"Disk","value":81,"min":0,"max":100}]}'
+cyberhudctl display gauges type=ring
+cyberhudctl display gauges set '[{"label":"Panel","value":330,"max":600,"unit":"W"},{"label":"Battery","value":24,"unit":"%","warn_low":30,"crit_low":15},{"label":"Inverter","value":18,"unit":"%"}]'
 ```
 
-Render a battery monitor with rings instead of bars:
+A bench power supply, each gauge a different type:
 
 ```sh
-cyberhudctl display gauges shape=ring show_labels=true accent=green
-cyberhudctl display gauges set '{"gauges":[{"label":"Battery","value":64,"min":0,"max":100},{"label":"Load","value":18,"min":0,"max":100}]}'
+cyberhudctl display gauges set '[{"label":"Volts","type":"readout","value":11.98,"max":30,"unit":"V"},{"label":"Amps","type":"arc","value":1.4,"max":5,"unit":"A","warn":4,"crit":4.8},{"label":"Output","type":"led","value":1,"max":1,"status":"ON"},{"label":"Heatsink","type":"segmented","value":46,"max":100,"unit":"C","warn":70,"crit":85}]'
 ```
 
-Use a compact 2-column layout for a small TFT panel:
+A microcontroller that pushes each reading as it changes, with the panel flagging a sensor that goes quiet for a minute:
 
 ```sh
-cyberhudctl display gauges columns=2 tile_gap_px=2 padding_pct=2
+cyberhudctl display gauges stale_after_s=60
+cyberhudctl display gauges update '{"label":"Freezer","type":"readout","value":-18.5,"min":-30,"max":10,"unit":"C","warn":-10}'
+cyberhudctl display gauges update '{"label":"Light","type":"sparkline","value":640,"max":1000,"unit":" lx"}'
 ```
 
-Hide labels for a very small panel:
+Two columns on a small panel:
+
+```sh
+cyberhudctl display gauges columns=2 tile_gap_px=2
+```
+
+Labels off, for a very small panel:
 
 ```sh
 cyberhudctl display gauges show_labels=false
 ```
 
-Drive a 3D printer dashboard from your own script:
-
-```sh
-cyberhudctl display gauges set '{"gauges":[{"label":"Progress","value":18,"min":0,"max":100},{"label":"Nozzle","value":204,"min":0,"max":260},{"label":"Bed","value":58,"min":0,"max":110}]}'
-```
-
-## Payload Examples
-
-Single-value payload:
-
-```json
-42
-```
-
-Object payload:
-
-```json
-{"label":"CPU","value":42,"min":0,"max":100}
-```
-
-Multi-gauge payload:
-
-```json
-{
-  "gauges": [
-    {"label":"CPU","value":42,"min":0,"max":100},
-    {"label":"RAM","value":73,"min":0,"max":100},
-    {"label":"Disk","value":81,"min":0,"max":100}
-  ]
-}
-```
-
-## Practical Notes
-
-- Values outside the configured range are clamped before rendering.
-- Empty or malformed payloads fall back to a compact placeholder instead of crashing.
-- The first registered style is the default; specific panels can still resolve a better fit automatically.
-
 ## Panel Compatibility
 
-The gauges mode is non-interactive and renders on all six panel capability classes without requiring buttons or any minimum resolution. The mode uses a multi-style registry that automatically selects a style variant tuned for each panel type.
+The gauges mode is non-interactive and renders on all six panel capability classes without requiring buttons or any minimum resolution. It has a style for each panel capability and size, so the mode fits the panel it is on.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED | Fully supported — normal label tier, standard tile gap rendering |
-| MonoSlow | Slow-refresh monochrome | Fully supported — labels use small tier to conserve vertical space on slow-refresh displays |
-| GrayscaleFast | Fast-refresh grayscale | Fully supported — normal label tier, full grayscale fill rendering |
-| GrayscaleSlow | Slow-refresh grayscale | Fully supported — labels use small tier, static output avoids unnecessary redraws |
-| ColorFast | Fast-refresh color TFT | Fully supported — accent color applied to gauge fills, normal label tier |
-| ColorSlow | Slow-refresh color | Fully supported — accent color applied, labels use small tier for compact layout |
+| Capability | Behavior |
+|---|---|
+| ColorFast, ColorSlow | The accent colors the fill and the number. Warning turns them amber and critical turns them red. A stale gauge is dimmed. |
+| GrayscaleFast, GrayscaleSlow | Gauges draw in white over a dark track. Warning and critical show as ticks and a leading `!` or `!!`. |
+| MonoFast, MonoSlow | Gauges draw in white. Bars get an outline so the empty part shows, and rings and arcs show their fill only. Warning and critical show as ticks and a leading `!` or `!!`. |
 
-On slow-refresh panels (MonoSlow, GrayscaleSlow, ColorSlow) the label font tier defaults to small to keep gauge tiles compact and reduce vertical overflow. The accent color option only produces visible color differences on color-capable panels (ColorFast, ColorSlow); monochrome and grayscale panels render fills in their native foreground color.
+On slow-refresh panels the mode draws the settled frame. Nothing in it animates.
 
 ## Related Pages
 

@@ -28,6 +28,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -59,9 +60,7 @@ func init() {
 		ID:         "ssd1325",
 		Title:      "SSD1325",
 		Summary:    "SPI 4-bit grayscale OLED controller used by 128x64 white OLED graphic modules.",
-		Monochrome: false,
-		ColorDepth: driver.DepthGray,
-		Capability: textlayout.CapGrayscaleFast,
+		Capability: panelcap.GrayscaleFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels.", Default: "128"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "64"},
@@ -121,7 +120,6 @@ func (d *Dev) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: true, SupportsHorizontalScroll: true, SupportsAutoScroll: true,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapGrayscaleFast,
 		DefaultTickerDirection: textlayout.TickerDirectionVertical, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
@@ -187,10 +185,10 @@ func (d *Dev) init() error {
 	}{
 		{cmdDisplayOff, nil},
 		{cmdSetClock, []byte{0xF1}},
-		{cmdSetMultiplex, []byte{0x3F}},  // 64 rows
-		{cmdSetOffset, []byte{0x4C}},     // display offset
+		{cmdSetMultiplex, []byte{0x3F}}, // 64 rows
+		{cmdSetOffset, []byte{0x4C}},    // display offset
 		{cmdSetStartLine, []byte{0x00}},
-		{cmdSetRemap, []byte{0x56}},      // column/nibble remap for this module
+		{cmdSetRemap, []byte{0x56}}, // column/nibble remap for this module
 		{cmdSetContrast, []byte{0x7F}},
 		{cmdMasterCurrent, []byte{0x0F}},
 		{cmdSetPhaseLen, []byte{0x21}},

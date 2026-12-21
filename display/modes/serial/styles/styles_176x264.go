@@ -1,6 +1,6 @@
 package styles
 
-// Serial style declarations for 176x264 panels (e-paper, portrait).
+// Serial style declarations for 176x264 slow panels (portrait).
 
 var (
 	MonoSlow176x264Style      = monoSlowStyle(176, 264)

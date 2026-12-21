@@ -9,7 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// NeonStreet is a rain-slicked street at night: neon signs buzzing and
+// Scene is the neonstreet scene, a rain-slicked street at night: neon signs buzzing and
 // stuttering over dark shopfronts, their light smeared across the wet road,
 // rain falling, ripples spreading, a lone figure under an umbrella.
 var Scene = kit.Scene{
@@ -51,7 +51,7 @@ func drawNeonStreet(c *kit.Canvas) {
 		kit.Box(c.Fore, image.Rect(x, y, x+sw, y+sh), th*2, lit)
 		if !c.Small() {
 			name := street[i]
-			t := kit.TypeForCols(len(name), sw-th*6, max(8, sh-th*6))
+			t := c.TypeForCols(len(name), sw-th*6, max(8, sh-th*6))
 			kit.TextC(c.Fore, t, name, x+sw/2, y+(sh-t.H())/2, lit)
 		}
 		// A support bracket and the spill of light on the wall beneath.

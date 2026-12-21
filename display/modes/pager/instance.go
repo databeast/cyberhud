@@ -4,13 +4,12 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/modes/pager/source"
 	"github.com/databeast/cyberhud/display/modes/pager/styles"
-	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
@@ -23,19 +22,20 @@ func init() {
 		Scope:    "any",
 		Summary:  "Tails a file, pipe, or socket with scrolling, typing, or page transitions.",
 		Order:    90,
-		Options:  append(source.Policy{}.Options(), catalog.OptionDefinition{Key: "style", Type: "string", Summary: "Visual style name or empty for default.", Default: "", Allowed: pagerRegistry.RegisteredNames()}),
+		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }
 
 // maxTickElapsed caps smooth-scroll advancement after a long pause.
 const maxTickElapsed = 80 * time.Millisecond
 
-// instance implements displaymodes.ModeInstance for the pager mode.
+// instance implements modeapi.ModeInstance for the pager mode.
 //
 // It owns the previous frame's instant (lastTick) and the surface classification
 // from the previous pass (lastSurface); both are mode state, not layout. The
 // embedded PanelHints and RegionClock supply this instance's own Region hints
-// and animation clock, injected by Region.SetMode before Activate.
+// and animation clock, taken from the Env at construction.
 type instance struct {
 	displaymodes.PanelHints
 	displaymodes.RegionClock
@@ -47,8 +47,8 @@ type instance struct {
 	smooth           *source.SmoothScrollState
 }
 
-func newInstance() displaymodes.ModeInstance {
-	return &instance{}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{PanelHints: displaymodes.NewPanelHints(env), RegionClock: displaymodes.NewRegionClock(env)}
 }
 
 func (i *instance) ID() string { return "pager" }
@@ -64,8 +64,7 @@ func (i *instance) Activate() {
 
 	hints, _ := i.Hints()
 	sc := source.ClassifySurface(hints)
-	s, _ := resolveStyle(hints, pol)
-	pres := styles.PresentationOf(s)
+	pres := styles.PresentationOf(resolveStyle(hints, pol).Style)
 	i.lastSurface = sc
 	i.lastPresentation = pres
 	i.lastTick = time.Time{}
@@ -87,20 +86,18 @@ func (i *instance) Deactivate() {
 	source.ClearActiveReader()
 }
 
-func (i *instance) ActionHandler() action.Handler { return nil }
-
 // BuildView advances the per-frame clock to compute elapsed time, then delegates
 // to buildView, which owns all pager logic and dispatches through the registry.
 func (i *instance) BuildView() style.ViewData {
 	hints, ok := i.Hints()
 	if !ok {
-		return style.ViewData{Items: []string{"[pager] no panel hints available"}}
+		return style.PlainText("[pager] no panel hints available")
 	}
 
 	// Resolve the style first: its sub-style decides which animation runs.
 	pol := GetPolicy()
-	s, reason := resolveStyle(hints, pol)
-	pres := styles.PresentationOf(s)
+	res := resolveStyle(hints, pol)
+	pres := styles.PresentationOf(res.Style)
 
 	// Swap animation strategy if the panel's classification or the resolved
 	// sub-style changed since the last pass, without discarding buffered
@@ -124,11 +121,7 @@ func (i *instance) BuildView() style.ViewData {
 	}
 	i.lastTick = now
 
-	return buildView(hints, pol, s, reason, elapsed, i.anim())
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return renderCacheKey(i.anim())
+	return buildView(hints, pol, res, elapsed, i.anim())
 }
 
 // anim bundles the instance-owned animation state for the render path.
@@ -156,10 +149,10 @@ func (i *instance) installStrategy(sc source.SurfaceClass, pres source.Presentat
 		default:
 			source.SetActiveScroll(source.NewScrollState(pol.ScrollSpeed))
 		}
-		region.RegisterTickRate("pager", tickProvider{})
+		modeapi.RegisterTickRate("pager", tickProvider{})
 	case source.SurfaceSlow:
 		source.SetActiveScroll(nil)
-		layout := source.ComputeLayout(style.NewStyleContext(hints))
-		source.SetActivePage(source.NewPageState(layout.VisibleRows, pol.LineTimeMS))
+		layout := source.ComputeLayout(style.NewStyleContext(hints, style.NoDecor()))
+		source.SetActivePage(source.NewPageState(layout.VisibleRows, pol.LineTime))
 	}
 }

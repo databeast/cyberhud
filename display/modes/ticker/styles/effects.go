@@ -12,12 +12,6 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// isColorFast returns true when the panel supports full-color fast refresh.
-func isColorFast(hints textlayout.TextHints) bool {
-	return hints.Capability == textlayout.CapColorFast
-}
-
-
 // buildGlowBackground creates a panel-bounds *image.RGBA filled with a linear
 // gradient from the dimmed accent color at the top to black at the bottom.
 func buildGlowBackground(width, height int, accent color.RGBA) widgets.Sprite {
@@ -38,17 +32,16 @@ func buildGlowBackground(width, height int, accent color.RGBA) widgets.Sprite {
 	}
 
 	return widgets.Sprite{
-		Image:    img,
-		Position: image.Point{X: 0, Y: 0},
-		Bounds:   image.Rect(0, 0, width, height),
-		Label:    "color-glow-bg",
+		Image: img,
+		Place: widgets.Scaled(image.Rect(0, 0, width, height)),
+		Label: "color-glow-bg",
 	}
 }
 
 // buildGlowSprites creates one glow sprite per visible text line.
-// Each glow sprite is an *image.RGBA rectangle extending at least 1px
-// beyond the text glyph bounds in all directions, filled with the accent
-// color at reduced opacity (alpha ~100).
+// Each glow sprite is an *image.RGBA rectangle starting at the left edge of the
+// panel and reaching 2px beyond the line's text width and row height, filled
+// with the accent color at reduced opacity (alpha 100).
 func buildGlowSprites(formatted []source.FormattedLine, hints textlayout.TextHints, offsetY layout.TTYY, accent color.RGBA) []widgets.Sprite {
 	if len(formatted) == 0 {
 		return nil
@@ -106,9 +99,9 @@ func buildGlowSprites(formatted []source.FormattedLine, hints textlayout.TextHin
 			}
 
 			sprites = append(sprites, widgets.Sprite{
-				Image:    img,
-				Position: image.Point{X: glowX, Y: glowY},
-				Label:    fmt.Sprintf("color-glow-line-%d", i),
+				Image: img,
+				Place: widgets.At(image.Point{X: glowX, Y: glowY}),
+				Label: fmt.Sprintf("color-glow-line-%d", i),
 			})
 		}
 

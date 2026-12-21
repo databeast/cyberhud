@@ -1,5 +1,5 @@
 // Command pngstat reports content statistics for snapshot PNGs.
-// Temporary diagnostic used to measure whether rendered frames contain text.
+// It is a diagnostic for checking whether rendered frames contain text.
 package main
 
 import (

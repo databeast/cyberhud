@@ -2,47 +2,33 @@ package system
 
 import (
 	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/widgets/icons"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
 	displaymodes.RegisterFactory("system", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the system mode.
-type instance struct{}
+// instance implements modeapi.ModeInstance for the system mode.
+type instance struct{ displaymodes.PanelHints }
 
-func newInstance() displaymodes.ModeInstance {
-	return &instance{}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{PanelHints: displaymodes.NewPanelHints(env)}
 }
 
-func (i *instance) ID() string                    { return "system" }
-func (i *instance) Activate()                     {} // system has no background work
-func (i *instance) Deactivate()                   {} // system has no background work
-func (i *instance) ActionHandler() action.Handler { return Handler{} }
+func (i *instance) ID() string  { return "system" }
+func (i *instance) Activate()   {} // system has no background work
+func (i *instance) Deactivate() {} // system has no background work
 
 func (i *instance) BuildView() style.ViewData {
-	hints, ok := modehints.Current()
+	hints, ok := i.Hints()
 	if !ok {
-		return style.ViewData{Items: []string{"error"}}
+		return style.PlainText("error")
 	}
-	view := BuildView(hints, icons.Get)
-	state := style.ViewData{
-		Items: view.Items,
-
-		Sprites:     view.Sprites,
-		StyleReport: view.StyleReport,
-	}
-
-	return state
-}
-
-func (i *instance) RenderCacheKey() uint32 {
-	return RenderCacheKey()
+	return BuildView(hints, icons.Get)
 }
 
 func init() {
@@ -52,15 +38,7 @@ func init() {
 		Category: "System",
 		Summary:  "Host, uptime, and IP address information.",
 		Order:    50,
-		Options: []catalog.OptionDefinition{
-			{Key: "style", Type: "string", Summary: "Visual presentation style.", Default: "", Allowed: systemRegistry.RegisteredNames()},
-			{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
-		},
-	})
-	catalog.RegisterCommand(catalog.CommandDefinition{
-		Verb:    "system",
-		Summary: "Query or set system display options.",
-		Usage:   "system [style=<name>] [font=<auto|font-id>]",
-		Handle:  HandleCommand,
+		Options:  policy.Options(),
+		Actions:  actions,
 	})
 }

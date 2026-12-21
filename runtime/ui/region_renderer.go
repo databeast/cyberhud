@@ -10,9 +10,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/databeast/cyberhud/display/border"
-	"github.com/databeast/cyberhud/display/coordinator"
 	"github.com/databeast/cyberhud/display/decorations"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
+	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -21,36 +20,88 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
-	"github.com/databeast/cyberhud/display/surface/tierselect"
 	"github.com/databeast/cyberhud/display/wallpaper"
 	"github.com/databeast/cyberhud/display/widgets"
+	"github.com/databeast/cyberhud/hardware/panelcap"
+	hostport "github.com/databeast/cyberhud/runtime"
 )
-
-// defaultFontFamily is the family preference used when a declared tier is absent
-// from the region's catalog and must be resolved through tierselect.
-const defaultFontFamily = "spleen"
 
 // RegionRenderer implements region.Renderer. It renders a region's content by
 // calling the Region's active ModeInstance directly.
 type RegionRenderer struct {
-	monochrome  bool
-	warnings    []string
-	inputMapper InputMapper
+	// host reports a shutdown under way, for the shutdown takeover. Nil
+	// disables it.
+	host         hostport.HostLifecycle
+	shutdownMode modeapi.ModeID // the mode the takeover switches to
+	// takeoverFailed records regions whose shutdown takeover failed, so it is
+	// tried and logged once. Touched only on the render goroutine.
+	takeoverFailed map[*region.Region]bool
 
-	// modeState is the shared coordinator.State that tracks the desired mode per panel.
-	// When non-nil, syncMode detects external mode changes (from console commands)
-	// and calls Region.SetMode to activate the new mode instance.
-	modeState *coordinator.State
+	// styleLog is the last mode:style logged per region name.
+	styleLog sync.Map
+	// logf receives the renderer's log lines; log.Printf by default.
+	logf func(format string, args ...any)
 
 	// decor holds each region's decoration state across frames.
 	decorMu sync.Mutex
 	decor   map[*region.Region]*regionDecor
+	// reservedLogged records, per region, the sprite labels already logged
+	// for a reserved depth. Guarded by decorMu.
+	reservedLogged map[*region.Region]map[string]bool
+}
+
+// dropReservedSprites returns the style's sprites without those at depths
+// reserved for the framework's decorations, logging each offending sprite
+// once per region and label. The slice belongs to the mode, which may hand
+// the same one back every frame, so it is never modified: a clean view is
+// returned as it is, and only a view with a reserved sprite is copied.
+func (rr *RegionRenderer) dropReservedSprites(r *region.Region, mode, style string, sprites []widgets.Sprite) []widgets.Sprite {
+	var kept []widgets.Sprite // nil until the first reserved sprite
+	for i, s := range sprites {
+		if !s.Z.Reserved() {
+			if kept != nil {
+				kept = append(kept, s)
+			}
+			continue
+		}
+		if kept == nil {
+			kept = make([]widgets.Sprite, i, len(sprites)-1)
+			copy(kept, sprites[:i])
+		}
+		if rr.firstReservedLog(r, s.Label) {
+			rr.logf("sprite: region=%s mode=%s style=%s label=%q dropped: depth %d is reserved for framework decorations",
+				r.Name(), mode, style, s.Label, s.Z)
+		}
+	}
+	if kept == nil {
+		return sprites
+	}
+	return kept
+}
+
+// firstReservedLog reports whether label is new for r, and records it.
+func (rr *RegionRenderer) firstReservedLog(r *region.Region, label string) bool {
+	rr.decorMu.Lock()
+	defer rr.decorMu.Unlock()
+	if rr.reservedLogged == nil {
+		rr.reservedLogged = map[*region.Region]map[string]bool{}
+	}
+	seen := rr.reservedLogged[r]
+	if seen == nil {
+		seen = map[string]bool{}
+		rr.reservedLogged[r] = seen
+	}
+	if seen[label] {
+		return false
+	}
+	seen[label] = true
+	return true
 }
 
 // regionDecor is one region's decoration state: the live border frame, and
 // the mode instance and instant it last drew for.
 type regionDecor struct {
-	inst   region.ModeInstance
+	inst   modeapi.ModeInstance
 	last   time.Time
 	border border.Decorator
 }
@@ -61,10 +112,10 @@ const maxDecorStep = 100 * time.Millisecond
 
 // decorate adds the active mode's decorations to the view's sprites, at their
 // reserved depths: the wallpaper at the very bottom, the border frame above it
-// (background) or above everything (foreground). Each decoration resolves
-// against the style's defaults the view carries (nil for a view built without
-// style dispatch) and the mode's settings and defaults.
-func (rr *RegionRenderer) decorate(r *region.Region, inst region.ModeInstance, v *style.ViewData) {
+// (background) or above everything (foreground). They are the decorations
+// the view's style was built with, or for a view built without a style, the
+// mode's own settings and defaults.
+func (rr *RegionRenderer) decorate(r *region.Region, inst modeapi.ModeInstance, v *style.ViewData) {
 	panel := decorations.PanelFor(r.TextHints())
 
 	rr.decorMu.Lock()
@@ -96,27 +147,51 @@ func (rr *RegionRenderer) decorate(r *region.Region, inst region.ModeInstance, v
 	}
 	rd.last = now
 
-	b := border.Resolve(inst.ID(), v.Decor.For(border.Name), panel)
-	v.Sprites = border.Place(v.Sprites, rd.border.Sprite(b, panel, v.Accent, elapsed))
+	// The decorations the style was built with; a view built without a style
+	// gets the mode's own.
+	var d style.Decor
+	if v.Decor != nil {
+		d = *v.Decor
+	} else {
+		d = style.ResolveDecor(modeapi.ModeID(inst.ID()), nil, r.TextHints())
+	}
 
-	w := wallpaper.Resolve(inst.ID(), v.Decor.For(wallpaper.Name), panel)
-	v.Sprites = wallpaper.Place(v.Sprites, wallpaper.Sprites(w, panel, v.Accent, now))
+	// No accent is the zero color, which the decorations draw white.
+	accent := v.Accent.Or(color.RGBA{})
+	v.Sprites = border.Place(v.Sprites, rd.border.Sprite(d.Border, panel, accent, elapsed))
+	v.Sprites = wallpaper.Place(v.Sprites, wallpaper.Sprites(d.Wallpaper, panel, accent, now))
+}
+
+// Forget drops the decoration state kept for r. The render loop calls it for
+// each region a layout replacement removes, so the map does not grow with
+// every layout change. It implements region.RegionForgetter.
+func (rr *RegionRenderer) Forget(r *region.Region) {
+	rr.decorMu.Lock()
+	delete(rr.decor, r)
+	delete(rr.reservedLogged, r)
+	rr.decorMu.Unlock()
 }
 
 // RegionRendererOption configures a RegionRenderer at construction time.
 type RegionRendererOption func(*RegionRenderer)
 
-// WithRendererModeState injects the coordinator mode state for mode synchronization.
-func WithRendererModeState(ms *coordinator.State) RegionRendererOption {
-	return func(rr *RegionRenderer) { rr.modeState = ms }
+// WithShutdownTakeover makes every region show mode while h reports the host
+// shutting down.
+func WithShutdownTakeover(h hostport.HostLifecycle, mode modeapi.ModeID) RegionRendererOption {
+	return func(rr *RegionRenderer) { rr.host, rr.shutdownMode = h, mode }
+}
+
+// WithLogf sends the renderer's log lines (style selection) to logf instead
+// of the standard logger. The snapshot harness passes t.Logf, so a render's
+// lines belong to its test and print only when it fails or runs verbose.
+func WithLogf(logf func(format string, args ...any)) RegionRendererOption {
+	return func(rr *RegionRenderer) { rr.logf = logf }
 }
 
 // NewRegionRenderer creates a RegionRenderer with the given configuration.
-func NewRegionRenderer(monochrome bool, warnings []string, inputMapper InputMapper, opts ...RegionRendererOption) *RegionRenderer {
+func NewRegionRenderer(opts ...RegionRendererOption) *RegionRenderer {
 	rr := &RegionRenderer{
-		monochrome:  monochrome,
-		warnings:    warnings,
-		inputMapper: inputMapper,
+		logf: log.Printf,
 	}
 	for _, opt := range opts {
 		opt(rr)
@@ -125,33 +200,20 @@ func NewRegionRenderer(monochrome bool, warnings []string, inputMapper InputMapp
 }
 
 // Render implements region.Renderer. It renders the current frame for the given
-// Region by calling the active ModeInstance's BuildView directly.
-// If no instance is active (nil), the region is skipped unless syncMode can
-// bootstrap it from coordinator.State.
-func (rr *RegionRenderer) Render(r *region.Region) error {
+// Region by calling the active ModeInstance's BuildView directly. A region with
+// no instance is skipped; the render loop activates each region's mode before
+// its first frame.
+func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error {
 	// Fix this frame's animation instant before anything reads it. This
-	// precedes syncMode so a mode activated by a switch this pass records its
-	// start at the same instant its first view is built at.
+	// precedes the takeover so a mode activated by a switch this pass records
+	// its start at the same instant its first view is built at.
 	r.Clock().BeginFrame()
 
-	// Sync mode from coordinator.State — detect external mode changes and switch
-	// to the new mode instance if needed.
-	rr.syncMode(r)
+	rr.takeOver(r, lc)
 
 	inst := r.Instance()
 	if inst == nil {
-		// Bootstrap: region has a mode string but no instance yet (initial allocation
-		// only sets the mode field without constructing a ModeInstance). Trigger
-		// SetMode to construct and activate the instance.
-		if mode := r.CurrentMode(); mode != "" {
-			if err := r.SetMode(mode); err != nil {
-				return nil // can't construct, skip
-			}
-			inst = r.Instance()
-		}
-		if inst == nil {
-			return nil // no mode active, skip
-		}
+		return nil
 	}
 
 	surf := r.Surface()
@@ -163,52 +225,49 @@ func (rr *RegionRenderer) Render(r *region.Region) error {
 
 	// Build the frame.
 	//
-	// This used to be followed by a conditional second BuildView call, guarded on
-	// the renderer's own row budget differing from the item count, with the stated
-	// intent of "re-requesting with the correct maxVisible". It was vestigial: the
-	// ModeInstance.BuildView signature takes no arguments, so the mode has no way to
-	// observe a row budget and the second call could only return the same view as
-	// the first. The row budget now travels the other way, from the style to the
+	// BuildView is called once per frame. It takes no arguments, so a mode cannot
+	// observe a renderer row budget and a second call could only return the same
+	// view. The row budget travels the other way, from the style to the
 	// renderer, as ViewData.VisibleCount.
 	v := inst.BuildView()
+
+	// Depths at the extremes of the range belong to the framework's
+	// decorations, added below; a style's sprite there is dropped.
+	v.Sprites = rr.dropReservedSprites(r, inst.ID(), v.StyleReport.Name, v.Sprites)
 
 	// The framework's decorations (wallpaper, border frame), configured per
 	// mode by the wallpaper_* and border_* keys.
 	rr.decorate(r, inst, &v)
 
 	// Log style selection (deduplicated — only emits on change).
-	displaymodes.LogStyleSelection(r.Name(), inst.ID(), v.StyleReport)
+	rr.logStyleSelection(r.Name(), inst.ID(), v.StyleReport)
 
-	// Resolve per-row tier intent into concrete font IDs. Modes declare Tiers;
-	// this is the single place those become fonts, so no mode needs its own
-	// resolveFont step.
-	resolveTierFonts(&v, r.TextHints().Catalog)
+	// The text block, as the per-row data the draw path reads.
+	rv := rowsOf(v)
 
 	// Establish the baseline face before drawing, then let per-row IDs override it.
 	//
-	// This pairs with region.applyBaselineGlyphMetrics, which reports the same
-	// catalog entry's metrics as hints.GlyphAdvance/RowHeight. A mode that measures
-	// with those hints and emits no per-row font IDs must be drawn with the face
-	// those metrics describe, or it measures with one font and is drawn with another.
-	// Without this the surface would keep font.Default() (spleen-5x8) regardless of
-	// what the region advertised.
+	// The baseline face is the catalog's normal tier (TextHints.Baseline). A mode
+	// that measures with the baseline metrics and emits no per-row font IDs must be
+	// drawn with the face those metrics describe, or it measures with one font and
+	// is drawn with another. Without this the surface would keep font.Default()
+	// (spleen-5x8) regardless of what the catalog selected.
 	rr.setBaselineFont(surf, r.TextHints())
 
-	if len(v.FontIDs) > 0 {
-		rr.setFont(surf, v.FontIDs[0])
+	if len(rv.FontIDs) > 0 {
+		rr.setFont(surf, rv.FontIDs[0])
 	}
 
 	// Construct a LayoutCalculator for content positioning from the Region's
 	// TextHints, using the same padding the style laid out against.
 	//
-	// The padding must match. This previously hardcoded PaddingPct: 0 while styles
-	// obtain their calculator from StyleContext.Layout(pct) with a padding of their
-	// choosing. Any style passing a non-zero padding centred its rows against a
-	// narrower content width than the renderer then drew into, so its text sat off
-	// centre by the inset. Clock happens to pass 0, which is why the disagreement
-	// went unnoticed; ViewData.PaddingPct now carries the value so it cannot.
+	// The padding must match. Styles obtain their calculator from
+	// StyleContext.Layout(pct) with a padding of their choosing. A renderer
+	// bridge with a different padding would draw into a different content width
+	// than the style centred its rows against, so the text would sit off centre
+	// by the inset. TextBlock.PaddingPct carries the style's value here.
 	bridge := layout.NewLayoutBridge(r.TextHints(), layout.BridgeConfig{
-		PaddingPct: v.PaddingPct,
+		PaddingPct: rv.PaddingPct,
 	})
 
 	// Best-effort text fit: for views with no explicit tier or font declarations,
@@ -216,15 +275,15 @@ func (rr *RegionRenderer) Render(r *region.Region) error {
 	// the content width. Without this, bare-string rows always render at the
 	// baseline (TierNormal), which on high-PPI small panels resolves to a
 	// physically-sized font that may be far too wide for the pixel budget.
-	resolveTextFitFonts(&v, r.TextHints().Catalog, bridge.AvailableContentWidth())
+	resolveTextFitFonts(&rv, r.TextHints().Catalog, bridge.AvailableContentWidth())
 
 	// Compositing depth. The text/cell plane is the fixed datum, drawn at depth 0.
 	// Sprites are drawn in ascending Z order around it: anything with Z < 0 sinks
 	// beneath the text (a full-panel gradient or backdrop), everything else (the
-	// default Z: 0 included) draws on top of it. Splitting the sprite list here —
-	// rather than the former unconditional "text, then all sprites" — is what lets
-	// a style put a backdrop behind text with a single Z: -1, instead of silently
-	// burying the text under an opaque full-panel sprite.
+	// default Z: 0 included) draws on top of it. Splitting the sprite list here,
+	// instead of drawing the text and then every sprite, is what lets a style put
+	// a backdrop behind text with a single Z: -1 rather than silently burying the
+	// text under an opaque full-panel sprite.
 	below, above := splitSpritesByDepth(v.Sprites)
 
 	// Below-text sprites first, so the text plane lands on top of them.
@@ -233,15 +292,18 @@ func (rr *RegionRenderer) Render(r *region.Region) error {
 	// A navigable list is windowed and cursor-highlighted; everything else is a
 	// centred static block. The distinction is derived from the view's own
 	// navigation state, not a separate flag — see ViewData.IsNavigable.
+	// What the region's own screen can show decides highlight contrast and how
+	// fades are drawn, so each region of a mixed panel draws for its screen.
+	capability := r.TextHints().Capability
 	if v.IsNavigable() {
-		rr.renderItems(surf, v, bridge)
+		rr.renderItems(surf, rv, bridge, capability)
 	} else {
-		rr.renderStaticItems(surf, v, bridge)
+		rr.renderStaticItems(surf, rv, bridge, capability)
 	}
 
 	// Sprites are positioned in absolute panel coordinates by the style, not relative
 	// to the text content area. That is deliberate — sprite placement is intentionally
-	// freeform, and widgets frequently want to sit outside the text insets (the clock's
+	// freeform, and widgets frequently want to sit outside the text insets (the framework's
 	// border frame hugs the panel edge). Do not route Sprite bounds through the
 	// LayoutCalculator.
 	//
@@ -251,63 +313,8 @@ func (rr *RegionRenderer) Render(r *region.Region) error {
 	return nil
 }
 
-// resolveTierFonts populates v.FontIDs from v.Tiers using the region's tier
-// catalog.
-//
-// This is the single place in the display system where tier intent becomes a
-// concrete font. Modes declare ViewData.Tiers and nothing else; putting the
-// resolution here means it cannot be forgotten per-mode, which is exactly what
-// happened before it existed — every mode was expected to do this privately, none
-// did, and so every row rendered in the surface's default 5x8 face no matter what
-// tier the catalog had chosen.
-//
-// Each tier resolves to its catalog entry's own FontID. This is the important
-// detail: it is the same face whose metrics the style used to compute LineOffsets,
-// RowHeights and OffsetY (via StyleContext.Entry, which reads the same entry). Any
-// other resolution strategy — re-running a family-based search, say — can return a
-// different face with a different advance, and the style's centring silently drifts.
-// Layout and drawing must agree on one face.
-//
-// No-ops when the mode resolved fonts itself, when no tiers were declared, or when
-// the region has no catalog. In the last case the surface keeps its current face,
-// whose metrics Catalog.Entry also reports, so style and renderer still agree.
-func resolveTierFonts(v *style.ViewData, catalog tiercatalog.Catalog) {
-	if len(v.Tiers) == 0 || len(v.FontIDs) > 0 {
-		return
-	}
-	if catalog.PixelWidth() == 0 {
-		return
-	}
-
-	fontIDs := make([]string, len(v.Tiers))
-	for i, tier := range v.Tiers {
-		if entry := catalog.Entry(tier); entry.FontID != "" {
-			fontIDs[i] = entry.FontID
-			continue
-		}
-		// Catalog.Entry only yields an empty FontID when the font registry is
-		// empty. TrySelect is used rather than tierselect.Select because this runs
-		// once per row per frame: Select panics on an unresolvable request, and a
-		// mode emitting an unrecognized tier string should degrade visibly rather
-		// than terminate the render loop.
-		face, reason := tierselect.TrySelect(catalog, tierselect.Request{
-			Family: defaultFontFamily,
-			Tier:   tier,
-		})
-		if face == nil {
-			logTierFallbackOnce(reason)
-			continue
-		}
-		if reason != "" {
-			logTierFallbackOnce(reason)
-		}
-		fontIDs[i] = face.ID()
-	}
-	v.FontIDs = fontIDs
-}
-
-// resolveTextFitFonts is the renderer's best-effort fallback for ViewData rows
-// that carry no explicit tier or font declaration. For each row it selects the
+// resolveTextFitFonts is the renderer's best-effort fallback for rows that
+// carry no font of their own. For each row it selects the
 // largest tier whose glyph advance allows the complete text to fit within
 // contentWidth, so the row is rendered at the biggest readable size that does
 // not cause truncation.
@@ -316,10 +323,10 @@ func resolveTierFonts(v *style.ViewData, catalog tiercatalog.Catalog) {
 // long for the region), the smallest face is chosen so that truncation clips
 // as few characters as possible.
 //
-// No-op when v.Tiers or v.FontIDs is already set, when v.Items is empty, when
-// the catalog has no pixel width, or when contentWidth is zero or negative.
-func resolveTextFitFonts(v *style.ViewData, catalog tiercatalog.Catalog, contentWidth int) {
-	if len(v.Tiers) > 0 || len(v.FontIDs) > 0 {
+// No-op when any row names its font, when v has no rows, when the catalog
+// has no pixel width, or when contentWidth is zero or negative.
+func resolveTextFitFonts(v *rowView, catalog tiercatalog.Catalog, contentWidth int) {
+	if len(v.FontIDs) > 0 {
 		return
 	}
 	if len(v.Items) == 0 || catalog.PixelWidth() == 0 || contentWidth <= 0 {
@@ -367,20 +374,6 @@ func resolveTextFitFonts(v *style.ViewData, catalog tiercatalog.Catalog, content
 	v.FontIDs = fontIDs
 }
 
-// tierFallbackLogged deduplicates font-fallback warnings. Without this, a
-// misconfigured tier would emit one log line per row per frame, which on a fast
-// panel is tens of thousands of lines a minute and would bury everything else.
-var tierFallbackLogged sync.Map
-
-func logTierFallbackOnce(reason string) {
-	if reason == "" {
-		return
-	}
-	if _, seen := tierFallbackLogged.LoadOrStore(reason, struct{}{}); !seen {
-		log.Printf("region-renderer: %s", reason)
-	}
-}
-
 // setBaselineFont points the surface at the face whose metrics the region advertises
 // as its baseline glyph metrics.
 //
@@ -396,22 +389,14 @@ func (rr *RegionRenderer) setBaselineFont(surf *surface.Surface, hints textlayou
 	}
 }
 
-// setFont switches the surface to the given font ID, reporting a failure once.
-//
-// Surface.SetFontID returns whether the ID was registered, and every call site
-// used to discard it with `_ =`. A silent failure leaves the previous face in
-// place, so the row is measured with metrics from one font and drawn with another
-// — which is exactly the mis-positioning that made this system's text land in the
-// wrong place, arriving with no diagnostic at all. Font IDs now originate from the
-// region's catalog so they should always resolve; this reports it if that
-// assumption ever stops holding.
+// setFont switches the surface to the given font ID. An unregistered ID falls
+// back to the default face, and Surface.SetFontID logs it once. Font IDs
+// originate from the region's catalog so they should always resolve.
 func (rr *RegionRenderer) setFont(surf *surface.Surface, id string) {
 	if id == "" {
 		return
 	}
-	if !surf.SetFontID(id) {
-		logTierFallbackOnce("font ID " + id + " is not registered; surface kept its previous face")
-	}
+	surf.SetFontID(id)
 }
 
 // --- layout helpers ---
@@ -421,8 +406,8 @@ func (rr *RegionRenderer) setFont(surf *surface.Surface, id string) {
 //
 // Callers should prefer the style's own per-row heights via staticRowHeight. This
 // is order-dependent by nature: the "current" face is whichever row was drawn last,
-// including the last row of the previous frame. It survives only for views that
-// predate the layout contract and supply no RowHeights.
+// including the last row of the previous frame. It is used only for views that
+// supply no RowHeights.
 func (rr *RegionRenderer) rowHeight(surf *surface.Surface) int {
 	if rh := surf.FontMetrics().RowHeight; rh > 0 {
 		return rh
@@ -452,21 +437,20 @@ func (rr *RegionRenderer) maxVisible(surf *surface.Surface) int {
 // behaviour differs: rows are windowed from TopRow and the row at Cursor is drawn
 // highlighted.
 //
-// Until this was unified, renderItems ignored LineOffsets, RowHeights, Spacing,
-// VisibleCount and OffsetY entirely and positioned every row with one global row
-// height. That was not merely latent: the wifi 240x240 and usb styles emit
-// Static:false together with mixed tiers, their own computed offsets and their own
-// visible count, so every one of those values was being discarded and those views
-// rendered left-aligned with overlapping or gapped rows.
+// Those values matter for list views too: a style may mix tiers and supply its
+// own per-row offsets and visible count. Positioning every row with one global
+// row height would render such a view left-aligned with overlapping or gapped
+// rows.
 //
 // OffsetY is treated as it is in the static path: the block's top, measured from
 // the content origin. For a list that scrolls, a style will normally leave it zero.
-func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, bridge layout.LayoutCalculator) {
+func (rr *RegionRenderer) renderItems(surf *surface.Surface, v rowView, bridge layout.LayoutCalculator, capability panelcap.Capability) {
 	items := v.Items
 	cursor, topRow := v.Cursor.Row(), v.TopRow
 
 	m := surf.FontMetrics()
-	contentLeft, _ := bridge.ContentOrigin()
+	wContentLeft, _ := bridge.ContentOrigin()
+	contentLeft := int(wContentLeft) // world pixels
 	contentWidth := bridge.AvailableContentWidth()
 
 	// Window the list, then bound it by the style's row budget when it supplied
@@ -481,7 +465,8 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, b
 		visible = visible[:n]
 	}
 
-	_, contentY := bridge.ContentOrigin()
+	_, wContentY := bridge.ContentOrigin()
+	contentY := int(wContentY)     // world pixels
 	y := contentY + int(v.OffsetY) // TTY-block offset → world: add content origin
 
 	for i, item := range visible {
@@ -501,15 +486,15 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, b
 		var bg, fg color.Color
 		if highlighted {
 			bg = colHighlight
-			fg = rr.textOnBg(colHighlight)
+			fg = textOnBg(colHighlight, capability)
 		} else {
 			bg = colBackground
 			fg = colText
 		}
 		if v.Colors != nil && absIdx < len(v.Colors) && v.Colors[absIdx] != nil {
 			fg = v.Colors[absIdx]
-			if rr.monochrome && highlighted {
-				fg = rr.textOnBg(bg)
+			if capability.Mono() && highlighted {
+				fg = textOnBg(bg, capability)
 			}
 		}
 		surf.DrawRect(image.Rect(contentLeft, y, contentLeft+contentWidth, y+rh), bg)
@@ -518,7 +503,7 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, b
 		if v.LineOffsets != nil && absIdx < len(v.LineOffsets) {
 			baseX += int(v.LineOffsets[absIdx]) // TTY → world
 		}
-		rr.drawRowText(surf, baseX, textY, item, fg, v, absIdx)
+		rr.drawRowText(surf, baseX, textY, item, fg, v, absIdx, capability)
 
 		y += rh
 		if i < len(visible)-1 {
@@ -529,22 +514,14 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v style.ViewData, b
 
 // drawRowText draws one row's text, applying the view's per-row fade when it has
 // one. Both row paths go through here so a fade means the same thing in a list
-// and in a static block.
-func (rr *RegionRenderer) drawRowText(surf *surface.Surface, x, y int, text string, fg color.Color, v style.ViewData, row int) {
+// and in a static block. A 1-bit panel dissolves the fade through an
+// ordered-dither mask; every other panel blends smoothly.
+func (rr *RegionRenderer) drawRowText(surf *surface.Surface, x, y int, text string, fg color.Color, v rowView, row int, capability panelcap.Capability) {
 	if v.Fades != nil && row < len(v.Fades) && v.Fades[row].Clamp() != texteffect.Visible {
-		surf.DrawTextFaded(x, y, text, fg, v.Fades[row], rr.fadeStyle())
+		surf.DrawTextFaded(x, y, text, fg, v.Fades[row], texteffect.FadeStyleFor(capability))
 		return
 	}
 	surf.DrawText(x, y, text, fg)
-}
-
-// fadeStyle picks how a fade is realised. A 1-bit panel has no mid-level, so it
-// dissolves through an ordered-dither mask; every other panel blends smoothly.
-func (rr *RegionRenderer) fadeStyle() texteffect.FadeStyle {
-	if rr.monochrome {
-		return texteffect.Dissolve
-	}
-	return texteffect.Blend
 }
 
 // renderStaticItems draws a centered, non-scrolling block of rows.
@@ -554,7 +531,7 @@ func (rr *RegionRenderer) fadeStyle() texteffect.FadeStyle {
 // are used verbatim: the style already solved the fit against the panel, and
 // re-deriving it here would disagree with the OffsetY it centered the block with.
 // Otherwise each row advances by its own font's RowHeight.
-func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v style.ViewData, bridge layout.LayoutCalculator) {
+func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v rowView, bridge layout.LayoutCalculator, capability panelcap.Capability) {
 	visible := v.Items
 	if n := rr.staticVisibleCount(surf, v); n < len(visible) {
 		visible = visible[:n]
@@ -565,9 +542,11 @@ func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v style.ViewD
 	// bridge.CenterBlockY and the style's layout arithmetic), including when it
 	// is zero: a zero offset puts the block at the top of the content area, not
 	// the top of the surface.
-	_, contentY := bridge.ContentOrigin()
+	_, wContentY := bridge.ContentOrigin()
+	contentY := int(wContentY)     // world pixels
 	y := contentY + int(v.OffsetY) // TTY-block offset → world: add content origin
-	contentLeft, _ := bridge.ContentOrigin()
+	wContentLeft, _ := bridge.ContentOrigin()
+	contentLeft := int(wContentLeft) // world pixels
 
 	for i, item := range visible {
 		if v.FontIDs != nil && i < len(v.FontIDs) {
@@ -592,7 +571,7 @@ func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v style.ViewD
 		if v.Colors != nil && i < len(v.Colors) && v.Colors[i] != nil {
 			fg = v.Colors[i]
 		}
-		rr.drawRowText(surf, baseX, textY, item, fg, v, i)
+		rr.drawRowText(surf, baseX, textY, item, fg, v, i, capability)
 
 		y += rh
 		if i < len(visible)-1 {
@@ -607,7 +586,7 @@ func (rr *RegionRenderer) renderStaticItems(surf *surface.Surface, v style.ViewD
 // Preferring the style's value is not redundant with reading the font metrics: the
 // style's OffsetY was centred against these specific heights, so substituting a
 // different height for any row shifts the block off centre by the difference.
-func (rr *RegionRenderer) staticRowHeight(v style.ViewData, i int, m font.Metrics) int {
+func (rr *RegionRenderer) staticRowHeight(v rowView, i int, m font.Metrics) int {
 	if v.RowHeights != nil && i < len(v.RowHeights) && v.RowHeights[i] > 0 {
 		return v.RowHeights[i]
 	}
@@ -626,9 +605,9 @@ func (rr *RegionRenderer) staticRowHeight(v style.ViewData, i int, m font.Metric
 // 480x800 view, for instance, the rows are 66, 34 and 34 pixels tall.
 //
 // The fallback also measures against whatever face the surface currently holds,
-// which is the previous frame's last row, making it order-dependent. It is retained
-// only for views that predate VisibleCount and still emit zero.
-func (rr *RegionRenderer) staticVisibleCount(surf *surface.Surface, v style.ViewData) int {
+// which is the previous frame's last row, making it order-dependent. It applies
+// only to a view that emits a zero VisibleCount.
+func (rr *RegionRenderer) staticVisibleCount(surf *surface.Surface, v rowView) int {
 	if v.VisibleCount > 0 {
 		return v.VisibleCount
 	}
@@ -642,7 +621,7 @@ func (rr *RegionRenderer) staticVisibleCount(surf *surface.Surface, v style.View
 //
 // The returned slices are copies; the input is not mutated. The common case —
 // every sprite at the default Z: 0 — yields an empty below slice and an above
-// slice in the original order, so no existing style changes output.
+// slice in the original order.
 func splitSpritesByDepth(sprites []widgets.Sprite) (below, above []widgets.Sprite) {
 	for _, sp := range sprites {
 		if sp.Z < 0 {
@@ -662,23 +641,24 @@ func (rr *RegionRenderer) renderSprites(surf *surface.Surface, sprites []widgets
 		if sp.Image == nil {
 			continue
 		}
-		if sp.Bounds != (image.Rectangle{}) {
-			surf.DrawImageScaled(sp.Image, sp.Bounds)
+		if place := sp.Placement(); place.Scaled {
+			surf.DrawImageScaled(sp.Image, place.Rect)
 		} else {
-			surf.DrawImage(sp.Image, sp.Position)
+			surf.DrawImage(sp.Image, place.Rect.Min)
 		}
 	}
 }
 
 // textOnBg returns the appropriate text colour for drawing on bg.
-// In monochrome mode it inverts to black when the background maps to an
+// On a 1-bit panel it inverts to black when the background maps to an
 // "on" pixel, ensuring text is always legible on a 1-bit OLED.
-func (rr *RegionRenderer) textOnBg(bg color.Color) color.Color {
-	if !rr.monochrome {
+func textOnBg(bg color.Color, capability panelcap.Capability) color.Color {
+	if !capability.Mono() {
 		return colText
 	}
 	r, g, b, _ := bg.RGBA()
-	// Weighted-luma threshold must match the SH1106 driver's luminanceOn().
+	// Weighted-luma threshold must match driver.MonoThreshold, which the 1-bit
+	// drivers use.
 	luma := (299*r + 587*g + 114*b) / 1000
 	if luma > 0x3000 {
 		return colBlack // dark pixels readable on bright/white background

@@ -54,7 +54,7 @@ Bare integer addressing resolves to the coordinator panel at that index. Use `cy
 cyberhudctl display regions
 ```
 
-This lists all configured regions with their surface names and coordinator indices. If you reference a non-existent region, the daemon responds with an error indicating the region is not configured and lists available regions.
+This lists all configured regions with their IDs, current modes and available modes. If you reference a non-existent region, the daemon responds with an error indicating the region is not configured and lists available regions.
 
 ---
 
@@ -164,7 +164,7 @@ List all configured display regions.
 cyberhudctl display regions
 ```
 
-Returns each region's surface name, coordinator index, current mode, and available modes.
+Returns each region's ID (with its alias, if any), current mode, and available modes.
 
 ### `display status`
 
@@ -186,12 +186,57 @@ cyberhudctl display modes
 
 Returns the set of display modes registered in the mode catalog that can be assigned to regions.
 
+### `display geometry`
+
+```bash
+cyberhudctl display geometry
+```
+
+Returns each region's bounds in the virtual display and the virtual display's size.
+
+### `display screens`
+
+```bash
+cyberhudctl display screens
+```
+
+Returns the physical screens and their sizes, with the orientations the daemon accepts.
+
+### `display presets`
+
+```bash
+cyberhudctl display presets
+```
+
+Lists the layout presets that `display layout` accepts.
+
 
 ---
 
 ## Display Control Commands
 
 These commands modify display state — switching modes, updating policy, and cycling through modes on a specific region.
+
+### `display layout <screen> <preset>`
+
+Replace a screen's regions with a layout preset (for example `2-horizontal`). The first new region keeps the old first region's mode. `1-full` undoes any split: the screen goes back to its single region.
+
+```bash
+cyberhudctl display layout main 2-horizontal
+```
+
+Replies `OK screen=<screen> layout=<preset>`. Save the result with `freeze layout`.
+
+### `display orientation <screen|region> <orientation>`
+
+Turn a whole screen or one region. The orientations are `normal`, `cw`, `flip` and `ccw`.
+
+```bash
+cyberhudctl display orientation main flip
+cyberhudctl display orientation main.1 cw
+```
+
+A region turns at once (`OK region=<id> orientation=<o>`); save it with `freeze layout`. A screen change that swaps width and height cannot apply live: the reply is `OK screen=<name> pending=<o> restart=required`, and the new orientation takes effect after `freeze orientation` and a daemon restart. Other screen changes reply `OK screen=<name> orientation=<o>`.
 
 ### `display set <region> <mode> [key=value ...]`
 
@@ -238,7 +283,7 @@ cyberhudctl display config <region> [key=value ...]
 cyberhudctl display config main.0 speed=1.5
 
 # Set multiple policy fields at once
-cyberhudctl display config left-aux.0 brightness=0.8 interval=5s
+cyberhudctl display config left-aux.0 substyle=compact
 
 # Query current policy (no key=value pairs)
 cyberhudctl display config main.0
@@ -325,6 +370,28 @@ cyberhudctl policy dump
 cyberhudctl policy dump
 ```
 
+### `config dump`
+
+Dump the daemon's runtime configuration (the resolved result of the command-line flags and the config file) as JSON. It is a protocol command with no `cyberhudctl` shortcut, so send it with `raw`:
+
+```bash
+cyberhudctl raw config dump
+```
+
+The daemon answers `ERR` when it has no runtime configuration to report.
+
+---
+
+## Local Commands
+
+### `list-panels`
+
+Print the panel names the daemon's `-panel` flag accepts. It runs inside `cyberhudctl` and needs no daemon or socket.
+
+```bash
+cyberhudctl list-panels
+```
+
 ---
 
 ## Advanced Commands
@@ -388,7 +455,7 @@ This enables mode-registered commands. For example, the ticker mode registers a 
 cyberhudctl display ticker set "Hello World"
 
 # Set an image
-cyberhudctl display image set /path/to/image.png
+cyberhudctl display image set file /path/to/image.png
 
 # Clear the image
 cyberhudctl display image clear
@@ -401,17 +468,17 @@ Mode commands are documented on each mode's individual page. Use `cyberhudctl he
 
 ## Persistence Commands
 
-These commands persist runtime state to disk. Both are executed daemon-side — the CLI sends the command and the daemon writes to its configuration file.
+These commands persist runtime state to disk. They are executed daemon-side: the CLI sends the command and the daemon writes to its configuration file. The daemon answers `ERR config path not configured` when it was started without a config file.
 
 ### `freeze`
 
-Persist the current hardware configuration to the config file.
+Without an argument, `freeze` is the same as `freeze policy`.
 
 ```bash
 cyberhudctl freeze
 ```
 
-Saves the active hardware settings (panel assignments, GPIO mappings, display parameters) so they survive a daemon restart.
+Besides `policy` and `bindings` (below), `freeze layout` saves the screen layouts with each region's mode, `freeze orientation` saves the orientations, and `freeze all` saves every one of them in one write.
 
 ### `freeze policy`
 
@@ -423,11 +490,62 @@ cyberhudctl freeze policy
 
 Saves every mode's current policy state (key=value fields) to the `policies` section of the JSON config. On next startup, the daemon restores these saved policies automatically.
 
+### `freeze bindings`
+
+Persist the running panel's input bindings and gesture timing to the config file.
+
+```bash
+cyberhudctl freeze bindings
+```
+
+Writes the live bindings to `bindings.<panel>`, keeping other panels' entries, and the gesture timing to `input`. `freeze all` includes them.
+
+---
+
+## Input Commands
+
+These commands read and change what the running panel's inputs do. See [Input Bindings](../configuration/input-bindings.md) for targets and gestures.
+
+### `input list`
+
+The running panel's inputs, as JSON: each input's ID and label.
+
+### `input actions`
+
+Every target a binding can name, as JSON: the global actions, each action two or more modes share once for the current mode (`active:<action>`), the current mode's actions by position (`modeAction[<n>]`), and each mode's actions in order (`<mode>:<action>`).
+
+### `input bindings`
+
+The live bindings, as JSON: input, gesture and target for each, and the gestures a binding can use.
+
+### `input bind <input> <press|long|double> <target>`
+
+Bind one gesture on one input to a target. The daemon rejects an input the panel lacks, an unknown gesture, mode or action, and says which part is wrong.
+
+```bash
+# Hold BUT1 to pause the display
+cyberhudctl input bind BUT1 long global:pause
+
+# Double-press the joystick to switch to the clock
+cyberhudctl input bind OK double global:switch:clock
+
+# Press BUT2 for the current mode's second action
+cyberhudctl input bind BUT2 press 'modeAction[1]'
+```
+
+### `input unbind <input> <press|long|double>`
+
+Remove one binding.
+
+### `input timing [long=<ms>] [double=<ms>]`
+
+Query or set the long-press and double-press times, in milliseconds.
+
 ---
 
 ## Multi-Command Syntax
 
-`cyberhudctl` supports sending multiple explicit commands in a single invocation by separating them with standalone semicolons (` ; `). Each command is parsed the same way it is in a single-command invocation, and the commands execute sequentially over a single socket connection.
+`cyberhudctl` supports sending multiple explicit commands in a single invocation by separating them with standalone semicolons (` ; `). Each command is parsed the same way it is in a single-command invocation, and the commands execute sequentially, each over its own socket connection.
 
 ### Syntax
 

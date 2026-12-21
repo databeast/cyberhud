@@ -1,7 +1,7 @@
 package styles
 
 // Serial style declarations for 480x800 panels (large portrait). Covers both
-// slow-refresh e-paper and fast-refresh variants.
+// slow-refresh and fast-refresh variants.
 
 var (
 	MonoSlow480x800Style      = monoSlowStyle(480, 800)

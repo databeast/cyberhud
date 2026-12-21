@@ -14,6 +14,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -40,13 +41,11 @@ const (
 
 func init() {
 	driver.Register(driver.Definition{
-		ID:         "ssd1680",
-		Title:      "SSD1680",
-		Summary:    "SPI monochrome e-ink controller used by 2.13-inch panels with busy-pin driven refresh cycles.",
-		Monochrome: true,
-		IsEPaper:   true,
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoSlow,
+		ID:                  "ssd1680",
+		Title:               "SSD1680",
+		Summary:             "SPI monochrome e-ink controller used by 2.13-inch panels with busy-pin driven refresh cycles.",
+		RetainsWithoutPower: true,
+		Capability:          panelcap.MonoSlow,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Logical panel width in pixels.", Default: "250"},
 			{Key: "height", Type: "int", Summary: "Logical panel height in pixels.", Default: "122"},
@@ -125,7 +124,6 @@ func (d *SSD1680) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: false, SupportsHorizontalScroll: false, SupportsAutoScroll: false,
 		PreferEventRefresh:     true,
-		Capability:             textlayout.CapMonoSlow,
 		DefaultTickerDirection: textlayout.TickerDirectionNone, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
@@ -208,6 +206,9 @@ func (d *SSD1680) packFrame(src draw.Image) []byte {
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			r, g, bl, _ := src.At(x, y).RGBA()
+			// E-paper polarity: modes draw bright content on a dark background,
+			// and paper is white, so bright content becomes black ink (cleared
+			// bit) and the dark background stays paper.
 			on := driver.Luminance(r, g, bl) > driver.MonoThreshold
 			lx := x - b.Min.X
 			ly := y - b.Min.Y
@@ -330,5 +331,3 @@ func ssd1680RAMLayout(cfg driver.DriverConfig) (width int, height int, rotate90 
 	}
 	return width, height, rotate90
 }
-
-

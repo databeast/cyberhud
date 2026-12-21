@@ -269,8 +269,8 @@ func TestPropertyOutputMetadataCorrectness(t *testing.T) {
 		}
 
 		// Check Result.Position == Bounds.Min
-		if result.Position != cfg.Bounds.Min {
-			t.Fatalf("Result.Position = %v, want %v (Bounds.Min)", result.Position, cfg.Bounds.Min)
+		if result.Place.Rect.Min != cfg.Bounds.Min {
+			t.Fatalf("Result.Position = %v, want %v (Bounds.Min)", result.Place.Rect.Min, cfg.Bounds.Min)
 		}
 
 		// Check Result.Label based on style
@@ -352,13 +352,9 @@ func TestPropertyRenderPurity(t *testing.T) {
 		}
 
 		// Compare pixel data of both rendered images
-		img1, ok1 := result1.Image.(*image.RGBA)
-		if !ok1 {
-			t.Fatal("First result Image is not *image.RGBA")
-		}
-		img2, ok2 := result2.Image.(*image.RGBA)
-		if !ok2 {
-			t.Fatal("Second result Image is not *image.RGBA")
+		img1, img2 := result1.Image, result2.Image
+		if img1 == nil || img2 == nil {
+			t.Fatal("a result has no Image")
 		}
 
 		if !bytes.Equal(img1.Pix, img2.Pix) {
@@ -656,11 +652,11 @@ func TestPropertyStopSortingEquivalence(t *testing.T) {
 		}
 
 		// Compare pixel data — both should produce identical images
-		imgShuffled, ok := resultShuffled.Image.(*image.RGBA)
+		imgShuffled, ok := resultShuffled.Image, resultShuffled.Image != nil
 		if !ok {
 			t.Fatal("Shuffled result Image is not *image.RGBA")
 		}
-		imgSorted, ok := resultSorted.Image.(*image.RGBA)
+		imgSorted, ok := resultSorted.Image, resultSorted.Image != nil
 		if !ok {
 			t.Fatal("Sorted result Image is not *image.RGBA")
 		}
@@ -741,11 +737,11 @@ func TestPropertyPositionClampingEquivalence(t *testing.T) {
 		}
 
 		// Compare pixel data — both should produce identical images
-		imgOriginal, ok := resultOriginal.Image.(*image.RGBA)
+		imgOriginal, ok := resultOriginal.Image, resultOriginal.Image != nil
 		if !ok {
 			t.Fatal("Original result Image is not *image.RGBA")
 		}
-		imgClamped, ok := resultClamped.Image.(*image.RGBA)
+		imgClamped, ok := resultClamped.Image, resultClamped.Image != nil
 		if !ok {
 			t.Fatal("Clamped result Image is not *image.RGBA")
 		}

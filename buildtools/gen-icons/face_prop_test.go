@@ -207,10 +207,7 @@ func TestProp_IconFaceIdentityAndMetrics(t *testing.T) {
 		// Build the face ID.
 		faceID := fmt.Sprintf("material-icons-%d", targetHeight)
 
-		// Derive struct/const/array names from faceID (same logic as face.go).
-		structName := idToIdentifier(faceID) + "Face"
-		constName := idToIdentifier(faceID) + "ID"
-		arrayName := idToIdentifier(faceID)
+		structName, constName, arrayName := faceNames(faceID)
 
 		// Build EmitConfig with square metrics (all = targetHeight).
 		cfg := codegen.EmitConfig{

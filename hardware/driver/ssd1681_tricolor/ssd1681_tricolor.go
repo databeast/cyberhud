@@ -29,6 +29,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -56,16 +57,14 @@ const (
 
 func init() {
 	driver.Register(driver.Definition{
-		ID:         "ssd1681-tricolor",
-		Title:      "SSD1681 (tri-color)",
-		Summary:    "SPI tri-color e-ink controller (black/white/red) used by 1.54-inch 200x200 panels.",
-		Monochrome: false,
+		ID:      "ssd1681-tricolor",
+		Title:   "SSD1681 (tri-color)",
+		Summary: "SPI tri-color e-ink controller (black/white/red) used by 1.54-inch 200x200 panels.",
 		// Tri-color (black/white/red) carries hue, so the native depth is color.
 		// Slow refresh → color-slow. DrawImage drives the red plane separately
 		// from the B/W plane, so a style's hue survives to the panel.
-		ColorDepth: driver.DepthColor,
-		Capability: textlayout.CapColorSlow,
-		IsEPaper:   true,
+		Capability:          panelcap.ColorSlow,
+		RetainsWithoutPower: true,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Logical panel width in pixels.", Default: "200"},
 			{Key: "height", Type: "int", Summary: "Logical panel height in pixels.", Default: "200"},
@@ -131,7 +130,9 @@ func New(port spi.Port, dc, rst gpio.PinOut, busy gpio.PinIn, cfg driver.DriverC
 }
 
 // Bounds returns the display rectangle.
-func (d *SSD1681TriColor) Bounds() image.Rectangle { return image.Rect(0, 0, d.cfg.Width, d.cfg.Height) }
+func (d *SSD1681TriColor) Bounds() image.Rectangle {
+	return image.Rect(0, 0, d.cfg.Width, d.cfg.Height)
+}
 
 // TextHints advertises this panel as a slow color e-ink display. Its DrawImage
 // drives a separate red plane alongside black/white, so hue reaches the panel;
@@ -143,7 +144,6 @@ func (d *SSD1681TriColor) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: false, SupportsHorizontalScroll: false, SupportsAutoScroll: false,
 		PreferEventRefresh:     true,
-		Capability:             textlayout.CapColorSlow,
 		DefaultTickerDirection: textlayout.TickerDirectionNone, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
@@ -234,8 +234,9 @@ func (d *SSD1681TriColor) packFrames(src draw.Image) (black []byte, red []byte) 
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			r, g, bl, _ := src.At(x, y).RGBA()
-			isRed := isRedPixel(r, g, bl)
-			isBlack := !isRed && driver.Luminance(r, g, bl) < driver.MonoThreshold
+			ink := driver.ClassifyTriColor(r, g, bl)
+			isRed := ink == driver.InkRed
+			isBlack := ink == driver.InkBlack
 
 			lx := x - b.Min.X
 			ly := y - b.Min.Y
@@ -330,13 +331,6 @@ func (d *SSD1681TriColor) data(buf []byte) error {
 		buf = buf[n:]
 	}
 	return nil
-}
-
-// isRedPixel reports whether the red channel clearly dominates green and blue,
-// matching the uc8179 tri-color convention. Inputs are 16-bit channel values as
-// returned by color.RGBA().
-func isRedPixel(r, g, b uint32) bool {
-	return r > 0x8000 && g < 0x4000 && b < 0x4000
 }
 
 // ssd1681RAMLayout normalises the configured dimensions to the controller's

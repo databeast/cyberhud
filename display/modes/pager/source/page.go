@@ -6,7 +6,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// pagePhase represents the current state of a page transition.
+// PagePhase represents the current state of a page transition.
 type PagePhase int
 
 const (
@@ -20,42 +20,39 @@ const (
 	PhaseFadeIn
 )
 
-// pageState tracks the state of page transitions for slow-display rendering.
+// PageState tracks the state of page transitions for slow-display rendering.
 type PageState struct {
-	currentPage []string      // lines currently displayed
-	nextPage    []string      // lines queued for next transition
-	phase       PagePhase     // idle | fadeOut | fadeIn
-	phaseTime   time.Duration // time spent in the current fade phase
+	currentPage []string        // lines currently displayed
+	nextPage    []string        // lines queued for next transition
+	phase       PagePhase       // idle | fadeOut | fadeIn
+	phaseTime   time.Duration   // time spent in the current fade phase
 	fade        texteffect.Fade // how faded the page is; derived from phaseTime, never accumulated
-	cadence     time.Duration // computed from visible rows × per_line_time
-	waitTimer   time.Duration // tracks time waiting for a full page
-	nextLine    uint64        // absolute position of the first unread line
+	cadence     time.Duration   // computed from visible rows × per_line_time
+	waitTimer   time.Duration   // tracks time waiting for a full page
+	nextLine    uint64          // absolute position of the first unread line
 }
 
-// newPageState creates a pageState with the given cadence.
-func NewPageState(visibleRows int, perLineTimeMS int) *PageState {
+// NewPageState creates a PageState with the given cadence.
+func NewPageState(visibleRows int, perLineTime time.Duration) *PageState {
 	return &PageState{
 		currentPage: []string{},
 		nextPage:    []string{},
 		phase:       PhaseIdle,
 		fade:        texteffect.Visible,
-		cadence:     computePageCadence(visibleRows, perLineTimeMS),
+		cadence:     computePageCadence(visibleRows, perLineTime),
 		waitTimer:   0,
 	}
 }
 
-// computePageCadence calculates the page cadence as max(3000ms, visibleRows × perLineTime).
-func computePageCadence(visibleRows int, perLineTimeMS int) time.Duration {
-	const minCadenceMS = 3000
+// minCadence is the shortest time a full page is shown.
+const minCadence = 3 * time.Second
 
-	cadenceMS := visibleRows * perLineTimeMS
-	if cadenceMS < minCadenceMS {
-		cadenceMS = minCadenceMS
-	}
-	return time.Duration(cadenceMS) * time.Millisecond
+// computePageCadence calculates the page cadence as max(minCadence, visibleRows × perLineTime).
+func computePageCadence(visibleRows int, perLineTime time.Duration) time.Duration {
+	return max(time.Duration(visibleRows)*perLineTime, minCadence)
 }
 
-// tick advances the page state by the given delta duration. It handles
+// Tick advances the page state by the given delta duration. It handles
 // phase transitions and timing logic for page cadence, fade-out, and fade-in.
 //
 // Parameters:
@@ -63,17 +60,17 @@ func computePageCadence(visibleRows int, perLineTimeMS int) time.Duration {
 //   - bufferLines: current snapshot of lines available in the buffer
 //   - firstLine: absolute position of the first line in bufferLines
 //   - visibleRows: number of rows that fit on the display surface
-//   - fadeOutMS: configured fade-out duration in milliseconds
-//   - fadeInMS: configured fade-in duration in milliseconds
-//   - maxWaitS: maximum wait for full page in seconds
-func (ps *PageState) Tick(delta time.Duration, bufferLines []string, firstLine uint64, visibleRows int, fadeOutMS int, fadeInMS int, maxWaitS int) {
+//   - fadeOut: configured fade-out duration
+//   - fadeIn: configured fade-in duration
+//   - maxWait: maximum wait for a full page
+func (ps *PageState) Tick(delta time.Duration, bufferLines []string, firstLine uint64, visibleRows int, fadeOut, fadeIn, maxWait time.Duration) {
 	switch ps.phase {
 	case PhaseIdle:
-		ps.tickIdle(delta, bufferLines, firstLine, visibleRows, maxWaitS)
+		ps.tickIdle(delta, bufferLines, firstLine, visibleRows, maxWait)
 	case PhaseFadeOut:
-		ps.tickFadeOut(delta, fadeOutMS)
+		ps.tickFadeOut(delta, fadeOut)
 	case PhaseFadeIn:
-		ps.tickFadeIn(delta, fadeInMS)
+		ps.tickFadeIn(delta, fadeIn)
 	}
 }
 
@@ -87,7 +84,7 @@ func (ps *PageState) Fade() texteffect.Fade { return ps.fade }
 
 // tickIdle handles the idle phase where the current page is displayed and we
 // are waiting for enough content to schedule a transition.
-func (ps *PageState) tickIdle(delta time.Duration, bufferLines []string, firstLine uint64, visibleRows int, maxWaitS int) {
+func (ps *PageState) tickIdle(delta time.Duration, bufferLines []string, firstLine uint64, visibleRows int, maxWait time.Duration) {
 	if ps.nextLine < firstLine {
 		ps.nextLine = firstLine
 	}
@@ -109,9 +106,8 @@ func (ps *PageState) tickIdle(delta time.Duration, bufferLines []string, firstLi
 			ps.beginFadeOut()
 		}
 	} else if available > 0 {
-		// Partial page — wait up to maxWaitS.
+		// Partial page — wait up to maxWait.
 		ps.waitTimer += delta
-		maxWait := time.Duration(maxWaitS) * time.Second
 		if ps.waitTimer >= maxWait {
 			// Timeout with partial content: pad with blank lines.
 			ps.nextPage = padPage(unread, visibleRows)
@@ -122,10 +118,10 @@ func (ps *PageState) tickIdle(delta time.Duration, bufferLines []string, firstLi
 }
 
 // tickFadeOut advances the fade-out animation. The fade is derived from the time
-// spent in the phase, rising from Visible to Gone over fadeOutMS milliseconds.
-func (ps *PageState) tickFadeOut(delta time.Duration, fadeOutMS int) {
+// spent in the phase, rising from Visible to Gone over fadeOut.
+func (ps *PageState) tickFadeOut(delta, fadeOut time.Duration) {
 	ps.phaseTime += delta
-	p := texteffect.ProgressOf(ps.phaseTime, time.Duration(fadeOutMS)*time.Millisecond)
+	p := texteffect.ProgressOf(ps.phaseTime, fadeOut)
 	ps.fade = texteffect.FadeOut(p)
 	if p >= 1 {
 		ps.transitionToFadeIn()
@@ -133,10 +129,10 @@ func (ps *PageState) tickFadeOut(delta time.Duration, fadeOutMS int) {
 }
 
 // tickFadeIn advances the fade-in animation. The fade is derived from the time
-// spent in the phase, falling from Gone to Visible over fadeInMS milliseconds.
-func (ps *PageState) tickFadeIn(delta time.Duration, fadeInMS int) {
+// spent in the phase, falling from Gone to Visible over fadeIn.
+func (ps *PageState) tickFadeIn(delta, fadeIn time.Duration) {
 	ps.phaseTime += delta
-	p := texteffect.ProgressOf(ps.phaseTime, time.Duration(fadeInMS)*time.Millisecond)
+	p := texteffect.ProgressOf(ps.phaseTime, fadeIn)
 	ps.fade = texteffect.FadeIn(p)
 	if p >= 1 {
 		ps.transitionToIdle()

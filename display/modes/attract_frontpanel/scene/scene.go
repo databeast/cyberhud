@@ -10,7 +10,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// FrontPanel is a mainframe operator console: banks of LEDs counting and
+// Scene is the frontpanel scene, a mainframe operator console: banks of LEDs counting and
 // chasing, a row of toggle switches flipping, status lamps, and the RUN lamp
 // giving way to HALT when the program ends.
 var Scene = kit.Scene{

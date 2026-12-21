@@ -7,6 +7,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/wifi"
 	"github.com/databeast/cyberhud/display/modes/wifi/source"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 func TestBuildViewWithHints_UsesMonoFast128x64OnWaveshare13OLEDHat(t *testing.T) {
@@ -17,7 +18,7 @@ func TestBuildViewWithHints_UsesMonoFast128x64OnWaveshare13OLEDHat(t *testing.T)
 
 	hints := textlayout.DefaultTextHints(image.Rect(0, 0, 128, 64))
 	hints.PanelProduct = "waveshare-1.3-oled-hat"
-	hints.Capability = textlayout.CapMonoFast
+	hints.Capability = panelcap.MonoFast
 
 	vd := wifi.BuildViewWithHints(hints)
 	if vd.StyleReport.Name != "mono-fast-128x64" {

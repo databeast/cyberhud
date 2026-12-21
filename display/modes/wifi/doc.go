@@ -7,30 +7,20 @@
 //
 // Architecture:
 //
-//   - Catalog registration: mode and command definitions registered via init()
-//     with typed option metadata (style, fgcolor, signal_display),
-//     summaries, defaults, and allowed-value lists.
-//   - Command handling: CLI verb processing with per-key validation, atomic
-//     policy mutation, and formatted query responses via cmdutil.CmdHandler.
-//   - Policy definition and normalization: a 7-field Policy struct with full
-//     normalization (whitespace trimming, lowercasing, invalid-value replacement)
-//     ensuring the mode never enters an undefined state.
-//   - Data-signature change detection: RenderCacheKey returns a fingerprint
-//     incorporating connection state, signal metrics, and all policy fields so
-//     the display runtime skips unnecessary re-renders on battery-powered hardware.
-//   - Interface-based style dispatch: a style.NewRegistry[WifiSnapshot] holding
-//     resolution-specific styles (color-fast-128x128, color-fast-240x240, color-fast-320x240,
-//     grayscale-fast-128x128, grayscale-fast-240x240) with the first registered style serving
-//     as the registry default.
-//   - Panel hints and fitness evaluation: thread-safe panel hints storage with
-//     a PostApply hook that generates fitness notes via style.FitnessNotes when
-//     the active style changes.
-//   - Action handler: a Handler struct implementing action.Handler for logical
-//     UI input processing (Left/Right cycle styles, Secondary forces refresh,
-//     Primary navigates to menu).
-//   - Platform-aware state gathering: WiFi state reading is isolated behind
-//     build-tag-constrained functions (linux vs !linux) returning a WifiData
-//     struct, enabling graceful degradation on non-Linux systems.
+//   - Catalog registration: the mode and its options (fgcolor, signal_display,
+//     show_frequency, show_interface, show_channel) are registered via init()
+//     with typed option metadata, summaries, defaults, and allowed-value lists.
+//   - Policy and command handling: policykit builds the "wifi" command handler,
+//     per-key validation and normalization from the keys in source/policy.go, so
+//     the mode never enters an undefined state. The mode has no style option;
+//     the style is always chosen by fitness.
+//   - Style dispatch: a style.NewRegistry[source.View] holds a style for every
+//     panel size and capability class (mono, grayscale and color, slow and
+//     fast), with the first registered style, MonoSlow128x128Style, as the
+//     registry default. BuildView resolves one with style.ResolveStyle.
+//   - State gathering: source.Gatherer reads the interface state through
+//     runtime/host (Wifi), which has Linux and non-Linux implementations. With
+//     no wireless interface the mode shows "WiFi N/A" instead of failing.
 //   - Widget sprite compositing: signal bar sprite (4 vertical bars with quality-
 //     mapped colors), WiFi icon sprite (scaled 8×8 glyph), and horizontal progress
 //     bar (link quality) conditionally appended to ViewData based on connection state.
@@ -41,11 +31,11 @@
 //
 // # User Experience
 //
-// Promise (verbatim from catalog registration in instance.go init):
+// Promise (verbatim from the catalog registration in instance.go):
 //
-//	Name:        "WiFi"
-//	Description: "Real-time wireless network status with signal bars, quality
-//	             bar, and connection details."
+//	Title:   "WiFi"
+//	Summary: "Real-time wireless network status with signal bars, quality
+//	         bar, and connection details."
 //
 // Class: informational
 //
@@ -75,20 +65,19 @@
 //     matching the bespoke panel layouts.
 //
 // Not verifiable from a single still frame:
-//   - Live refresh cadence and the re-render skipping driven by RenderCacheKey.
+//   - Live refresh cadence.
 //
 // Rendering engines (both signal-first; the panel's refresh class picks one):
 //   - Fast panels (color/grayscale/mono OLED, TFT) get buildSignalForwardWifi:
 //     an anti-aliased 270° arc gauge hero with a plain-language quality word in
 //     its center, SSID + icon in the arc's open-bottom wedge, IP footer.
-//   - Slow / e-paper panels (MonoSlow and any zero-value-Params style, including
+//   - Slow panels (MonoSlow and any zero-value-Params style, including
 //     color-slow) get buildSlowWifi: the SAME signal-first design rendered with
-//     e-paper-safe widgets — a hard-edged SEGMENTED signal bar instead of the
+//     static widgets — a hard-edged SEGMENTED signal bar instead of the
 //     arc (crisp under 1-bit quantization, no shimmer), the quality word as the
-//     readout, a quiet SSID + state-tinted icon, and the IP footer. Marked
-//     Static for no-refresh displays. Both engines composite absolute-positioned
-//     sprites only (no renderer text rows), so the two-plane alignment bug cannot
-//     occur, and both drop bands from the bottom (detail, then IP) when a short
+//     readout, a quiet SSID + state-tinted icon, and the IP footer. Both engines
+//     composite absolute-positioned sprites only (no renderer text rows), so the
+//     two-plane alignment problem cannot occur, and both drop bands from the bottom (detail, then IP) when a short
 //     panel runs out of height, centering the surviving block.
 //
 // Per-resolution notes:
@@ -99,7 +88,7 @@
 //     2× width) use a VERTICAL signal bar climbing the long axis as the hero,
 //     instead of a width-starved horizontal bar that would waste the height.
 //     Both engines do this: the fast path via signalForwardCompactVertical
-//     (Linear vertical), the slow/e-paper path via slowConnectedVertical
+//     (Linear vertical), the slow path via slowConnectedVertical
 //     (Segmented vertical, crisp under 1-bit).
 //   - 128x128, 128x64 (mono), 240x240, and 320x240 use bespoke build functions;
 //     all other fast resolutions share buildSignalForwardWifi in

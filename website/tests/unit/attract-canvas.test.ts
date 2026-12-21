@@ -97,9 +97,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 4.1: Factory returns correct AttractAnimation interface shape
+    // Factory returns correct AttractAnimation interface shape
     // -------------------------------------------------------------------------
-    describe('Req 4.1 — factory returns correct AttractAnimation interface', () => {
+    describe('factory returns correct AttractAnimation interface', () => {
         it('returns an object with start, stop, resize, setReducedMotion methods', () => {
             const {canvasMock} = createMockCanvas('attract-canvas');
             vi.stubGlobal('document', {
@@ -121,9 +121,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 4.2: No-op when canvas not found or getContext returns null
+    // No-op when canvas not found or getContext returns null
     // -------------------------------------------------------------------------
-    describe('Req 4.2 — no-op implementations', () => {
+    describe('no-op implementations', () => {
         it('returns no-op when canvas element is not found', () => {
             vi.stubGlobal('document', {
                 getElementById: vi.fn(() => null),
@@ -154,9 +154,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 4.3: start() idempotency
+    // start() idempotency
     // -------------------------------------------------------------------------
-    describe('Req 4.3 — start() idempotency', () => {
+    describe('start() idempotency', () => {
         it('calling start() twice does not create duplicate animation loops', () => {
             const {canvasMock} = createMockCanvas('attract-canvas');
             vi.stubGlobal('document', {
@@ -176,9 +176,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 4.4: start() blocked by reducedMode config and setReducedMotion(true)
+    // start() blocked by reducedMode config and setReducedMotion(true)
     // -------------------------------------------------------------------------
-    describe('Req 4.4 — start() blocked when reduced motion is active', () => {
+    describe('start() blocked when reduced motion is active', () => {
         it('start() does nothing when reducedMode config is true', () => {
             const {canvasMock} = createMockCanvas('attract-canvas');
             vi.stubGlobal('document', {
@@ -206,9 +206,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 4.5: stop() cancels animation frame
+    // stop() cancels animation frame
     // -------------------------------------------------------------------------
-    describe('Req 4.5 — stop() cancels animation frame', () => {
+    describe('stop() cancels animation frame', () => {
         it('cancels pending animation frame on stop()', () => {
             const {canvasMock} = createMockCanvas('attract-canvas');
             vi.stubGlobal('document', {
@@ -238,9 +238,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 4.7: setReducedMotion(true) stops rendering immediately
+    // setReducedMotion(true) stops rendering immediately
     // -------------------------------------------------------------------------
-    describe('Req 4.7 — setReducedMotion(true) stops rendering immediately', () => {
+    describe('setReducedMotion(true) stops rendering immediately', () => {
         it('cancels animation frame when setReducedMotion(true) is called while running', () => {
             const {canvasMock} = createMockCanvas('attract-canvas');
             vi.stubGlobal('document', {
@@ -258,9 +258,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 4.8: setReducedMotion(false) allows next start() but doesn't auto-start
+    // setReducedMotion(false) allows next start() but doesn't auto-start
     // -------------------------------------------------------------------------
-    describe('Req 4.8 — setReducedMotion(false) allows next start() but no auto-start', () => {
+    describe('setReducedMotion(false) allows next start() but no auto-start', () => {
         it('does not auto-start rendering after setReducedMotion(false)', () => {
             const {canvasMock} = createMockCanvas('attract-canvas');
             vi.stubGlobal('document', {
@@ -290,9 +290,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 3.3: Pseudocode pool has ≥10 entries each ≤40 chars
+    // Pseudocode pool has ≥10 entries each ≤40 chars
     // -------------------------------------------------------------------------
-    describe('Req 3.3 — pseudocode pool constraints', () => {
+    describe('pseudocode pool constraints', () => {
         it('PSEUDOCODE_POOL has at least 10 entries', () => {
             expect(PSEUDOCODE_POOL.length).toBeGreaterThanOrEqual(10);
         });
@@ -305,9 +305,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 5.6: Deferred initialization spreads cluster creation across 3 frames
+    // Deferred initialization spreads cluster creation across 3 frames
     // -------------------------------------------------------------------------
-    describe('Req 5.6 — deferred initialization across 3 frames', () => {
+    describe('deferred initialization across 3 frames', () => {
         it('spreads cluster creation across the first 3 frames', () => {
             const {canvasMock, ctxMock} = createMockCanvas('attract-canvas');
             vi.stubGlobal('document', {
@@ -339,9 +339,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 1.10: Cluster spawn fade-in from 0 over 1–3 seconds
+    // Cluster spawn fade-in from 0 over 1–3 seconds
     // -------------------------------------------------------------------------
-    describe('Req 1.10 — cluster spawn fade-in', () => {
+    describe('cluster spawn fade-in', () => {
         it('clusters have fadeInDuration between 1 and 3 seconds', () => {
             // Use initializeClusters directly with a seeded RNG
             let seed = 0.42;
@@ -381,9 +381,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 1.2: initializeClusters produces ≥5 clusters on desktop ≥1024px
+    // initializeClusters produces ≥5 clusters on desktop ≥1024px
     // -------------------------------------------------------------------------
-    describe('Req 1.2 — minimum desktop cluster count', () => {
+    describe('minimum desktop cluster count', () => {
         it('initializeClusters produces at least MIN_DESKTOP_CLUSTERS on desktop ≥1024px', () => {
             let seed = 0.5;
             const rng = () => {
@@ -401,9 +401,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 6.3: Canvas cleared with clearRect each frame (transparent background)
+    // Canvas cleared with clearRect each frame (transparent background)
     // -------------------------------------------------------------------------
-    describe('Req 6.3 — canvas cleared each frame with clearRect', () => {
+    describe('canvas cleared each frame with clearRect', () => {
         it('calls clearRect(0, 0, width, height) every frame', () => {
             const {canvasMock, ctxMock} = createMockCanvas('attract-canvas', 1024, 768);
             vi.stubGlobal('document', {
@@ -430,9 +430,9 @@ describe('AttractCanvas geometric animation', () => {
     });
 
     // -------------------------------------------------------------------------
-    // Req 3.1: Draw order — glow layers → square fills → fragment text
+    // Draw order — glow layers → square fills → fragment text
     // -------------------------------------------------------------------------
-    describe('Req 3.1 — draw order: glow → square fills → fragment text', () => {
+    describe('draw order: glow → square fills → fragment text', () => {
         it('renders glow (strokeRect with shadow), then square outlines (strokeRect), then text (fillText)', () => {
             const {canvasMock, ctxMock} = createMockCanvas('attract-canvas', 1024, 768);
             vi.stubGlobal('document', {

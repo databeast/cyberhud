@@ -6,26 +6,21 @@ import "github.com/databeast/cyberhud/display/style"
 // NOTE: MonoSlow 800x480 is declared in style_mono_slow_800x480.go with a bespoke BuildFn.
 
 var MonoFast800x480Style = def{
-	name: "mono-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 800, H: 480},
 }
 
 var GrayscaleSlow800x480Style = def{
-	name: "grayscale-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 800, H: 480},
 }
 
 var GrayscaleFast800x480Style = def{
-	name: "grayscale-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 800, H: 480},
 }
 
 var ColorSlow800x480Style = def{
-	name: "color-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 800, H: 480},
 }
 
 var ColorFast800x480Style = def{
-	name: "color-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 800, H: 480},
 }

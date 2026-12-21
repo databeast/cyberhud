@@ -1,87 +1,27 @@
 package zmq
 
 import (
-	"strings"
-
-	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/zmq/content"
 )
 
-func GetPolicy() content.Policy {
-	return content.GetPolicy()
-}
+// policy is the mode's live policy; content.Keys declares it. Every change is
+// handed to the receiver, which reconnects when the endpoint, socket type or
+// topic changed.
+var policy = policykit.New(policykit.Spec[content.Policy]{
+	Verb:     "zmq",
+	Default:  content.DefaultPolicy,
+	Keys:     content.Keys,
+	OnChange: func(_, next content.Policy) { content.SetPolicy(next) },
+	Subcommands: map[string]func([]string) string{
+		"clear": func([]string) string {
+			content.Clear()
+			return "OK zmq cleared"
+		},
+	},
+	ExtraUsage: " | zmq clear",
+})
 
-func SetPolicy(p content.Policy) {
-	content.SetPolicy(normalizePolicy(p))
-}
+func GetPolicy() content.Policy { return policy.Get() }
 
-func normalizePolicy(p content.Policy) content.Policy {
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" {
-		if resolved := zmqRegistry.Normalize(p.Style); resolved != "" {
-			p.Style = resolved
-		} else {
-			p.Style = ""
-		}
-	}
-	return p
-}
-
-// zmqSnapshotter implements catalog.PolicySnapshotter for the zmq mode.
-type zmqSnapshotter struct{}
-
-// SnapshotPolicy returns the current zmq policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (zmqSnapshotter) SnapshotPolicy() map[string]interface{} {
-	return GetPolicy().ToMap()
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (zmqSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := content.DefaultPolicy()
-
-	if v, ok := data["endpoint"]; ok {
-		if s, ok := v.(string); ok {
-			p.Endpoint = s
-		}
-	}
-	if v, ok := data["socket_type"]; ok {
-		if s, ok := v.(string); ok {
-			p.SocketType = s
-		}
-	}
-	if v, ok := data["topic"]; ok {
-		if s, ok := v.(string); ok {
-			p.Topic = s
-		}
-	}
-	if v, ok := data["max_lines"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.MaxLines = n
-		}
-	}
-	if v, ok := data["json_fields"]; ok {
-		if s, ok := v.(string); ok {
-			p.JSONFields = s
-		}
-	}
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
-		}
-	}
-	if v, ok := data["font"]; ok {
-		if s, ok := v.(string); ok {
-			p.Font = s
-		}
-	}
-
-	SetPolicy(p)
-	return nil
-}
-
-func init() {
-	catalog.RegisterSnapshotter("zmq", zmqSnapshotter{})
-}
+func SetPolicy(p content.Policy) { policy.Set(p) }

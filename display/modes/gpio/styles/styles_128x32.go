@@ -7,56 +7,45 @@ import "github.com/databeast/cyberhud/display/style"
 // These are hand-tweakable declarations over the shared layouts in core.go.
 
 var MonoSlow128x32Style = def{
-	name: "mono-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 32},
 }
 
 var MonoSlow32x128Style = def{
-	name: "mono-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 32, H: 128},
 }
 
 var MonoStyle128x32 = def{
-	name: "mono-fast-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 32},
 }
 
 var MonoStyle32x128 = def{
-	name: "mono-fast-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 32, H: 128},
 }
 
 var GrayscaleSlow128x32Style = def{
-	name: "grayscale-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 32},
 }
 
 var GrayscaleFast128x32Style = def{
-	name: "grayscale-fast-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 32},
 }
 
 var GrayscaleFast32x128Style = def{
-	name: "grayscale-fast-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 32, H: 128},
 }
 
 var ColorSlow128x32Style = def{
-	name: "color-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 32},
 }
 
 var ColorSlow32x128Style = def{
-	name: "color-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 32, H: 128},
 }
 
 var ColorFast128x32Style = def{
-	name: "color-fast-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 32},
 }
 
 var ColorFast32x128Style = def{
-	name: "color-fast-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 32, H: 128},
 }

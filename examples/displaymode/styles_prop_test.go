@@ -15,10 +15,6 @@ func genTextHints(t *rapid.T) textlayout.TextHints {
 	return textlayout.TextHints{
 		PixelWidth:         rapid.IntRange(0, 2048).Draw(t, "pixelWidth"),
 		PixelHeight:        rapid.IntRange(0, 2048).Draw(t, "pixelHeight"),
-		GlyphWidth:         rapid.IntRange(1, 20).Draw(t, "glyphWidth"),
-		GlyphHeight:        rapid.IntRange(1, 20).Draw(t, "glyphHeight"),
-		GlyphAdvance:       rapid.IntRange(1, 24).Draw(t, "glyphAdvance"),
-		RowHeight:          rapid.IntRange(1, 32).Draw(t, "rowHeight"),
 		PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
 	}
 }
@@ -39,7 +35,7 @@ func TestPropertyStyleNameValidity(t *testing.T) {
 		idx := rapid.IntRange(0, len(styles)-1).Draw(t, "styleIndex")
 		s := styles[idx]
 
-		name := s.Name()
+		name := s.ID().Name()
 
 		// Length: 1–32 characters.
 		if len(name) < 1 || len(name) > 32 {
@@ -119,7 +115,7 @@ func TestPropertySurfaceRequirementsCorrectness(t *testing.T) {
 		idx := rapid.IntRange(0, len(styles)-1).Draw(t, "styleIndex")
 		s := styles[idx]
 
-		name := s.Name()
+		name := s.ID().Name()
 		reqs := s.Requirements()
 
 		exp, ok := expected[name]
@@ -160,7 +156,7 @@ func TestPropertySupportsDelegatesToEvaluateFitness(t *testing.T) {
 
 		if got != want {
 			t.Fatalf("style %q: Supports(hints)=%v, EvaluateFitness(Requirements(), hints)=%v",
-				s.Name(), got, want)
+				s.ID().Name(), got, want)
 		}
 	})
 }
@@ -183,11 +179,11 @@ func TestPropertyBuildProducesRenderableOutput(t *testing.T) {
 		s := styles[idx]
 
 		hints := genTextHints(t)
-		ctx := style.NewStyleContext(hints)
-		result := s.Build(Snapshot{}, Policy{}, ctx)
+		ctx := style.NewStyleContext(hints, style.NoDecor())
+		result := s.Build(Snapshot{}, ctx)
 
 		hasText := false
-		for _, item := range result.Items {
+		for _, item := range convertFromStyleViewData(result).Items {
 			if item != "" {
 				hasText = true
 				break
@@ -197,7 +193,7 @@ func TestPropertyBuildProducesRenderableOutput(t *testing.T) {
 
 		if !hasText && !hasSprites {
 			t.Fatalf("style %q: Build() produced no renderable output "+
-				"(empty Items and no Sprites)", s.Name())
+				"(empty Items and no Sprites)", s.ID().Name())
 		}
 	})
 }
@@ -237,7 +233,7 @@ func TestPropertyGrayscaleFastStylePairingInvariant(t *testing.T) {
 				continue
 			}
 
-			name := s.Name()
+			name := s.ID().Name()
 			if strings.HasPrefix(name, "color-") && reqs.Capability == style.ColorFast {
 				foundPrimary = true
 			}

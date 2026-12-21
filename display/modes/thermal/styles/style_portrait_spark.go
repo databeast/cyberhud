@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -15,15 +16,16 @@ import (
 // buildPortraitSparkStyle renders sparklines rotated 90° so the data axis runs along
 // the tall dimension of portrait side panels.
 // It is the shared BuildFn used by per-resolution styles that want the spark layout.
-func buildPortraitSparkStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
+func buildPortraitSparkStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	if len(v.Zones) == 0 {
+		return modekit.Message(ctx, "no thermal data")
 	}
 
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
 
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	width := bridge.AvailableContentWidth()
 	height := bridge.AvailableContentHeight()
 
@@ -33,7 +35,7 @@ func buildPortraitSparkStyle(snapshot source.ThermalSnapshot, pol source.Policy,
 		maxZones = 1
 	}
 
-	zones := snapshot.Zones
+	zones := v.Zones
 	if len(zones) > maxZones {
 		zones = zones[:maxZones]
 	}
@@ -45,11 +47,11 @@ func buildPortraitSparkStyle(snapshot source.ThermalSnapshot, pol source.Policy,
 	}
 
 	// Sprite-only view: no text rows.
-	vd := style.ViewData{PaddingPct: 5}
+	var vd style.ViewData
 
 	for i, z := range zones {
-		ec := effectiveCritical(z, float64(pol.CritThreshold))
-		sev := severity(z.TempC, float64(pol.WarnThreshold), ec)
+		ec := effectiveCritical(z, float64(v.CritThreshold))
+		sev := severity(z.TempC, float64(v.WarnThreshold), ec)
 		sevColor := severityColorRGBA(sev)
 
 		// Get zone's 64-sample history and normalize.
@@ -79,9 +81,9 @@ func buildPortraitSparkStyle(snapshot source.ThermalSnapshot, pol source.Policy,
 		xPos := ox + i*perZoneWidth
 
 		vd.Sprites = append(vd.Sprites, widgets.Sprite{
-			Image:    rotated,
-			Position: image.Pt(xPos, oy),
-			Label:    fmt.Sprintf("portrait-spark-zone-%d", i),
+			Image: widgets.RGBA(rotated),
+			Place: widgets.At(image.Pt(xPos, oy)),
+			Label: fmt.Sprintf("portrait-spark-zone-%d", i),
 		})
 	}
 

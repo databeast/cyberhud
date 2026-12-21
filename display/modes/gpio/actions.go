@@ -1,50 +1,26 @@
 package gpio
 
-import "github.com/databeast/cyberhud/runtime/action"
+import "github.com/databeast/cyberhud/display/action"
 
-// instanceHandler wraps the instance to implement action.Handler with internal
-// scroll state management.
-type instanceHandler struct {
-	inst *instance
+// The gpio mode's actions. The cursor is clamped to the pin list by
+// BuildView, so Invoke only moves it.
+const (
+	actNextRow action.ID = "next_row"
+	actPrevRow action.ID = "prev_row"
+)
+
+// actions are the gpio mode's advertised actions, in priority order.
+var actions = []action.Def{
+	{ID: actNextRow, Label: "Next item"},
+	{ID: actPrevRow, Label: "Previous item"},
 }
 
-func (h instanceHandler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	// Use the instance's internal cursor for accurate state.
-	result := HandleAction(act, h.inst.cursor, itemCount)
-	h.inst.cursor += result.CursorDelta
-	return result
-}
-
-// Handler implements action.Handler for the GPIO list mode.
-// It processes logical UI input (Up, Down, Primary) for cursor navigation
-// and mode switching.
-//
-// Framework pattern demonstrated: Action handler — a Handler struct implementing
-// action.Handler for logical UI input processing.
-type Handler struct{}
-
-// HandleAction delegates to the package-level HandleAction function.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return HandleAction(act, cursor, itemCount)
-}
-
-// HandleAction processes an action for the GPIO list mode.
-// cursor is the current selection index; itemCount is len(BuildItems(...)).
-//
-// Framework pattern demonstrated: Action handler — logical UI input processing
-// with cursor delta and navigation results.
-func HandleAction(a action.Action, cursor, itemCount int) action.Result {
-	switch a {
-	case action.Primary:
-		return action.Result{Navigate: "dashboard"}
-	case action.Up:
-		if cursor > 0 {
-			return action.Result{CursorDelta: -1, Dirty: true}
-		}
-	case action.Down:
-		if cursor < itemCount-1 {
-			return action.Result{CursorDelta: +1, Dirty: true}
-		}
+// Invoke implements modeapi.Actor.
+func (i *instance) Invoke(id action.ID) {
+	switch id {
+	case actNextRow:
+		i.cursor++
+	case actPrevRow:
+		i.cursor--
 	}
-	return action.Result{}
 }

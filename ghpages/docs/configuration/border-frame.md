@@ -4,18 +4,7 @@ Every display mode can draw a decorative border frame around the panel edge. The
 
 ## Options
 
-| Key | Type | Description | Default | Values |
-|-----|------|-------------|---------|--------|
-| border | bool | Show the border frame. | auto | true, false, auto |
-| border_layer | string | Draw the border beneath everything (`background`) or above everything (`foreground`). | auto | background, foreground, auto |
-| border_theme | string | Border tile theme. | auto | circuit, double-line, hex, rounded, sharp, auto |
-| border_color | string | Border color from the shared palette, or `accent` to use the display mode's accent color. | auto | amber, cyan, emerald, green, red, white, accent, auto |
-| border_gradient | string | Two to eight comma-separated colors swept around the frame (overrides `border_color`), or `none`. | auto | none, or e.g. `amber,red` |
-| border_glow | int | Glow radius in pixels, 0 to 32 (0 = off). | auto | 0–32, auto |
-| border_inner | bool | Draw a second border inset inside the first. | auto | true, false, auto |
-| border_accents | bool | Draw accent tiles at the corners. | auto | true, false, auto |
-| border_notches | int | Pixels between ticker notches along the frame, 0 to 64 (0 = off). | auto | 0–64, auto |
-| border_animation | string | Border animation on fast-refresh panels. | auto | none, pulse, scan, flash, reveal, auto |
+--8<-- "_generated/options/_border.md"
 
 ## `auto`: let the display mode decide
 

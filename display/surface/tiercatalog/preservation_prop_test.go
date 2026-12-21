@@ -12,8 +12,7 @@ import (
 
 // ============================================================================
 //
-// These tests capture baseline behavior on UNFIXED code to ensure the bugfix
-// does not break existing non-font-selection behavior.
+// These tests pin the catalog's non-font-selection behavior.
 // ============================================================================
 
 // --- Helpers ---
@@ -245,7 +244,7 @@ func TestPreservation_TierSelectResolution(t *testing.T) {
 		tier := rapid.SampledFrom([]tiercatalog.Tier{
 			tiercatalog.TierSmall, tiercatalog.TierNormal,
 			tiercatalog.TierLarge, tiercatalog.TierHuge,
-			tiercatalog.TierColossal, tiercatalog.TierFullsize,
+			tiercatalog.TierColossal, tiercatalog.TierFull,
 		}).Draw(t, "tier")
 
 		req := tierselect.Request{Family: family, Tier: tier}
@@ -503,12 +502,6 @@ func TestPreservation_CatalogTierMonotonicity(t *testing.T) {
 		huge, _ := cat.Get(tiercatalog.TierHuge)
 		colossal, _ := cat.Get(tiercatalog.TierColossal)
 		full, _ := cat.Get(tiercatalog.TierFull)
-
-		// Also verify TierFullsize alias resolves to TierFull.
-		fullAlias, _ := cat.Get(tiercatalog.TierFullsize)
-		if full != fullAlias {
-			t.Fatalf("TierFullsize alias mismatch: TierFull=%+v, TierFullsize=%+v", full, fullAlias)
-		}
 
 		if small.GlyphHeight > normal.GlyphHeight {
 			t.Fatalf("monotonicity: small(%d) > normal(%d)", small.GlyphHeight, normal.GlyphHeight)

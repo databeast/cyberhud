@@ -3,21 +3,17 @@ package testwidgets
 import (
 	"fmt"
 	"image"
-	"os"
 	"path/filepath"
 	"sort"
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"github.com/databeast/cyberhud/hardware/panels"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
-
-var snapshotOutputDir = filepath.Join("snapshots")
 
 // gifDuration is how long each animated entry's GIF runs.
 const gifDuration = 4 * time.Second
@@ -31,8 +27,8 @@ type panelSize struct {
 
 func (p panelSize) name() string { return fmt.Sprintf("%s-%dx%d", p.class, p.width, p.height) }
 
-func (p panelSize) category() testsnapshot.DisplayCategory {
-	return testsnapshot.CategoryForName(p.class + "-")
+func (p panelSize) category() snapshot.DisplayCategory {
+	return snapshot.CategoryForName(p.class + "-")
 }
 
 func (p panelSize) fast() bool {
@@ -40,17 +36,17 @@ func (p panelSize) fast() bool {
 }
 
 // capabilityClass maps a driver's declared capability to its style class name.
-func capabilityClass(capability int) string {
+func capabilityClass(capability panelcap.Capability) string {
 	switch capability {
-	case textlayout.CapMonoSlow:
+	case panelcap.MonoSlow:
 		return "mono-slow"
-	case textlayout.CapMonoFast:
+	case panelcap.MonoFast:
 		return "mono-fast"
-	case textlayout.CapGrayscaleSlow:
+	case panelcap.GrayscaleSlow:
 		return "grayscale-slow"
-	case textlayout.CapGrayscaleFast:
+	case panelcap.GrayscaleFast:
 		return "grayscale-fast"
-	case textlayout.CapColorSlow:
+	case panelcap.ColorSlow:
 		return "color-slow"
 	default:
 		return "color-fast"
@@ -62,19 +58,15 @@ func capabilityClass(capability int) string {
 func panelSizes(t *testing.T) []panelSize {
 	t.Helper()
 	seen := map[panelSize]bool{}
-	add := func(controller string, w, h int) {
-		def, ok := driver.Get(controller)
-		if !ok || w <= 0 || h <= 0 {
-			return
-		}
-		class := capabilityClass(def.Capability)
-		seen[panelSize{class, w, h}] = true
-		seen[panelSize{class, h, w}] = true
-	}
 	for _, p := range panels.All() {
-		add(p.Controller, p.Config.Width, p.Config.Height)
-		for _, s := range p.Virtual {
-			add(s.Controller, s.Config.Width, s.Config.Height)
+		for _, g := range p.Geometries() {
+			w, h := g.Size.X, g.Size.Y
+			if !g.Capability.Valid() || w <= 0 || h <= 0 {
+				continue // no registered driver, or no size
+			}
+			class := capabilityClass(g.Capability)
+			seen[panelSize{class, w, h}] = true
+			seen[panelSize{class, h, w}] = true
 		}
 	}
 	if len(seen) == 0 {
@@ -90,10 +82,10 @@ func panelSizes(t *testing.T) []panelSize {
 }
 
 // pinEntry returns snapshot options that render only the named entry.
-func pinEntry(name string) []testsnapshot.SnapshotOption {
-	return []testsnapshot.SnapshotOption{
-		testsnapshot.WithReset(func() { pinned = "" }),
-		testsnapshot.WithPreRender(func() { pinned = name }),
+func pinEntry(name string) []snapshot.SnapshotOption {
+	return []snapshot.SnapshotOption{
+		snapshot.WithReset(func() { pinned = "" }),
+		snapshot.WithPreRender(func() { pinned = name }),
 	}
 }
 
@@ -107,12 +99,12 @@ func skipIfUnrenderable(t *testing.T, e entry, size panelSize) {
 	d := e.build(demoEnv{size: image.Pt(size.width, size.height), face: font.Default(), mono: mono})
 	frames := 1
 	if e.animated {
-		frames = int(gifDuration/testsnapshot.DefaultGIFInterval) + 1
+		frames = int(gifDuration/snapshot.DefaultGIFInterval) + 1
 	}
 	for i := 0; i < frames; i++ {
 		step := time.Duration(0)
 		if i > 0 {
-			step = testsnapshot.DefaultGIFInterval
+			step = snapshot.DefaultGIFInterval
 		}
 		if s := d(step); s != nil && hasInk(s.Image) {
 			return
@@ -140,27 +132,24 @@ func hasInk(img image.Image) bool {
 // settleFrames is how many passes a PNG capture renders so an animated entry
 // is shown mid-animation rather than at its first frame.
 func settleFrames(e entry) int {
-	n := int(e.settle/testsnapshot.DefaultFrameInterval) + 1
-	if n > testsnapshot.MaxFrameCount {
-		n = testsnapshot.MaxFrameCount
+	n := int(e.settle/snapshot.DefaultFrameInterval) + 1
+	if n > snapshot.MaxFrameCount {
+		n = snapshot.MaxFrameCount
 	}
 	return n
 }
 
-// TestTestWidgetsPNGSnapshots renders every showcase entry on every panel
-// surface, named <widget>-<variant>-<class>-<W>x<H>.
-func TestTestWidgetsPNGSnapshots(t *testing.T) {
+// TestSnapshotsPNG renders every showcase entry on every panel surface, named
+// <widget>-<variant>-<class>-<W>x<H>. An entry that draws nothing on a
+// surface is skipped, so the runner's every-style contract does not fit and
+// this renders with RenderSnapshot directly.
+func TestSnapshotsPNG(t *testing.T) {
 	t.Cleanup(func() { pinned = "" })
-
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
+	dir := snapshot.OutputDir(t, snapshot.DefaultDir)
 
 	sizes := panelSizes(t)
 	var pngPaths []string
+	keep := map[string]bool{}
 	for _, e := range showcase() {
 		e := e
 		for _, size := range sizes {
@@ -168,37 +157,37 @@ func TestTestWidgetsPNGSnapshots(t *testing.T) {
 			name := e.name() + "-" + size.name()
 			t.Run(name, func(t *testing.T) {
 				skipIfUnrenderable(t, e, size)
-				opts := append([]testsnapshot.SnapshotOption{
-					testsnapshot.WithMode("testwidgets"),
-					testsnapshot.WithDimensions(size.width, size.height),
-					testsnapshot.WithDisplayCategory(size.category()),
-					testsnapshot.WithOutputDir(snapshotOutputDir),
-					testsnapshot.WithBasename(name),
-					testsnapshot.WithFrameCount(settleFrames(e)),
+				opts := append([]snapshot.SnapshotOption{
+					snapshot.WithMode("testwidgets"),
+					snapshot.WithDimensions(size.width, size.height),
+					snapshot.WithDisplayCategory(size.category()),
+					snapshot.WithOutputDir(dir),
+					snapshot.WithBasename(name),
+					snapshot.WithFrameCount(settleFrames(e)),
 				}, pinEntry(e.name())...)
-				pngPath := testsnapshot.RenderSnapshot(t, opts...)
-				testsnapshot.VerifyPNG(t, pngPath)
-				testsnapshot.VerifyDimensions(t, pngPath, size.width, size.height)
+				pngPath := snapshot.RenderSnapshot(t, opts...)
+				snapshot.VerifyPNG(t, pngPath)
+				snapshot.VerifyDimensions(t, pngPath, size.width, size.height)
 				pngPaths = append(pngPaths, pngPath)
+				keep[filepath.Base(pngPath)] = true
 			})
 		}
 	}
 
-	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "testwidgets", pngPaths); err != nil {
+	if err := snapshot.WriteGalleryFragmentFromPaths(dir, "testwidgets", pngPaths); err != nil {
 		t.Fatalf("failed to write gallery fragment: %v", err)
 	}
+	snapshot.Prune(t, dir, "_0001.png", keep)
 }
 
-// TestTestWidgetsGIFSnapshots records a GIF of every animated entry on every
-// fast-refresh panel surface. It runs after the PNG test, which clears the
-// snapshot directory.
-func TestTestWidgetsGIFSnapshots(t *testing.T) {
+// TestSnapshotsGIF records a GIF of every animated entry on every
+// fast-refresh panel surface.
+func TestSnapshotsGIF(t *testing.T) {
 	t.Cleanup(func() { pinned = "" })
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
+	dir := snapshot.OutputDir(t, snapshot.DefaultDir)
+	keep := map[string]bool{}
 
-	frames := int(gifDuration / testsnapshot.DefaultGIFInterval)
+	frames := int(gifDuration / snapshot.DefaultGIFInterval)
 	for _, e := range showcase() {
 		if !e.animated {
 			continue
@@ -212,18 +201,20 @@ func TestTestWidgetsGIFSnapshots(t *testing.T) {
 			name := e.name() + "-" + size.name()
 			t.Run(name, func(t *testing.T) {
 				skipIfUnrenderable(t, e, size)
-				opts := append([]testsnapshot.SnapshotOption{
-					testsnapshot.WithMode("testwidgets"),
-					testsnapshot.WithDimensions(size.width, size.height),
-					testsnapshot.WithDisplayCategory(size.category()),
-					testsnapshot.WithOutputDir(snapshotOutputDir),
-					testsnapshot.WithBasename(name),
-					testsnapshot.WithFrameCount(frames),
-					testsnapshot.WithFrameInterval(testsnapshot.DefaultGIFInterval),
+				opts := append([]snapshot.SnapshotOption{
+					snapshot.WithMode("testwidgets"),
+					snapshot.WithDimensions(size.width, size.height),
+					snapshot.WithDisplayCategory(size.category()),
+					snapshot.WithOutputDir(dir),
+					snapshot.WithBasename(name),
+					snapshot.WithFrameCount(frames),
+					snapshot.WithFrameInterval(snapshot.DefaultGIFInterval),
 				}, pinEntry(e.name())...)
-				res := testsnapshot.RenderAnimation(t, opts...)
-				testsnapshot.VerifyAnimation(t, res, size.width, size.height)
+				res := snapshot.RenderAnimation(t, opts...)
+				snapshot.VerifyAnimation(t, res, size.width, size.height)
+				keep[filepath.Base(res.Path)] = true
 			})
 		}
 	}
+	snapshot.Prune(t, dir, ".gif", keep)
 }

@@ -6,12 +6,12 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// pagerRegistry is the per-mode StyleRegistry for the pager display mode.
+// pagerRegistry is the per-mode style registry for the pager display mode.
 // Registration order: MonoSlow -> MonoFast -> GrayscaleSlow -> GrayscaleFast -> ColorSlow -> ColorFast.
 // Order defines the default style and fitness tie-breaking (earlier wins); each
 // plain style precedes its sub-styles, so the plain (scroll) style is what a
 // panel resolves to unless a sub-style is configured.
-var pagerRegistry = style.NewRegistry[source.PagerSnapshot, source.Policy](
+var pagerRegistry = style.NewRegistry[source.PagerSnapshot](
 	// MonoSlow
 	styles.MonoSlow122x250Style,
 	styles.MonoSlow176x264Style,

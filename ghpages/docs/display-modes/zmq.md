@@ -26,15 +26,7 @@ The mode supports multiple visual styles that are automatically selected based o
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `endpoint` | string | ZMQ connection endpoint URL where the mode dials to receive messages (e.g. tcp://localhost:5556) | | any valid string |
-| `socket_type` | string | ZeroMQ socket type determining the messaging pattern used to receive data from the endpoint | sub | sub, pull |
-| `topic` | string | Subscription topic filter applied to SUB sockets to select which messages are received (ignored for PULL) | | any valid string |
-| `max_lines` | int | Ring buffer capacity controlling how many message lines are retained and available for display rendering | 24 | 1–1000 |
-| `json_fields` | string | Comma-separated list of JSON field names to extract and display from incoming structured messages | | any valid string |
-| `font` | string | Font selection for text rendering, using auto for automatic best-fit or a registered font ID | auto | any valid string |
-| `style` | string | Visual presentation style controlling the layout, font sizing, and spatial arrangement of rendered messages | | Resolution-specific style names |
+--8<-- "_generated/options/zmq.md"
 
 ## CLI Examples
 
@@ -70,7 +62,7 @@ cyberhudctl display zmq
 
 ## Panel Compatibility
 
-The zmq mode is a text-rendering mode with no interactive controls required. It works across all panel capability classes, adapting its output to the available display surface.
+The zmq mode is a text-rendering mode with no input controls required. It works across all panel capability classes, adapting its output to the available display surface.
 
 | Capability | Description | Behavior |
 |------------|-------------|----------|
@@ -81,7 +73,15 @@ The zmq mode is a text-rendering mode with no interactive controls required. It 
 | ColorFast | Color TFT with fast refresh | Fully supported. Full-color text rendering with automatic layout. |
 | ColorSlow | Color, slow refresh | Fully supported. Static rendering mode avoids unnecessary redraws between messages. |
 
-No input controls (buttons or joystick) are required. The mode has no minimum resolution requirement — content is automatically truncated and fitted to any panel size.
+No input controls are required. The mode has no minimum resolution requirement — content is automatically truncated and fitted to any panel size.
+
+## Actions
+
+The ZMQ monitor advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Clear | `clear` | Empty the message buffer |
 
 ## Related Pages
 

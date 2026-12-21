@@ -10,6 +10,7 @@ import (
 	"github.com/databeast/cyberhud/display/modes/pager/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 func TestPageRenderUsesElapsedTimeAndHoldsWhenCaughtUp(t *testing.T) {
@@ -18,14 +19,14 @@ func TestPageRenderUsesElapsedTimeAndHoldsWhenCaughtUp(t *testing.T) {
 	defer SetPolicy(oldPolicy)
 
 	pol := DefaultPolicy()
-	pol.LineTimeMS = 1
-	pol.FadeOutMS = 0
-	pol.FadeInMS = 0
-	pol.MaxWaitS = 2
+	pol.LineTime = time.Millisecond
+	pol.FadeOut = 0
+	pol.FadeIn = 0
+	pol.MaxWait = 2 * time.Second
 	SetPolicy(pol)
 
-	hints := textlayout.TextHints{PixelWidth: 128, PixelHeight: 32, Capability: textlayout.CapMonoSlow}
-	layout := source.ComputeLayout(style.NewStyleContext(hints))
+	hints := textlayout.TextHints{PixelWidth: 128, PixelHeight: 32, Capability: panelcap.MonoSlow}
+	layout := source.ComputeLayout(style.NewStyleContext(hints, style.NoDecor()))
 	if layout.VisibleRows <= 0 || layout.VisibleColumns <= 0 {
 		t.Fatal("test panel has no usable text area")
 	}

@@ -26,6 +26,8 @@ exports[`Built HTML structure verification > snapshot of complete built HTML str
   "<h2 id="cta-heading" class="cta-heading" data-astro-cid-esi4ugl2>",
   "<section id="version-history" class="version-history" aria-label="Version history" data-astro-cid-kbm6zxwt>",
   "<h2 class="version-history__heading" data-astro-cid-kbm6zxwt>",
+  "<section id="gallery-video" class="gallery-video" aria-label="Display mode gallery video" data-astro-cid-f37uwwsv>",
+  "<h2 class="gallery-video__heading" data-astro-cid-f37uwwsv>",
   "<footer role="contentinfo" data-astro-cid-pgtvljfo>",
   "<nav class="footer-links" aria-label="Footer navigation" data-astro-cid-jo6i4kqk>",
 ]
@@ -158,11 +160,34 @@ exports[`Component data snapshots > navigation links derived from config snapsho
 
 exports[`Component data snapshots > site config data snapshot matches expected structure 1`] = `
 {
+  "author": {
+    "github": "https://github.com/databeast",
+    "handle": "databeast",
+    "name": "Conrad Constantine",
+  },
+  "keywords": [
+    "Raspberry Pi display",
+    "SPI display",
+    "I2C display",
+    "LCD HAT",
+    "OLED HAT",
+    "e-paper display",
+    "cyberdeck",
+    "heads-up display",
+    "system monitor display",
+    "Waveshare",
+    "Adafruit",
+    "ST7789",
+    "SSD1306",
+    "Linux display daemon",
+  ],
   "links": {
     "docs": "https://databeast.github.io/cyberhud",
     "github": "https://github.com/databeast/cyberhud",
     "install": "https://databeast.github.io/cyberhud/getting-started/setup/",
+    "releases": "https://github.com/databeast/cyberhud/releases",
   },
+  "longDescription": "CyberHUD is an open-source Linux daemon (cyberhudd) and CLI (cyberhudctl) that drives small SPI and I2C displays on Raspberry Pi and other GPIO boards: color LCD and OLED HATs and Bonnets, e-paper, Sharp memory LCDs and LED matrices from Waveshare, Adafruit and others. It ships ready-made display modes (system dashboards, CPU, thermal, storage, WiFi, GPIO and I2C monitors, clock, QR codes, ticker, pager, serial monitor, animated attract-mode screensavers) and is configured with JSON and controlled at runtime over a Unix socket, with no Python or per-panel driver code.",
   "metaDescription": "CyberHUD turns SPI/I2C displays from Adafruit, Waveshare, Elecrow and more into working screens with no code — dashboards, monitors, and more on Linux GPIO.",
   "ogImage": "/images/og-preview.png?v=2",
   "projectName": "CyberHUD",

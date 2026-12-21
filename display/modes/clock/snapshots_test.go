@@ -1,14 +1,12 @@
 package clock
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/clock/source"
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/internal/snapshot"
 	"github.com/databeast/cyberhud/runtime/host"
 	"pgregory.net/rapid"
 )
@@ -19,7 +17,7 @@ var referenceTime = time.Date(2024, 1, 15, 14, 30, 5, 0, time.UTC)
 // testPolicy returns the fixed clock policy used across all snapshot tests.
 func testPolicy() source.Policy {
 	return source.Policy{
-		Style:       "",
+		Substyle:    "",
 		ShowSeconds: true,
 		TimeFormat:  "24h",
 		DateFormat:  "YYYY-MM-DD",
@@ -44,155 +42,94 @@ func resetTestBorder() {
 	border.Decoration.Clear("clock")
 }
 
-
-// snapshotOutputDir is the persistent directory where snapshot PNGs are written.
-// Located at snapshots/ relative to this test file so the output survives the
-// test run and can be visually inspected or committed as golden files.
-var snapshotOutputDir = filepath.Join("snapshots")
-
-// TestClockPNGSnapshots enumerates all registered clock styles and runs a subtest
-// for each, writing one PNG per style to snapshots/ for visual inspection.
-func TestClockPNGSnapshots(t *testing.T) {
-
-	styles := clockRegistry.Enumerate()
-
-	// Ensure the output directory exists and is clean.
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
-
-	for _, s := range styles {
-		s := s // capture range variable
-		t.Run(s.Name(), func(t *testing.T) {
-			// Read style requirements and skip if dimensions are unconstrained.
-			reqs := s.Requirements()
-			if reqs.MinWidth == 0 || reqs.MinHeight == 0 {
-				t.Skip("skipping: style has unconstrained dimensions (MinWidth or MinHeight is 0)")
-			}
-
-			// Derive display category from the style name.
-			category := testsnapshot.CategoryForName(s.Name())
-
-			// Build a policy that targets the current style.
-			p := testPolicy()
-			p.Style = s.Name()
-
-			// Render through the snapshottest framework.
-			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode("clock"),
-				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(category),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithReset(func() {
-					SetPolicy(DefaultPolicy())
-					resetTestBorder()
-				}),
-				testsnapshot.WithPreRender(func() {
-					SetPolicy(p)
-					setTestBorder()
-				}),
-			)
-
-			// Verify output using the framework's verification helpers.
-			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
-		})
-	}
-}
-
 // gifStart is where the GIF's scripted wall clock starts: a few seconds before
 // midnight, so the face rolls over the date and the weekday as it plays.
 var gifStart = time.Date(2024, 1, 15, 23, 59, 55, 0, time.UTC)
 
-// TestClockGIFSnapshots records the face on the square median panel, plain
-// and odometer, running through midnight on a scripted wall clock that moves
-// with the frames. Runs after the PNG test, which clears the snapshot
-// directory.
-func TestClockGIFSnapshots(t *testing.T) {
-	const gifDuration = 6 * time.Second
-	interval := testsnapshot.DefaultGIFInterval
-	for _, name := range []string{"color-fast-240x240", "color-fast-240x240-odometer"} {
-		p := testPolicy()
-		p.Style = name
-		p.FGColor = DefaultPolicy().FGColor
-		testsnapshot.RenderGIFSet(t, "clock", snapshotOutputDir,
-			testsnapshot.SelectGIFStyles(clockRegistry.Enumerate(), name),
-			testsnapshot.WithFrameCount(int(gifDuration/interval)),
-			testsnapshot.WithReset(func() {
-				SetPolicy(DefaultPolicy())
-				resetTestBorder()
-				wallClock = host.Now
-			}),
-			testsnapshot.WithPreRender(func() {
+// gifDuration is how long each clock GIF runs.
+const gifDuration = 6 * time.Second
+
+// clockGIF records the face of the named style running through midnight on a
+// scripted wall clock that moves with the frames.
+func clockGIF(name string) snapshot.GIFSpec {
+	interval := snapshot.DefaultGIFInterval
+	p := testPolicy()
+	p.Substyle = clockRegistry.Lookup(name).ID().Substyle()
+	p.FGColor = DefaultPolicy().FGColor
+	return snapshot.GIFSpec{Style: name, Options: []snapshot.SnapshotOption{
+		snapshot.WithFrameCount(int(gifDuration / interval)),
+		snapshot.WithPreRender(func() {
+			SetPolicy(p)
+			setTestBorder()
+			wallClock = func() time.Time { return gifStart }
+		}),
+		snapshot.WithBeforeFrame(func(frame int) {
+			at := gifStart.Add(time.Duration(frame) * interval)
+			wallClock = func() time.Time { return at }
+		}),
+	}}
+}
+
+// snapshotMode is the clock's snapshots: every style in the fixed test
+// policy with the border on, and the square median panel's face, plain and
+// odometer, as GIFs.
+func snapshotMode() snapshot.Mode {
+	return snapshot.Mode{
+		ID:     "clock",
+		Styles: snapshot.FromRegistry(clockRegistry),
+		Reset: func() {
+			SetPolicy(DefaultPolicy())
+			resetTestBorder()
+			wallClock = host.Now
+		},
+		Prepare: func(s snapshot.StyleInfo) func() {
+			p := testPolicy()
+			p.Substyle = s.Substyle
+			return func() {
 				SetPolicy(p)
 				setTestBorder()
-				wallClock = func() time.Time { return gifStart }
-			}),
-			testsnapshot.WithBeforeFrame(func(frame int) {
-				at := gifStart.Add(time.Duration(frame) * interval)
-				wallClock = func() time.Time { return at }
-			}),
-		)
+			}
+		},
+		GIFs: []snapshot.GIFSpec{clockGIF("color-fast-240x240"), clockGIF("color-fast-240x240-odometer")},
 	}
-	wallClock = host.Now
 }
+
+func TestSnapshotsPNG(t *testing.T) { snapshot.Run(t, snapshotMode()) }
+
+func TestSnapshotsGIF(t *testing.T) { snapshot.RunGIFs(t, snapshotMode()) }
 
 // Property 2: Full pipeline render produces a valid PNG with correct dimensions
 //
 // For any style in the clock registry with MinWidth > 0 and MinHeight > 0,
-// rendering through the snapshottest framework SHALL produce a decodable PNG file
+// rendering through the snapshot harness SHALL produce a decodable PNG file
 // whose image dimensions equal the style's MinWidth and MinHeight.
 //
 
 func TestProperty_FullPipelineRenderProducesValidPNG(t *testing.T) {
-
-	allStyles := clockRegistry.Enumerate()
+	allStyles := snapshot.FromRegistry(clockRegistry)
 	if len(allStyles) == 0 {
-		t.Fatal("clockRegistry contains zero styles")
+		t.Fatal("clockRegistry contains zero sized styles")
 	}
 
 	rapid.Check(t, func(rt *rapid.T) {
-		idx := rapid.IntRange(0, len(allStyles)-1).Draw(rt, "styleIndex")
-		s := allStyles[idx]
-
-		reqs := s.Requirements()
-
-		// Skip styles with unconstrained dimensions.
-		if reqs.MinWidth == 0 || reqs.MinHeight == 0 {
-			return
-		}
-
-		// Scratch output; discarded when the test ends.
-		outputDir := t.TempDir()
-
-		// Derive display category from the style name.
-		category := testsnapshot.CategoryForName(s.Name())
-
-		// Build a policy that targets the current style.
-		p := testPolicy()
-		p.Style = s.Name()
-
-		// Render through the snapshottest framework.
-		pngPath := testsnapshot.RenderSnapshot(t,
-			testsnapshot.WithMode("clock"),
-			testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-			testsnapshot.WithDisplayCategory(category),
-			testsnapshot.WithOutputDir(outputDir),
-			testsnapshot.WithBasename(s.Name()),
-			testsnapshot.WithReset(func() {
-				SetPolicy(DefaultPolicy())
-			}),
-			testsnapshot.WithPreRender(func() {
-				SetPolicy(p)
-			}),
-		)
-
-		// Verify output using the framework's verification helpers.
-		testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
+		s := allStyles[rapid.IntRange(0, len(allStyles)-1).Draw(rt, "styleIndex")]
+		snapshot.VerifyAll(t, renderScratch(t, s), s.Width, s.Height)
 	})
+}
+
+// renderScratch renders s in the test policy into a scratch directory.
+func renderScratch(t *testing.T, s snapshot.StyleInfo) string {
+	p := testPolicy()
+	p.Substyle = s.Substyle
+	return snapshot.RenderSnapshot(t,
+		snapshot.WithMode("clock"),
+		snapshot.WithDimensions(s.Width, s.Height),
+		snapshot.WithDisplayCategory(s.Category()),
+		snapshot.WithOutputDir(t.TempDir()),
+		snapshot.WithBasename(s.Name),
+		snapshot.WithReset(func() { SetPolicy(DefaultPolicy()) }),
+		snapshot.WithPreRender(func() { SetPolicy(p) }),
+	)
 }
 
 // Property 1: PNGPanel configuration is correctly derived from SurfaceRequirements
@@ -204,52 +141,14 @@ func TestProperty_FullPipelineRenderProducesValidPNG(t *testing.T) {
 //
 
 func TestProperty_PNGPanelConfigDerivedFromRequirements(t *testing.T) {
-
-	allStyles := clockRegistry.Enumerate()
+	allStyles := snapshot.FromRegistry(clockRegistry)
 	if len(allStyles) == 0 {
-		t.Fatal("clockRegistry contains zero styles")
+		t.Fatal("clockRegistry contains zero sized styles")
 	}
 
 	rapid.Check(t, func(rt *rapid.T) {
-		idx := rapid.IntRange(0, len(allStyles)-1).Draw(rt, "styleIndex")
-		s := allStyles[idx]
-
-		reqs := s.Requirements()
-
-		// Skip styles with unconstrained dimensions.
-		if reqs.MinWidth == 0 || reqs.MinHeight == 0 {
-			return
-		}
-
-		// Scratch output; discarded when the test ends.
-		outputDir := t.TempDir()
-
-		// Derive display category from the style name.
-		category := testsnapshot.CategoryForName(s.Name())
-
-		// Build a policy that targets the current style.
-		p := testPolicy()
-		p.Style = s.Name()
-
-		// Render through the snapshottest framework — this validates correct
-		// configuration derivation by producing output with matching dimensions.
-		pngPath := testsnapshot.RenderSnapshot(t,
-			testsnapshot.WithMode("clock"),
-			testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-			testsnapshot.WithDisplayCategory(category),
-			testsnapshot.WithOutputDir(outputDir),
-			testsnapshot.WithBasename(s.Name()),
-			testsnapshot.WithReset(func() {
-				SetPolicy(DefaultPolicy())
-			}),
-			testsnapshot.WithPreRender(func() {
-				SetPolicy(p)
-			}),
-		)
-
-		// Verify dimensions match requirements — confirms PNGPanel was configured
-		// with the correct dimensions from style requirements.
-		testsnapshot.VerifyDimensions(t, pngPath, reqs.MinWidth, reqs.MinHeight)
+		s := allStyles[rapid.IntRange(0, len(allStyles)-1).Draw(rt, "styleIndex")]
+		snapshot.VerifyDimensions(t, renderScratch(t, s), s.Width, s.Height)
 	})
 }
 
@@ -280,8 +179,8 @@ func TestPolicyHelperValues(t *testing.T) {
 	p := testPolicy()
 
 	expectedStyle := ""
-	if p.Style != expectedStyle {
-		t.Errorf("testPolicy().Style = %q, want %q", p.Style, expectedStyle)
+	if p.Substyle != expectedStyle {
+		t.Errorf("testPolicy().Substyle = %q, want %q", p.Substyle, expectedStyle)
 	}
 	if p.ShowSeconds != true {
 		t.Errorf("testPolicy().ShowSeconds = %v, want true", p.ShowSeconds)
@@ -314,6 +213,12 @@ func TestPolicyHelperValues(t *testing.T) {
 	if p.ShowDaybar != false {
 		t.Errorf("testPolicy().ShowDaybar = %v, want false", p.ShowDaybar)
 	}
+}
+
+// TestSubstylePinsSelectEachStyle guards the snapshot tests above: pinning a
+// style's sub-style on its own panel must draw that style.
+func TestSubstylePinsSelectEachStyle(t *testing.T) {
+	snapshot.AssertSubstylePins(t, "clock", clockRegistry)
 }
 
 // TestStyleCountGuard verifies that the clock registry contains exactly 125 styles,

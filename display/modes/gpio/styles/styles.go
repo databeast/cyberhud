@@ -10,38 +10,22 @@ import (
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/led"
-	"github.com/databeast/cyberhud/display/widgets/sparkline"
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 )
 
 type GpioSnapshot = source.GpioSnapshot
-type Policy = source.Policy
-
-// gpioRegistry is the per-mode StyleRegistry for the gpio display mode.
-// Registration order follows capability ordering: MonoSlow → MonoFast → GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast.
-// Legacy styles (list, icons, detail, dashboard, activity) are registered first as the default.
-
-// Persistent widget instances for the GPIO mode. These survive across frames
-// and are reconfigured each frame via the Configurable interface before being
-// passed to the Compositor.
-//
-// Framework pattern demonstrated: PersistentWidgets
-var (
-	persistentLED       = led.New(led.Config{State: led.Off, Brightness: -1.0, Diameter: 6, Bounds: image.Rect(0, 0, 6, 6)})
-	persistentSparkline = sparkline.New(sparkline.Config{Style: sparkline.Bar, Bounds: image.Rect(0, 0, 10, 8)})
-)
 
 // MaxVisibleRows computes how many rows fit in the panel's vertical space
 // given the current TextHints, minus the specified padding rows.
 // Returns 0 if RowHeight is non-positive or usable space is non-positive.
-//
-// Framework pattern demonstrated: LayoutBridge helper — adaptive row computation
-// for resolution-specific rendering decisions (label visibility, row truncation).
+// It measures with the baseline face's row height.
 func MaxVisibleRows(hints textlayout.TextHints, padding int) int {
-	if hints.RowHeight <= 0 {
+	rowHeight := hints.Baseline().RowHeight
+	if rowHeight <= 0 {
 		return 0
 	}
-	rows := hints.PixelHeight / hints.RowHeight
+	rows := hints.PixelHeight / rowHeight
 	rows -= padding
 	if rows < 0 {
 		return 0
@@ -52,18 +36,15 @@ func MaxVisibleRows(hints textlayout.TextHints, padding int) int {
 // MaxCharsPerRow computes how many monospace glyphs fit in the panel's
 // horizontal space given the current TextHints.
 // Returns 0 if GlyphAdvance is non-positive or PixelWidth is non-positive.
-//
-// Framework pattern demonstrated: LayoutBridge helper — adaptive column computation
-// for text truncation in resolution-specific styles.
+// It measures with the baseline face's glyph advance.
 func MaxCharsPerRow(hints textlayout.TextHints) int {
-	if hints.GlyphAdvance <= 0 || hints.PixelWidth <= 0 {
+	advance := hints.Baseline().GlyphAdvance
+	if advance <= 0 || hints.PixelWidth <= 0 {
 		return 0
 	}
-	return hints.PixelWidth / hints.GlyphAdvance
+	return hints.PixelWidth / advance
 }
 
-
-// buildListInternal replicates the list-style rendering logic from BuildView.
 // buildListInternal renders the GPIO LIVE-FUNCTIONS view — the one idea this
 // mode exists to deliver on a headless box's only screen: "what is the header
 // actually doing, right now?"
@@ -77,13 +58,12 @@ func MaxCharsPerRow(hints textlayout.TextHints) int {
 //
 // It renders ENTIRELY on the pixel (sprite) plane: one indicator dot and one
 // text label per function, positioned by the SAME row arithmetic so they can
-// never desync. ViewData.Items is left empty so the renderer's TTY text flow is
-// never engaged (mixing the two planes is what smeared earlier versions). Rows
+// never desync. ViewData.Text.Rows is left empty so the renderer's TTY text flow is
+// never engaged (mixing the two planes desyncs their row positions). Rows
 // distribute across the full content height so a tall strip fills top-to-bottom
-// instead of clumping, and text truncates to the width budget so nothing runs
-// off a narrow panel.
+// instead of clumping, and text is clipped at the panel edge (no ellipsis) so
+// nothing runs past a narrow panel.
 func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
-	pol := snap.Policy
 	bridge := ctx.Layout(0)
 
 	if bridge.AvailableContentWidth() == 0 || bridge.AvailableContentHeight() == 0 {
@@ -91,7 +71,7 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 	}
 
 	entry := ctx.Entry(tiercatalog.TierNormal)
-	face := ctx.Face("spleen", tiercatalog.TierNormal)
+	face := textsprite.Face(ctx.Catalog(), "spleen", tiercatalog.TierNormal)
 
 	fns := source.LiveFunctions(snap.Pins)
 
@@ -103,10 +83,11 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 		// fitted at so the renderer does not re-pick a different font.
 		msg := "GPIO idle"
 		tier := ctx.FitTierOrSmallest(msg, bridge.AvailableContentWidth(), tiercatalog.TierNormal)
-		return style.ViewData{Items: []string{msg}, Tiers: []tiercatalog.Tier{tier}}
+		return style.ViewData{Text: style.TextBlock{Rows: []style.Row{{Text: msg, Font: ctx.Metrics(tier)}}}}
 	}
 
-	originX, originY := bridge.ContentOrigin()
+	wOriginX, wOriginY := bridge.ContentOrigin()
+	originX, originY := int(wOriginX), int(wOriginY) // world pixels
 	availW := bridge.AvailableContentWidth()
 	availH := bridge.AvailableContentHeight()
 
@@ -114,7 +95,7 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 	// there are few rows, so a tall strip distributes rows instead of clumping.
 	glyphHeight := entry.GlyphHeight
 	if glyphHeight <= 0 {
-		glyphHeight = textlayout.RowHeight
+		glyphHeight = entry.RowHeight
 	}
 	minPitch := glyphHeight + 2
 	if minPitch < 8 {
@@ -157,11 +138,11 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 		labelMetrics = layout.NewMetrics(fm.GlyphAdvance, fm.GlyphWidth, fm.RowHeight, "")
 	}
 
-	accent := resolveFGColor(pol.FGColor)
-	dimmed := dimFGColor(pol.FGColor)
-	colorOn := pol.Color
+	accent := snap.Accent
+	dimmed := snap.Dimmed
+	colorOn := snap.Color
 
-	// On slow panels the indicator dots are dropped (LEDs are not static-safe): the
+	// On slow panels the indicator dots are dropped (SuppressOnSlow): the
 	// text row already carries the full "identity + state" so the dot is
 	// redundant there. SuppressOnSlow enforces this via the compositor.
 	suppCtx := widgets.SuppressionContext{Slow: isSlow, AvailableWidth: availW, AvailableHeight: availH}
@@ -217,6 +198,5 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 
 	return style.ViewData{
 		Sprites: comp.Sprites(),
-		
 	}
 }

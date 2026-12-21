@@ -92,7 +92,7 @@ func Horizon(cfg HorizonConfig, at time.Time) *widgets.Sprite {
 	for x := 0; x < w; x++ {
 		plot(img, x, hy, line, 1)
 	}
-	return &widgets.Sprite{Image: img, Position: cfg.Bounds.Min, Label: "backdrop-horizon", Z: -1}
+	return &widgets.Sprite{Image: img, Place: widgets.At(cfg.Bounds.Min), Label: "backdrop-horizon", Z: -1}
 }
 
 // drawSun draws the sun: a disc resting on the horizon, shaded from SunTop at

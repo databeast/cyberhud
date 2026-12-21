@@ -12,7 +12,7 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/backdrop"
 )
 
-// Skyline is a neon city against a synthwave horizon: two layers of towers
+// Scene is the skyline scene, a neon city against a synthwave horizon: two layers of towers
 // sliding past, lit windows, a searchlight sweeping the sky, and a link
 // resolving out of noise overhead.
 var Scene = kit.Scene{
@@ -58,11 +58,11 @@ func drawSkyline(c *kit.Canvas) {
 		return
 	}
 	words := skyFor(c)
-	t := kit.TypeForCols(len(words.headline), c.W*90/100, max(8, c.H*9/100))
+	t := c.TypeForCols(len(words.headline), c.W*90/100, max(8, c.H*9/100))
 	msg := texteffect.Decrypt(words.headline, texteffect.Progress(kit.Span(c.P, 0.1, 0.5)), c.Seed)
 	kit.TextC(c.Fore, t, msg, c.W/2, c.H*8/100, pal.Hi)
 	pct := int(math.Round(100 * kit.Span(c.P, 0.1, 0.9)))
-	sub := kit.TypeAtMost(max(8, c.H*6/100))
+	sub := c.TypeAtMost(max(8, c.H*6/100))
 	kit.TextC(c.Fore, sub, fmt.Sprintf("%s %3d%%  //  %s %dms", words.up, pct, words.lag, 4+c.Pick(9, 71, 72)), c.W/2, c.H*8/100+t.H()+c.U*2, pal.Warn)
 }
 

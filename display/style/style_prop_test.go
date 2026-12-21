@@ -2,21 +2,23 @@ package style_test
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
-// mockPolicy is a minimal catalog.ConfigPolicy implementation for registry tests.
-type mockPolicy struct{}
-
-func (mockPolicy) Fingerprint() string                 { return "mock" }
-func (mockPolicy) ToMap() map[string]interface{}       { return nil }
-func (mockPolicy) Options() []catalog.OptionDefinition { return nil }
+// plainStyleName generates a named-style name. A name that starts like a
+// grid name ("mono-fast-...") is audited against its requirements at
+// registration, so those are excluded.
+func plainStyleName() *rapid.Generator[string] {
+	gridLike := regexp.MustCompile(`^(mono|grayscale|color)-(slow|fast)-`)
+	return rapid.StringMatching(`[a-z][a-z0-9-]{0,15}`).Filter(func(s string) bool { return !gridLike.MatchString(s) })
+}
 
 // --- From: fitness_notes_prop_test.go ---
 
@@ -27,10 +29,10 @@ type fitnessNoteMockStyle struct {
 	reqs style.SurfaceRequirements
 }
 
-func (m fitnessNoteMockStyle) Name() string                            { return m.name }
+func (m fitnessNoteMockStyle) ID() style.ID { return style.ID{Named: m.name} }
 func (m fitnessNoteMockStyle) Requirements() style.SurfaceRequirements { return m.reqs }
-func (m fitnessNoteMockStyle) Build(_ any, _ mockPolicy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{Items: []string{"mock"}}
+func (m fitnessNoteMockStyle) Build(_ any, _ style.StyleContext) style.ViewData {
+	return style.PlainText("mock")
 }
 
 // Supports evaluates fitness using capability ordering.
@@ -56,7 +58,7 @@ func (m fitnessNoteMockStyle) Supports(hints textlayout.TextHints) style.Fitness
 	}
 
 	// Capability ordering violation → Unsupported.
-	if m.reqs.Capability > style.Capability(hints.Capability) {
+	if m.reqs.Capability > hints.Capability {
 		return style.Unsupported
 	}
 
@@ -80,12 +82,8 @@ func genTextHints(t *rapid.T) textlayout.TextHints {
 	return textlayout.TextHints{
 		PixelWidth:         rapid.IntRange(0, 1000).Draw(t, "pixelWidth"),
 		PixelHeight:        rapid.IntRange(0, 1000).Draw(t, "pixelHeight"),
-		GlyphWidth:         rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-		GlyphHeight:        rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-		GlyphAdvance:       rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-		RowHeight:          rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 		PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-		Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+		Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 	}
 }
 
@@ -93,6 +91,11 @@ func genTextHints(t *rapid.T) textlayout.TextHints {
 // based on the actual implementation logic in fitness_notes.go.
 func countExpectedNotes(reqs style.SurfaceRequirements, hints textlayout.TextHints) int {
 	count := 0
+
+	// A panel with no pixels.
+	if hints.PixelWidth == 0 || hints.PixelHeight == 0 {
+		count++
+	}
 
 	// MinWidth unmet.
 	if reqs.MinWidth > 0 && hints.PixelWidth < reqs.MinWidth {
@@ -116,7 +119,7 @@ func countExpectedNotes(reqs style.SurfaceRequirements, hints textlayout.TextHin
 	}
 
 	// Capability ordering violation.
-	if reqs.Capability > style.Capability(hints.Capability) {
+	if reqs.Capability > hints.Capability {
 		count++
 	}
 
@@ -174,12 +177,8 @@ func genAnyTextHints(t *rapid.T) textlayout.TextHints {
 	return textlayout.TextHints{
 		PixelWidth:         rapid.IntRange(0, 2000).Draw(t, "pixelWidth"),
 		PixelHeight:        rapid.IntRange(0, 2000).Draw(t, "pixelHeight"),
-		GlyphWidth:         rapid.IntRange(0, 32).Draw(t, "glyphWidth"),
-		GlyphHeight:        rapid.IntRange(0, 32).Draw(t, "glyphHeight"),
-		GlyphAdvance:       rapid.IntRange(0, 32).Draw(t, "glyphAdvance"),
-		RowHeight:          rapid.IntRange(0, 64).Draw(t, "rowHeight"),
 		PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
-		Capability:         rapid.IntRange(0, 5).Draw(t, "capability"),
+		Capability:         panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 	}
 }
 
@@ -198,7 +197,7 @@ func TestProperty7_RegistryNeverBlocksStyles(t *testing.T) {
 		count := rapid.IntRange(2, 10).Draw(t, "styleCount")
 		names := genDistinctStyleNames(t, count)
 
-		styles := make([]style.Style[any, mockPolicy], count)
+		styles := make([]style.Style[any], count)
 		for i, name := range names {
 			styles[i] = mockStyle{
 				name: name,
@@ -206,7 +205,7 @@ func TestProperty7_RegistryNeverBlocksStyles(t *testing.T) {
 			}
 		}
 
-		registry := style.NewRegistry[any, mockPolicy](styles...)
+		registry := style.NewRegistry[any](styles...)
 
 		// Generate random TextHints — including zero dimensions, undersized panels, etc.
 		hints := genAnyTextHints(t)
@@ -214,14 +213,14 @@ func TestProperty7_RegistryNeverBlocksStyles(t *testing.T) {
 		// Verify: Lookup returns non-nil for every registered style name,
 		// regardless of what TextHints or fitness would be.
 		for _, s := range styles {
-			looked := registry.Lookup(s.Name())
+			looked := registry.Lookup(s.ID().Name())
 			if looked == nil {
 				t.Fatalf("Lookup(%q) returned nil; registry must never block styles based on fitness\nhints: %+v",
-					s.Name(), hints)
+					s.ID().Name(), hints)
 			}
-			if looked.Name() != s.Name() {
+			if looked.ID().Name() != s.ID().Name() {
 				t.Fatalf("Lookup(%q) returned style %q; expected exact match",
-					s.Name(), looked.Name())
+					s.ID().Name(), looked.ID().Name())
 			}
 		}
 
@@ -236,20 +235,10 @@ func TestProperty7_RegistryNeverBlocksStyles(t *testing.T) {
 		// affect what the registry returns. Confirm Lookup still works after evaluation.
 		for _, s := range styles {
 			_ = s.Supports(hints) // fitness evaluation happens but must not affect registry
-			looked := registry.Lookup(s.Name())
+			looked := registry.Lookup(s.ID().Name())
 			if looked == nil {
 				t.Fatalf("Lookup(%q) returned nil after Supports() call; registry must be independent of fitness",
-					s.Name())
-			}
-		}
-
-		// Verify: Cycle returns non-nil for every registered style and any delta.
-		delta := rapid.IntRange(-100, 100).Draw(t, "delta")
-		for _, s := range styles {
-			cycled := registry.Cycle(s.Name(), delta, textlayout.TextHints{})
-			if cycled == nil {
-				t.Fatalf("Cycle(%q, %d) returned nil; registry must never block styles",
-					s.Name(), delta)
+					s.ID().Name())
 			}
 		}
 	})
@@ -263,13 +252,13 @@ func TestProperty10_RegistrationOrderPreserved(t *testing.T) {
 		// Generate N distinct styles (2-20).
 		n := rapid.IntRange(2, 20).Draw(t, "styleCount")
 
-		styles := make([]style.Style[any, mockPolicy], n)
+		styles := make([]style.Style[any], n)
 		usedNames := make(map[string]bool, n)
 
 		for i := 0; i < n; i++ {
 			var name string
 			for {
-				name = rapid.StringMatching(`[a-z][a-z0-9-]{0,15}`).Draw(t, fmt.Sprintf("name_%d", i))
+				name = plainStyleName().Draw(t, fmt.Sprintf("name_%d", i))
 				if !usedNames[name] {
 					usedNames[name] = true
 					break
@@ -282,7 +271,7 @@ func TestProperty10_RegistrationOrderPreserved(t *testing.T) {
 		}
 
 		// Create registry with the generated styles.
-		reg := style.NewRegistry[any, mockPolicy](styles...)
+		reg := style.NewRegistry[any](styles...)
 
 		// Call Enumerate and verify order matches registration order.
 		enumerated := reg.Enumerate()
@@ -292,9 +281,9 @@ func TestProperty10_RegistrationOrderPreserved(t *testing.T) {
 		}
 
 		for i := 0; i < n; i++ {
-			if enumerated[i].Name() != styles[i].Name() {
-				t.Fatalf("Enumerate()[%d].Name() = %q, expected %q (registration order violated)",
-					i, enumerated[i].Name(), styles[i].Name())
+			if enumerated[i].ID().Name() != styles[i].ID().Name() {
+				t.Fatalf("Enumerate()[%d].ID().Name() = %q, expected %q (registration order violated)",
+					i, enumerated[i].ID().Name(), styles[i].ID().Name())
 			}
 		}
 	})
@@ -310,7 +299,7 @@ func TestProperty12_LookupWithNormalization(t *testing.T) {
 	bigDigit := mockStyle{name: "big-digit"}
 	minimal := mockStyle{name: "minimal"}
 
-	registry := style.NewRegistry[any, mockPolicy](digital, bigDigit, minimal)
+	registry := style.NewRegistry[any](digital, bigDigit, minimal)
 
 	rapid.Check(t, func(t *rapid.T) {
 		// Pick a registered style at random.
@@ -326,8 +315,8 @@ func TestProperty12_LookupWithNormalization(t *testing.T) {
 		if result == nil {
 			t.Fatalf("Lookup(%q) returned nil, expected style %q", variation, chosen.name)
 		}
-		if result.Name() != chosen.name {
-			t.Fatalf("Lookup(%q) returned style %q, expected %q", variation, result.Name(), chosen.name)
+		if result.ID().Name() != chosen.name {
+			t.Fatalf("Lookup(%q) returned style %q, expected %q", variation, result.ID().Name(), chosen.name)
 		}
 	})
 }
@@ -337,7 +326,7 @@ func TestProperty12_LookupWithNormalization(t *testing.T) {
 
 func TestProperty12_LookupUnregisteredReturnsNil(t *testing.T) {
 	// Create a registry with known mock styles.
-	registry := style.NewRegistry[any, mockPolicy](
+	registry := style.NewRegistry[any](
 		mockStyle{name: "digital"},
 		mockStyle{name: "big-digit"},
 		mockStyle{name: "minimal"},
@@ -362,7 +351,7 @@ func TestProperty12_LookupUnregisteredReturnsNil(t *testing.T) {
 		result := registry.Lookup(candidate)
 		if result != nil {
 			t.Fatalf("Lookup(%q) returned style %q, expected nil for unregistered name",
-				candidate, result.Name())
+				candidate, result.ID().Name())
 		}
 	})
 }
@@ -403,129 +392,21 @@ func genNameVariation(t *rapid.T, name string) string {
 	return result
 }
 
-// For any StyleRegistry, if Style A is registered first with normalized name N,
-// then attempting to register Style B whose Name() normalizes to N is rejected,
-// and Lookup(N) still returns A. Enumerate() contains only A (not B).
+// For any StyleRegistry, registering a Style B whose Name() normalizes to the
+// name of an earlier Style A panics.
 
 func TestProperty13_DuplicateRejection(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		// Generate a valid style name.
-		name := rapid.StringMatching(`[a-z][a-z0-9-]{0,15}`).Draw(t, "styleName")
+		name := plainStyleName().Draw(t, "styleName")
+		styleA := mockStyle{name: name}
+		styleB := mockStyle{name: " " + strings.ToUpper(name) + " "}
 
-		// Create two mock styles with the same normalized name but different internal state.
-		// Use distinct SurfaceRequirements so we can tell them apart.
-		reqsA := style.SurfaceRequirements{MinWidth: 100, MinHeight: 100}
-		reqsB := style.SurfaceRequirements{MinWidth: 200, MinHeight: 200}
-
-		styleA := mockStyle{name: name, reqs: reqsA}
-		styleB := mockStyle{name: name, reqs: reqsB}
-
-		// Register styleA first, then styleB (duplicate).
-		registry := style.NewRegistry[any, mockPolicy](styleA, styleB)
-
-		// Verify Lookup returns styleA (first registered wins).
-		looked := registry.Lookup(name)
-		if looked == nil {
-			t.Fatalf("Lookup(%q) returned nil; expected styleA", name)
-		}
-		if looked.Requirements() != reqsA {
-			t.Fatalf("Lookup(%q) returned style with reqs %+v; expected styleA reqs %+v (first registration wins)",
-				name, looked.Requirements(), reqsA)
-		}
-
-		// Verify Enumerate has length 1 — only styleA was accepted.
-		enumerated := registry.Enumerate()
-		if len(enumerated) != 1 {
-			t.Fatalf("Enumerate() returned %d styles, expected 1 (duplicate should be rejected)", len(enumerated))
-		}
-		if enumerated[0].Requirements() != reqsA {
-			t.Fatalf("Enumerate()[0] has reqs %+v; expected styleA reqs %+v",
-				enumerated[0].Requirements(), reqsA)
-		}
-	})
-}
-
-// For any StyleRegistry with count styles, any valid current style name at index i,
-// and any integer delta, Cycle(current, delta) returns the style at index
-// ((i + delta) % count + count) % count. When the current name is not found,
-// Cycle returns the default style.
-
-func TestProperty14_CycleModularArithmetic(t *testing.T) {
-	rapid.Check(t, func(t *rapid.T) {
-		// Generate N distinct styles (2-20).
-		n := rapid.IntRange(2, 20).Draw(t, "styleCount")
-
-		styles := make([]style.Style[any, mockPolicy], n)
-		for i := 0; i < n; i++ {
-			styles[i] = mockStyle{
-				name: fmt.Sprintf("style-%d", i),
-				reqs: genSurfaceRequirements(t),
+		defer func() {
+			if recover() == nil {
+				t.Fatalf("registering %q after %q did not panic", styleB.name, styleA.name)
 			}
-		}
-
-		registry := style.NewRegistry[any, mockPolicy](styles...)
-
-		// Pick a random current style index.
-		idx := rapid.IntRange(0, n-1).Draw(t, "currentIndex")
-		currentName := styles[idx].Name()
-
-		// Generate a random delta (including negative, large positive, zero).
-		delta := rapid.IntRange(-1000, 1000).Draw(t, "delta")
-
-		// Call Cycle.
-		result := registry.Cycle(currentName, delta, textlayout.TextHints{})
-
-		// Compute expected index using modular arithmetic.
-		expectedIdx := ((idx+delta)%n + n) % n
-		expectedName := styles[expectedIdx].Name()
-
-		if result == nil {
-			t.Fatalf("Cycle(%q, %d) returned nil", currentName, delta)
-		}
-		if result.Name() != expectedName {
-			t.Fatalf("Cycle(%q, %d) returned %q, expected %q (index %d → %d, count=%d)",
-				currentName, delta, result.Name(), expectedName, idx, expectedIdx, n)
-		}
-	})
-}
-
-func TestProperty14_CycleUnknownNameReturnsBestFit(t *testing.T) {
-	rapid.Check(t, func(t *rapid.T) {
-		// Generate N distinct styles (2-20).
-		n := rapid.IntRange(2, 20).Draw(t, "styleCount")
-
-		styles := make([]style.Style[any, mockPolicy], n)
-		registeredNames := make(map[string]bool, n)
-		for i := 0; i < n; i++ {
-			name := fmt.Sprintf("style-%d", i)
-			styles[i] = mockStyle{
-				name: name,
-				reqs: genSurfaceRequirements(t),
-			}
-			registeredNames[name] = true
-		}
-
-		registry := style.NewRegistry[any, mockPolicy](styles...)
-
-		// Generate a name that is not in the registry.
-		unknownName := rapid.StringMatching(`[a-z][a-z0-9-]{0,15}`).Draw(t, "unknownName")
-		if registeredNames[unknownName] {
-			// Skip this iteration if we accidentally generated a registered name.
-			return
-		}
-
-		// Any delta should return a valid registered style when current name is unknown.
-		delta := rapid.IntRange(-100, 100).Draw(t, "delta")
-		result := registry.Cycle(unknownName, delta, textlayout.TextHints{})
-
-		if result == nil {
-			t.Fatalf("Cycle(%q, %d) returned nil for unknown name", unknownName, delta)
-		}
-
-		if !registeredNames[result.Name()] {
-			t.Fatalf("Cycle(%q, %d) returned %q which is not a registered style",
-				unknownName, delta, result.Name())
-		}
+		}()
+		style.NewRegistry[any](styleA, styleB)
 	})
 }
 
@@ -538,7 +419,7 @@ func TestProperty15_FallbackToDefaultOnUnknownName(t *testing.T) {
 		count := rapid.IntRange(2, 10).Draw(t, "styleCount")
 		names := genDistinctStyleNames(t, count)
 
-		styles := make([]style.Style[any, mockPolicy], count)
+		styles := make([]style.Style[any], count)
 		for i, name := range names {
 			styles[i] = mockStyle{
 				name: name,
@@ -546,7 +427,7 @@ func TestProperty15_FallbackToDefaultOnUnknownName(t *testing.T) {
 			}
 		}
 
-		registry := style.NewRegistry[any, mockPolicy](styles...)
+		registry := style.NewRegistry[any](styles...)
 
 		// Build a set of normalized registered names for filtering.
 		registeredNames := make(map[string]bool, count)
@@ -580,7 +461,7 @@ type mockStyle struct {
 	reqs style.SurfaceRequirements
 }
 
-func (m mockStyle) Name() string                            { return m.name }
+func (m mockStyle) ID() style.ID { return style.ID{Named: m.name} }
 func (m mockStyle) Requirements() style.SurfaceRequirements { return m.reqs }
 
 // Supports implements the fitness evaluation logic from the design document.
@@ -599,7 +480,7 @@ func (m mockStyle) Supports(hints textlayout.TextHints) style.Fitness {
 	}
 
 	// Capability ordering violation → Unsupported.
-	if m.reqs.Capability > style.Capability(hints.Capability) {
+	if m.reqs.Capability > hints.Capability {
 		return style.Unsupported
 	}
 
@@ -618,8 +499,8 @@ func (m mockStyle) Supports(hints textlayout.TextHints) style.Fitness {
 	return style.Full
 }
 
-func (m mockStyle) Build(_ any, _ mockPolicy, _ style.StyleContext) style.ViewData {
-	return style.ViewData{Items: []string{"mock"}}
+func (m mockStyle) Build(_ any, _ style.StyleContext) style.ViewData {
+	return style.PlainText("mock")
 }
 
 // genSurfaceRequirements generates a random SurfaceRequirements struct with valid invariants.
@@ -646,7 +527,7 @@ func genSurfaceRequirements(t *rapid.T) style.SurfaceRequirements {
 		MinHeight:       minH,
 		PreferredWidth:  prefW,
 		PreferredHeight: prefH,
-		Capability:      style.Capability(rapid.IntRange(0, 5).Draw(t, "capability")),
+		Capability:      style.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 	}
 }
 
@@ -671,15 +552,11 @@ func genAdequateHints(t *rapid.T, reqs style.SurfaceRequirements) textlayout.Tex
 
 	// Ensure capability meets or exceeds requirement.
 	capMin := int(reqs.Capability)
-	capability := rapid.IntRange(capMin, 5).Draw(t, "capability")
+	capability := panelcap.Capability(rapid.IntRange(max(capMin, int(panelcap.Min)), int(panelcap.Max)).Draw(t, "capability"))
 
 	return textlayout.TextHints{
 		PixelWidth:         pixelWidth,
 		PixelHeight:        pixelHeight,
-		GlyphWidth:         rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-		GlyphHeight:        rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-		GlyphAdvance:       rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-		RowHeight:          rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 		PreferEventRefresh: rapid.Bool().Draw(t, "preferEventRefresh"),
 		Capability:         capability,
 	}
@@ -755,7 +632,7 @@ func TestProperty4_RequirementsImmutability(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		// Generate a mock Style with fixed SurfaceRequirements.
 		reqs := genSurfaceRequirements(t)
-		name := rapid.StringMatching(`[a-z][a-z0-9-]{0,15}`).Draw(t, "styleName")
+		name := plainStyleName().Draw(t, "styleName")
 		s := mockStyle{name: name, reqs: reqs}
 
 		// Call Requirements() N times (between 2 and 100).

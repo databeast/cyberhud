@@ -4,10 +4,24 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/databeast/cyberhud/buildtools/fontgen/codegen"
 	"github.com/databeast/cyberhud/buildtools/fontgen/ttf"
 )
+
+// faceNames derives the generated identifiers for faceID ("material-icons-24"):
+// the unexported face struct and glyph table, and the exported ID constant
+// (MaterialIcons24ID) that styles pass to fontpin.Pin, as fontgen exports its
+// faces' IDs.
+func faceNames(faceID string) (structName, constName, arrayName string) {
+	base := idToIdentifier(faceID)
+	exported := base
+	if base != "" {
+		exported = strings.ToUpper(base[:1]) + base[1:]
+	}
+	return base + "Face", exported + "ID", base
+}
 
 // EmitFace handles the TTF rasterization and face file generation.
 // It reads a TTF font from ttfReader, rasterizes glyphs for the given entries,
@@ -42,10 +56,7 @@ func EmitFace(w io.Writer, ttfReader io.Reader, entries []IconEntry, pkg string,
 		glyphMap[e.Codepoint] = gd.Rows
 	}
 
-	// Derive struct/const/array names from faceID.
-	structName := idToIdentifier(faceID) + "Face"
-	constName := idToIdentifier(faceID) + "ID"
-	arrayName := idToIdentifier(faceID)
+	structName, constName, arrayName := faceNames(faceID)
 
 	// Compose EmitConfig with square metrics.
 	emitCfg := codegen.EmitConfig{
@@ -60,6 +71,8 @@ func EmitFace(w io.Writer, ttfReader io.Reader, entries []IconEntry, pkg string,
 		RowHeight:    targetHeight,
 		GlyphMap:     glyphMap,
 		FallbackChar: '?',
+		// Icons are symbols, never a face to set text in.
+		Named: true,
 	}
 
 	// Emit face Go source file.

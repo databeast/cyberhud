@@ -14,9 +14,6 @@ import (
 const (
 	// gap is the dark pause between one run leaving and the next arriving.
 	gap = 300 * time.Millisecond
-	// slowDwell is the shortest a slow (e-paper) panel holds the still: every
-	// change costs it a full refresh.
-	slowDwell = 30 * time.Second
 	// burstDur is one signal glitch while the scene plays; maxBursts the most
 	// a run gets.
 	burstDur  = 280 * time.Millisecond
@@ -25,11 +22,10 @@ const (
 	tearStep = 45 * time.Millisecond
 	// glowBreathe is the period of the halo's slow pulse.
 	glowBreathe = 3600 * time.Millisecond
-	// maxCatchUp bounds how many programs the animator steps through to catch
+	// maxCatchUp bounds how many programs a sequencer steps through to catch
 	// up after a long pause; beyond it, it restarts at the frame instant.
 	maxCatchUp = 64
-	// FrameTick is the animation step: the tick interval modes register, and
-	// the granularity the cache key sees a moving frame at.
+	// FrameTick is the animation step: the tick interval modes register.
 	FrameTick = 33 * time.Millisecond
 )
 
@@ -102,10 +98,7 @@ func (pg program) length() time.Duration {
 // Animator is the per-instance memory of a scene's show: which run it is on and
 // when that run began. The zero value is ready to use.
 type Animator struct {
-	seeded bool
-	seed   uint32
-	cycle  int
-	start  time.Time
+	seq Sequencer
 }
 
 // Opts is how a frame is resolved for one panel and policy.
@@ -117,55 +110,91 @@ type Opts struct {
 	// Poster is how far through its run the scene is at its best still.
 	Poster  float64
 	Effects Effects
+	// Continuous plays one endless run (see continuous); Still is then the
+	// T of a slow panel's still, in seconds.
+	Continuous bool
+	Still      float64
 }
 
 // Frame resolves the show at now. It is idempotent for a given instant, so the
-// cache key and BuildView can both call it in one frame. A zero now (no frame
+// BuildView can call it more than once in a frame. A zero now (no frame
 // instant) is the settled still and records nothing.
 func (a *Animator) Frame(now time.Time, o Opts) Frame {
+	if o.Continuous {
+		return a.continuous(now, o)
+	}
 	if now.IsZero() {
 		return settled(a.program(o))
 	}
-	a.begin(now)
+	into := a.seq.Advance(now, func() time.Duration { return a.program(o).length() }, nil)
 	pg := a.program(o)
-	for guard := 0; now.Sub(a.start) >= pg.length(); guard++ {
-		if guard >= maxCatchUp {
-			a.start = now
-			break
-		}
-		a.start = a.start.Add(pg.length())
-		a.cycle++
-		pg = a.program(o)
-	}
 	if !o.Animate {
 		return settled(pg)
 	}
-	return pg.at(now.Sub(a.start), o.Effects)
+	return pg.at(into, o.Effects)
 }
 
-// begin seeds the show from the first frame instant (so hardware shows vary
-// and a snapshot's fixed clock gives a fixed show).
-func (a *Animator) begin(now time.Time) {
-	if !a.seeded {
-		ns := uint64(now.UnixNano())
-		a.seed = uint32(ns) ^ uint32(ns>>32)
-		a.start = now
-		a.seeded = true
+// burstWindow is a continuous show's stretch of play that gets its own few
+// signal glitches, as one run of a show in runs does.
+const burstWindow = 20 * time.Second
+
+// stillSeed is a continuous show's seed on a slow panel, so its still is the
+// same picture every time.
+const stillSeed = 0x5711
+
+// continuous resolves a show that never ends: T is the time since the first
+// frame, the seed is fixed for the instance and Cycle stays 0, so a slow
+// panel's still never changes on its own. The scene arrives once, with the
+// tube warming up when crt is on, else tearing in when glitch is on, else at
+// once; there is no exit.
+func (a *Animator) continuous(now time.Time, o Opts) Frame {
+	if now.IsZero() || !o.Animate {
+		return Frame{Seed: stillSeed, T: o.Still, Settled: true, Signal: Signal{Glow: 1}}
 	}
+	a.seq.Begin(now)
+	t := now.Sub(a.seq.start)
+	seed := texteffect.Hash(a.seq.Seed(), 0, 0x4AC4)
+	f := Frame{Seed: seed, T: t.Seconds(), Signal: Signal{Glow: 1}}
+	if en, ok := arrival(o.Effects); ok {
+		pg := program{seed: seed, enter: en, enterD: en.duration()}
+		if t < pg.enterD {
+			pg.entering(&f, t)
+			return f
+		}
+	}
+	w := t / burstWindow
+	pg := program{seed: texteffect.Hash(seed, uint32(w), 0xC0), hold: burstWindow}
+	pg.holding(&f, t-w*burstWindow, o.Effects)
+	// The halo breathes on the show's own time, not the window's, so it
+	// does not jump where one window gives way to the next.
+	f.Glow = Breathe(t, glowBreathe)
+	return f
+}
+
+// arrival is how a continuous show arrives, if it does at all.
+func arrival(fx Effects) (entrance, bool) {
+	switch {
+	case fx.CRT():
+		return enterPowerOn, true
+	case fx.Glitch():
+		return enterGlitch, true
+	}
+	return 0, false
 }
 
 // program is the run showing now. Entrances and exits step through every kind
 // with strides coprime to their counts, so consecutive runs never repeat one
 // and every kind turns up.
 func (a *Animator) program(o Opts) program {
-	en := entrance((a.cycle*3 + int(a.seed%uint32(entranceCount))) % int(entranceCount))
-	ex := exit((a.cycle*2 + int((a.seed>>8)%uint32(exitCount))) % int(exitCount))
+	seed, cycle := a.seq.Seed(), a.seq.Cycle()
+	en := entrance((cycle*3 + int(seed%uint32(entranceCount))) % int(entranceCount))
+	ex := exit((cycle*2 + int((seed>>8)%uint32(exitCount))) % int(exitCount))
 	en, ex = allowed(en, ex, o.Effects)
 	dwell := time.Duration(ClampDwell(o.Dwell)) * time.Second
 	pg := program{
 		poster:  o.Poster,
-		cycle:   a.cycle,
-		seed:    texteffect.Hash(a.seed, uint32(a.cycle), 0x4AC4),
+		cycle:   cycle,
+		seed:    texteffect.Hash(seed, uint32(cycle), 0x4AC4),
 		enter:   en,
 		exit:    ex,
 		enterD:  en.duration(),
@@ -174,7 +203,7 @@ func (a *Animator) program(o Opts) program {
 		animate: o.Animate,
 	}
 	if !o.Animate {
-		pg.hold = max(dwell, slowDwell)
+		pg.hold = max(dwell, SlowDwell)
 	}
 	return pg
 }
@@ -234,48 +263,26 @@ func (pg program) at(t time.Duration, fx Effects) Frame {
 	return f
 }
 
-// tearSeed is the tear pattern at t: it jumps every tearStep.
-func (pg program) tearSeed(t time.Duration, salt uint32) uint32 {
-	return texteffect.Hash(pg.seed, salt, uint32(t/tearStep))
-}
-
 func (pg program) entering(f *Frame, t time.Duration) {
 	p := texteffect.ProgressOf(t, pg.enterD)
 	switch pg.enter {
 	case enterPowerOn:
-		f.Collapse = 1 - p
+		PowerOn(&f.Signal, p)
 	case enterGlitch:
-		f.Tear = 1 - float64(p.Ease())
-		f.Chroma = 1 - float64(p)
-		f.TearSeed = pg.tearSeed(t, 0xE1)
-		f.Fade = texteffect.Flicker(p, pg.seed^0xE1)
+		TearIn(&f.Signal, p, pg.seed, t)
 	case enterIgnite:
-		f.Fade = texteffect.Flicker(p, pg.seed)
-		f.Glow = f.Fade.Opacity() * float64(p)
+		Ignite(&f.Signal, p, pg.seed)
 	case enterDissolve:
-		f.Fade = texteffect.FadeIn(p.Ease())
-		f.Glow = float64(p)
+		DissolveIn(&f.Signal, p)
 	}
 }
 
+// holding is the scene playing: the halo breathes and, with glitch on, a few
+// short signal glitches tear the picture and flare its fringes.
 func (pg program) holding(f *Frame, t time.Duration, fx Effects) {
-	f.Glow = 0.8 + 0.2*math.Cos(2*math.Pi*float64(t)/float64(glowBreathe))
-	if !fx.Glitch() {
-		return
-	}
-	// A few short signal glitches, each in its own stretch of the run so they
-	// never overlap: the picture tears and the fringes flare.
-	n := int(texteffect.Hash(pg.seed, 0xB0, 0) % (maxBursts + 1))
-	for i := 0; i < n; i++ {
-		r := float64(texteffect.Hash(pg.seed, 0xB1, uint32(i))%1000) / 1000
-		at := time.Duration(float64(pg.hold) * (0.12 + 0.76*(float64(i)+0.8*r)/float64(n)))
-		if t < at || t >= at+burstDur {
-			continue
-		}
-		k := 1 - math.Abs(2*float64(t-at)/float64(burstDur)-1) // 0 -> 1 -> 0
-		f.Tear = k * (0.4 + 0.5*r)
-		f.Chroma = k
-		f.TearSeed = pg.tearSeed(t, 0xB2+uint32(i))
+	f.Glow = Breathe(t, glowBreathe)
+	if fx.Glitch() {
+		Bursts(&f.Signal, pg.seed, pg.hold, t, burstDur, maxBursts, 0.12, 0.88, 0.4)
 	}
 }
 
@@ -283,14 +290,10 @@ func (pg program) leaving(f *Frame, t time.Duration) {
 	p := texteffect.ProgressOf(t, pg.exitD)
 	switch pg.exit {
 	case exitPowerOff:
-		f.Collapse = p
+		PowerOff(&f.Signal, p)
 	case exitGlitch:
-		f.Tear = float64(p)
-		f.Chroma = float64(p)
-		f.TearSeed = pg.tearSeed(t, 0xE2)
-		f.Fade = texteffect.FadeOut((p - 0.55) / 0.45)
+		TearOut(&f.Signal, p, pg.seed, t)
 	case exitDissolve:
-		f.Fade = texteffect.FadeOut(p.Ease())
-		f.Glow = 1 - float64(p)
+		DissolveOut(&f.Signal, p)
 	}
 }

@@ -8,6 +8,9 @@ This section covers all configuration options for the CyberHUD daemon. Whether y
 - [Schema Reference](schema.md) - Complete schema reference for all config fields
 - [Pin Assignments](../reference/pin-assignments.md) - GPIO pin assignments and mappings
 - [Systemd Integration](systemd.md) - Running the CyberHUD daemon as a systemd service
+- [Input Bindings](input-bindings.md) - Binding panel buttons and joystick gestures to actions
+- [Border Frame](border-frame.md) - The decorative frame every mode can draw
+- [Wallpaper](wallpaper.md) - The background every mode can draw
 
 ## Policy System
 
@@ -39,7 +42,7 @@ The policy system lets you persist runtime mode settings so they survive daemon 
           "saturation": 0.7
         },
         "clock": {
-          "style": "digital",
+          "substyle": "odometer",
           "show_seconds": true
         }
       }

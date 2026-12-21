@@ -17,7 +17,7 @@ import "math"
 // small panels while leaving normal-sized panels untouched: at 240px tall the
 // bound is 120px, far above every tier target, so it never binds. This is a
 // sanity clamp, not a design parameter — it exists so the numbers mean what they
-// say, and so a future agent reading a resolved target can trust it.
+// say, and so a resolved target can be trusted.
 const maxTierHeightFraction = 50
 
 // Small text is allowed a tighter cap on short panels so it does not occupy too
@@ -30,7 +30,7 @@ const maxSmallTierHeightFraction = 20
 // converted to pixels via round(mm × PPI / 25.4). When PPI is zero or
 // negative, fixed pixel fallback targets are used instead.
 //
-// # A caution about PPI for future agents
+// # A caution about PPI
 //
 // The mm path is the design intent: legibility is a physical property, so a tier
 // should mean a real-world glyph size. That intent only holds when PPI is real.

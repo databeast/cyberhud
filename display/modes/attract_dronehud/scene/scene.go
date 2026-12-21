@@ -8,7 +8,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// DroneHUD is a drone's night-vision view: contour lines sliding past, a
+// Scene is the dronehud scene, a drone's night-vision view: contour lines sliding past, a
 // compass ribbon and altitude and speed ladders, tracked boxes drifting about,
 // and a reticle that drags itself onto one of them and locks.
 var Scene = kit.Scene{

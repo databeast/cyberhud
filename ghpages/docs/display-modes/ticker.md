@@ -24,7 +24,7 @@ The display updates are driven by two mechanisms: content-change events (a new `
 
 The data source is the external feed buffer populated by `cyberhudctl display ticker set` commands — the ticker generates no content of its own. When the feed buffer is empty and no sprites are being rendered, the mode displays "(ticker idle)" as a placeholder. Content can be plain pipe-delimited text or a JSON array of line directives with per-line rendering overrides.
 
-The `style` option is set automatically via fitness-based panel matching — the ticker selects the best resolution-specific style for the connected hardware. You can override with an explicit style name if needed.
+The style is chosen automatically by fitness-based panel matching: each region gets the resolution-specific style that best fits it. There is no sub-style to choose.
 
 Visual effects are controlled by policy fields:
 
@@ -33,16 +33,7 @@ Visual effects are controlled by policy fields:
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| style | string | Display-profile style name (empty for auto-selection) | (empty) | registered style names or empty |
-| font | string | Default font for rendering ticker text | auto | registered font ID or auto |
-| font_tier | string | Font size tier for panel-appropriate rendering | auto | auto, small, normal, large, fullsize |
-| line_mode | string | Text overflow behavior | truncate | truncate, clip |
-| direction | string | Scroll direction | vertical | vertical, horizontal, none |
-| auto_scroll_ms | int | Milliseconds between auto-scroll advances | 0 | any positive integer |
-| accent | string | Named accent color for border/glow effects | cyan | cyan, green, amber, red, white, none |
-| show_glow | bool | Show accent-colored glow background (ColorFast only) | false | true, false |
+--8<-- "_generated/options/ticker.md"
 
 The ticker also accepts the shared `border_*` keys described in [Border Frame](../configuration/border-frame.md).
 
@@ -70,12 +61,13 @@ The `accent` option controls the color used for glow layers, border tinting, and
 
 - **cyan** (default) — bright cyan
 - **green** — soft green
+- **emerald** — dark emerald
 - **amber** — warm amber
 - **red** — vivid red
 - **white** — plain white
-- **none** — renders without accent coloring
+- **none** — plain white, with no accent tint
 
-On monochrome and grayscale panels the accent setting is ignored. Unrecognized accent values silently fall back to `cyan`.
+On monochrome and grayscale panels the accent setting is ignored. A value outside this list is rejected when you set it. A stored value that is no longer valid draws as white.
 
 ## CLI Examples
 
@@ -143,7 +135,7 @@ Returns the current feed buffer as pretty-printed JSON. See [ticker get response
 cyberhudctl display ticker <key>=<value> [<key>=<value> ...]
 ```
 
-Sets global rendering policy values that apply to all lines unless overridden by a per-line directive. Supported keys: `style`, `font`, `font_tier`, `line_mode`, `direction`, `auto_scroll_ms`, `accent`, `show_glow`, and the shared [`border_*` keys](../configuration/border-frame.md).
+Sets global rendering policy values that apply to all lines unless overridden by a per-line directive. Supported keys: `font`, `font_tier`, `line_mode`, `direction`, `auto_scroll_ms`, `accent`, `show_glow`, and the shared [`border_*` keys](../configuration/border-frame.md).
 
 Multiple keys can be set in a single command:
 
@@ -154,7 +146,7 @@ cyberhudctl display ticker font_tier=large accent=amber
 On success, the response includes all current policy values:
 
 ```
-OK ticker style= font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=amber show_glow=false border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
+OK ticker font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=amber show_glow=false border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
 ```
 
 Invalid values return an error without modifying the policy:
@@ -164,7 +156,7 @@ cyberhudctl display ticker font_tier=huge
 # ERR font_tier: must be one of [auto, small, normal, large, fullsize]
 
 cyberhudctl display ticker accent=purple
-# ERR accent: must be one of [amber, cyan, green, red, white]
+# ERR accent: must be one of [amber, cyan, emerald, green, none, red, white]
 ```
 
 ## JSON Feed Format
@@ -183,7 +175,7 @@ Each element in the JSON array is a **Line Directive** object:
 | Field | Type | Required | Allowed Values | Default |
 |-------|------|----------|----------------|---------|
 | `text` | string | yes | any non-empty string | — |
-| `font` | string | no | registered font ID or `"auto"` | Global Policy font |
+| `font` | string | no | font family (`spleen`, `terminus`, `cozette`) or `"auto"` | Global Policy font |
 | `line_mode` | string | no | `"truncate"`, `"clip"` | Global Policy line_mode |
 | `scaling` | string | no | `"fixed"`, `"fit"` | `"fixed"` |
 | `scroll` | string | no | `"normal"`, `"pinned"` | `"normal"` |
@@ -191,7 +183,7 @@ Each element in the JSON array is a **Line Directive** object:
 Field details:
 
 - **`text`** — the display content for this line. Required and must be non-empty.
-- **`font`** — selects a specific bitmap font by its registry ID. Use `"auto"` to let the adaptive font selection algorithm choose based on panel dimensions. When omitted, the font configured in the global ticker policy is used.
+- **`font`** — selects a bitmap font family (the size still comes from the font tier). `"auto"` uses spleen. When omitted, the font configured in the global ticker policy is used.
 - **`line_mode`** — controls overflow behavior. `"truncate"` appends an ellipsis when text exceeds panel width. `"clip"` cuts off without any indicator. Inherits from the global policy when omitted.
 - **`scaling`** — `"fixed"` renders at the specified font size. `"fit"` ignores the font directive and selects the largest available font where the full text fits within panel width. If no font fits, the smallest font is used with truncation applied.
 - **`scroll`** — `"normal"` lines participate in auto-scroll advancement. `"pinned"` lines stay at their declared position and never scroll. If all lines are pinned, auto-scroll is disabled entirely.
@@ -211,15 +203,15 @@ All optional fields inherit from the global ticker policy.
 **Mixed fonts — headline with detail lines:**
 
 ```sh
-cyberhudctl display ticker set '[{"text":"ALERT","font":"mono-16px"},{"text":"CPU: 72°C","font":"ascii-5x7"},{"text":"MEM: 2.1G/4G","font":"ascii-5x7"}]'
+cyberhudctl display ticker set '[{"text":"ALERT","font":"terminus"},{"text":"CPU: 72°C","font":"spleen"},{"text":"MEM: 2.1G/4G","font":"spleen"}]'
 ```
 
-The first line renders in a large font while subsequent lines use a smaller font.
+The first line renders in the terminus family and the others in spleen, each at the size the font tier gives.
 
 **Pinned header with scrolling content:**
 
 ```sh
-cyberhudctl display ticker set '[{"text":"SYSTEM STATUS","font":"mono-16px","scroll":"pinned"},{"text":"CPU: 45°C"},{"text":"MEM: 2.1G/4G"},{"text":"NET: 12Mbps"},{"text":"DISK: 82%"}]'
+cyberhudctl display ticker set '[{"text":"SYSTEM STATUS","font":"terminus","scroll":"pinned"},{"text":"CPU: 45°C"},{"text":"MEM: 2.1G/4G"},{"text":"NET: 12Mbps"},{"text":"DISK: 82%"}]'
 ```
 
 The header remains fixed at the top while the detail lines rotate through the remaining display rows as auto-scroll advances.
@@ -253,14 +245,14 @@ Per-line directives override the global policy on a field-by-field basis:
 You can set the global policy as a baseline and override individual fields per line:
 
 ```sh
-# Set a default font for all lines
-cyberhudctl display ticker font=ascii-5x7
+# Set a default font family for all lines
+cyberhudctl display ticker font=spleen
 
-# Override font only for the first line
-cyberhudctl display ticker set '[{"text":"TITLE","font":"mono-16px"},{"text":"detail line 1"},{"text":"detail line 2"}]'
+# Override the family only for the first line
+cyberhudctl display ticker set '[{"text":"TITLE","font":"terminus"},{"text":"detail line 1"},{"text":"detail line 2"}]'
 ```
 
-In this example, "TITLE" renders in `mono-16px` while the other lines inherit `ascii-5x7` from the policy.
+In this example, "TITLE" renders in `terminus` while the other lines inherit `spleen` from the policy.
 
 ### Retrieving the Feed Buffer
 
@@ -277,7 +269,7 @@ OK
 [
   {
     "text": "SYSTEM STATUS",
-    "font": "mono-16px",
+    "font": "terminus",
     "scroll": "pinned"
   },
   {
@@ -294,7 +286,7 @@ The ticker uses a fitness-based style registry — it automatically selects the 
 
 ### Style Selection
 
-When `style` is empty (the default), the registry evaluates all styles and selects the best match for the panel's capability and dimensions. You can override with an explicit style name to force a specific profile.
+The registry evaluates all styles and selects the best match for each region's capability and dimensions.
 
 ### Visual Effects
 
@@ -335,9 +327,8 @@ Both effects use the `accent` policy field to determine their color palette.
 On slow-refresh panels (MonoSlow, GrayscaleSlow, ColorSlow), the ticker automatically switches to a static rendering path:
 
 - **No animation** — `auto_scroll_ms` is forced to 0 regardless of configured value. Content does not scroll.
-- **Static flag** — the output is marked with `Static=true`, signaling the renderer to avoid frame-rate-driven refreshes.
 - **Vertical centering** — content is always vertically centered within the panel using `CenterBlockY` computation.
-- **Content-change refresh** — when the feed content changes (new `ticker set` command), the ticker produces a new static frame with an updated cache key, triggering a single panel refresh.
+- **Content-change refresh** — when the feed content changes (new `ticker set` command), the ticker produces a new static frame, triggering a single panel refresh.
 
 This approach prevents flicker from unnecessary redraws on slow panels while still displaying updated content when it arrives.
 

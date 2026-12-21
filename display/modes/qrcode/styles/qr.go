@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/qrcode/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -52,11 +53,11 @@ func (p plan) better(q plan) bool {
 // and fits the label beside or beneath it at the largest font that leaves the
 // code no smaller. It never truncates the label: a label too wide for a line
 // wraps at spaces. When no labelled layout fits, the code is drawn alone.
-func qrBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, p Params) style.ViewData {
+func qrBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
 	bridge := ctx.Layout(qrPaddingPct)
 	w, h := bridge.AvailableContentWidth(), bridge.AvailableContentHeight()
 	if w <= 0 || h <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 	if len(snap.Notice) > 0 {
 		return noticeView(snap.Notice, ctx, bridge, p)
@@ -99,7 +100,7 @@ func qrBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, p 
 		// A forced form that cannot fit falls back to the other.
 		if p.Form != FormAuto {
 			p.Form = FormAuto
-			return qrBuild(snap, pol, ctx, p)
+			return qrBuild(snap, ctx, p)
 		}
 		return codeOnlyView(snap, ctx, bridge, quiets)
 	}
@@ -167,7 +168,7 @@ func planSide(ctx style.StyleContext, label string, n, quiet, w, h int, ceiling 
 // tiersFrom lists the catalog's tiers from ceiling down to the smallest.
 func tiersFrom(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.Tier {
 	all := ctx.FontCatalog().Tiers() // ascending
-	ceil := tiercatalog.NormalizeTier(ceiling)
+	ceil := ceiling
 	var out []tiercatalog.Tier
 	started := false
 	for i := len(all) - 1; i >= 0; i-- {
@@ -215,7 +216,8 @@ func wrap(text string, m layout.Metrics, width int) (lines []string, widest int,
 
 // labelledView places a chosen plan: the code sprite and the label rows.
 func labelledView(snap source.Snapshot, c plan, bridge layout.LayoutCalculator, w, h int) style.ViewData {
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 
 	var qrAt image.Point
 	var labelTop int
@@ -241,24 +243,14 @@ func labelledView(snap source.Snapshot, c plan, bridge layout.LayoutCalculator, 
 		}
 	}
 
-	inputs := make([]layout.RowInput, len(c.lines))
-	tiers := make([]tiercatalog.Tier, len(c.lines))
+	rows := make([]style.Row, len(c.lines))
 	for i, l := range c.lines {
-		inputs[i] = layout.RowInput{TextLen: len([]rune(l)), Font: c.metrics}
-		tiers[i] = c.tier
+		rows[i] = style.Row{Text: l, Font: c.metrics, X: lineX[i], Height: c.metrics.RowHeight()}
 	}
-	rows := bridge.LayoutRows(inputs)
 
 	return style.ViewData{
-		Items:        c.lines,
-		Tiers:        tiers,
-		LineOffsets:  lineX,
-		OffsetY:      layout.TTYY(labelTop - oy),
-		RowHeights:   rows.RowHeights,
-		Spacing:      0,
-		VisibleCount: len(c.lines),
-		PaddingPct:   qrPaddingPct,
-		Sprites:      []widgets.Sprite{codeSprite(snap.Matrix, c.quiet, c.scale, qrAt)},
+		Text:    style.TextBlock{Rows: rows, OffsetY: layout.TTYY(labelTop - oy), Visible: len(rows), PaddingPct: qrPaddingPct},
+		Sprites: []widgets.Sprite{codeSprite(snap.Matrix, c.quiet, c.scale, qrAt)},
 	}
 }
 
@@ -266,7 +258,8 @@ func labelledView(snap source.Snapshot, c plan, bridge layout.LayoutCalculator, 
 // too small to hold the label as well.
 func codeOnlyView(snap source.Snapshot, ctx style.StyleContext, bridge layout.LayoutCalculator, quiets []int) style.ViewData {
 	w, h := bridge.AvailableContentWidth(), bridge.AvailableContentHeight()
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	for _, q := range quiets {
 		cells := snap.Matrix.N + 2*q
 		scale := min(w, h) / cells
@@ -275,14 +268,13 @@ func codeOnlyView(snap source.Snapshot, ctx style.StyleContext, bridge layout.La
 		}
 		px := cells * scale
 		vd := style.ViewData{
-			PaddingPct: qrPaddingPct,
 			Sprites: []widgets.Sprite{codeSprite(snap.Matrix, q, scale,
 				image.Pt(ox+(w-px)/2, oy+(h-px)/2))},
 		}
-		style.GuardEmptyItems(&vd)
+		modekit.GuardEmptyItems(&vd)
 		return vd
 	}
-	return style.ViewData{Items: []string{"(too small)"}}
+	return modekit.Message(ctx, "(too small)")
 }
 
 // noticeView shows text in place of a code: nothing configured, or the code
@@ -298,23 +290,11 @@ func noticeView(rows []string, ctx style.StyleContext, bridge layout.LayoutCalcu
 		tier = smaller(ctx, tier, ctx.FitTierOrSmallest(r, w, ceiling))
 	}
 	m := ctx.Metrics(tier)
-	inputs := make([]layout.RowInput, len(rows))
-	tiers := make([]tiercatalog.Tier, len(rows))
+	specs := make([]style.RowSpec, len(rows))
 	for i, r := range rows {
-		inputs[i] = layout.RowInput{TextLen: len([]rune(r)), Font: m}
-		tiers[i] = tier
+		specs[i] = style.RowSpec{Text: r, Font: m}
 	}
-	res := bridge.LayoutRows(inputs)
-	return style.ViewData{
-		Items:        rows,
-		Tiers:        tiers,
-		LineOffsets:  res.Offsets,
-		OffsetY:      res.OffsetY,
-		RowHeights:   res.RowHeights,
-		Spacing:      res.Spacing,
-		VisibleCount: res.VisibleCount,
-		PaddingPct:   qrPaddingPct,
-	}
+	return style.ViewData{Text: ctx.LayoutRows(qrPaddingPct, specs)}
 }
 
 // smaller returns whichever of a and b is the smaller font in the catalog.
@@ -349,5 +329,5 @@ func codeSprite(m source.Matrix, quiet, scale int, at image.Point) widgets.Sprit
 			}
 		}
 	}
-	return widgets.Sprite{Image: img, Position: at, Label: "qrcode"}
+	return widgets.Sprite{Image: widgets.RGBA(img), Place: widgets.At(at), Label: "qrcode"}
 }

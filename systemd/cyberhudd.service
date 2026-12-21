@@ -5,6 +5,17 @@ Documentation=https://github.com/databeast/cyberhud
 # here. Until it exists the unit is skipped rather than failing.
 ConditionPathExists=/etc/cyberhudd.json
 
+# Start early so the systemd display mode can show the boot ladder. With default
+# dependencies the unit waits for basic.target (about 11s on a Pi, behind
+# snapd/apparmor in sysinit), by which time most of the boot is already done.
+# Only device nodes are needed, so order after udev and module loading and run
+# before sysinit.target completes.
+DefaultDependencies=no
+RequiresMountsFor=/usr /etc
+After=systemd-tmpfiles-setup-dev.service systemd-udevd.service systemd-modules-load.service
+Before=sysinit.target shutdown.target
+Conflicts=shutdown.target
+
 [Service]
 Type=simple
 ExecStart=/usr/bin/cyberhudd -config /etc/cyberhudd.json
@@ -29,8 +40,8 @@ SyslogIdentifier=cyberhudd
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/run/cyberhudd /dev/spidev0.0 /dev/i2c-1 /dev/gpiomem /dev/mem /dev/gpiochip0 /dev/gpiochip1
+ReadWritePaths=/run/cyberhudd /etc/cyberhudd.json /dev/spidev0.0 /dev/i2c-1 /dev/gpiomem /dev/mem /dev/gpiochip0 /dev/gpiochip1
 PrivateTmp=true
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=sysinit.target

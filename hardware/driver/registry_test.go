@@ -10,6 +10,7 @@ import (
 	_ "github.com/databeast/cyberhud/hardware/driver/ssd1680"
 	_ "github.com/databeast/cyberhud/hardware/driver/st7735s"
 	_ "github.com/databeast/cyberhud/hardware/driver/st7789"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"periph.io/x/conn/v3/gpio"
 	"periph.io/x/conn/v3/i2c"
 	"periph.io/x/conn/v3/spi"
@@ -34,8 +35,8 @@ func TestRegistryIncludesBuiltIns(t *testing.T) {
 		if def.ID != tc.id {
 			t.Fatalf("Get(%q).ID=%q", tc.id, def.ID)
 		}
-		if def.Monochrome != tc.monochrome {
-			t.Fatalf("Get(%q).Monochrome=%v, want %v", tc.id, def.Monochrome, tc.monochrome)
+		if got := def.Capability.Mono(); got != tc.monochrome {
+			t.Fatalf("Get(%q).Capability.Mono()=%v, want %v", tc.id, got, tc.monochrome)
 		}
 		if len(def.OptionDefs) == 0 {
 			t.Fatalf("Get(%q).OptionDefs expected published options", tc.id)
@@ -67,11 +68,12 @@ func TestProperty_RegistrationAcceptanceWithFactory(t *testing.T) {
 		id := genValidID(t, "accept")
 
 		// Pick a factory combination: I2C-only, SPI-only, or both
-		combo := rapid.SampledFrom([]string{"i2c-only", "spi-only", "both"}).Draw(t, "factory_combo")
+		combo := rapid.SampledFrom([]string{"i2c-only", "spi-only", "both", "host-only"}).Draw(t, "factory_combo")
 
 		def := driver.Definition{
-			ID:         id,
-			Monochrome: rapid.Bool().Draw(t, "monochrome"),
+			ID:                  id,
+			Capability:          panelcap.ColorFast,
+			RetainsWithoutPower: rapid.Bool().Draw(t, "retains"),
 		}
 
 		switch combo {
@@ -82,6 +84,8 @@ func TestProperty_RegistrationAcceptanceWithFactory(t *testing.T) {
 		case "both":
 			def.NewSPI = dummySPIFactory
 			def.NewI2C = dummyI2CFactory
+		case "host-only":
+			def.NewHost = func(driver.DriverConfig) (driver.DrawTarget, error) { return nil, nil }
 		}
 
 		driver.Register(def)
@@ -94,8 +98,8 @@ func TestProperty_RegistrationAcceptanceWithFactory(t *testing.T) {
 		if got.ID != strings.ToLower(strings.TrimSpace(id)) {
 			t.Fatalf("Get(%q).ID = %q, want %q", id, got.ID, id)
 		}
-		if got.Monochrome != def.Monochrome {
-			t.Fatalf("Get(%q).Monochrome = %v, want %v", id, got.Monochrome, def.Monochrome)
+		if got.RetainsWithoutPower != def.RetainsWithoutPower {
+			t.Fatalf("Get(%q).RetainsWithoutPower = %v, want %v", id, got.RetainsWithoutPower, def.RetainsWithoutPower)
 		}
 
 		// Verify factory presence matches the combo
@@ -121,6 +125,10 @@ func TestProperty_RegistrationAcceptanceWithFactory(t *testing.T) {
 			if got.NewI2C == nil {
 				t.Fatalf("Get(%q).NewI2C is nil for both combo", id)
 			}
+		case "host-only":
+			if got.NewHost == nil || got.NewSPI != nil || got.NewI2C != nil {
+				t.Fatalf("Get(%q): want only NewHost set for host-only combo", id)
+			}
 		}
 	})
 }
@@ -131,18 +139,23 @@ func TestProperty_RegistrationRejectionNoFactories(t *testing.T) {
 		id := genValidID(t, "reject")
 
 		def := driver.Definition{
-			ID:         id,
-			Monochrome: rapid.Bool().Draw(t, "monochrome"),
-			// Both factories are nil — registration should be discarded
-			NewSPI: nil,
-			NewI2C: nil,
+			ID:                  id,
+			Capability:          panelcap.ColorFast,
+			RetainsWithoutPower: rapid.Bool().Draw(t, "retains"),
+			// No factory at all: Register refuses the definition.
 		}
 
-		driver.Register(def)
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Fatalf("Register(%q) with no factory did not panic", id)
+				}
+			}()
+			driver.Register(def)
+		}()
 
-		_, ok := driver.Get(id)
-		if ok {
-			t.Fatalf("Get(%q) returned true after Register with both factories nil", id)
+		if _, ok := driver.Get(id); ok {
+			t.Fatalf("Get(%q) returned true after a refused Register", id)
 		}
 	})
 }

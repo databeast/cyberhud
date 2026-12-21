@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cyberhud control</title>
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -15,7 +16,7 @@
       </form>
       {{if .State}}
       <form method="post" action="/freeze" class="freeze">
-        <button type="submit" title="Persist all current mode settings to the daemon config file so they survive a restart">save to config</button>
+        <button type="submit" title="Write everything to the daemon config file so it survives a restart: mode settings, screen layouts with each region's mode, and orientations">save to config</button>
       </form>
       {{end}}
     </div>
@@ -33,19 +34,109 @@
 
   {{if .State}}
   <main>
-    {{if and .Layout .Layout.Scaled}}
+    {{if or (and .Layout .Layout.Scaled) .State.Screens}}
     <section class="panel layout">
       <h2>layout</h2>
+      <div class="layout-body">
+      {{if and .Layout .Layout.Scaled}}
       <svg class="vd" viewBox="0 0 {{.Layout.ViewW}} {{.Layout.ViewH}}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="virtual display layout">
         <rect class="vd-outline" x="{{.Layout.OutlineX}}" y="{{.Layout.OutlineY}}" width="{{.Layout.OutlineW}}" height="{{.Layout.OutlineH}}"></rect>
         {{range .Layout.Regions}}
         <a href="#region-{{.Name}}">
           <rect class="vd-region" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}" rx="3"></rect>
           <text class="vd-label name" x="{{.X}}" y="{{.Y}}" dx="6" dy="16">{{.Name}}</text>
-          <text class="vd-label mode" x="{{.X}}" y="{{.Y}}" dx="6" dy="32">{{.Current}}</text>
+          <text class="vd-label mode" x="{{.X}}" y="{{.Y}}" dx="6" dy="32">{{if .Current}}{{.Current}}{{else}}blank{{end}}</text>
         </a>
         {{end}}
       </svg>
+      {{end}}
+      <div class="layout-side">
+    {{if and .State.Screens .State.Presets}}
+    <div class="layout-sub">
+      <h3>slice screens</h3>
+      {{$presets := .State.Presets}}
+      {{range .State.Screens}}
+      <form method="post" action="/layout" class="layout-form">
+        <input type="hidden" name="screen" value="{{.Name}}">
+        <span class="screen-name">{{.Name}}</span>
+        <span class="screen-size">{{.W}}x{{.H}}</span>
+        <select name="preset" aria-label="layout for {{.Name}}">
+          {{range $presets}}<option value="{{.}}">{{.}}</option>{{end}}
+        </select>
+        <button type="submit" title="Replace this screen's regions. The first new region keeps the current mode; the others start blank.">apply layout</button>
+      </form>
+      {{end}}
+      <form method="post" action="/freeze/layout" class="freeze-layout">
+        <button type="submit" title="Write the current screen layouts to the daemon config file so they survive a restart">save layout to config</button>
+      </form>
+    </div>
+    {{end}}
+
+    {{if .State.Screens}}{{if (index .State.Screens 0).Orientation}}
+    <div class="layout-sub orientation-controls">
+      <h3>orient screens</h3>
+      {{range .State.Screens}}
+      {{$wanted := .Wanted}}
+      <form method="post" action="/orientation" class="layout-form">
+        <input type="hidden" name="screen" value="{{.Name}}">
+        <span class="screen-name">{{.Name}}</span>
+        <span class="screen-size">{{.W}}x{{.H}}</span>
+        <select name="orientation" aria-label="orientation for {{.Name}}">
+          {{range orientations $.State.Orientations}}<option value="{{.Value}}"{{if eq .Value $wanted}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+        <button type="submit" title="Rotate this screen. Turning by 180° applies at once; turning by 90° swaps width and height and applies after you save and restart the daemon.">apply orientation</button>
+        {{if .Pending}}<span class="screen-pending" title="Save orientation to config, then restart the daemon">{{.Pending}} after restart</span>{{end}}
+      </form>
+      {{end}}
+      <form method="post" action="/freeze/orientation" class="freeze-layout">
+        <button type="submit" title="Write each screen's orientation to the daemon config file so it survives a restart. A screen turned by 90° also drops its saved layout, which was sized for the old shape.">save orientation to config</button>
+      </form>
+    </div>
+    {{end}}{{end}}
+      </div>
+      </div>
+    </section>
+    {{end}}
+
+    {{with .State.Input}}
+    {{$groups := .Groups}}
+    <section class="panel layout-controls input-controls">
+      <h2>input bindings <span class="screen-size">{{.Panel}}</span></h2>
+      <table class="input-table">
+        <thead>
+          <tr><th>input</th>{{range .Gestures}}<th>{{.}}</th>{{end}}</tr>
+        </thead>
+        <tbody>
+          {{range .Rows}}
+          {{$in := .ID}}
+          <tr>
+            <th scope="row" title="{{.ID}}">{{.Label}}</th>
+            {{range .Cells}}
+            {{$t := .Target}}
+            <td>
+              <form method="post" action="/input/bind" class="input-form">
+                <input type="hidden" name="input" value="{{$in}}">
+                <input type="hidden" name="gesture" value="{{.Gesture}}">
+                <input type="hidden" name="orig" value="{{$t}}">
+                <select name="target" aria-label="{{.Gesture}} on {{$in}}">
+                  <option value=""{{if eq $t ""}} selected{{end}}>(none)</option>
+                  {{range $groups}}{{if .Options}}
+                  <optgroup label="{{.Label}}">
+                    {{range .Options}}<option value="{{.Target}}"{{if eq .Target $t}} selected{{end}}>{{.Label}}</option>{{end}}
+                  </optgroup>
+                  {{end}}{{end}}
+                </select>
+                <button type="submit" title="Bind this gesture to the chosen action, or remove its binding with (none)">bind</button>
+              </form>
+            </td>
+            {{end}}
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+      <form method="post" action="/freeze/bindings" class="freeze-layout">
+        <button type="submit" title="Write the input bindings and gesture timing to the daemon config file so they survive a restart">save bindings to config</button>
+      </form>
     </section>
     {{end}}
 
@@ -57,12 +148,20 @@
           <div>
             <span class="region-name">{{.Name}}</span>
             <span class="region-id">{{.ID}}</span>
+            {{if .Alias}}<span class="region-alias">{{.Alias}}</span>{{end}}
             {{if .Controller}}<span class="region-ctrl">{{.Controller}}</span>{{end}}
           </div>
           <div class="region-current">
             <span class="label">mode</span>
-            <span class="value">{{.Current}}</span>
+            <span class="value">{{if .Current}}{{.Current}}{{else}}blank{{end}}</span>
           </div>
+          {{$ro := .Orientation}}
+          <form method="post" action="/region/{{.ID}}/orientation" class="region-orient">
+            <select name="orientation" aria-label="orientation for region {{.ID}}">
+              {{range orientations $.State.Orientations}}<option value="{{.Value}}"{{if eq .Value $ro}} selected{{end}}>{{.Label}}</option>{{end}}
+            </select>
+            <button type="submit" title="Turn this region's content within its rectangle. Every region on the same screen restarts its mode. Use save layout to config to keep it.">rotate</button>
+          </form>
         </div>
 
         {{if .Modes}}
@@ -124,18 +223,45 @@
             </div>
             {{if .Summary}}<p class="config-mode-summary">{{.Summary}}</p>{{end}}
 
-            {{$fields := .EditFields}}
-            {{if $fields}}
+            <div class="mode-actions">
+              <span class="field-key">actions</span>
+              {{if .Actions}}
+              <ol class="mode-action-list">
+                {{range .Actions}}
+                <li title="bind as active:{{.ID}}"><span class="mode-action-label">{{.Label}}</span> <code class="mode-action-id">{{.ID}}</code></li>
+                {{end}}
+              </ol>
+              {{else}}
+              <p class="config-none">This mode has no actions to bind.</p>
+              {{end}}
+            </div>
+
+            {{$groups := .FieldGroups}}
+            {{if $groups}}
             <form method="post" action="/config" class="config">
               <input type="hidden" name="mode" value="{{.ID}}">
+              {{if gt (len $groups) 1}}
+              <nav class="opt-tabs" role="tablist" aria-label="option groups">
+                {{range $i, $g := $groups}}
+                <button type="button" class="opt-tab{{if eq $i 0}} active{{end}}" data-tab="{{$g.Name}}" role="tab">{{$g.Name}}</button>
+                {{end}}
+              </nav>
+              {{end}}
+              {{range $i, $g := $groups}}
+              <fieldset class="opt-tab-panel" data-tab="{{$g.Name}}">
+                {{if gt (len $groups) 1}}<legend class="opt-tab-legend">{{$g.Name}}</legend>{{end}}
               <div class="config-grid">
-                {{range $fields}}
+                {{range $g.Fields}}
                 <label class="field" title="{{.Summary}}">
                   <span class="field-key">{{.Key}}</span>
                   <input type="hidden" name="orig.{{.Key}}" value="{{.Value}}">
                   {{if .Allowed}}
                     <select name="opt.{{.Key}}">
                       {{$v := .Value}}
+                      {{/* An empty default means "automatic". Without an entry for it the
+                           browser shows the first allowed value, and applying the form
+                           would set that value without the user choosing it. */}}
+                      {{if eq .Default ""}}<option value=""{{if eq $v ""}} selected{{end}}>(auto)</option>{{end}}
                       {{range .Allowed}}
                       <option value="{{.}}"{{if eq . $v}} selected{{end}}>{{.}}</option>
                       {{end}}
@@ -152,6 +278,8 @@
                 </label>
                 {{end}}
               </div>
+              </fieldset>
+              {{end}}
               <div class="config-actions">
                 <button type="submit">apply options</button>
               </div>

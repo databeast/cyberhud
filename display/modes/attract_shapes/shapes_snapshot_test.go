@@ -1,79 +1,27 @@
 package attract_shapes
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
 
-// snapshotOutputDir is the persistent directory where shapes snapshot PNGs are written.
-var snapshotOutputDir = filepath.Join("snapshots")
+// defaultPolicy puts the mode in its default policy.
+func defaultPolicy() { SetPolicy(DefaultPolicy()) }
 
-
-// TestShapesPNGSnapshots enumerates all registered shapes styles and renders each
-// through the full production pipeline via the snapshottest framework.
-func TestShapesPNGSnapshots(t *testing.T) {
-	styles := SnapshotStyles()
-	if len(styles) == 0 {
-		t.Fatal("shapesRegistry contains zero styles")
-	}
-
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
-
-	var pngPaths []string
-
-	for _, s := range styles {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) {
-			reqs := s.Requirements()
-			if reqs.MinWidth == 0 || reqs.MinHeight == 0 {
-				t.Skip("skipping: style has unconstrained dimensions")
-			}
-
-			category := testsnapshot.CategoryForName(s.Name())
-
-			frameCount := 5
-			if reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow {
-				frameCount = 1
-			}
-
-			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode("attract_shapes"),
-				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(category),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithPreRender(func() {
-					SetPolicy(DefaultPolicy())
-				}),
-			)
-
-			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
-			pngPaths = append(pngPaths, pngPath)
-		})
-	}
-
-	// Write gallery fragment for this mode's snapshots.
-	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "attract_shapes", pngPaths); err != nil {
-		t.Fatalf("failed to write gallery fragment: %v", err)
+// snapshotMode is shapes' snapshots: every style a few frames in (one frame
+// on a slow panel), and the standard GIF styles animated.
+func snapshotMode() snapshot.Mode {
+	return snapshot.Mode{
+		ID:              "attract_shapes",
+		Styles:          snapshot.FromStyles(SnapshotStyles()),
+		GalleryFragment: true,
+		Prepare:         func(snapshot.StyleInfo) func() { return defaultPolicy },
+		Options:         snapshot.FramesByRefresh(5, 1),
+		GIFs:            snapshot.StandardGIFs(snapshot.FromRegistry(shapesRegistry), snapshot.WithPreRender(defaultPolicy)),
 	}
 }
 
-// TestShapesGIFSnapshots records an animated GIF per standard animated style
-// into snapshots/, next to the PNGs. It is declared after the PNG test, which
-// clears snapshots/ first, so the GIFs survive a full run.
-func TestShapesGIFSnapshots(t *testing.T) {
-	testsnapshot.RenderGIFSet(t, "attract_shapes", snapshotOutputDir,
-		testsnapshot.SelectGIFStyles(shapesRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
-		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
-	)
-}
+func TestSnapshotsPNG(t *testing.T) { snapshot.Run(t, snapshotMode()) }
+
+func TestSnapshotsGIF(t *testing.T) { snapshot.RunGIFs(t, snapshotMode()) }

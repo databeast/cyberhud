@@ -21,13 +21,9 @@ The attract_matrix display mode renders animated matrix-style rain columns with 
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `min_speed` | float | Minimum column scroll speed in cells per second controlling the slowest falling columns | 1.5 | any valid float (0.1–10.0 recommended) |
-| `max_speed` | float | Maximum column scroll speed in cells per second controlling the fastest falling columns | 6 | any valid float (must be greater than min_speed) |
-| `trail_length` | int | Number of trailing cells behind the lead character controlling the fade tail length | 16 | any valid int (1–64 recommended) |
-| `density` | float | Fraction of active columns on the panel from 0.1 sparse to 1.0 fully dense rain | 1.0 | any valid float (0.1–1.0) |
-| `show_background` | bool | Enable radial gradient background on color panels adding depth behind the rain columns | false | true, false |
+--8<-- "_generated/options/attract_matrix.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## CLI Examples
 

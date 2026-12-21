@@ -44,11 +44,9 @@ Once connected, incoming data is read from the serial port continuously:
 ## Styles
 
 Serial has a single visual intent — a console instrument panel — that adapts to
-the panel it runs on rather than splitting into separate named looks. A style is
-selected automatically by panel capability and resolution; the `style` option
-lets you pin a specific per-panel variant by name (e.g. `color-fast-320x240`,
-`mono-slow-400x300`), but the default auto-selection is almost always what you
-want.
+the panel it runs on rather than splitting into separate named looks. Each region gets
+the per-panel style that best fits its capability and resolution; there is no
+sub-style to choose.
 
 ### The instrument panel
 
@@ -80,16 +78,7 @@ panel size.
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| port | string | Serial port device path (empty enables auto-select) | (empty) | any valid device path, or empty for auto-select |
-| baud | int | Baud rate for serial communication | 115200 | any integer >= 1 |
-| lines | int | Number of lines to keep in the scroll buffer | 24 | any integer >= 1 |
-| autoselect | bool | Automatically select first available serial port | true | true, false |
-| scan_ms | int | Interval in ms between port scans when autoselect is enabled | 500 | any integer >= 1 |
-| style | string | Per-panel style name (empty auto-selects by panel) | (empty) | empty, or a registered per-panel style name |
-| font | string | Font for rendering serial text | auto | auto, or any registered font ID |
-| raw | bool | Show serial output bytes only, suppressing the connection/status chrome | false | true, false |
+--8<-- "_generated/options/serial.md"
 
 Configure options via the CLI:
 
@@ -158,12 +147,7 @@ cyberhudctl display serial port= autoselect=true scan_ms=250
 
 ## Font Selection
 
-The `font` option controls which bitmap font is used for text rendering:
-
-- **auto** (default) — the mode picks the largest font that fits the panel height while maintaining at least 4 visible rows of serial output. This adapts automatically to different panel resolutions and updates on each render cycle, responding to panel resize without requiring a mode restart.
-- **Specific font ID** — any registered font identifier (e.g., `ascii-4x6`, `ascii-5x7`). If the specified font ID is not recognized in the font registry, the mode silently falls back to automatic selection.
-
-Font selection is recalculated on every `BuildView` call using the current panel dimensions. When `TextHints.PixelHeight` or `TextHints.RowHeight` is 0 (uninitialized panel), the mode uses the default ASCII 4×6 font without adaptive selection.
+Each style picks the largest font tier that fits the panel on every render, so a panel resize needs no restart. There is no option to choose a font.
 
 On small panels the instrument panel drops its throughput sparkline and buffer gauge so the serial output keeps the available rows.
 
@@ -210,28 +194,24 @@ The serial mode optimizes rendering automatically:
 
 ## Panel Compatibility
 
-Works on all panels. The serial mode adapts its rendering to the connected display — on monochrome panels, text renders in the native foreground color without syntax highlighting. On slow-refresh panels, auto-scroll produces static frames that update only when new serial data arrives, avoiding unnecessary redraws. Interactive scrolling requires input controls.
+Works on all panels. The serial mode adapts its rendering to the connected display — on monochrome panels, text renders in the native foreground color without syntax highlighting. On slow-refresh panels, auto-scroll produces static frames that update only when new serial data arrives, avoiding unnecessary redraws.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — white text on black, smooth auto-scroll animation |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static text frame, updates only on new serial data arrival |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale text rendering with smooth scroll animation |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static grayscale text, updates on new data arrival |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — full color text with style-dependent accents, smooth scrolling |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color text frame, updates on new data arrival |
+| Capability | Behavior |
+|---|---|
+| Fast panels | The instrument panel with the LED, throughput sparkline and buffer gauge where there is room. |
+| Slow panels | The same text without animated widgets; the frame changes when new serial data arrives. |
+| Mono and grayscale | White text; ANSI colors are not shown. |
+| Color | ANSI foreground colors, with accents in the instrument panel. |
 
-| Input | Action |
-|-------|--------|
-| K1 / Primary | Navigate to the dashboard mode |
-| K2 / Up | Scroll up through buffer |
-| K3 / Down | Scroll down through buffer |
-| JOY / Primary | Clear scroll buffer |
+## Actions
 
-The mode functions in read-only auto-scroll on panels without input controls — serial data streams continuously and the display always shows the most recent lines.
+The serial monitor advertises one action. Bind it to a panel input as described in [Input Bindings](../configuration/input-bindings.md).
 
-!!! tip
-    Scrolling pauses auto-scroll. New data continues to buffer in the background. Press JOY to clear the buffer and resume auto-scroll at the latest output.
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Clear | `clear` | Clear the retained output |
+
+The display always shows the most recent lines as serial data streams in.
 
 On fast-refresh panels the instrument panel renders continuously (the LED and throughput sparkline animate); on slow-refresh e-paper panels it renders as a static frame that updates only when new serial data arrives.
 

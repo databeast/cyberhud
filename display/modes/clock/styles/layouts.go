@@ -4,27 +4,31 @@ package styles
 // bespoke Params.BuildFn implementations.
 
 import (
-	"image/color"
-
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
-
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
-// selectTier picks the primary font tier for a region of the given pixel height.
+// selectTier picks the primary font tier for a region of the given pixel
+// height that stacks the given number of rows: the largest of the region's
+// tiers that fits (style.TierForHeight).
 //
-// This now delegates to style.TierForHeight. The thresholds originated here, and
-// were lifted into the style package because "choose a tier from region height" is
-// a question every tiered mode must answer, not a clock concern. Keeping a private
-// copy would have guaranteed the two drifted apart — the same duplication that
-// produced this system's layout-math bugs.
-//
-// It is kept as a named local function rather than inlining the call so that a
-// future clock-specific tier policy has an obvious single place to live: change the
-// body here and the whole mode follows.
-func selectTier(minHeight int) tiercatalog.Tier {
-	return style.TierForHeight(minHeight)
+// It is kept as a named local function so that a future clock-specific tier
+// policy has one place to live.
+func selectTier(ctx style.StyleContext, height, rows int) tiercatalog.Tier {
+	return style.TierForHeight(ctx.FontCatalog(), height, rows)
+}
+
+// stackedRows counts the rows a clock layout stacks: the time row plus the
+// date and weekday rows when shown.
+func stackedRows(showDate, showWeekday bool) int {
+	n := 1
+	if showDate {
+		n++
+	}
+	if showWeekday {
+		n++
+	}
+	return n
 }
 
 // secondaryTier returns the tier one step below the given primary tier.
@@ -33,8 +37,4 @@ func selectTier(minHeight int) tiercatalog.Tier {
 // Delegates to style.SecondaryTier for the same reason as selectTier.
 func secondaryTier(primary tiercatalog.Tier) tiercatalog.Tier {
 	return style.SecondaryTier(primary)
-}
-
-func resolveFGColor(name string) color.RGBA {
-	return sharedcolor.ResolveAccent(name)
 }

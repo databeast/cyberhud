@@ -82,8 +82,8 @@ func TestFullPipelineIntegration(t *testing.T) {
 	if result.Image == nil {
 		t.Fatal("result.Image is nil")
 	}
-	if result.Position != pos {
-		t.Fatalf("position mismatch: %v != %v", result.Position, pos)
+	if result.Place.Rect.Min != pos {
+		t.Fatalf("position mismatch: %v != %v", result.Place.Rect.Min, pos)
 	}
 	if result.Label != "integration-test" {
 		t.Fatalf("label mismatch: %q", result.Label)

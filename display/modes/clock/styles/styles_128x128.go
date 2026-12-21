@@ -12,33 +12,27 @@ import (
 // this specific resolution and PPI.
 
 var MonoSlow128x128Style = styleDef{
-	name: "mono-slow-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 128},
 }
 
 var MonoSmall128x128Style = styleDef{
-	name: "mono-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 128},
 }
 
 var GrayscaleSlow128x128Style = styleDef{
-	name: "grayscale-slow-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 128},
 }
 
 var GrayscaleFast128x128Style = styleDef{
-	name: "grayscale-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 128},
+	p:  Params{Fast: true},
 }
 
 var ColorSlow128x128Style = styleDef{
-	name: "color-slow-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 128},
 }
 
 var ColorSmall128x128Style = styleDef{
-	name: "color-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.ColorFast},
-	p:    Params{Fast: true, Color: true},
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 128},
+	p:  Params{Fast: true, Color: true},
 }

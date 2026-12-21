@@ -4,34 +4,25 @@
 // and eases back, evoking a supercomputer idling. Inspired by the XScreenSaver
 // "popsquares" hack.
 //
-// Architecture:
+// It is an attractkit mode (see display/modes/attractkit):
 //
-//   - Catalog registration: mode and command definitions registered via init()
-//     with typed option metadata (speed, grid_scale, pop_rate, warmth).
-//   - Command handling: CLI verb processing with per-key validation, atomic
-//     policy mutation, and formatted query responses via cmdutil.CmdHandler.
-//   - Policy definition and normalization: a mutex-protected Policy struct,
-//     normalized on every write to clamp out-of-range values.
-//   - Change detection: RenderCacheKey returns a per-frame key on animated
-//     panels and a stable (policy-only) key on slow panels.
-//   - Widget sprite compositing: the render pass composes a single full-panel
-//     grid sprite per frame via widgets.Compositor.
-//   - Interface-based style dispatch: a style.NewRegistry[Snapshot, Policy]
-//     holding per-resolution parameterized styles across all six capability
-//     tiers (the attract-mode exception in CODINGSTYLE.md — one code path,
-//     many resolutions).
-//   - Panel hints: thread-safe panel hints storage for fitness evaluation.
-//   - Slow-panel fallback: a single static calm frame for slow-refresh panels.
+//   - source/ declares the mode's knobs (speed, grid_scale, pop_rate, warmth)
+//     as policykit keys.
+//   - scene/ draws the grid as a pure function of the scene's time T, which
+//     is the region clock at the speed knob.
+//   - policy.go registers the mode with kit.NewMode: continuous play, every
+//     kit effect off by default.
+//   - styles/ holds one file per resolution, each style calling the shared
+//     stageBuild engine; registry.go lists them in order.
 //
-// The mode is purely sprite-based — no text, no fonts. All rendering produces
-// image.RGBA cells drawn block-by-block.
+// The mode is purely pixel-based: no text, no fonts.
 //
 // # User Experience
 //
-// Promise (verbatim from catalog registration in cmd.go init):
+// Promise (verbatim from the catalog registration in policy.go):
 //
-//	Name:        "Pop Squares"
-//	Description: "A calm grid of color cells that gently pulse and fade — a supercomputer idling."
+//	Title:   "Pop Squares"
+//	Summary: "A calm grid of color cells that gently pulse and fade — a supercomputer idling."
 //
 // Class: attract/decorative
 //

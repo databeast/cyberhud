@@ -10,36 +10,30 @@ import (
 // the style's own build function; it calls its variant's layout (buildBarsStyle
 // or buildFocusStyle) and may add to or replace it.
 type Params struct {
-	BuildFn func(snapshot source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData
-	// UsesRates marks a style that shows transfer rates, so the mode redraws
-	// it when only the rates change. Styles without it are not redrawn on the
-	// once-a-second rate tick.
-	UsesRates bool
+	BuildFn func(v source.View, ctx style.StyleContext, d def) style.ViewData
 }
 
-// def is the declaration form of a storage style: name + surface requirements
-// + layout tweaks. It implements style.Style[source.StorageSnapshot, source.Policy].
+// def is the declaration form of a storage style: its identity, the text it
+// needs the panel to hold, and its layout tweaks. It implements
+// style.Style[source.View].
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.StorageSnapshot, source.Policy] = def{}
+var _ style.Style[source.View] = def{}
 
-func (d def) Name() string                            { return d.name }
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
-
-// UsesRates reports whether the style shows transfer rates (Params.UsesRates).
-func (d def) UsesRates() bool { return d.p.UsesRates }
+func (d def) ID() style.ID                            { return d.id }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(snapshot source.StorageSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(v source.View, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(snapshot, pol, ctx, d)
+		return d.p.BuildFn(v, ctx, d)
 	}
-	return buildBarsStyle(snapshot, pol, ctx, d)
+	return buildBarsStyle(v, ctx, d)
 }

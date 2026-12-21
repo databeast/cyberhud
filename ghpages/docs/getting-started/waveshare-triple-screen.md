@@ -70,21 +70,14 @@ CyberHUD treats the three screens as a single virtual panel. Each screen can dis
 | RST (Reset) | GPIO23 | Active-low reset |
 | Backlight | GPIO12 | PWM-capable; high = on |
 
-### Input Keys
-
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| KEY1 | GPIO25 | Physical button 1 |
-| KEY2 | GPIO26 | Physical button 2 |
-
 ## Input Details
 
-| Input | GPIO Pin | Description |
-|-------|----------|-------------|
-| KEY1 | GPIO25 | User button 1, active-low |
-| KEY2 | GPIO26 | User button 2, active-low |
+| Input ID | Label | GPIO Pin |
+|----------|-------|----------|
+| `BUT1` | KEY1 | GPIO25 |
+| `BUT2` | KEY2 | GPIO26 |
 
-Both inputs are active-low with internal pull-ups enabled by the HAT hardware.
+Both inputs are active-low with internal pull-ups enabled by the HAT hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, KEY1 and KEY2 run the current mode's first and second actions.
 
 ## Troubleshooting
 
@@ -98,12 +91,12 @@ sudo journalctl -u cyberhudd.service -n 50
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
-| `spi device ... open=error` for SPI1 | SPI1 overlay not loaded | Add `dtoverlay=spi1-1cs` to `/boot/config.txt` and reboot |
+| `spi device ... open=error` for SPI1 | SPI1 overlay not loaded | Add `dtoverlay=spi1-1cs` to `/boot/firmware/config.txt` (`/boot/config.txt` on older releases) and reboot |
 | Only main screen works, aux screens blank | SPI0 not enabled | Run `sudo raspi-config` → Interface Options → SPI → Enable, then reboot |
 | Only aux screens work, main screen blank | SPI1 not enabled or wrong CS pin | Verify `dtoverlay=spi1-1cs` is present and GPIO18 is not claimed by another overlay |
 | One aux screen works but the other is blank | CE1 not available on SPI0 | Ensure no other overlay claims GPIO7 (SPI0 CE1) |
 | Colors appear inverted on aux screens | Expected behavior | The ST7735S aux screens use `InvertColors: true` by default; override MADCTL in JSON config if your batch differs |
-| Image is offset or clipped on aux screens | X/Y offset mismatch | Override `xOffset` and `yOffset` in JSON config (defaults: X=1, Y=26) |
+| Image is offset or clipped on aux screens | X/Y offset mismatch | Override `display.x_offset` and `display.y_offset` in JSON config (defaults: X=1, Y=26) |
 | Display appears mirrored | MADCTL mismatch for your panel batch | Override MADCTL in JSON config to adjust mirror and color order bits |
 
 ### Multi-SPI Bus Notes

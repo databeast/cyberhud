@@ -7,46 +7,37 @@ import "github.com/databeast/cyberhud/display/surface/tiercatalog"
 // # Why these live here
 //
 // "Pick a font tier based on how tall the region is" is a decision every tiered
-// display mode has to make, and it is not mode-specific. The clock mode grew its
-// own copy as selectTier in display/modes/clock/styles/layouts.go, with a ladder of
-// height thresholds. Any second mode wanting the same behaviour would have
-// reinvented it, and the two copies would drift — which is exactly how the display
-// system accumulated its other duplicated-layout-math bugs.
+// display mode has to make, and it is not mode-specific. Keeping it here gives
+// every mode one measured answer (the clock's selectTier delegates to it)
+// instead of a private ladder of height thresholds per mode.
 //
 // These helpers are defaults, not policy. A style that wants a specific tier still
 // sets Params.Tier (or its mode's equivalent) and overrides the heuristic entirely.
 // The framework never forces a tier on a style; it only answers the question when
 // the style declines to.
 
-// TierForHeight returns a sensible primary tier for a region of the given pixel
-// height.
+// TierForHeight returns the largest tier of the region's catalog whose rows
+// fit minRows deep in pixelHeight: entry.RowHeight*minRows <=
+// pixelHeight. A minRows below 1 counts as 1, the style that declares no
+// MinRows. It is measured against the fonts the region actually has, so there
+// are no pixel cutoffs to keep in step with the catalog.
 //
-// The thresholds are inherited from the clock mode's original selectTier so that
-// adopting this helper is behaviour-preserving for it. They ascend with room to
-// display: a region under 128px tall can only afford small text once date and
-// weekday rows are stacked, while a 600px-tall region can give the primary row a
-// colossal glyph and still fit secondary rows beneath it.
-//
-// Note that the returned tier is a request, not a guarantee. The region's advance
-// budget still constrains what the catalog can actually supply, so a very narrow
-// but tall region may resolve colossal to a modest font. That is the correct
-// division of responsibility: the style says how big it wants the text, the catalog
-// says how big the region can afford.
-//
-// Non-positive heights return TierSmall, the safest request.
-func TierForHeight(pixelHeight int) tiercatalog.Tier {
-	switch {
-	case pixelHeight >= 600:
-		return tiercatalog.TierColossal
-	case pixelHeight >= 400:
-		return tiercatalog.TierHuge
-	case pixelHeight >= 240:
-		return tiercatalog.TierLarge
-	case pixelHeight >= 128:
-		return tiercatalog.TierNormal
-	default:
+// When no tier fits, or the catalog is empty, it returns the smallest tier
+// the catalog offers (TierSmall for an empty one), the safest request.
+func TierForHeight(cat tiercatalog.Catalog, pixelHeight, minRows int) tiercatalog.Tier {
+	if minRows < 1 {
+		minRows = 1
+	}
+	tiers := cat.Tiers() // ascending: smallest first
+	if len(tiers) == 0 {
 		return tiercatalog.TierSmall
 	}
+	for i := len(tiers) - 1; i >= 0; i-- {
+		if e := cat.Entry(tiers[i]); e.RowHeight > 0 && e.RowHeight*minRows <= pixelHeight {
+			return tiers[i]
+		}
+	}
+	return tiers[0]
 }
 
 // SecondaryTier returns the tier one step below primary, for rows that should read
@@ -56,7 +47,7 @@ func TierForHeight(pixelHeight int) tiercatalog.Tier {
 // font that fits" rather than a size, so its neighbour below is the largest named
 // tier. Unrecognized tiers step down to TierSmall, which cannot overflow.
 func SecondaryTier(primary tiercatalog.Tier) tiercatalog.Tier {
-	switch tiercatalog.NormalizeTier(primary) {
+	switch primary {
 	case tiercatalog.TierFull, tiercatalog.TierColossal:
 		return tiercatalog.TierHuge
 	case tiercatalog.TierHuge:

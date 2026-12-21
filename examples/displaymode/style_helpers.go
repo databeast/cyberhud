@@ -18,13 +18,18 @@ func convertViewData(vd ViewData) style.ViewData {
 	if allEmptyItems(items) {
 		items = []string{"(template)"}
 	}
-	return style.ViewData{Items: items}
+	return style.PlainText(items...)
 }
 
-// convertFromStyleViewData converts a shared style.ViewData back to mode-internal ViewData.
-// This is the inverse of convertViewData, used by BuildView after registry dispatch.
+// convertFromStyleViewData converts a shared style.ViewData back to mode-internal ViewData:
+// the text of its rows. It is the inverse of convertViewData, used by
+// BuildView after registry dispatch.
 func convertFromStyleViewData(svd style.ViewData) ViewData {
-	return ViewData{Items: svd.Items}
+	items := make([]string, len(svd.Text.Rows))
+	for i, r := range svd.Text.Rows {
+		items[i] = r.Text
+	}
+	return ViewData{Items: items}
 }
 
 // allEmptyItems returns true if items is nil, empty, or contains only empty strings.
@@ -47,7 +52,7 @@ func registeredStyleNames() []string {
 	styles := templateRegistry.Enumerate()
 	names := make([]string, len(styles))
 	for i, s := range styles {
-		names[i] = s.Name()
+		names[i] = s.ID().Name()
 	}
 	return names
 }

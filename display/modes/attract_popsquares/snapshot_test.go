@@ -4,16 +4,11 @@ import (
 	"image/gif"
 	"image/png"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
-	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
-
-// snapshotOutputDir is the persistent directory where popsquares snapshot PNGs are written.
-var snapshotOutputDir = filepath.Join("snapshots")
 
 // gifFramesIdentical reports whether every frame of the GIF at path shows the
 // same pixels.
@@ -39,22 +34,21 @@ func gifFramesIdentical(t *testing.T, path string) bool {
 	return true
 }
 
-
 func TestSnapshotPanelCapabilities(t *testing.T) {
 	tests := []struct {
 		name     string
-		category testsnapshot.DisplayCategory
+		category snapshot.DisplayCategory
 		width    int
 		height   int
 		color    bool
 		slow     bool
 	}{
-		{"color-slow-300x400", testsnapshot.CategoryColorSlow, 300, 400, true, true},
-		{"grayscale-slow-300x400", testsnapshot.CategoryGrayscaleSlow, 300, 400, false, true},
-		{"mono-slow-300x400", testsnapshot.CategoryMonoSlow, 300, 400, false, true},
-		{"color-fast-240x240", testsnapshot.CategoryColor, 240, 240, true, false},
-		{"grayscale-fast-240x240", testsnapshot.CategoryGrayscale, 240, 240, false, false},
-		{"mono-fast-128x64", testsnapshot.CategoryMono, 128, 64, false, false},
+		{"color-slow-300x400", snapshot.CategoryColorSlow, 300, 400, true, true},
+		{"grayscale-slow-300x400", snapshot.CategoryGrayscaleSlow, 300, 400, false, true},
+		{"mono-slow-300x400", snapshot.CategoryMonoSlow, 300, 400, false, true},
+		{"color-fast-240x240", snapshot.CategoryColor, 240, 240, true, false},
+		{"grayscale-fast-240x240", snapshot.CategoryGrayscale, 240, 240, false, false},
+		{"mono-fast-128x64", snapshot.CategoryMono, 128, 64, false, false},
 	}
 
 	oldPolicy := GetPolicy()
@@ -62,31 +56,31 @@ func TestSnapshotPanelCapabilities(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			category := testsnapshot.CategoryForName(tt.name)
+			category := snapshot.CategoryForName(tt.name)
 			if category != tt.category {
 				t.Fatalf("category = %v, want %v", category, tt.category)
 			}
-			opts := []testsnapshot.SnapshotOption{
-				testsnapshot.WithMode("attract_popsquares"),
-				testsnapshot.WithDimensions(tt.width, tt.height),
-				testsnapshot.WithDisplayCategory(category),
-				testsnapshot.WithOutputDir(t.TempDir()),
-				testsnapshot.WithBasename(tt.name),
-				testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
+			opts := []snapshot.SnapshotOption{
+				snapshot.WithMode("attract_popsquares"),
+				snapshot.WithDimensions(tt.width, tt.height),
+				snapshot.WithDisplayCategory(category),
+				snapshot.WithOutputDir(t.TempDir()),
+				snapshot.WithBasename(tt.name),
+				snapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
 			}
 
 			// Slow-refresh panels show one frozen frame; fast panels animate.
 			// Observe that through the pipeline: record a few frames well
 			// apart and check whether any of them differ.
-			anim := testsnapshot.RenderAnimation(t, append(opts,
-				testsnapshot.WithFrameCount(5),
-				testsnapshot.WithFrameInterval(500*time.Millisecond),
+			anim := snapshot.RenderAnimation(t, append(opts,
+				snapshot.WithFrameCount(5),
+				snapshot.WithFrameInterval(500*time.Millisecond),
 			)...)
 			if frozen := gifFramesIdentical(t, anim.Path); frozen != tt.slow {
 				t.Fatalf("frozen across frames = %t, want %t (slow-refresh panel = %t)", frozen, tt.slow, tt.slow)
 			}
 
-			path := testsnapshot.RenderSnapshot(t, append(opts, testsnapshot.WithFrameCount(1))...)
+			path := snapshot.RenderSnapshot(t, append(opts, snapshot.WithFrameCount(1))...)
 			f, err := os.Open(path)
 			if err != nil {
 				t.Fatal(err)
@@ -117,68 +111,28 @@ func TestSnapshotPanelCapabilities(t *testing.T) {
 	}
 }
 
-// TestPopsquaresPNGSnapshots enumerates all registered popsquares styles and
-// renders each through the full production pipeline via the snapshottest framework.
-func TestPopsquaresPNGSnapshots(t *testing.T) {
-	styles := popsquaresRegistry.Enumerate()
-	if len(styles) == 0 {
-		t.Fatal("popsquaresRegistry contains zero styles")
-	}
+// defaultPolicy puts the mode in its default policy.
+func defaultPolicy() { SetPolicy(DefaultPolicy()) }
 
-	if err := os.RemoveAll(snapshotOutputDir); err != nil {
-		t.Fatalf("failed to clean snapshot output directory: %v", err)
-	}
-	if err := os.MkdirAll(snapshotOutputDir, 0o755); err != nil {
-		t.Fatalf("failed to create snapshot output directory: %v", err)
-	}
-
-	var pngPaths []string
-
-	for _, s := range styles {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) {
-			reqs := s.Requirements()
-			if reqs.MinWidth == 0 || reqs.MinHeight == 0 {
-				t.Skip("skipping: style has unconstrained dimensions")
-			}
-
-			category := testsnapshot.CategoryForName(s.Name())
-
-			frameCount := 5
-			if reqs.Capability == style.MonoSlow || reqs.Capability == style.GrayscaleSlow || reqs.Capability == style.ColorSlow {
-				frameCount = 1
-			}
-
-			pngPath := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode("attract_popsquares"),
-				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(category),
-				testsnapshot.WithOutputDir(snapshotOutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithFrameCount(frameCount),
-				testsnapshot.WithPreRender(func() {
-					SetPolicy(DefaultPolicy())
-				}),
-			)
-
-			testsnapshot.VerifyAll(t, pngPath, reqs.MinWidth, reqs.MinHeight)
-			pngPaths = append(pngPaths, pngPath)
-		})
-	}
-
-	if err := testsnapshot.WriteGalleryFragmentFromPaths(snapshotOutputDir, "attract_popsquares", pngPaths); err != nil {
-		t.Fatalf("failed to write gallery fragment: %v", err)
+// snapshotMode is popsquares' snapshots: every style a few frames in (one
+// frame on a slow panel), and the standard GIF styles animated for six
+// seconds: popsquares is calm by design, and that shows several pulses rise
+// and ease back.
+func snapshotMode() snapshot.Mode {
+	styles := snapshot.FromRegistry(popsquaresRegistry)
+	return snapshot.Mode{
+		ID:              "attract_popsquares",
+		Styles:          styles,
+		GalleryFragment: true,
+		Prepare:         func(snapshot.StyleInfo) func() { return defaultPolicy },
+		Options:         snapshot.FramesByRefresh(5, 1),
+		GIFs: snapshot.StandardGIFs(styles,
+			snapshot.WithFrameCount(int(6*time.Second/snapshot.DefaultGIFInterval)),
+			snapshot.WithPreRender(defaultPolicy),
+		),
 	}
 }
 
-// TestPopsquaresGIFSnapshots records an animated GIF per standard animated style
-// into snapshots/, next to the PNGs. It is declared after the PNG test, which
-// clears snapshots/ first, so the GIFs survive a full run.
-func TestPopsquaresGIFSnapshots(t *testing.T) {
-	testsnapshot.RenderGIFSet(t, "attract_popsquares", snapshotOutputDir,
-		testsnapshot.SelectGIFStyles(popsquaresRegistry.Enumerate(), testsnapshot.StandardGIFStyles...),
-		// Popsquares is calm by design; six seconds shows several pulses rise and ease back.
-		testsnapshot.WithFrameCount(int(6 * time.Second / testsnapshot.DefaultGIFInterval)),
-		testsnapshot.WithPreRender(func() { SetPolicy(DefaultPolicy()) }),
-	)
-}
+func TestSnapshotsPNG(t *testing.T) { snapshot.Run(t, snapshotMode()) }
+
+func TestSnapshotsGIF(t *testing.T) { snapshot.RunGIFs(t, snapshotMode()) }

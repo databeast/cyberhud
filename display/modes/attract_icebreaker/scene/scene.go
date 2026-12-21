@@ -8,7 +8,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// ICEBreaker is a layered network of defences with a breaker program working
+// Scene is the icebreaker scene, a layered network of defences with a breaker program working
 // through it: each layer in turn goes hostile red, cracks, and turns over to
 // the intruder, until the core falls.
 var Scene = kit.Scene{

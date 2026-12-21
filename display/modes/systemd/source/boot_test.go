@@ -6,14 +6,14 @@ import (
 )
 
 func stubProbes(complete bool, stages []StageState, bootTime time.Duration) {
-	ResetStateForTest()
-	SetProbesForTest(
+	ResetState()
+	SetProbes(
 		func() string { return "multi-user.target" },
 		func() string { return "basic.target" },
 		func() bool { return complete },
 		func() (int, int) { return 3, 8 },
 	)
-	SetStageProbesForTest(func() []StageState { return stages }, func() time.Duration { return bootTime })
+	SetStageProbes(func() []StageState { return stages }, func() time.Duration { return bootTime })
 }
 
 func TestParseStageStatesMapsByIDNotOrder(t *testing.T) {
@@ -28,6 +28,16 @@ func TestParseStageStatesMapsByIDNotOrder(t *testing.T) {
 		if got[i] != want[i] {
 			t.Errorf("stage %d (%s) = %v, want %v", i, ladder[i].Unit, got[i], want[i])
 		}
+	}
+}
+
+func TestParseLoadingTargetReadsUnitNotJobNumber(t *testing.T) {
+	out := "  101 basic.target start waiting\n  102 multi-user.target start waiting\n"
+	if got := parseLoadingTarget(out); got != "basic.target" {
+		t.Errorf("got %q, want basic.target", got)
+	}
+	if got := parseLoadingTarget(""); got != "" {
+		t.Errorf("no jobs: got %q", got)
 	}
 }
 

@@ -5,10 +5,13 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// Snapshot is everything a style draws from: the resolved animation frame.
-// The slogans mode has no live data, so the frame is the whole snapshot.
-type Snapshot struct {
-	Frame Frame
+// View is everything a style draws from, resolved by the mode for this
+// frame: the animation frame, the palette's name and the effect switches.
+// The slogans mode has no live data, so this is the whole view.
+type View struct {
+	Frame   Frame
+	Palette string
+	Effects Effects
 }
 
 // ScanMode says what a scanning beam does to the slogan as it passes.

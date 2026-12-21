@@ -8,17 +8,12 @@ import (
 
 // GrayscaleFast240x135Style renders the ZMQ message feed on a 240x135 grayscale-fast panel.
 var GrayscaleFast240x135Style = def{
-	name: "grayscale-fast-240x135",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   240,
-		MinHeight:  135,
-		Capability: style.GrayscaleFast,
-	},
-	p: Params{BuildFn: buildGrayscaleFast240x135},
+	id: style.ID{Cap: style.GrayscaleFast, W: 240, H: 135},
+	p:  Params{BuildFn: buildGrayscaleFast240x135},
 }
 
-func buildGrayscaleFast240x135(snap content.ZMQData, pol content.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildItemsOnly(snap, pol, ctx, itemsConfig{
+func buildGrayscaleFast240x135(snap content.ZMQData, ctx style.StyleContext, _ def) style.ViewData {
+	return buildItemsOnly(snap, ctx, itemsConfig{
 		tier:       tiercatalog.TierNormal,
 		paddingPct: 0,
 	})

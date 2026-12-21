@@ -36,17 +36,17 @@ func TestPanelDefinitionMetadata(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Get returned error: %v", err)
 		}
-		if def.Controller != "is31fl3731" {
-			t.Errorf("Controller = %q, want %q", def.Controller, "is31fl3731")
+		if def.Primary().Controller != "is31fl3731" {
+			t.Errorf("Controller = %q, want %q", def.Primary().Controller, "is31fl3731")
 		}
-		if def.Config.Width != 16 {
-			t.Errorf("Config.Width = %d, want 16", def.Config.Width)
+		if def.Primary().Driver.Width != 16 {
+			t.Errorf("Config.Width = %d, want 16", def.Primary().Driver.Width)
 		}
-		if def.Config.Height != 8 {
-			t.Errorf("Config.Height = %d, want 8", def.Config.Height)
+		if def.Primary().Driver.Height != 8 {
+			t.Errorf("Config.Height = %d, want 8", def.Primary().Driver.Height)
 		}
-		if def.Config.Layout != "charlie-bonnet" {
-			t.Errorf("Config.Layout = %q, want %q", def.Config.Layout, "charlie-bonnet")
+		if def.Primary().Driver.Layout != "charlie-bonnet" {
+			t.Errorf("Config.Layout = %q, want %q", def.Primary().Driver.Layout, "charlie-bonnet")
 		}
 	})
 
@@ -55,8 +55,8 @@ func TestPanelDefinitionMetadata(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Get returned error: %v", err)
 		}
-		if def.Monochrome != false {
-			t.Errorf("Monochrome = %v, want false", def.Monochrome)
+		if def.Primary().Geometry().Capability.Mono() {
+			t.Errorf("Capability.Mono() = true, want false")
 		}
 	})
 
@@ -65,27 +65,27 @@ func TestPanelDefinitionMetadata(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Get returned error: %v", err)
 		}
-		if def.DCPin != "" {
-			t.Errorf("DCPin = %q, want empty string", def.DCPin)
+		if def.Primary().Wiring.DC != "" {
+			t.Errorf("DCPin = %q, want empty string", def.Primary().Wiring.DC)
 		}
-		if def.RSTPin != "" {
-			t.Errorf("RSTPin = %q, want empty string", def.RSTPin)
+		if def.Primary().Wiring.RST != "" {
+			t.Errorf("RSTPin = %q, want empty string", def.Primary().Wiring.RST)
 		}
-		if def.BusyPin != "" {
-			t.Errorf("BusyPin = %q, want empty string", def.BusyPin)
+		if def.Primary().Wiring.Busy != "" {
+			t.Errorf("BusyPin = %q, want empty string", def.Primary().Wiring.Busy)
 		}
-		if def.BLPin != "" {
-			t.Errorf("BLPin = %q, want empty string", def.BLPin)
+		if def.Primary().Wiring.BL != "" {
+			t.Errorf("BLPin = %q, want empty string", def.Primary().Wiring.BL)
 		}
 	})
 
-	t.Run("Inputs.Any() is false", func(t *testing.T) {
+	t.Run("declares no inputs", func(t *testing.T) {
 		def, err := panels.Get("adafruit-4120-charlieplex")
 		if err != nil {
 			t.Fatalf("Get returned error: %v", err)
 		}
-		if def.Inputs.Any() != false {
-			t.Errorf("Inputs.Any() = true, want false")
+		if len(def.Inputs) != 0 {
+			t.Errorf("Inputs = %+v, want none", def.Inputs)
 		}
 	})
 }

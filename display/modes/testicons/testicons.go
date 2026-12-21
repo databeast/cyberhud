@@ -1,7 +1,6 @@
 package testicons
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
@@ -13,7 +12,6 @@ import (
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/icons"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
@@ -26,7 +24,7 @@ func init() {
 	})
 }
 
-// Cycle interval: each icon is displayed for 8 seconds.
+// Cycle interval: each icon is displayed for 1 second.
 const displayDuration = 1000 // milliseconds
 
 // Rendering colors.
@@ -34,15 +32,6 @@ var (
 	colorBackground = color.RGBA{0x00, 0x00, 0x00, 0xFF}
 	colorLabel      = color.RGBA{0xFF, 0xFF, 0x00, 0xFF}
 )
-
-// Handler implements action.Handler for the testicons mode (no-op, non-interactive).
-type Handler struct{}
-
-// HandleAction returns a zero-value Result for all actions since the testicons
-// mode is non-interactive.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return action.Result{}
-}
 
 // ViewData holds the rendered icon showcase output.
 type ViewData struct {
@@ -64,7 +53,7 @@ func (f *frameRenderable) RenderFrame() *widgets.Sprite {
 	if f.img == nil {
 		return nil
 	}
-	return &widgets.Sprite{Image: f.img, Position: image.Point{}, Label: f.label}
+	return &widgets.Sprite{Image: f.img, Place: widgets.At(image.Point{}), Label: f.label}
 }
 
 // BuildView renders the current icon showcase for the given panel hints and time.
@@ -174,16 +163,6 @@ func BuildView(hints textlayout.TextHints, now time.Time) ViewData {
 	comp.Add(&frameRenderable{img: img, label: "testicons"})
 
 	return ViewData{Title: "TEST ICONS", Hint: "", Image: img, Sprites: comp.Sprites()}
-}
-
-// RenderCacheKey returns a string that changes when the displayed icon changes.
-func RenderCacheKey(hints textlayout.TextHints, now time.Time) string {
-	names := icons.Names()
-	if len(names) == 0 {
-		return "testicons:empty"
-	}
-	index := int(now.UnixMilli()/displayDuration) % len(names)
-	return fmt.Sprintf("testicons:%s", names[index])
 }
 
 // resolveRefFace returns a catalog-validated face for use as the label/reference font.

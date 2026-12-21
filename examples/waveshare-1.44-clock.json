@@ -7,7 +7,6 @@
   },
   "policies": {
     "clock": {
-      "style": "color-fast-128x128",
       "show_seconds": true,
       "time_format": "12h",
       "date_format": "DD-MM-YYYY",
@@ -18,11 +17,10 @@
       "show_led": false,
       "seconds_bar": "pie",
       "show_daybar": true,
-      "show_border": true,
+      "border": true,
       "border_color": "amber"
     },
     "dashboard": {
-      "style": "color-fast-128x160",
       "color_accent": "amber"
     }
   }

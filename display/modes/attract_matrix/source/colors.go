@@ -2,7 +2,7 @@ package source
 
 import "image/color"
 
-// buildColorArray constructs the per-cell color gradient for a rain column.
+// BuildColorArray constructs the per-cell color gradient for a rain column.
 // The returned slice has length trailLength+1, where index 0 is the lead cell
 // and subsequent indices represent the fading trail behind it.
 //
@@ -19,7 +19,7 @@ import "image/color"
 //     equal R, G, B channels
 //
 // If trailLength is 0, the returned slice contains only the lead color.
-func buildColorArray(trailLength int, mono bool) []color.RGBA {
+func BuildColorArray(trailLength int, mono bool) []color.RGBA {
 	if trailLength <= 0 {
 		if mono {
 			return []color.RGBA{{255, 255, 255, 255}}

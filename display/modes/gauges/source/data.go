@@ -1,276 +1,163 @@
 package source
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"math"
-	"strconv"
 	"strings"
+
+	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 )
 
-// Gauge is the canonical per-widget data model used by gauges mode.
-type Gauge struct {
-	Label    string  `json:"label"`
-	Value    float64 `json:"value"`
-	Min      float64 `json:"min"`
-	Max      float64 `json:"max"`
-	Percent  float64 `json:"percent"`
-	Shape    string  `json:"shape,omitempty"`
-	Accent   string  `json:"accent,omitempty"`
-	Status   string  `json:"status,omitempty"`
-	RawValue string  `json:"raw_value,omitempty"`
+// MaxGauges is the most gauges the mode holds.
+const MaxGauges = 64
+
+// wireGauge is a gauge as a payload spells it. Value is a pointer so a gauge
+// without one is an error rather than a reading of zero.
+type wireGauge struct {
+	Label   string   `json:"label"`
+	Type    string   `json:"type"`
+	Value   *float64 `json:"value"`
+	Min     *float64 `json:"min"`
+	Max     *float64 `json:"max"`
+	Unit    string   `json:"unit"`
+	Warn    *float64 `json:"warn"`
+	Crit    *float64 `json:"crit"`
+	WarnLow *float64 `json:"warn_low"`
+	CritLow *float64 `json:"crit_low"`
+	Accent  string   `json:"accent"`
+	Status  string   `json:"status"`
 }
 
-// GaugeSet is the canonical snapshot rendered by the mode.
-type GaugeSet struct {
-	Gauges []Gauge `json:"gauges"`
-	Source string  `json:"source,omitempty"`
-}
-
-func CloneGaugeSet(s GaugeSet) GaugeSet {
-	out := s
-	if len(s.Gauges) > 0 {
-		out.Gauges = append([]Gauge(nil), s.Gauges...)
-	}
-	return out
-}
-
-func (s GaugeSet) Fingerprint() string {
-	if len(s.Gauges) == 0 {
-		return "gauges:empty"
-	}
-	var b strings.Builder
-	for _, g := range s.Gauges {
-		fmt.Fprintf(&b, "|%s|%g|%g|%g|%g|%s|%s|%s",
-			g.Label, g.Value, g.Min, g.Max, g.Percent, g.Shape, g.Accent, g.Status)
-	}
-	return b.String()
-}
-
-func SerializeSnapshot(s GaugeSet) (string, error) {
-	data, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return "", fmt.Errorf("serialize gauges snapshot: %v", err)
-	}
-	return string(data), nil
-}
-
-// ParsePayload accepts a top-level object, array, or number and returns a normalized snapshot.
-func ParsePayload(payload string, pol Policy) (GaugeSet, error) {
+// ParsePayload is the gauges a payload describes: a bare number, one gauge
+// object, an array of gauge objects and numbers, or {"gauges": [...]}. Any
+// field it cannot read is an error that names the gauge and the field, so a
+// script's mistake shows at the console instead of as a wrong gauge.
+func ParsePayload(payload string) ([]Gauge, error) {
 	payload = strings.TrimSpace(payload)
 	if payload == "" {
-		return GaugeSet{}, nil
+		return nil, errors.New("empty payload")
 	}
 
+	var raws []json.RawMessage
 	switch payload[0] {
 	case '[':
-		return parseArrayPayload(payload, pol)
+		if err := json.Unmarshal([]byte(payload), &raws); err != nil {
+			return nil, fmt.Errorf("invalid JSON array: %v", err)
+		}
 	case '{':
-		return parseObjectPayload(payload, pol)
+		var env map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(payload), &env); err != nil {
+			return nil, fmt.Errorf("invalid JSON object: %v", err)
+		}
+		list, wrapped := env["gauges"]
+		if !wrapped {
+			raws = []json.RawMessage{json.RawMessage(payload)}
+			break
+		}
+		if len(env) > 1 {
+			return nil, errors.New(`a payload with "gauges" can hold nothing else`)
+		}
+		if err := json.Unmarshal(list, &raws); err != nil {
+			return nil, fmt.Errorf(`"gauges" must be an array: %v`, err)
+		}
 	default:
-		if v, err := strconv.ParseFloat(payload, 64); err == nil {
-			return GaugeSet{
-				Gauges: []Gauge{normalizedGauge(Gauge{Label: "gauge-1", Value: v}, pol, 0, false, false)},
-			}, nil
-		}
-		return GaugeSet{}, fmt.Errorf("expected JSON object, array, or number")
-	}
-}
-
-func parseArrayPayload(payload string, pol Policy) (GaugeSet, error) {
-	var raw []json.RawMessage
-	if err := json.Unmarshal([]byte(payload), &raw); err != nil {
-		return GaugeSet{}, fmt.Errorf("invalid JSON array: %v", err)
+		raws = []json.RawMessage{json.RawMessage(payload)}
 	}
 
-	out := GaugeSet{}
-	for i, elem := range raw {
-		g, ok, err := parseGaugeElement(elem, pol, i)
+	if len(raws) == 0 {
+		return nil, errors.New("no gauges in payload")
+	}
+	if len(raws) > MaxGauges {
+		return nil, fmt.Errorf("%d gauges is more than the limit of %d", len(raws), MaxGauges)
+	}
+
+	out := make([]Gauge, 0, len(raws))
+	index := make(map[string]int, len(raws))
+	for i, raw := range raws {
+		g, err := parseGauge(raw, i)
 		if err != nil {
-			return GaugeSet{}, err
+			return nil, err
 		}
-		if ok {
-			out.Gauges = append(out.Gauges, g)
+		if first, dup := index[g.Label]; dup {
+			return nil, fmt.Errorf("gauge %d: label %q is already gauge %d", i+1, g.Label, first+1)
 		}
-	}
-	if len(out.Gauges) == 0 {
-		return GaugeSet{}, fmt.Errorf("no valid gauges found")
+		index[g.Label] = i
+		out = append(out, g)
 	}
 	return out, nil
 }
 
-func parseObjectPayload(payload string, pol Policy) (GaugeSet, error) {
-	var env map[string]json.RawMessage
-	if err := json.Unmarshal([]byte(payload), &env); err != nil {
-		return GaugeSet{}, fmt.Errorf("invalid JSON object: %v", err)
-	}
-	if gaugesRaw, ok := env["gauges"]; ok {
-		return parseArrayPayload(string(gaugesRaw), pol)
-	}
-
-	g, ok, err := parseGaugeObject(env, pol, 0)
-	if err != nil {
-		return GaugeSet{}, err
-	}
-	if !ok {
-		return GaugeSet{}, fmt.Errorf("missing gauge data")
-	}
-	return GaugeSet{Gauges: []Gauge{g}}, nil
-}
-
-func parseGaugeElement(raw json.RawMessage, pol Policy, index int) (Gauge, bool, error) {
-	raw = json.RawMessage(strings.TrimSpace(string(raw)))
-	if len(raw) == 0 {
-		return Gauge{}, false, nil
-	}
-	switch raw[0] {
-	case '{':
-		var env map[string]json.RawMessage
-		if err := json.Unmarshal(raw, &env); err != nil {
-			return Gauge{}, false, fmt.Errorf("gauge %d: %v", index, err)
+// parseGauge is the gauge in raw, the i'th of its payload.
+func parseGauge(raw json.RawMessage, i int) (Gauge, error) {
+	raw = bytes.TrimSpace(raw)
+	var w wireGauge
+	if len(raw) > 0 && raw[0] == '{' {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&w); err != nil {
+			return Gauge{}, fmt.Errorf("gauge %d: %v", i+1, err)
 		}
-		return parseGaugeObject(env, pol, index)
-	case '"':
-		var text string
-		if err := json.Unmarshal(raw, &text); err != nil {
-			return Gauge{}, false, fmt.Errorf("gauge %d: %v", index, err)
-		}
-		if strings.TrimSpace(text) == "" {
-			return Gauge{}, false, nil
-		}
-		return normalizedGauge(Gauge{Label: text, Value: 0}, pol, index, false, false), true, nil
-	default:
+	} else {
 		var v float64
 		if err := json.Unmarshal(raw, &v); err != nil {
-			return Gauge{}, false, fmt.Errorf("gauge %d: %v", index, err)
+			return Gauge{}, fmt.Errorf("gauge %d: expected a number or an object", i+1)
 		}
-		return normalizedGauge(Gauge{Label: fmt.Sprintf("gauge-%d", index+1), Value: v}, pol, index, false, false), true, nil
+		w.Value = &v
 	}
-}
 
-func parseGaugeObject(env map[string]json.RawMessage, pol Policy, index int) (Gauge, bool, error) {
-	var g Gauge
-	var hasValue bool
-	var hasMin bool
-	var hasMax bool
-
-	if raw, ok := env["label"]; ok {
-		_ = json.Unmarshal(raw, &g.Label)
+	g := Gauge{
+		Label:   printable(w.Label),
+		Min:     w.Min,
+		Max:     w.Max,
+		Unit:    ascii(w.Unit),
+		Warn:    w.Warn,
+		Crit:    w.Crit,
+		WarnLow: w.WarnLow,
+		CritLow: w.CritLow,
+		Status:  printable(w.Status),
 	}
 	if g.Label == "" {
-		if raw, ok := env["name"]; ok {
-			_ = json.Unmarshal(raw, &g.Label)
-		}
+		g.Label = fmt.Sprintf("gauge-%d", i+1)
 	}
-	if raw, ok := env["value"]; ok {
-		hasValue = true
-		_ = json.Unmarshal(raw, &g.Value)
+	if w.Value == nil {
+		return Gauge{}, fmt.Errorf("gauge %q: missing value", g.Label)
 	}
-	if !hasValue {
-		if raw, ok := env["current"]; ok {
-			hasValue = true
-			_ = json.Unmarshal(raw, &g.Value)
-		}
-	}
-	if raw, ok := env["min"]; ok {
-		hasMin = true
-		_ = json.Unmarshal(raw, &g.Min)
-	}
-	if raw, ok := env["max"]; ok {
-		hasMax = true
-		_ = json.Unmarshal(raw, &g.Max)
-	}
-	if raw, ok := env["shape"]; ok {
-		_ = json.Unmarshal(raw, &g.Shape)
-	}
-	if g.Shape == "" {
-		if raw, ok := env["style"]; ok {
-			_ = json.Unmarshal(raw, &g.Shape)
-		}
-	}
-	if raw, ok := env["accent"]; ok {
-		_ = json.Unmarshal(raw, &g.Accent)
-	}
-	if g.Accent == "" {
-		if raw, ok := env["color"]; ok {
-			_ = json.Unmarshal(raw, &g.Accent)
-		}
-	}
-	if raw, ok := env["status"]; ok {
-		_ = json.Unmarshal(raw, &g.Status)
-	}
+	g.Value = *w.Value
 
-	if !hasValue {
-		return Gauge{}, false, nil
+	if w.Type != "" {
+		t, ok := ParseType(w.Type)
+		if !ok {
+			return Gauge{}, fmt.Errorf("gauge %q: type %q is not one of %v", g.Label, w.Type, Types)
+		}
+		g.Type = t
 	}
-	if strings.TrimSpace(g.Label) == "" {
-		g.Label = fmt.Sprintf("gauge-%d", index+1)
+	if a := strings.ToLower(strings.TrimSpace(w.Accent)); a != "" {
+		if a != string(sharedcolor.AccentNone) {
+			if _, err := sharedcolor.Parse(a); err != nil {
+				return Gauge{}, fmt.Errorf("gauge %q: %v", g.Label, err)
+			}
+		}
+		g.Accent = sharedcolor.AccentName(a)
 	}
-	return normalizedGauge(g, pol, index, hasMin, hasMax), true, nil
+	if g.Min != nil && g.Max != nil && *g.Max <= *g.Min {
+		return Gauge{}, fmt.Errorf("gauge %q: max must be above min", g.Label)
+	}
+	return g, nil
 }
 
-func normalizedGauge(g Gauge, pol Policy, index int, hasMin, hasMax bool) Gauge {
-	min := pol.DefaultMin
-	max := pol.DefaultMax
-	if hasMin {
-		if g.Min != 0 || min == 0 {
-			min = g.Min
+// ascii is s with everything but printable ASCII removed: the bitmap fonts
+// draw nothing else.
+func ascii(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= 0x20 && r <= 0x7e {
+			b.WriteRune(r)
 		}
 	}
-	if hasMax {
-		if g.Max != 0 || max == 0 {
-			max = g.Max
-		}
-	}
-	if max <= min {
-		max = min + 1
-	}
-
-	value := g.Value
-	if math.IsNaN(value) || math.IsInf(value, 0) {
-		value = min
-	}
-	if value < min {
-		value = min
-	}
-	if value > max {
-		value = max
-	}
-	percent := (value - min) / (max - min)
-	if percent < 0 {
-		percent = 0
-	}
-	if percent > 1 {
-		percent = 1
-	}
-
-	label := strings.TrimSpace(g.Label)
-	if label == "" {
-		label = fmt.Sprintf("gauge-%d", index+1)
-	}
-
-	shape := strings.ToLower(strings.TrimSpace(g.Shape))
-	if !ValidShape(shape) || shape == "auto" {
-		shape = pol.Shape
-	}
-	if shape == "auto" || shape == "" {
-		shape = "linear"
-	}
-
-	accent := strings.ToLower(strings.TrimSpace(g.Accent))
-	if !ValidAccent(accent) || accent == "" {
-		accent = pol.Accent
-	}
-
-	return Gauge{
-		Label:    label,
-		Value:    value,
-		Min:      min,
-		Max:      max,
-		Percent:  percent,
-		Shape:    shape,
-		Accent:   accent,
-		Status:   strings.TrimSpace(g.Status),
-		RawValue: strconv.FormatFloat(g.Value, 'f', -1, 64),
-	}
+	return b.String()
 }
+
+// printable is ascii(s) with the ends trimmed.
+func printable(s string) string { return strings.TrimSpace(ascii(s)) }

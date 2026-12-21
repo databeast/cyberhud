@@ -7,7 +7,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// PunchTape is a paper tape reader: a strip of punched tape feeding past the
+// Scene is the punchtape scene, a paper tape reader: a strip of punched tape feeding past the
 // read head, the light shining through each hole as it passes, and the message
 // it encodes typing out below.
 var Scene = kit.Scene{

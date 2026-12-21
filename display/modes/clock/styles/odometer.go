@@ -15,10 +15,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/clock/source"
 	"github.com/databeast/cyberhud/display/style"
-	sharedcolor "github.com/databeast/cyberhud/display/style/color"
-	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
-	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets/odometer"
 )
 
@@ -40,17 +37,6 @@ type Cadenced interface {
 
 // RenderCadence implements Cadenced. Zero means once per second.
 func (d styleDef) RenderCadence() time.Duration { return d.p.Cadence }
-
-// Rolling reports whether t falls in the part of a second where the wheels
-// turn, and which render step of it (at the given cadence) t is in. Frames
-// outside the window are identical, so a cache key needs only the second.
-func Rolling(t time.Time, cadence time.Duration) (step int, ok bool) {
-	into := time.Duration(t.Nanosecond())
-	if into < time.Second-rollWindow || cadence <= 0 {
-		return 0, false
-	}
-	return int((into - (time.Second - rollWindow)) / cadence), true
-}
 
 // rollProgress is the wheels' eased turn through the roll window: 0 while
 // holding, rising to 1 at the end of the second.
@@ -74,8 +60,8 @@ type timeGroup struct {
 // timeGroups lays the clock's readout out as wheel groups: hours, minutes and
 // (when shown) seconds. A group rolls only when it carries, so the minutes
 // wheel turns at the end of second 59 and the hours at 59:59.
-func timeGroups(now time.Time, pol source.Policy) []timeGroup {
-	t := source.ApplyTimezone(now, pol.Timezone)
+func timeGroups(v source.View) []timeGroup {
+	t := v.Local
 	roll := rollProgress(t)
 	hour, minute, second := t.Hour(), t.Minute(), t.Second()
 
@@ -90,13 +76,13 @@ func timeGroups(now time.Time, pol source.Policy) []timeGroup {
 	}
 
 	colon := ":"
-	if pol.BlinkColon && second%2 == 1 {
+	if v.BlinkColon && second%2 == 1 {
 		colon = " "
 	}
 
 	hours := odometer.Config{Digits: 2, Wrap: 24}
 	suffix := ""
-	if pol.TimeFormat == "12h" {
+	if v.TwelveHour {
 		h := hour % 12
 		if h == 0 {
 			h = 12
@@ -113,7 +99,7 @@ func timeGroups(now time.Time, pol source.Policy) []timeGroup {
 		{cfg: hours, value: hourValue, chars: 2},
 		{cfg: odometer.Config{Prefix: colon, Digits: 2, Wrap: 60}, value: minValue, chars: 3},
 	}
-	if pol.ShowSeconds {
+	if v.ShowSeconds {
 		groups = append(groups, timeGroup{cfg: odometer.Config{Prefix: colon, Digits: 2, Wrap: 60}, value: secValue, chars: 3})
 	}
 	last := &groups[len(groups)-1]
@@ -125,11 +111,11 @@ func timeGroups(now time.Time, pol source.Policy) []timeGroup {
 // odometerBuild is the odometer sub-style engine for fast panels: the time row
 // is drawn as wheel sprites in the row's band, with date and weekday below as
 // ordinary text rows.
-func odometerBuild(data source.ClockData, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func odometerBuild(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(clockPaddingPct)
 
-	groups := timeGroups(data.Now, pol)
+	groups := timeGroups(v)
 	width := 0
 	for _, g := range groups {
 		width += g.chars
@@ -139,77 +125,31 @@ func odometerBuild(data source.ClockData, pol source.Policy, ctx style.StyleCont
 	for i := range settled {
 		settled[i] = '0'
 	}
+	showDate := d.p.Date.enabled(d.id.H >= 64) && v.Date != ""
+	showWeekday := d.p.Weekday.enabled(d.id.H >= 96) && v.Weekday != ""
 	primaryTier := d.p.Tier
 	if primaryTier == "" {
-		primaryTier = selectTier(hints.PixelHeight)
+		primaryTier = selectTier(ctx, hints.PixelHeight, stackedRows(showDate, showWeekday))
 	}
 	primaryTier = ctx.FitTierOrSmallest(string(settled), bridge.AvailableContentWidth(), primaryTier)
-	secTier := secondaryTier(primaryTier)
-	primary, secondary := ctx.Entry(primaryTier), ctx.Entry(secTier)
+	primary := ctx.Entry(primaryTier)
 
-	type rowSpec struct {
-		text  string
-		tier  tiercatalog.Tier
-		entry tiercatalog.Entry
-	}
-	rows := []rowSpec{{text: string(settled), tier: primaryTier, entry: primary}}
-	if d.p.Date.enabled(d.reqs.MinHeight >= 64) && data.Date != "" {
-		rows = append(rows, rowSpec{text: data.Date, tier: secTier, entry: secondary})
-	}
-	if d.p.Weekday.enabled(d.reqs.MinHeight >= 96) && data.Weekday != "" {
-		rows = append(rows, rowSpec{text: data.Weekday, tier: secTier, entry: secondary})
-	}
-
-	items := make([]string, len(rows))
-	tiers := make([]tiercatalog.Tier, len(rows))
-	inputs := make([]layout.RowInput, len(rows))
-	for i, r := range rows {
-		items[i] = r.text
-		tiers[i] = r.tier
-		inputs[i] = layout.RowInput{
-			TextLen: len([]rune(r.text)),
-			Font:    layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, r.entry.FontID),
-		}
-	}
-	result := bridge.LayoutRows(inputs)
-
-	var colors []color.Color
 	fg := color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}
+	var accent *color.RGBA
 	if d.p.Color {
-		fg = resolveFGColor(pol.FGColor)
-		colors = make([]color.Color, len(rows))
-		colors[0] = fg
-		for i := 1; i < len(rows); i++ {
-			colors[i] = sharedcolor.Dim(fg)
-		}
+		fg = v.Accent
+		accent = &fg
 	}
-
-	// The wheels' row is drawn by the sprites, not as text.
-	items[0] = ""
-	offsets := make([]style.TTYX, len(rows))
-	for i := range rows {
-		offsets[i] = bridge.CenterX(inputs[i].TextLen, inputs[i].Font)
-	}
-
-	vd := style.ViewData{
-		Items:        items,
-		Tiers:        tiers,
-		LineOffsets:  offsets,
-		OffsetY:      result.OffsetY,
-		RowHeights:   result.RowHeights,
-		Spacing:      result.Spacing,
-		VisibleCount: result.VisibleCount,
-		PaddingPct:   clockPaddingPct,
-		Colors:       colors,
-	}
+	block := layoutClockRows(ctx, clockRows(string(settled), v, primaryTier, showDate, showWeekday), accent)
+	// The wheels' row is drawn by the sprites, not as text; it keeps the
+	// place the settled readout was centred at.
+	block.Rows[0].Text = ""
+	vd := style.ViewData{Text: block}
 
 	// Wheels sit in the first row's band, at the glyph advance of its face.
 	face, _ := font.Get(primary.FontID)
-	origin := bridge.TTYToPixel(offsets[0], result.OffsetY)
-	bandH := primary.RowHeight
-	if len(result.RowHeights) > 0 {
-		bandH = result.RowHeights[0]
-	}
+	origin := bridge.TTYToPixel(block.Rows[0].X, block.OffsetY)
+	bandH := block.Rows[0].Height
 	x := origin.X
 	for _, g := range groups {
 		g.cfg.Bounds = image.Rect(x, origin.Y, x+g.chars*primary.GlyphAdvance, origin.Y+bandH)
@@ -221,6 +161,6 @@ func odometerBuild(data source.ClockData, pol source.Policy, ctx style.StyleCont
 		x += g.chars * primary.GlyphAdvance
 	}
 
-	appendClockWidgets(&vd, bridge, hints, pol, data.Now, pol.FGColor != "none", d.reqs)
+	appendClockWidgets(&vd, bridge, hints, v, d.Requirements())
 	return vd
 }

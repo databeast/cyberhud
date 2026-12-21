@@ -8,7 +8,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// Biohazard is a containment-lab monitor: a pulsing hazard mark, a heartbeat
+// Scene is the biohazard scene, a containment-lab monitor: a pulsing hazard mark, a heartbeat
 // trace scrolling across a grid, and arc gauges creeping into the red until the
 // alarm sounds and the trace goes flat.
 var Scene = kit.Scene{

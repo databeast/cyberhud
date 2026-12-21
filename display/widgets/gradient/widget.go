@@ -1,49 +1,38 @@
 package gradient
 
 import (
-	"image"
-	"image/color"
-
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
 // Compile-time interface assertions.
 var (
-	_ widgets.Renderable   = (*gradientWidget)(nil)
-	_ widgets.Described    = (*gradientWidget)(nil)
-	_ widgets.Configurable = (*gradientWidget)(nil)
+	_ widgets.Renderable = (*Widget)(nil)
 )
 
-// gradientWidget is the internal struct implementing Renderable, Described,
-// and Configurable interfaces for the gradient widget.
-type gradientWidget struct {
+// Widget is the internal struct implementing Renderable, Informer
+// interfaces for the gradient widget.
+type Widget struct {
 	cfg   Config
 	opts  widgets.OptionSet
 	cache widgets.RenderCache[Config, widgets.Sprite]
 }
 
 // New creates a gradient widget instance satisfying widgets.Renderable.
-// The returned value also implements widgets.Described and widgets.Configurable.
-// When WithCaching is provided, the render path is wrapped in a render cache.
-// When WithLabel is provided, the sprite label is overridden.
-func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
-	optSet := widgets.ApplyOptions(opts...)
-
-	w := &gradientWidget{
+// The returned value also implements widgets.Informer.
+// The render path is wrapped in a render cache, so an unchanged config reuses
+// its sprite. When WithLabel is provided, the sprite label is overridden.
+func New(cfg Config, opts ...widgets.Option) *Widget {
+	w := &Widget{
 		cfg:  cfg,
-		opts: optSet,
+		opts: widgets.ApplyOptions(opts...),
 	}
-
-	if optSet.CachingEnabled {
-		w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
-	}
-
+	w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
 	return w
 }
 
 // RenderFrame executes the gradient render logic and returns a positioned
 // Sprite, or nil if the widget cannot render (invalid bounds/config).
-func (w *gradientWidget) RenderFrame() *widgets.Sprite {
+func (w *Widget) RenderFrame() *widgets.Sprite {
 	if w.cache != nil {
 		return w.cache.Render(w.cfg)
 	}
@@ -51,7 +40,7 @@ func (w *gradientWidget) RenderFrame() *widgets.Sprite {
 }
 
 // renderSprite performs the actual rendering, producing a *widgets.Sprite.
-func (w *gradientWidget) renderSprite(cfg Config) *widgets.Sprite {
+func (w *Widget) renderSprite(cfg Config) *widgets.Sprite {
 	sprite := Render(cfg)
 	if sprite == nil {
 		return nil
@@ -65,35 +54,10 @@ func (w *gradientWidget) renderSprite(cfg Config) *widgets.Sprite {
 	return sprite
 }
 
-// Describe returns the widget's Descriptor for registry and suppression evaluation.
-// Gradient is purely graphical and not static-safe, so Capabilities is empty.
-func (w *gradientWidget) Describe() widgets.Descriptor {
-	return widgets.Descriptor{
-		Name:         "gradient",
-		MinWidth:     1,
-		MinHeight:    1,
-		Capabilities: []string{},
-	}
-}
+// SlowSafe implements widgets.Informer: the widget animates, so it is not safe on a slow panel.
+func (w *Widget) SlowSafe() bool { return false }
 
-// Configure updates the widget's configuration for the next RenderFrame call.
-// Accepts a Config value; panics on type mismatch (programming error).
-func (w *gradientWidget) Configure(cfg interface{}) {
-	w.cfg = cfg.(Config)
-}
-
-// init registers the gradient widget type in the global widget registry.
-func init() {
-	widgets.Register("gradient", func() widgets.Described {
-		return &gradientWidget{
-			cfg: Config{
-				Style:  Linear,
-				Bounds: image.Rect(0, 0, 10, 10),
-				Stops: []ColorStop{
-					{Position: 0.0, Color: color.RGBA{A: 255}},
-					{Position: 1.0, Color: color.RGBA{R: 255, G: 255, B: 255, A: 255}},
-				},
-			},
-		}
-	})
+// SetConfig replaces the widget's parameters between frames.
+func (w *Widget) SetConfig(cfg Config) {
+	w.cfg = cfg
 }

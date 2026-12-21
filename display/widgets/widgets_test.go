@@ -4,9 +4,6 @@ import (
 	"fmt"
 	"image"
 	"testing"
-
-	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
 // ---------------------------------------------------------------------------
@@ -164,27 +161,25 @@ func (m *mockRenderable) RenderFrame() *Sprite {
 	return m.sprite
 }
 
-// mockDescribedRenderable implements both Renderable and Described.
-type mockDescribedRenderable struct {
-	sprite     *Sprite
-	descriptor Descriptor
-	called     bool
+// mockInformerRenderable implements both Renderable and Informer.
+type mockInformerRenderable struct {
+	sprite   *Sprite
+	slowSafe bool
+	called   bool
 }
 
-func (m *mockDescribedRenderable) RenderFrame() *Sprite {
+func (m *mockInformerRenderable) RenderFrame() *Sprite {
 	m.called = true
 	return m.sprite
 }
 
-func (m *mockDescribedRenderable) Describe() Descriptor {
-	return m.descriptor
-}
+func (m *mockInformerRenderable) SlowSafe() bool { return m.slowSafe }
 
 func testSprite(label string) *Sprite {
 	return &Sprite{
-		Image:  image.NewRGBA(image.Rect(0, 0, 10, 10)),
-		Label:  label,
-		Bounds: image.Rect(0, 0, 10, 10),
+		Image: image.NewRGBA(image.Rect(0, 0, 10, 10)),
+		Label: label,
+		Place: Scaled(image.Rect(0, 0, 10, 10)),
 	}
 }
 
@@ -267,12 +262,11 @@ func TestCompositor_InsertionOrder(t *testing.T) {
 }
 
 func TestCompositor_Suppression_SkipsMatchingWidgets(t *testing.T) {
-	alwaysSuppress := func(_ Descriptor, _ SuppressionContext) bool { return true }
+	alwaysSuppress := func(_ Informer, _ SuppressionContext) bool { return true }
 	comp := NewCompositor(SuppressionContext{}, alwaysSuppress)
 
-	r := &mockDescribedRenderable{
-		sprite:     testSprite("suppressed"),
-		descriptor: Descriptor{Name: "test"},
+	r := &mockInformerRenderable{
+		sprite: testSprite("suppressed"),
 	}
 
 	comp.Add(r)
@@ -285,17 +279,17 @@ func TestCompositor_Suppression_SkipsMatchingWidgets(t *testing.T) {
 	}
 }
 
-func TestCompositor_Suppression_DoesNotAffectNonDescribed(t *testing.T) {
-	alwaysSuppress := func(_ Descriptor, _ SuppressionContext) bool { return true }
+func TestCompositor_Suppression_DoesNotAffectNonInformers(t *testing.T) {
+	alwaysSuppress := func(_ Informer, _ SuppressionContext) bool { return true }
 	comp := NewCompositor(SuppressionContext{}, alwaysSuppress)
 
-	// mockRenderable does NOT implement Described, so suppression doesn't apply
-	r := &mockRenderable{sprite: testSprite("not-described")}
+	// mockRenderable does NOT implement Informer, so suppression doesn't apply
+	r := &mockRenderable{sprite: testSprite("not-informer")}
 
 	comp.Add(r)
 
 	if !r.called {
-		t.Fatal("expected RenderFrame to be called for non-Described widget")
+		t.Fatal("expected RenderFrame to be called for a widget that is not an Informer")
 	}
 	if len(comp.Sprites()) != 1 {
 		t.Fatalf("expected 1 sprite, got %d", len(comp.Sprites()))
@@ -306,19 +300,18 @@ func TestCompositor_Suppression_ShortCircuitOR(t *testing.T) {
 	rule1Called := false
 	rule2Called := false
 
-	rule1 := func(_ Descriptor, _ SuppressionContext) bool {
+	rule1 := func(_ Informer, _ SuppressionContext) bool {
 		rule1Called = true
 		return true // suppresses
 	}
-	rule2 := func(_ Descriptor, _ SuppressionContext) bool {
+	rule2 := func(_ Informer, _ SuppressionContext) bool {
 		rule2Called = true
 		return true
 	}
 
 	comp := NewCompositor(SuppressionContext{}, rule1, rule2)
-	r := &mockDescribedRenderable{
-		sprite:     testSprite("test"),
-		descriptor: Descriptor{Name: "test"},
+	r := &mockInformerRenderable{
+		sprite: testSprite("test"),
 	}
 
 	comp.Add(r)
@@ -333,9 +326,8 @@ func TestCompositor_Suppression_ShortCircuitOR(t *testing.T) {
 
 func TestCompositor_NoRules_RendersAll(t *testing.T) {
 	comp := NewCompositor(SuppressionContext{})
-	r := &mockDescribedRenderable{
-		sprite:     testSprite("rendered"),
-		descriptor: Descriptor{Name: "test"},
+	r := &mockInformerRenderable{
+		sprite: testSprite("rendered"),
 	}
 
 	comp.Add(r)
@@ -352,8 +344,8 @@ func TestCompositor_NoOverlapEnforcement(t *testing.T) {
 	comp := NewCompositor(SuppressionContext{})
 
 	// Two widgets with the same bounds (overlapping)
-	s1 := &Sprite{Image: image.NewRGBA(image.Rect(0, 0, 50, 50)), Bounds: image.Rect(0, 0, 50, 50), Label: "a"}
-	s2 := &Sprite{Image: image.NewRGBA(image.Rect(0, 0, 50, 50)), Bounds: image.Rect(0, 0, 50, 50), Label: "b"}
+	s1 := &Sprite{Image: image.NewRGBA(image.Rect(0, 0, 50, 50)), Place: Scaled(image.Rect(0, 0, 50, 50)), Label: "a"}
+	s2 := &Sprite{Image: image.NewRGBA(image.Rect(0, 0, 50, 50)), Place: Scaled(image.Rect(0, 0, 50, 50)), Label: "b"}
 
 	comp.Add(&mockRenderable{sprite: s1})
 	comp.Add(&mockRenderable{sprite: s2})
@@ -365,260 +357,42 @@ func TestCompositor_NoOverlapEnforcement(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// Source: placement_test.go
-// ---------------------------------------------------------------------------
-
-// testBridge creates a LayoutBridge with known dimensions for placement tests.
-// With PaddingPct=0 and 200x150 panel:
-//   - contentOriginX = 0, contentOriginY = 0 (no title bar, no inset)
-//   - availableContentWidth = 200
-//   - availableContentHeight = 150
-func testBridge() layout.LayoutCalculator {
-	hints := textlayout.TextHints{
-		PixelWidth:   200,
-		PixelHeight:  150,
-		RowHeight:    10,
-		GlyphAdvance: 6,
-		GlyphHeight:  8,
-	}
-	cfg := layout.BridgeConfig{
-		PaddingPct: 0,
-	}
-	return layout.NewLayoutBridge(hints, cfg)
-}
-
-func TestPlaceTopRight(t *testing.T) {
-	bridge := testBridge()
-
-	// Normal case: element fits
-	got := PlaceTopRight(bridge, 40, 20)
-	want := image.Rectangle{
-		Min: image.Point{X: 0 + 200 - 40, Y: 0},
-		Max: image.Point{X: 0 + 200, Y: 0 + 20},
-	}
-	if got != want {
-		t.Errorf("PlaceTopRight(40, 20) = %v, want %v", got, want)
-	}
-
-	// Overflow: element too wide
-	got = PlaceTopRight(bridge, 210, 20)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceTopRight(210, 20) = %v, want empty rect", got)
-	}
-
-	// Overflow: element too tall
-	got = PlaceTopRight(bridge, 40, 200)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceTopRight(40, 200) = %v, want empty rect", got)
-	}
-}
-
-func TestPlaceBottom(t *testing.T) {
-	bridge := testBridge()
-
-	// Normal case: element fits
-	got := PlaceBottom(bridge, 30)
-	want := image.Rectangle{
-		Min: image.Point{X: 0, Y: 0 + 150 - 30},
-		Max: image.Point{X: 0 + 200, Y: 0 + 150},
-	}
-	if got != want {
-		t.Errorf("PlaceBottom(30) = %v, want %v", got, want)
-	}
-
-	// Overflow: element too tall
-	got = PlaceBottom(bridge, 200)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceBottom(200) = %v, want empty rect", got)
-	}
-}
-
-func TestPlaceBottomRight(t *testing.T) {
-	bridge := testBridge()
-
-	// Normal case: element fits
-	got := PlaceBottomRight(bridge, 50, 25)
-	want := image.Rectangle{
-		Min: image.Point{X: 0 + 200 - 50, Y: 0 + 150 - 25},
-		Max: image.Point{X: 0 + 200, Y: 0 + 150},
-	}
-	if got != want {
-		t.Errorf("PlaceBottomRight(50, 25) = %v, want %v", got, want)
-	}
-
-	// Overflow: element too wide
-	got = PlaceBottomRight(bridge, 210, 25)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceBottomRight(210, 25) = %v, want empty rect", got)
-	}
-
-	// Overflow: element too tall
-	got = PlaceBottomRight(bridge, 50, 200)
-	if got != (image.Rectangle{}) {
-		t.Errorf("PlaceBottomRight(50, 200) = %v, want empty rect", got)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Source: registry_test.go
-// ---------------------------------------------------------------------------
-
-// stubDescribed is a minimal Described implementation for registry tests.
-type stubDescribed struct{}
-
-func (s stubDescribed) Describe() Descriptor {
-	return Descriptor{Name: "stub"}
-}
-
-func TestRegister_DuplicatePanics(t *testing.T) {
-	// Save and restore registry state to avoid polluting other tests.
-	orig := registry
-	registry = map[string]func() Described{}
-	defer func() { registry = orig }()
-
-	factory := func() Described { return stubDescribed{} }
-	Register("alpha", factory)
-
-	defer func() {
-		r := recover()
-		if r == nil {
-			t.Fatal("expected panic on duplicate registration, got none")
-		}
-		msg, ok := r.(string)
-		if !ok {
-			t.Fatalf("expected string panic, got %T: %v", r, r)
-		}
-		if msg == "" {
-			t.Fatal("panic message should be descriptive")
-		}
-	}()
-
-	Register("alpha", factory) // should panic
-}
-
-func TestRegistered_ReturnsSortedNames(t *testing.T) {
-	orig := registry
-	registry = map[string]func() Described{}
-	defer func() { registry = orig }()
-
-	factory := func() Described { return stubDescribed{} }
-	Register("zulu", factory)
-	Register("alpha", factory)
-	Register("mike", factory)
-
-	names := Registered()
-	if len(names) != 3 {
-		t.Fatalf("expected 3 names, got %d", len(names))
-	}
-	expected := []string{"alpha", "mike", "zulu"}
-	for i, name := range names {
-		if name != expected[i] {
-			t.Errorf("index %d: expected %q, got %q", i, expected[i], name)
-		}
-	}
-}
-
-func TestRegistered_EmptyRegistry(t *testing.T) {
-	orig := registry
-	registry = map[string]func() Described{}
-	defer func() { registry = orig }()
-
-	names := Registered()
-	if len(names) != 0 {
-		t.Fatalf("expected 0 names for empty registry, got %d", len(names))
-	}
-}
-
-// ---------------------------------------------------------------------------
 // Source: suppression_test.go
 // ---------------------------------------------------------------------------
 
-func TestSuppressOnSlow_NotSlowContext(t *testing.T) {
+func TestSuppressOnSlow(t *testing.T) {
 	rule := SuppressOnSlow()
-	desc := Descriptor{Name: "test", Capabilities: []string{}}
-	ctx := SuppressionContext{Slow: false}
-
-	if rule(desc, ctx) {
-		t.Error("SuppressOnSlow should not suppress when Slow is false")
+	cases := []struct {
+		name     string
+		slow     bool
+		slowSafe bool
+		want     bool
+	}{
+		{"fast panel, animated widget", false, false, false},
+		{"fast panel, slow-safe widget", false, true, false},
+		{"slow panel, animated widget", true, false, true},
+		{"slow panel, slow-safe widget", true, true, false},
+	}
+	for _, tc := range cases {
+		w := &mockInformerRenderable{slowSafe: tc.slowSafe}
+		if got := rule(w, SuppressionContext{Slow: tc.slow}); got != tc.want {
+			t.Errorf("%s: suppressed = %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }
 
-func TestSuppressOnSlow_SlowWithoutCapability(t *testing.T) {
-	rule := SuppressOnSlow()
-	desc := Descriptor{Name: "test", Capabilities: []string{"animated"}}
-	ctx := SuppressionContext{Slow: true}
+func TestCompositorSuppressesAnimatedWidgetsOnSlowPanels(t *testing.T) {
+	comp := NewCompositor(SuppressionContext{Slow: true}, SuppressOnSlow())
+	animated := &mockInformerRenderable{sprite: testSprite("animated")}
+	settled := &mockInformerRenderable{sprite: testSprite("settled"), slowSafe: true}
 
-	if !rule(desc, ctx) {
-		t.Error("SuppressOnSlow should suppress when Slow is true and widget lacks static-safe")
+	comp.Add(animated)
+	comp.Add(settled)
+
+	if animated.called {
+		t.Error("an animated widget rendered on a slow panel")
 	}
-}
-
-func TestSuppressOnSlow_SlowWithCapability(t *testing.T) {
-	rule := SuppressOnSlow()
-	desc := Descriptor{Name: "test", Capabilities: []string{"static-safe"}}
-	ctx := SuppressionContext{Slow: true}
-
-	if rule(desc, ctx) {
-		t.Error("SuppressOnSlow should not suppress when widget has static-safe capability")
-	}
-}
-
-func TestSuppressOnSlow_SlowWithNilCapabilities(t *testing.T) {
-	rule := SuppressOnSlow()
-	desc := Descriptor{Name: "test", Capabilities: nil}
-	ctx := SuppressionContext{Slow: true}
-
-	if !rule(desc, ctx) {
-		t.Error("SuppressOnSlow should suppress when Slow is true and Capabilities is nil")
-	}
-}
-
-func TestSuppressBelow_WidgetFits(t *testing.T) {
-	rule := SuppressBelow(100, 80)
-	desc := Descriptor{Name: "test", MinWidth: 50, MinHeight: 40}
-	ctx := SuppressionContext{}
-
-	if rule(desc, ctx) {
-		t.Error("SuppressBelow should not suppress when widget fits within available dimensions")
-	}
-}
-
-func TestSuppressBelow_WidgetTooWide(t *testing.T) {
-	rule := SuppressBelow(100, 80)
-	desc := Descriptor{Name: "test", MinWidth: 101, MinHeight: 40}
-	ctx := SuppressionContext{}
-
-	if !rule(desc, ctx) {
-		t.Error("SuppressBelow should suppress when widget MinWidth exceeds available width")
-	}
-}
-
-func TestSuppressBelow_WidgetTooTall(t *testing.T) {
-	rule := SuppressBelow(100, 80)
-	desc := Descriptor{Name: "test", MinWidth: 50, MinHeight: 81}
-	ctx := SuppressionContext{}
-
-	if !rule(desc, ctx) {
-		t.Error("SuppressBelow should suppress when widget MinHeight exceeds available height")
-	}
-}
-
-func TestSuppressBelow_ExactFit(t *testing.T) {
-	rule := SuppressBelow(100, 80)
-	desc := Descriptor{Name: "test", MinWidth: 100, MinHeight: 80}
-	ctx := SuppressionContext{}
-
-	if rule(desc, ctx) {
-		t.Error("SuppressBelow should not suppress when widget dimensions exactly equal available")
-	}
-}
-
-func TestSuppressBelow_BothExceed(t *testing.T) {
-	rule := SuppressBelow(100, 80)
-	desc := Descriptor{Name: "test", MinWidth: 200, MinHeight: 160}
-	ctx := SuppressionContext{}
-
-	if !rule(desc, ctx) {
-		t.Error("SuppressBelow should suppress when both dimensions exceed available")
+	if got := comp.Sprites(); len(got) != 1 || got[0].Label != "settled" {
+		t.Errorf("sprites = %v, want only the slow-safe widget", got)
 	}
 }

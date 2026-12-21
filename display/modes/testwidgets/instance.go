@@ -5,12 +5,10 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/decorations"
+	"github.com/databeast/cyberhud/display/modeapi"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
-	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // maxTickElapsed caps one frame's animation advance, so a stalled frame does
@@ -26,7 +24,7 @@ func init() {
 	displaymodes.RegisterFactory("testwidgets", newInstance)
 }
 
-// instance implements displaymodes.ModeInstance for the testwidgets mode. It
+// instance implements modeapi.ModeInstance for the testwidgets mode. It
 // keeps the shown entry's widget alive across frames so animated widgets
 // advance on the region clock.
 type instance struct {
@@ -36,8 +34,8 @@ type instance struct {
 	demo     demo
 }
 
-func newInstance() displaymodes.ModeInstance {
-	return &instance{}
+func newInstance(env modeapi.Env) modeapi.ModeInstance {
+	return &instance{Animation: displaymodes.NewAnimation(env)}
 }
 
 func (i *instance) ID() string { return "testwidgets" }
@@ -46,7 +44,6 @@ func (i *instance) Activate() {} // testwidgets has no background work
 
 func (i *instance) Deactivate() {} // testwidgets has no background work
 
-func (i *instance) ActionHandler() action.Handler { return Handler{} }
 
 // selection returns the entry to show now and whether to label it.
 func (i *instance) selection() (entry, bool) {
@@ -59,13 +56,12 @@ func (i *instance) selection() (entry, bool) {
 }
 
 func (i *instance) BuildView() style.ViewData {
-	hints, ok := modehints.Current()
+	hints, ok := i.Hints()
 	if !ok {
-		return style.ViewData{
-			Items:        []string{"error"},
-			VisibleCount: 1,
-			StyleReport:  style.StyleReport{Name: "testwidgets", Reason: "builtin"},
-		}
+		vd := style.PlainText("error")
+		vd.Text.Visible = 1
+		vd.StyleReport = style.StyleReport{Name: "testwidgets", Reason: "builtin"}
+		return vd
 	}
 
 	elapsed := i.Step(maxTickElapsed)
@@ -86,18 +82,7 @@ func (i *instance) BuildView() style.ViewData {
 	img := composeFrame(hints, face, label, area, i.demo(elapsed))
 
 	return style.ViewData{
-		Sprites:      []widgets.Sprite{{Image: img, Label: "testwidgets"}},
-		VisibleCount: 1,
-		StyleReport:  style.StyleReport{Name: "testwidgets", Reason: "builtin"},
+		Sprites:     []widgets.Sprite{{Image: img, Label: "testwidgets"}},
+		StyleReport: style.StyleReport{Name: "testwidgets", Reason: "builtin"},
 	}
-}
-
-// RenderCacheKey changes when the shown entry changes and, for animated
-// entries, on every frame.
-func (i *instance) RenderCacheKey() uint32 {
-	e, _ := i.selection()
-	if e.animated {
-		return region.CalcRegionCacheKey("testwidgets", e.name(), i.Clock().Now().UnixNano())
-	}
-	return region.CalcRegionCacheKey("testwidgets", e.name())
 }

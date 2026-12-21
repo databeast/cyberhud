@@ -17,6 +17,7 @@ package adafruit_1_5_oled_ssd1351
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/ssd1351"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -24,17 +25,15 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-1.5-oled-ssd1351",
 		Description: "Adafruit 1.5\" 128x128 RGB Color OLED (SSD1351 SPI)",
-		Controller:  "ssd1351",
-		PPI:         panels.CalcPPI(128, 128, 1.5),
-		Config: driver.DriverConfig{
-			Width:  128,
-			Height: 128,
-		},
-		// No fixed GPIO mapping — the user supplies DC/RST via config overrides
-		// for their own wiring. OLED is self-lit, so there is no backlight pin.
-		DCPin:  "",
-		RSTPin: "",
-		BLPin:  "",
+		Screens: []panels.Screen{{
+			Controller: "ssd1351",
+			Driver: driver.DriverConfig{
+				Width:  128,
+				Height: 128,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(128, 128, 1.5),
 	})
 
 	style.RegisterAliases("adafruit-1.5-oled-ssd1351", map[string]string{

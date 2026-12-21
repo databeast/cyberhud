@@ -15,11 +15,11 @@ import (
 func TestNewStyleContextExposesTheHintsItWasBuiltFrom(t *testing.T) {
 	hints := textlayout.TextHints{
 		PixelWidth: 240, PixelHeight: 120,
-		Capability:               int(style.GrayscaleFast),
+		Capability:               style.GrayscaleFast,
 		SupportsVerticalScroll:   true,
 		SupportsHorizontalScroll: false,
 	}
-	ctx := style.NewStyleContext(hints)
+	ctx := style.NewStyleContext(hints, style.NoDecor())
 
 	if ctx.Cap() != style.GrayscaleFast {
 		t.Errorf("Cap = %v", ctx.Cap())
@@ -31,14 +31,38 @@ func TestNewStyleContextExposesTheHintsItWasBuiltFrom(t *testing.T) {
 		t.Errorf("Hints() = %+v, want %+v", ctx.Hints(), hints)
 	}
 
-	flipped := style.NewStyleContext(textlayout.TextHints{SupportsHorizontalScroll: true})
+	flipped := style.NewStyleContext(textlayout.TextHints{SupportsHorizontalScroll: true}, style.NoDecor())
 	if flipped.VerticalScroll() || !flipped.HorizontalScroll() {
 		t.Errorf("scroll flags are not independent: %v/%v", flipped.VerticalScroll(), flipped.HorizontalScroll())
 	}
 }
 
+func TestNotePinReachesTheReportThroughResolvedFinish(t *testing.T) {
+	r := newReg(named("only", style.Full))
+	hints := textlayout.TextHints{Capability: style.MonoSlow}
+
+	res := style.ResolveStyle(r, hints, "clock", "")
+	ctx := res.Context(hints)
+	ctx.NotePin("icons")
+	ctx.NotePin("text")
+	ctx.NotePin("icons")
+	got := res.Finish(style.ViewData{}).StyleReport.Pins
+	if want := []string{"icons", "text"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("Pins = %q, want %q", got, want)
+	}
+
+	// The next frame starts with a fresh collector.
+	next := style.ResolveStyle(r, hints, "clock", "")
+	if pins := next.Finish(style.ViewData{}).StyleReport.Pins; len(pins) != 0 {
+		t.Errorf("next frame Pins = %q, want none", pins)
+	}
+
+	// A bare context drops notes.
+	style.NewStyleContext(hints, style.NoDecor()).NotePin("ignored")
+}
+
 func TestFrameTimeIsCarriedByACopy(t *testing.T) {
-	ctx := style.NewStyleContext(textlayout.TextHints{})
+	ctx := style.NewStyleContext(textlayout.TextHints{}, style.NoDecor())
 	if !ctx.FrameTime().IsZero() {
 		t.Fatalf("FrameTime without a clock = %v, want the zero time", ctx.FrameTime())
 	}
@@ -73,19 +97,19 @@ func TestLayoutHonoursThePaddingItIsGiven(t *testing.T) {
 
 func TestEntryAndMetricsAgreeAndAreAlwaysUsable(t *testing.T) {
 	built := fitCtx(t, 480, 320)
-	zero := style.NewStyleContext(textlayout.TextHints{}) // no catalog was ever built
+	zero := style.NewStyleContext(textlayout.TextHints{}, style.NoDecor()) // no catalog was ever built
 
 	for name, ctx := range map[string]style.StyleContext{"built": built, "zero catalog": zero} {
 		for _, tier := range []tiercatalog.Tier{
 			tiercatalog.TierSmall, tiercatalog.TierNormal, tiercatalog.TierLarge, tiercatalog.TierHuge,
-			tiercatalog.TierColossal, tiercatalog.TierFull, tiercatalog.TierFullsize, tiercatalog.Tier("bogus"),
+			tiercatalog.TierColossal, tiercatalog.TierFull, tiercatalog.Tier("bogus"),
 		} {
 			e := ctx.Entry(tier)
 			if e.GlyphAdvance <= 0 || e.RowHeight <= 0 {
 				t.Errorf("%s/%s: unusable entry %+v", name, tier, e)
 			}
 			m := ctx.Metrics(tier)
-			if !m.Usable() || m.Advance() != e.GlyphAdvance || m.RowHeight() != e.RowHeight || m.GlyphWidth() != e.GlyphWidth || m.FontID() != e.FontID {
+			if !m.Usable() || m.Advance() != e.GlyphAdvance || m.RowHeight() != e.RowHeight || m.GlyphWidth() != e.GlyphWidth || string(m.FontID()) != e.FontID {
 				t.Errorf("%s/%s: Metrics %+v do not match Entry %+v", name, tier, m, e)
 			}
 		}
@@ -100,27 +124,8 @@ func TestFontCatalogIsTheOneTheContextWasBuiltWith(t *testing.T) {
 	if ctx.FontCatalog().PixelWidth() != 300 || ctx.FontCatalog().PixelHeight() != 200 {
 		t.Errorf("catalog is %dx%d", ctx.FontCatalog().PixelWidth(), ctx.FontCatalog().PixelHeight())
 	}
-	if style.NewStyleContext(textlayout.TextHints{}).FontCatalog().PixelWidth() != 0 {
+	if style.NewStyleContext(textlayout.TextHints{}, style.NoDecor()).FontCatalog().PixelWidth() != 0 {
 		t.Error("a context with no catalog reports one")
-	}
-}
-
-func TestFaceIsNilWithoutACatalogAndResolvesWithOne(t *testing.T) {
-	if f := style.NewStyleContext(textlayout.TextHints{}).Face("spleen", tiercatalog.TierNormal); f != nil {
-		t.Fatalf("degraded context returned face %v", f.ID())
-	}
-
-	ctx := fitCtx(t, 480, 320)
-	family := ctx.Entry(tiercatalog.TierNormal).FontID
-	if i := strings.Index(family, "-"); i > 0 {
-		family = family[:i]
-	}
-	f := ctx.Face(family, tiercatalog.TierNormal)
-	if f == nil {
-		t.Fatalf("no face for family %q on a built catalog", family)
-	}
-	if !strings.HasPrefix(strings.ToLower(f.ID()), strings.ToLower(family)) {
-		t.Errorf("face %q is not from family %q", f.ID(), family)
 	}
 }
 
@@ -146,21 +151,13 @@ func TestFitTierOrSmallestFallsBackToTheSmallestTierNotTheCeiling(t *testing.T) 
 	}
 }
 
-func TestFitTierTreatsFullsizeAsFull(t *testing.T) {
-	ctx := fitCtx(t, 480, 800)
-	a, okA := ctx.FitTier("Hi", 424, tiercatalog.TierFull)
-	b, okB := ctx.FitTier("Hi", 424, tiercatalog.TierFullsize)
-	if okA != okB || a != b {
-		t.Fatalf("Full -> (%v,%v) but Fullsize -> (%v,%v)", a, okA, b, okB)
-	}
-}
-
 func TestFitTierWorksOnAContextWithNoCatalog(t *testing.T) {
-	ctx := style.NewStyleContext(textlayout.TextHints{})
+	ctx := style.NewStyleContext(textlayout.TextHints{}, style.NoDecor())
 	if tier, ok := ctx.FitTier("Hi", 400, tiercatalog.TierNormal); !ok || tier != tiercatalog.TierNormal {
 		t.Errorf("FitTier = %v, %v", tier, ok)
 	}
-	if got := ctx.FitTierOrSmallest(strings.Repeat("W", 500), 20, tiercatalog.TierNormal); got != tiercatalog.TierSmall {
+	// With no catalog there is no smallest tier, so the ceiling comes back.
+	if got := ctx.FitTierOrSmallest(strings.Repeat("W", 500), 20, tiercatalog.TierNormal); got != tiercatalog.TierNormal {
 		t.Errorf("FitTierOrSmallest = %v", got)
 	}
 }

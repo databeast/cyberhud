@@ -7,6 +7,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
@@ -17,12 +18,8 @@ func genContextTextHints(t *rapid.T) textlayout.TextHints {
 	return textlayout.TextHints{
 		PixelWidth:               rapid.IntRange(0, 1000).Draw(t, "pixelWidth"),
 		PixelHeight:              rapid.IntRange(0, 1000).Draw(t, "pixelHeight"),
-		GlyphWidth:               rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-		GlyphHeight:              rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-		GlyphAdvance:             rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-		RowHeight:                rapid.IntRange(1, 64).Draw(t, "rowHeight"),
 		PreferEventRefresh:       rapid.Bool().Draw(t, "preferEventRefresh"),
-		Capability:               rapid.IntRange(0, 5).Draw(t, "capability"),
+		Capability:               panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 		SupportsVerticalScroll:   rapid.Bool().Draw(t, "supportsVerticalScroll"),
 		SupportsHorizontalScroll: rapid.Bool().Draw(t, "supportsHorizontalScroll"),
 	}
@@ -32,7 +29,7 @@ func TestProperty1_ConstructionRoundTripPreservation(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		hints := genContextTextHints(t)
 		paddingPct := rapid.IntRange(0, 50).Draw(t, "paddingPct")
-		ctx := style.NewStyleContext(hints)
+		ctx := style.NewStyleContext(hints, style.NoDecor())
 
 		// Layout round-trip: a bridge built via the context matches one built
 		// directly from the same hints and padding.
@@ -47,8 +44,8 @@ func TestProperty1_ConstructionRoundTripPreservation(t *testing.T) {
 		}
 
 		// Capability round-trip
-		if ctx.Cap() != style.Capability(hints.Capability) {
-			t.Fatalf("Cap() = %v, want %v", ctx.Cap(), style.Capability(hints.Capability))
+		if ctx.Cap() != hints.Capability {
+			t.Fatalf("Cap() = %v, want %v", ctx.Cap(), hints.Capability)
 		}
 
 		// VerticalScroll round-trip
@@ -68,12 +65,6 @@ func TestProperty1_ConstructionRoundTripPreservation(t *testing.T) {
 		}
 		if gotHints.PixelHeight != hints.PixelHeight {
 			t.Fatalf("Hints().PixelHeight mismatch: got %d, want %d", gotHints.PixelHeight, hints.PixelHeight)
-		}
-		if gotHints.GlyphAdvance != hints.GlyphAdvance {
-			t.Fatalf("Hints().GlyphAdvance mismatch: got %d, want %d", gotHints.GlyphAdvance, hints.GlyphAdvance)
-		}
-		if gotHints.RowHeight != hints.RowHeight {
-			t.Fatalf("Hints().RowHeight mismatch: got %d, want %d", gotHints.RowHeight, hints.RowHeight)
 		}
 		if gotHints.Capability != hints.Capability {
 			t.Fatalf("Hints().Capability mismatch: got %d, want %d", gotHints.Capability, hints.Capability)
@@ -98,16 +89,12 @@ func TestProperty2_NoPixelDimensionLeakage(t *testing.T) {
 		hints := textlayout.TextHints{
 			PixelWidth:               rapid.IntRange(100, 2000).Draw(t, "pixelWidth"),
 			PixelHeight:              rapid.IntRange(100, 2000).Draw(t, "pixelHeight"),
-			GlyphWidth:               rapid.IntRange(1, 32).Draw(t, "glyphWidth"),
-			GlyphHeight:              rapid.IntRange(1, 32).Draw(t, "glyphHeight"),
-			GlyphAdvance:             rapid.IntRange(1, 32).Draw(t, "glyphAdvance"),
-			RowHeight:                rapid.IntRange(1, 64).Draw(t, "rowHeight"),
-			Capability:               rapid.IntRange(0, 5).Draw(t, "capability"),
+			Capability:               panelcap.Capability(rapid.IntRange(int(panelcap.Min), int(panelcap.Max)).Draw(t, "capability")),
 			SupportsVerticalScroll:   rapid.Bool().Draw(t, "supportsVerticalScroll"),
 			SupportsHorizontalScroll: rapid.Bool().Draw(t, "supportsHorizontalScroll"),
 		}
 
-		ctx := style.NewStyleContext(hints)
+		ctx := style.NewStyleContext(hints, style.NoDecor())
 
 		// Use reflection to enumerate all exported methods on StyleContext.
 		ctxVal := reflect.ValueOf(ctx)

@@ -1,7 +1,6 @@
 package attract_slogans
 
 import (
-	"math"
 	"time"
 
 	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
@@ -11,7 +10,8 @@ import (
 
 // Timing of the slogan show. Each slogan runs a program: an entrance, a hold,
 // an exit and a short dark gap. Every effect is a pure function of the time
-// into the program; the animator only remembers when the current one began.
+// into the program; the kit's sequencer only remembers which program is
+// showing and when it began, and the animator which slogan comes next.
 const (
 	// gap is the dark pause between one slogan leaving and the next arriving.
 	gap = 400 * time.Millisecond
@@ -19,23 +19,18 @@ const (
 	// the policy's dwell, and longer when it is long.
 	holdBase    = 1500 * time.Millisecond
 	holdPerRune = 100 * time.Millisecond
-	// slowDwell is the shortest a slow (e-paper) panel holds a slogan: every
-	// change costs it a full refresh.
-	slowDwell = 30 * time.Second
 	// burstDur is one signal glitch while a slogan is held; maxBursts the most
 	// a hold gets.
 	burstDur  = 260 * time.Millisecond
 	maxBursts = 2
-	// tearStep is how often a tear jumps to a new pattern.
-	tearStep = 45 * time.Millisecond
 	// cursorBlink is the half-period of the block cursor left after typing.
 	cursorBlink = 530 * time.Millisecond
 	// glowBreathe is the period of the halo's slow pulse while held.
 	glowBreathe = 3200 * time.Millisecond
-	// maxCatchUp bounds how many programs the animator steps through to catch
-	// up after a long pause; beyond it, it restarts at the frame instant.
-	maxCatchUp = 64
 )
+
+// slowDwell is the shortest a slow panel holds a slogan.
+const slowDwell = kit.SlowDwell
 
 // entrance is how a slogan arrives.
 type entrance int
@@ -116,17 +111,14 @@ func (pg program) length() time.Duration {
 	return pg.enterD + pg.hold + pg.exitD + gap
 }
 
-// animator is the per-instance memory of the show: the order slogans come in,
-// which one is showing, and when its program began.
+// animator is the per-instance memory of the show: the kit's sequencer (seed,
+// run and when it began) and the order slogans come in.
 type animator struct {
-	seeded    bool
-	seed      uint32
+	seq       kit.Sequencer
 	order     []int
 	orderKind string
 	round     int
-	pos       int       // position in order of the slogan showing
-	cycle     int       // slogans shown so far
-	start     time.Time // when the showing slogan's program began
+	pos       int // position in order of the slogan showing
 }
 
 // frameOpts is how a frame is resolved for one panel and policy.
@@ -138,7 +130,7 @@ type frameOpts struct {
 }
 
 // frame resolves the show at now. It is idempotent for a given instant, so
-// the cache key and BuildView can both call it in one frame. A zero now (no
+// BuildView can call it more than once in a frame. A zero now (no
 // frame instant) is the settled first slogan and records nothing.
 func (a *animator) frame(now time.Time, o frameOpts) source.Frame {
 	list := o.Slogans
@@ -148,33 +140,20 @@ func (a *animator) frame(now time.Time, o frameOpts) source.Frame {
 	if now.IsZero() {
 		return settled(list[0], 0)
 	}
-	a.begin(now, len(list), o.Policy.Order)
+	a.seq.Begin(now)
+	a.keepOrder(len(list), o.Policy.Order)
+	into := a.seq.Advance(now,
+		func() time.Duration { return a.program(list, o).length() },
+		func() { a.next(len(list), o.Policy.Order) })
 	pg := a.program(list, o)
-	for guard := 0; now.Sub(a.start) >= pg.length(); guard++ {
-		if guard >= maxCatchUp {
-			a.start = now
-			break
-		}
-		a.start = a.start.Add(pg.length())
-		a.next(len(list), o.Policy.Order)
-		pg = a.program(list, o)
-	}
 	if !o.Animate {
 		return settled(pg.text, pg.cycle)
 	}
-	return pg.at(now.Sub(a.start), o.Policy.Effects)
+	return pg.at(into, o.Policy.Effects)
 }
 
-// begin seeds the show from the first frame instant (so hardware shows vary
-// and a snapshot's fixed clock gives a fixed show) and keeps the order in
-// step with the list and the policy.
-func (a *animator) begin(now time.Time, n int, kind string) {
-	if !a.seeded {
-		ns := uint64(now.UnixNano())
-		a.seed = uint32(ns) ^ uint32(ns>>32)
-		a.start = now
-		a.seeded = true
-	}
+// keepOrder keeps the order in step with the list and the policy.
+func (a *animator) keepOrder(n int, kind string) {
 	if len(a.order) != n || a.orderKind != kind {
 		a.order = a.buildOrder(n, kind)
 		a.orderKind = kind
@@ -183,7 +162,6 @@ func (a *animator) begin(now time.Time, n int, kind string) {
 }
 
 func (a *animator) next(n int, kind string) {
-	a.cycle++
 	a.pos++
 	if a.pos >= len(a.order) {
 		a.round++
@@ -203,7 +181,7 @@ func (a *animator) buildOrder(n int, kind string) []int {
 		return order
 	}
 	for i := n - 1; i > 0; i-- {
-		j := int(texteffect.Hash(a.seed, uint32(a.round), uint32(i)) % uint32(i+1))
+		j := int(texteffect.Hash(a.seq.Seed(), uint32(a.round), uint32(i)) % uint32(i+1))
 		order[i], order[j] = order[j], order[i]
 	}
 	return order
@@ -215,15 +193,16 @@ func (a *animator) buildOrder(n int, kind string) []int {
 func (a *animator) program(list []string, o frameOpts) program {
 	text := list[a.order[a.pos]]
 	runes := len([]rune(text))
-	en := entrance((a.cycle*3 + int(a.seed%uint32(entranceCount))) % int(entranceCount))
-	ex := exit((a.cycle*2 + int((a.seed>>8)%uint32(exitCount))) % int(exitCount))
+	seed, cycle := a.seq.Seed(), a.seq.Cycle()
+	en := entrance((cycle*3 + int(seed%uint32(entranceCount))) % int(entranceCount))
+	ex := exit((cycle*2 + int((seed>>8)%uint32(exitCount))) % int(exitCount))
 	en, ex = allowed(en, ex, o.Policy.Effects)
 	dwell := time.Duration(clampDwell(o.Policy.Dwell)) * time.Second
 	pg := program{
 		text:    text,
 		runes:   runes,
-		cycle:   a.cycle,
-		seed:    texteffect.Hash(a.seed, uint32(a.cycle), 0x5106),
+		cycle:   cycle,
+		seed:    texteffect.Hash(seed, uint32(cycle), 0x5106),
 		enter:   en,
 		exit:    ex,
 		enterD:  en.duration(runes),
@@ -289,11 +268,8 @@ func (pg program) at(t time.Duration, fx source.Effects) source.Frame {
 	return f
 }
 
-// tearSeed is the tear pattern at t: it jumps every tearStep.
-func (pg program) tearSeed(t time.Duration, salt uint32) uint32 {
-	return texteffect.Hash(pg.seed, salt, uint32(t/tearStep))
-}
-
+// entering is the slogan arriving: the kit's transitions for the picture,
+// with the text decrypting, typing or scanning in on top.
 func (pg program) entering(f *source.Frame, t time.Duration) {
 	p := texteffect.ProgressOf(t, pg.enterD)
 	switch pg.enter {
@@ -306,27 +282,25 @@ func (pg program) entering(f *source.Frame, t time.Duration) {
 		f.Cursor = texteffect.RevealCount(pg.runes, p)
 		f.CursorLit = true
 	case enterDissolve:
-		f.Fade = texteffect.FadeIn(p.Ease())
-		f.Glow = float64(p)
+		kit.DissolveIn(&f.Signal, p)
 	case enterScan:
 		f.ScanMode = source.ScanReveal
 		f.Scan = p
 	case enterPowerOn:
-		f.Collapse = 1 - p
+		kit.PowerOn(&f.Signal, p)
 	case enterIgnite:
-		f.Fade = texteffect.Flicker(p, pg.seed)
-		f.Glow = f.Fade.Opacity() * float64(p)
+		kit.Ignite(&f.Signal, p, pg.seed)
 	case enterGlitch:
-		f.Tear = 1 - float64(p.Ease())
-		f.Chroma = 1 - float64(p)
-		f.TearSeed = pg.tearSeed(t, 0xE1)
+		kit.TearIn(&f.Signal, p, pg.seed, t)
 		f.Text = texteffect.Decrypt(pg.text, p*1.5, pg.seed)
-		f.Fade = texteffect.Flicker(p, pg.seed^0xE1)
 	}
 }
 
+// holding is the slogan held: the halo breathes, a typed slogan keeps its
+// cursor blinking, and with glitch on a few short signal glitches tear it and
+// scramble its tail.
 func (pg program) holding(f *source.Frame, t time.Duration, fx source.Effects) {
-	f.Glow = 0.8 + 0.2*math.Cos(2*math.Pi*float64(t)/float64(glowBreathe))
+	f.Glow = kit.Breathe(t, glowBreathe)
 	if pg.enter == enterType {
 		f.Cursor = pg.runes
 		f.CursorLit = (t/cursorBlink)%2 == 0
@@ -334,37 +308,23 @@ func (pg program) holding(f *source.Frame, t time.Duration, fx source.Effects) {
 	if !fx.Glitch() {
 		return
 	}
-	// A few short signal glitches, each in its own stretch of the hold so they
-	// never overlap: the text tears, fringes flare, the tail scrambles.
-	n := int(texteffect.Hash(pg.seed, 0xB0, 0) % (maxBursts + 1))
-	for i := 0; i < n; i++ {
-		r := float64(texteffect.Hash(pg.seed, 0xB1, uint32(i))%1000) / 1000
-		at := time.Duration(float64(pg.hold) * (0.15 + 0.7*(float64(i)+0.8*r)/float64(n)))
-		if t < at || t >= at+burstDur {
-			continue
-		}
-		k := 1 - math.Abs(2*float64(t-at)/float64(burstDur)-1) // 0 → 1 → 0
-		f.Tear = k * (0.5 + 0.5*r)
-		f.Chroma = k
-		f.TearSeed = pg.tearSeed(t, 0xB2+uint32(i))
+	if k, i, ok := kit.Bursts(&f.Signal, pg.seed, pg.hold, t, burstDur, maxBursts, 0.15, 0.85, 0.5); ok {
 		f.Text = texteffect.Decrypt(pg.text, texteffect.Progress(1-0.35*k), pg.seed+uint32(i))
 	}
 }
 
+// leaving is the slogan going: the kit's transitions for the picture, with
+// the text scrambling or scanning out on top.
 func (pg program) leaving(f *source.Frame, t time.Duration) {
 	p := texteffect.ProgressOf(t, pg.exitD)
 	switch pg.exit {
 	case exitDissolve:
-		f.Fade = texteffect.FadeOut(p.Ease())
-		f.Glow = 1 - float64(p)
+		kit.DissolveOut(&f.Signal, p)
 	case exitPowerOff:
-		f.Collapse = p
+		kit.PowerOff(&f.Signal, p)
 	case exitGlitch:
-		f.Tear = float64(p)
-		f.Chroma = float64(p)
-		f.TearSeed = pg.tearSeed(t, 0xE2)
+		kit.TearOut(&f.Signal, p, pg.seed, t)
 		f.Text = texteffect.Decrypt(pg.text, 1-p*0.8, pg.seed^0xE2)
-		f.Fade = texteffect.FadeOut((p - 0.55) / 0.45)
 	case exitScramble:
 		f.Text = texteffect.Decrypt(pg.text, 1-p, pg.seed^0x5C)
 		f.Fade = texteffect.FadeOut((p - 0.6) / 0.4)

@@ -6,7 +6,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// zmqRegistry is the per-mode StyleRegistry for the ZMQ display mode.
+// zmqRegistry is the per-mode style registry for the ZMQ display mode.
 //
 // Styles follow the <capability>-<WxH> naming convention and the per-resolution
 // pattern shared by the mature modes (serial, thermal, clock): one style per
@@ -17,13 +17,12 @@ import (
 // purpose-built cell.
 //
 // The first registered style is the default (used when there is a fitness tie
-// or no panel hints). color-fast-240x240 is a common square TFT profile and
-// matches the resolution of the previous default.
-var zmqRegistry = style.NewRegistry[content.ZMQData, content.Policy](
+// or no panel hints). color-fast-240x240 is a common square TFT profile.
+var zmqRegistry = style.NewRegistry[content.ZMQData](
 	// Default + a common colour profile.
 	styles.ColorFast240x240Style,
 
-	// MonoSlow (e-paper mono) — universal fallbacks.
+	// MonoSlow — universal fallbacks.
 	styles.MonoSlow64x128Style,
 	styles.MonoSlow128x64Style,
 	styles.MonoSlow104x212Style,
@@ -50,7 +49,7 @@ var zmqRegistry = style.NewRegistry[content.ZMQData, content.Policy](
 	styles.MonoFast480x320Style,
 	styles.MonoFast800x480Style,
 
-	// GrayscaleSlow (grayscale e-paper).
+	// GrayscaleSlow.
 	styles.GrayscaleSlow160x80Style,
 	styles.GrayscaleSlow240x135Style,
 	styles.GrayscaleSlow240x240Style,
@@ -66,7 +65,7 @@ var zmqRegistry = style.NewRegistry[content.ZMQData, content.Policy](
 	styles.GrayscaleFast480x320Style,
 	styles.GrayscaleFast800x480Style,
 
-	// ColorSlow (color e-paper).
+	// ColorSlow.
 	styles.ColorSlow122x250Style,
 	styles.ColorSlow176x264Style,
 	styles.ColorSlow200x200Style,

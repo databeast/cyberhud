@@ -7,7 +7,9 @@ import (
 )
 
 // BuildView returns the menu mode view data using registry-based style
-// dispatch, with the selection on the first entry.
+// dispatch, with the selection on the first entry. Only tests call it, and
+// borderBuilder is ignored (the border frame comes from the style's
+// decorations).
 func BuildView(hints textlayout.TextHints, borderBuilder BorderBuilder) style.ViewData {
 	return buildView(hints, 0, 0)
 }
@@ -15,16 +17,11 @@ func BuildView(hints textlayout.TextHints, borderBuilder BorderBuilder) style.Vi
 // buildView renders the menu with the selection at cursor and the list
 // scrolled to topRow.
 func buildView(hints textlayout.TextHints, cursor, topRow int) style.ViewData {
-	p := GetPolicy()
-
-	s, reason := style.ResolveStyle(menuRegistry, hints, "menu", p.Style)
+	res := style.ResolveStyle(menuRegistry, hints, "menu", GetPolicy().Substyle)
 
 	snap := source.BuildData(cursor, topRow)
-	ctx := style.NewStyleContext(hints)
-	svd := s.Build(snap, p, ctx)
-	svd.Cursor = style.CursorAt(snap.Cursor)
-	svd.TopRow = snap.TopRow
-	svd.StyleReport = style.ReportFor(s, reason, hints)
-
-	return svd
+	vd := res.Finish(res.Style.Build(snap, res.Context(hints)))
+	vd.Cursor = style.CursorAt(snap.Cursor)
+	vd.TopRow = snap.TopRow
+	return vd
 }

@@ -92,13 +92,6 @@ func statusText(snap source.Snapshot, maxChars int) (string, color.RGBA) {
 	}
 }
 
-// noPort reports whether the monitor has no port at all (no manual port, no
-// auto-select, not connected) — the cold-start state that shows a bare prompt
-// instead of a header/status pair.
-func noPort(snap source.Snapshot) bool {
-	return snap.Port == "" && !snap.AutoSelect && !snap.Connected
-}
-
 // colorToRGBA converts a color.Color to color.RGBA, defaulting to white for nil.
 func colorToRGBA(c color.Color) color.RGBA {
 	if c == nil {

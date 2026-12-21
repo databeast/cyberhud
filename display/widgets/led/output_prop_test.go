@@ -75,8 +75,8 @@ func TestProperty4_OutputDimensionsMatchDiameterAndGlowConfiguration(t *testing.
 		// The body sits at Bounds.Min, so the sprite starts one glow radius
 		// up and left of it.
 		wantPos := cfg.Bounds.Min.Sub(image.Pt(expectedGlowRadius, expectedGlowRadius))
-		if result.Position != wantPos {
-			t.Fatalf("position mismatch: got %v, want %v", result.Position, wantPos)
+		if result.Place.Rect.Min != wantPos {
+			t.Fatalf("position mismatch: got %v, want %v", result.Place.Rect.Min, wantPos)
 		}
 	})
 }

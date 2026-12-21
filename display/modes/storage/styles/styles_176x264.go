@@ -8,61 +8,55 @@ import (
 // Storage style declarations for 176x264 panels (portrait).
 
 var GrayscaleSlow176x264Style = def{
-	name: "grayscale-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow176x264},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264},
+	p:  Params{BuildFn: buildGrayscaleSlow176x264},
 }
 
-func buildGrayscaleSlow176x264(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildGrayscaleSlow176x264(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var GrayscaleSlow176x264BarsStyle = def{
-	name: "grayscale-slow-176x264-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow176x264Bars},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264, Sub: "bars"},
+	p:  Params{BuildFn: buildGrayscaleSlow176x264Bars},
 }
 
-func buildGrayscaleSlow176x264Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildGrayscaleSlow176x264Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var GrayscaleSlow176x264FocusStyle = def{
-	name: "grayscale-slow-176x264-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow176x264Focus, UsesRates: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264, Sub: "focus"},
+	p:  Params{BuildFn: buildGrayscaleSlow176x264Focus},
 }
 
-func buildGrayscaleSlow176x264Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildGrayscaleSlow176x264Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }
 
 var ColorSlow176x264Style = def{
-	name: "color-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow176x264},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264},
+	p:  Params{BuildFn: buildColorSlow176x264},
 }
 
-func buildColorSlow176x264(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildColorSlow176x264(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var ColorSlow176x264BarsStyle = def{
-	name: "color-slow-176x264-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow176x264Bars},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264, Sub: "bars"},
+	p:  Params{BuildFn: buildColorSlow176x264Bars},
 }
 
-func buildColorSlow176x264Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildColorSlow176x264Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var ColorSlow176x264FocusStyle = def{
-	name: "color-slow-176x264-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow176x264Focus, UsesRates: true},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264, Sub: "focus"},
+	p:  Params{BuildFn: buildColorSlow176x264Focus},
 }
 
-func buildColorSlow176x264Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildColorSlow176x264Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }

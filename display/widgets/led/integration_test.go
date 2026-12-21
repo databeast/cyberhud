@@ -79,9 +79,9 @@ func TestFullPipelineIntegration(t *testing.T) {
 
 	// --- Verify position: the body sits at Bounds.Min, so the sprite (body
 	// plus glow) starts one glow radius up and left of it ---
-	if result.Position.X != 10-5 || result.Position.Y != 20-5 {
+	if result.Place.Rect.Min.X != 10-5 || result.Place.Rect.Min.Y != 20-5 {
 		t.Fatalf("position: got (%d, %d), want (5, 15)",
-			result.Position.X, result.Position.Y)
+			result.Place.Rect.Min.X, result.Place.Rect.Min.Y)
 	}
 
 	// --- Verify no pixel extends beyond image bounds ---
@@ -331,9 +331,9 @@ func TestFullPipelineDiamondAllEffects(t *testing.T) {
 	}
 
 	// The body sits at Bounds.Min; the sprite starts one glow radius up and left.
-	if result.Position.X != 5-4 || result.Position.Y != 5-4 {
+	if result.Place.Rect.Min.X != 5-4 || result.Place.Rect.Min.Y != 5-4 {
 		t.Fatalf("position: got (%d,%d), want (1,1)",
-			result.Position.X, result.Position.Y)
+			result.Place.Rect.Min.X, result.Place.Rect.Min.Y)
 	}
 }
 

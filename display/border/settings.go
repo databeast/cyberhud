@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/decorations"
+	"github.com/databeast/cyberhud/display/modeid"
 )
 
 // Layer is where the border sits in the compositing order.
@@ -93,9 +94,13 @@ func globalDefault() Settings {
 
 // Resolve returns a mode's effective border on a panel; see
 // decorations.Feature.Resolve.
-func Resolve(modeID string, styleDefault decorations.DefaultFunc, panel decorations.Panel) Settings {
+func Resolve(modeID modeid.ID, styleDefault decorations.DefaultFunc, panel decorations.Panel) Settings {
 	return Decoration.Resolve(modeID, styleDefault, panel)
 }
+
+// Register registers the border's keys with the command and policy
+// plumbing. The composition root (display/modes/all) calls it.
+func Register() { Decoration.Register() }
 
 // On is the style default for a style whose design includes a frame: the
 // border on, with the given theme. Use it as a style's Params.Decor.

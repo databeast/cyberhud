@@ -31,8 +31,8 @@ import (
 //   - ModeValidator: an optional validation function that returns true when a
 //     mode ID is recognized. When non-nil, it is assigned via
 //     [RegionManager.SetModeValidator] for use during SetMode calls.
-//     This field remains exported because cmd/cyberhudd sets it directly
-//     when building PanelActivationConfig (see display_runtime.go and tests).
+//     The daemon (internal/cyberhudd/display_runtime.go) sets it when
+//     building PanelActivationConfig.
 //   - Events: a receive-only channel of hardware input events forwarded to the
 //     RenderLoop's input dispatcher on each tick.
 type PanelActivationConfig struct {
@@ -44,7 +44,9 @@ type PanelActivationConfig struct {
 	RegionModes   map[string][]string
 	ScreenModes   map[string]string
 	ModeValidator func(string) bool
-	Events        <-chan input.Event
+	// Events are the recognised gestures of the panel's inputs; nil when the
+	// panel has no input.
+	Events <-chan input.Gesture
 
 	// PanelProduct is the normalized panel product name (e.g., "waveshare-1.3hat").
 	// Propagated to each Region's TextHints so display modes can resolve style aliases.
@@ -71,12 +73,11 @@ type PanelActivation struct {
 	RegionManager  *RegionManager  // region lifecycle owner
 	FlushPath      *FlushPath      // per-screen hardware output path
 	RenderLoop     *RenderLoop     // tick-driven render coordinator (not yet started)
-	ModeSwitch     *ModeSwitch     // command handler for runtime mode changes
 }
 
 // ActivatePanel is the top-level orchestrator for the region infrastructure. It
-// constructs a [VirtualDisplay], a [RegionManager], a [FlushPath], a [RenderLoop],
-// and a [ModeSwitch] for the given panel configuration and returns them bundled in
+// constructs a [VirtualDisplay], a [RegionManager], a [FlushPath] and a
+// [RenderLoop] for the given panel configuration and returns them bundled in
 // a [PanelActivation].
 //
 // The config parameter supplies the screen topology, layout strategy, mode
@@ -118,7 +119,10 @@ func ActivatePanel(config PanelActivationConfig) (*PanelActivation, error) {
 	// Screen positions are passed here so that allocated regions receive correct
 	// TextHints reflecting physical screen geometry. If created before VD, the
 	// manager would hold a nil framebuffer and all SubImage calls would panic.
-	rm := NewRegionManagerWithScreens(vd, config.Screens)
+	rm, err := NewRegionManagerWithScreens(vd, config.Screens)
+	if err != nil {
+		return nil, fmt.Errorf("region: %w", err)
+	}
 	rm.panelProduct = strings.TrimSpace(config.PanelProduct)
 	rm.panelPPI = config.PanelPPI
 	rm.configPPI = config.ConfigPPI
@@ -148,12 +152,7 @@ func ActivatePanel(config PanelActivationConfig) (*PanelActivation, error) {
 	// would contain only zeroed memory on first flush.
 	fp := NewFlushPath(vd, config.Screens)
 
-	// Step 5: Create ModeSwitch after RegionManager because it routes mode-change
-	// commands through rm.SetMode. If created before the manager exists, the
-	// ModeSwitch would hold a nil RegionManager reference and panic on Execute.
-	ms := NewModeSwitch(rm)
-
-	// Step 6: Create RenderLoop last because it depends on RegionManager (to
+	// Step 5: Create RenderLoop last because it depends on RegionManager (to
 	// iterate regions), FlushPath (to push rendered frames to hardware), and the
 	// Events channel. If created earlier, it would capture incomplete or nil
 	// dependencies and either panic or silently skip rendering on first tick.
@@ -164,7 +163,6 @@ func ActivatePanel(config PanelActivationConfig) (*PanelActivation, error) {
 		RegionManager:  rm,
 		FlushPath:      fp,
 		RenderLoop:     rl,
-		ModeSwitch:     ms,
 	}, nil
 }
 

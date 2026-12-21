@@ -8,35 +8,37 @@ import (
 )
 
 type Params struct {
-	BuildFn func(source.MenuSnapshot, source.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(source.MenuSnapshot, style.StyleContext, def) style.ViewData
 
 	// Decor is this style's decoration defaults (border frame, wallpaper),
 	// layered over the mode's. Nil leaves the mode's defaults in charge.
 	Decor decorations.Defaults
 }
 
+// def is the declaration form of a menu style. The snapshot is the view:
+// menu's styles read no policy.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.MenuSnapshot, source.Policy] = def{}
+var _ style.Style[source.MenuSnapshot] = def{}
 
-func (d def) Name() string { return d.name }
+func (d def) ID() style.ID { return d.id }
 
 // DecorationDefaults implements style.DecorationDefaulter.
 func (d def) DecorationDefaults() decorations.Defaults { return d.p.Decor }
 
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(data source.MenuSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(data source.MenuSnapshot, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(data, ctx, d)
 	}
 	return style.ViewData{}
 }

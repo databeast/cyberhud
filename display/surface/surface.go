@@ -4,18 +4,19 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
+	"log"
+	"sync"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/scale"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
 // Surface wraps an in-memory RGBA buffer with high-level drawing primitives.
 // It is the primary abstraction for composing display content.
 type Surface struct {
-	fb      *image.RGBA
-	font    font.Face
-	logging bool
-	drawLog []DrawCall
+	fb   *image.RGBA
+	font font.Face
 }
 
 // New creates a Surface with the given bounds.
@@ -52,17 +53,11 @@ func NewFromSubImage(parent *image.RGBA, rect image.Rectangle) *Surface {
 
 // Clear fills the frame buffer with color c.
 func (s *Surface) Clear(c color.Color) {
-	if s.logging {
-		s.drawLog = append(s.drawLog, DrawCall{Type: "clear", Rect: s.fb.Bounds(), Color: c})
-	}
 	draw.Draw(s.fb, s.fb.Bounds(), image.NewUniform(c), image.Point{}, draw.Src)
 }
 
 // DrawRect fills rect in the frame buffer.
 func (s *Surface) DrawRect(rect image.Rectangle, c color.Color) {
-	if s.logging {
-		s.drawLog = append(s.drawLog, DrawCall{Type: "rect", Rect: rect, Color: c})
-	}
 	draw.Draw(s.fb, rect, image.NewUniform(c), image.Point{}, draw.Src)
 }
 
@@ -81,9 +76,6 @@ func (s *Surface) DrawTextFaded(x, y int, text string, fg color.Color, f texteff
 }
 
 func (s *Surface) drawText(x, y int, text string, fg color.Color, f texteffect.Fade, st texteffect.FadeStyle) {
-	if s.logging {
-		s.drawLog = append(s.drawLog, DrawCall{Type: "text", X: x, Y: y, Text: text, Color: fg})
-	}
 	faded := f.Clamp() != texteffect.Visible
 	bounds := s.fb.Bounds()
 	m := s.fontMetrics()
@@ -160,11 +152,21 @@ func (s *Surface) drawText(x, y int, text string, fg color.Color, f texteffect.F
 	}
 }
 
-// SetFontID configures surface text drawing to a registered font by id.
+// unknownFontLogged records the font IDs already reported by SetFontID.
+var unknownFontLogged sync.Map
+
+// SetFontID configures surface text drawing to a registered font by id. It
+// reports whether id was registered. When it was not, the surface falls back to
+// the default face (it does not keep the previous one), SetFontID returns
+// false, and the first miss for each id is logged, because rows measured with
+// one font and drawn with another sit in the wrong place.
 func (s *Surface) SetFontID(id string) bool {
 	if face, ok := font.Get(id); ok {
 		s.font = face
 		return true
+	}
+	if _, seen := unknownFontLogged.LoadOrStore(id, struct{}{}); !seen {
+		log.Printf("surface: font ID %q is not registered; falling back to the default face", id)
 	}
 	s.font = font.Default()
 	return false
@@ -216,7 +218,7 @@ func (s *Surface) DrawImageScaled(src image.Image, dstRect image.Rectangle) {
 	if dstRect.Dx() <= 0 || dstRect.Dy() <= 0 {
 		return
 	}
-	scaled := scaleNearestNeighbor(src, dstRect.Dx(), dstRect.Dy())
+	scaled := scale.NearestNeighbor(src, dstRect.Dx(), dstRect.Dy())
 	draw.Draw(s.fb, dstRect, scaled, image.Point{}, draw.Over)
 }
 

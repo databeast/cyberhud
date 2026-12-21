@@ -9,6 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/gradient"
 	"github.com/databeast/cyberhud/display/widgets/led"
+	"github.com/databeast/cyberhud/display/widgets/odometer"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 	"github.com/databeast/cyberhud/display/widgets/scaledtextbox"
 	"github.com/databeast/cyberhud/display/widgets/scrollbar"
@@ -122,6 +123,25 @@ func otherWidgetEntries() []entry {
 					GlowRadius:  4,
 					ShineStyle:  led.ShineCrescent,
 				}))
+			},
+		},
+		{
+			widget: "odometer", variant: "counting",
+			animated: true, settle: 2 * time.Second,
+			build: func(env demoEnv) demo {
+				w := odometer.New(odometer.Config{
+					Bounds:     image.Rect(0, 0, env.size.X, maxInt(12, env.size.Y/4)),
+					Font:       env.face,
+					Alignment:  textlabel.Center,
+					Foreground: colorLabel,
+					Digits:     4,
+				})
+				var total time.Duration
+				return func(elapsed time.Duration) *widgets.Sprite {
+					total += elapsed
+					w.SetValue(loopPhase(total, 4*time.Second) * 9999)
+					return w.RenderFrame()
+				}
 			},
 		},
 		{

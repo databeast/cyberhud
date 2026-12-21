@@ -18,6 +18,7 @@ package adafruit_1_28_round
 import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/hardware/driver"
+	_ "github.com/databeast/cyberhud/hardware/driver/gc9a01a"
 	"github.com/databeast/cyberhud/hardware/panels"
 )
 
@@ -25,20 +26,18 @@ func init() {
 	panels.Register(panels.Definition{
 		Name:        "adafruit-1.28-round",
 		Description: "Adafruit 1.28\" 240x240 Round IPS TFT (GC9A01A SPI)",
-		Controller:  "gc9a01a",
-		PPI:         panels.CalcPPI(240, 240, 1.28),
-		Config: driver.DriverConfig{
-			Width:  240,
-			Height: 240,
-			// GC9A01A round-panel default MADCTL (vertical scan). May need
-			// on-device adjustment for mounting orientation via -display-madctl.
-			MADCTL: 0x08,
-		},
-		// No fixed GPIO mapping — the user supplies DC/RST (and optionally the
-		// backlight) via config overrides for their own wiring.
-		DCPin:  "",
-		RSTPin: "",
-		BLPin:  "",
+		Screens: []panels.Screen{{
+			Controller: "gc9a01a",
+			Driver: driver.DriverConfig{
+				Width:  240,
+				Height: 240,
+				// GC9A01A round-panel default MADCTL (vertical scan). May need
+				// on-device adjustment for mounting orientation via -display-madctl.
+				MADCTL: 0x08,
+			},
+			Wiring: panels.Wiring{DC: "", RST: "", BL: ""},
+		}},
+		PPI: panels.CalcPPI(240, 240, 1.28),
 	})
 
 	style.RegisterAliases("adafruit-1.28-round", map[string]string{

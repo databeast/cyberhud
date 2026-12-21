@@ -1,28 +1,41 @@
 // Package cyberhudd implements the background daemon that drives SPI and I2C displays
 // attached to a Raspberry Pi (any model with a 40-pin GPIO header).
 //
-// A built-in display panel must be selected at startup.
+// A built-in display panel is selected with -panel or display.panel in the
+// config file. Without one, or with -nodisplay, the daemon runs headless: the
+// console still works and the display verbs say there is no display.
 //
 // A Unix domain socket at /run/cyberhudd/console.sock provides programmatic
-// access using a simple line-oriented protocol (see internal/runtime/console).
+// access using a simple line-oriented protocol (see runtime/console).
 //
 // Usage:
 //
 //	cyberhudd [flags]
 //
-// Flags:
+// Flags (run cyberhudd -h for the full text of each):
 //
 //	-socket   path to the Unix domain socket  (default /run/cyberhudd/console.sock)
 //	-i2c      comma-separated I2C bus paths   (default /dev/i2c-1)
 //	-scan     I2C re-scan interval            (default 2s)
+//	-config           path to a JSON configuration file (flags take precedence)
 //	-nodisplay        skip display/input init             (useful for headless testing)
 //	-noinput          disable GPIO buttons/joystick       (useful for display-only panels)
 //	-panel            select a built-in display panel
 //	-list-panels      print built-in panel names and exit
+//	-spi              SPI device name for the display
+//	-display-width, -display-height, -display-madctl, -display-rotate,
+//	-display-x-offset, -display-y-offset, -display-dc, -display-rst,
+//	-display-bl, -display-busy, -display-ppi
+//	                  override one setting of the selected panel
+//	-inputs           override or add input GPIO pins by input ID
+//	-boot-config, -boot-config-apply, -boot-config-file
+//	                  report or add the config.txt lines a panel needs, then exit
+//	-pprof            serve Go runtime profiles on an address (off by default)
 package cyberhudd
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -34,17 +47,18 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	"github.com/databeast/cyberhud/display/coordinator"
 	displaymodes "github.com/databeast/cyberhud/display/modes"
 	cyclemode "github.com/databeast/cyberhud/display/modes/cycle"
 	gpiomode "github.com/databeast/cyberhud/display/modes/gpio"
 	gpioControlSource "github.com/databeast/cyberhud/display/modes/gpio_control/source"
 	stemmapkg "github.com/databeast/cyberhud/display/modes/stemma"
-	"github.com/databeast/cyberhud/display/modes/stemma/source"
+	"github.com/databeast/cyberhud/display/region"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
+	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
 	"github.com/databeast/cyberhud/runtime/console"
+	"github.com/databeast/cyberhud/runtime/inputbindings"
 	"periph.io/x/host/v3"
 )
 
@@ -63,7 +77,7 @@ func Main() {
 	noInput := flag.Bool("noinput", false,
 		"disable GPIO input even when the selected panel provides buttons")
 	displayProfileName := flag.String("panel", "",
-		"required built-in display panel (or set display.panel in the config): "+panels.Supported())
+		"built-in display panel (or set display.panel in the config); without one the daemon runs with no display: "+panels.Supported())
 	spiDevice := flag.String("spi", "", "optional SPI device name for display (e.g. SPI0.0)")
 	displayWidth := flag.Int("display-width", -1,
 		"override display width in pixels for the selected panel")
@@ -87,16 +101,18 @@ func Main() {
 		"override the e-ink display busy GPIO pin name")
 	displayPPI := flag.Float64("display-ppi", 0,
 		"Override PPI for the display panel (0 = use panel/config default)")
-	inputKey1 := flag.String("input-key1", "", "override GPIO pin name for KEY1")
-	inputKey2 := flag.String("input-key2", "", "override GPIO pin name for KEY2")
-	inputKey3 := flag.String("input-key3", "", "override GPIO pin name for KEY3")
-	inputUp := flag.String("input-up", "", "override GPIO pin name for D-pad up")
-	inputDown := flag.String("input-down", "", "override GPIO pin name for D-pad down")
-	inputLeft := flag.String("input-left", "", "override GPIO pin name for D-pad left")
-	inputRight := flag.String("input-right", "", "override GPIO pin name for D-pad right")
-	inputPress := flag.String("input-press", "", "override GPIO pin name for D-pad press")
+	inputPins := flag.String("inputs", "",
+		"override or add input GPIO pins by input ID, comma-separated (e.g. UP=GPIO21,BUT1=GPIO5)")
 	listPanels := flag.Bool("list-panels", false,
 		"print the built-in panel names, one per line, and exit")
+	bootConfigPanel := flag.String("boot-config", "",
+		"print the Raspberry Pi config.txt lines the named panel still needs, one per line, and exit")
+	bootConfigApply := flag.Bool("boot-config-apply", false,
+		"with -boot-config: add the missing lines to config.txt and report the change")
+	bootConfigFile := flag.String("boot-config-file", "",
+		"with -boot-config: the config.txt to use instead of finding it")
+	pprofAddr := flag.String("pprof", "",
+		"serve Go runtime profiles on this address (e.g. 127.0.0.1:6060); empty disables")
 	flag.Parse()
 	if *listPanels {
 		for _, name := range panels.Names() {
@@ -104,122 +120,45 @@ func Main() {
 		}
 		return
 	}
-	seen := visitedFlags()
-
-	cfg, err := loadConfig(*configPath)
-	if err != nil {
-		log.Fatalf("config: %v", err)
-	}
-	if err := mergeConfig(
-		cfg,
-		seen,
-		socketPath,
-		i2cBuses,
-		scanInterval,
-		noDisplay,
-		noInput,
-		displayProfileName,
-		displayWidth,
-		displayHeight,
-		displayMADCTL,
-		displayRotate,
-		displayXOffset,
-		displayYOffset,
-		displayDC,
-		displayRST,
-		displayBL,
-		displayBusy,
-		inputKey1,
-		inputKey2,
-		inputKey3,
-		inputUp,
-		inputDown,
-		inputLeft,
-		inputRight,
-		inputPress,
-	); err != nil {
-		log.Fatalf("config: %v", err)
-	}
-	if strings.TrimSpace(*displayProfileName) == "" {
-		log.Fatal("panel: specify a display panel with -panel or display.panel in the config file")
-	}
-
-	// ── PPI override merge ────────────────────────────────────────────────
-	// CLI flag takes precedence over config file. Zero means "no override."
-	var configPPI float64
-	if seen["display-ppi"] {
-		configPPI = *displayPPI
-	} else if cfg != nil && cfg.Display.PPI != nil && *cfg.Display.PPI > 0 {
-		configPPI = *cfg.Display.PPI
-	}
-
-	// Build runtime config snapshot for the "config dump" protocol command.
-	runtimeConfigFn := buildRuntimeConfig(
-		*socketPath,
-		*i2cBuses,
-		*scanInterval,
-		*noDisplay,
-		*noInput,
-		*displayProfileName,
-		*displayWidth,
-		*displayHeight,
-		*displayMADCTL,
-		*displayXOffset,
-		*displayYOffset,
-		*displayDC,
-		*displayRST,
-		*displayBL,
-		*displayBusy,
-		*inputKey1,
-		*inputKey2,
-		*inputKey3,
-		*inputUp,
-		*inputDown,
-		*inputLeft,
-		*inputRight,
-		*inputPress,
-	)
-	runtimeConfigJSON := func() string {
-		cfg := runtimeConfigFn()
-		data, err := json.MarshalIndent(cfg, "", "  ")
+	if *bootConfigPanel != "" {
+		def, err := panels.Get(*bootConfigPanel)
 		if err != nil {
-			return ""
+			fmt.Fprintf(os.Stderr, "cyberhud: %v\n", err)
+			os.Exit(2)
 		}
-		return string(data)
+		if err := runBootConfig(os.Stdout, def.Name, def.BootConfig, *bootConfigFile, *bootConfigApply); err != nil {
+			fmt.Fprintf(os.Stderr, "cyberhud: %v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
+	file, err := loadConfig(*configPath)
+	if err != nil {
+		log.Fatalf("config: %v", err)
+	}
+	rc, err := resolveConfig(daemonFlags{
+		socket: socketPath, i2c: i2cBuses, scan: scanInterval,
+		noDisplay: noDisplay, noInput: noInput, panel: displayProfileName,
+		width: displayWidth, height: displayHeight, xOffset: displayXOffset, yOffset: displayYOffset,
+		madctl: displayMADCTL, rotate: displayRotate, ppi: displayPPI,
+		dc: displayDC, rst: displayRST, bl: displayBL, busy: displayBusy,
+		inputs: inputPins,
+	}, seenFlags(), file)
+	if err != nil {
+		log.Fatalf("config: %v", err)
 	}
 
-	profile, err := panels.Resolve(
-		*displayProfileName,
-		panels.Overrides{
-			Width:              *displayWidth,
-			Height:             *displayHeight,
-			MADCTL:             *displayMADCTL,
-			Rotate:             *displayRotate,
-			XOffset:            *displayXOffset,
-			YOffset:            *displayYOffset,
-			Orientation:        orientationFromConfig(cfg),
-			ScreenOrientations: screenOrientationsFromConfig(cfg),
-			DCPin:              *displayDC,
-			RSTPin:             *displayRST,
-			BLPin:              *displayBL,
-			BusyPin:            *displayBusy,
-			InputKey1:          *inputKey1,
-			InputKey2:          *inputKey2,
-			InputKey3:          *inputKey3,
-			InputUp:            *inputUp,
-			InputDown:          *inputDown,
-			InputLeft:          *inputLeft,
-			InputRight:         *inputRight,
-			InputPress:         *inputPress,
-		},
-	)
-	if err != nil {
-		log.Fatalf("panel: %v", err)
+	// Without a panel, or with -nodisplay, the daemon runs headless: the
+	// console starts with no display and display verbs say so.
+	havePanel := rc.Display.Panel != ""
+	headless := rc.Display.Disabled || !havePanel
+	var profile panels.Definition
+	if havePanel {
+		profile, err = panels.Resolve(rc.Display.Panel, rc.PanelOverrides())
+		if err != nil {
+			log.Fatalf("panel: %v", err)
+		}
 	}
-	modeState := coordinator.NewState()
-	validateModeRegistrations()
-	cyclemode.WireState(modeState)
-	configureDisplayModes(modeState, profile, !*noInput)
 
 	log.SetFlags(log.Ldate | log.Ltime | log.Lmsgprefix)
 	log.SetPrefix("[cyberhudd] ")
@@ -227,21 +166,25 @@ func Main() {
 	// Log startup configuration for diagnostics
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 	log.Printf("CYBERHUD DAEMON STARTING")
-	log.Printf("  Panel:       %s (%s, %dx%d)", profile.Name, profile.Controller, profile.Config.Width, profile.Config.Height)
-	if !*noInput && profile.Inputs.Any() {
+	log.Printf("  Panel:       %s (%s, %dx%d)", profile.Name, profile.ControllerName(), profile.Primary().Driver.Width, profile.Primary().Driver.Height)
+	if !rc.Display.NoInput && len(profile.Inputs) > 0 {
 		log.Printf("  Input:       enabled")
-	} else if !*noInput {
+	} else if !rc.Display.NoInput {
 		log.Printf("  Input:       no pins configured (using passive mode)")
 	} else {
 		log.Printf("  Input:       disabled (-noinput flag)")
 	}
-	if *noDisplay {
-		log.Printf("  Display:     disabled (headless mode)")
+	if rc.Display.Disabled {
+		log.Printf("  Display:     disabled (-nodisplay flag)")
+	} else if !havePanel {
+		log.Printf("  Display:     none (no -panel or display.panel configured)")
 	}
 	if *configPath != "" {
 		log.Printf("  Config file: %s", *configPath)
 	}
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
+
+	startPprof(*pprofAddr)
 
 	// ── periph host initialisation ────────────────────────────────────────
 	if _, err := host.Init(); err != nil {
@@ -251,10 +194,10 @@ func Main() {
 	// ── STEMMA QT / QWIIC scanner configuration ──────────────────────────
 	// Provide I2C bus names and scan interval to the stemma package so that
 	// Activate() can create the scanner when the stemma mode becomes active.
-	buses := strings.Split(*i2cBuses, ",")
-	stemmapkg.SetScannerConfig(buses, *scanInterval)
+	buses := strings.Split(rc.I2C, ",")
+	stemmapkg.SetScannerConfig(buses, rc.Scan)
 	log.Printf("STEMMA QT / QWIIC scanner configured (buses: %s, interval: %s)",
-		*i2cBuses, *scanInterval)
+		rc.I2C, rc.Scan)
 
 	// ── GPIO manager ──────────────────────────────────────────────────────
 	gpioManager := gpiomgr.New()
@@ -263,20 +206,32 @@ func Main() {
 	log.Printf("GPIO manager started")
 
 	// ── Console socket ────────────────────────────────────────────────────
-	if err := os.MkdirAll(filepath.Dir(*socketPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(rc.Socket), 0o755); err != nil {
 		log.Fatalf("create socket directory: %v", err)
 	}
 
 	// ── PolicyStore (mode policy persistence) ─────────────────────────────
 	policyStore := NewPolicyStore()
-	if cfg != nil && len(cfg.Policies) > 0 {
-		policyStore.LoadFromConfig(cfg)
-		for modeID := range cfg.Policies {
+	if len(rc.Policies) > 0 {
+		policyStore.Load(rc.Policies)
+		for modeID := range rc.Policies {
 			if !displaymodes.IsKnownInstance(modeID) {
 				log.Printf("WARNING: config policies: unrecognized mode %q (ignored)", modeID)
 			}
 		}
-		log.Printf("loaded %d mode policies from config", len(cfg.Policies))
+		log.Printf("loaded %d mode policies from config", len(rc.Policies))
+	}
+
+	// ── Input bindings ────────────────────────────────────────────────────
+	// The recognizer is armed from the bindings, so it waits to tell
+	// gestures apart only where more than one is bound on an input.
+	var (
+		recognizer *input.Recognizer
+		bindings   *inputbindings.Store
+	)
+	if !headless && len(profile.Inputs) > 0 {
+		recognizer = input.NewRecognizer(rc.Timing)
+		bindings = inputbindings.NewStore(profile.Name, profile.Inputs, loadBindings(rc, profile), recognizer.Arm)
 	}
 
 	// Register the PolicyStore as the centralized policy change listener.
@@ -284,37 +239,124 @@ func Main() {
 	// policy snapshot is automatically captured in the PolicyStore.
 	catalog.OnPolicyChange = policyStore.Set
 
-	consoleServer := console.New(*socketPath, source.Current, gpioManager, func() string {
-		return panels.BuildPinReport(profile)
-	}, modeState, runtimeConfigJSON, policyStore, *configPath)
-	if err := consoleServer.Start(); err != nil {
-		log.Fatalf("console server: %v", err)
-	}
-	defer consoleServer.Stop()
-	log.Printf("console socket: %s", consoleServer.SocketPath())
-
-	// ── Restore saved policies for initial active modes ───────────────────
-	consoleServer.RestoreInitialPolicies()
-
-	// ── Display + input (skipped in headless / testing mode) ──────────────
-	stopUI := make(chan struct{})
-
-	if !*noDisplay {
-		go func() {
-			if err := runDisplayWithRegions(stopUI, profile, !*noInput, *spiDevice, modeState, configPPI); err != nil {
-				log.Printf("display error: %v", err)
-			}
-		}()
-	} else {
-		log.Printf("display disabled (-nodisplay flag)")
-	}
-
-	// ── Signal handling ───────────────────────────────────────────────────
+	// Signals are caught from here on, so one arriving during display
+	// initialisation still shuts down in order.
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+
+	// ── Display + input (skipped when headless) ───────────────────────────
+	// The display goroutine reports the bound display on boundCh, or its
+	// initialisation error on errCh, and closes done once it has stopped and
+	// cleaned up.
+	stopUI := make(chan struct{})
+	done := make(chan struct{})
+	var (
+		display console.Display
+		orient  console.Orienter
+	)
+	if headless {
+		close(done)
+	} else {
+		type boundDisplay struct {
+			rm *region.RegionManager
+			fp *region.FlushPath
+		}
+		boundCh := make(chan boundDisplay, 1)
+		errCh := make(chan error, 1)
+		go func() {
+			defer close(done)
+			errCh <- runDisplayWithRegions(stopUI, profile, !rc.Display.NoInput, recognizer, bindings, *spiDevice, rc.Display.PPI, rc.Display.Layout, policyStore.RestoreInto,
+				func(rm *region.RegionManager, fp *region.FlushPath) { boundCh <- boundDisplay{rm, fp} })
+		}()
+		select {
+		case b := <-boundCh:
+			display, orient = b.rm, b.fp
+			cyclemode.WireControl(modeControl{b.rm})
+			// A policy change from the console or web shows at once, so it
+			// resumes a paused display. Mode and layout switches resume it by
+			// themselves.
+			rm := b.rm
+			catalog.OnPolicyChange = func(modeID string, data json.RawMessage) {
+				policyStore.Set(modeID, data)
+				rm.RequestResume()
+			}
+		case err := <-errCh:
+			if err == nil {
+				err = errors.New("the display stopped before it started")
+			}
+			log.Printf("display: initialisation failed: %v", err)
+			os.Exit(1)
+		case sig := <-sigCh:
+			log.Printf("received signal %s during display initialisation – shutting down", sig)
+			close(stopUI)
+			waitDisplay(done)
+			return
+		}
+	}
+
+	// ── Console socket (only once the display is bound) ──────────────
+	consoleServer := console.New(rc.Socket, stemmaReader{}, gpioManager, func() string {
+		if !havePanel {
+			return ""
+		}
+		return panels.BuildPinReport(profile)
+	}, display, orient, rc.Dump, policyStore, console.NewConfigFile(*configPath))
+	if bindings != nil {
+		consoleServer.SetInputControl(inputControl{bindings, recognizer})
+	}
+	if err := consoleServer.Start(); err != nil {
+		log.Printf("console server: %v", err)
+		close(stopUI)
+		waitDisplay(done)
+		os.Exit(1)
+	}
+	log.Printf("console socket: %s", consoleServer.SocketPath())
+
+	// ── Signal handling ───────────────────────────────────────────────────
 	sig := <-sigCh
 	log.Printf("received signal %s – shutting down", sig)
 
+	// The console goes first, so no command waits on a stopping render loop.
+	consoleServer.Stop()
 	close(stopUI)
+	waitDisplay(done)
 	log.Printf("shutdown complete")
+}
+
+// inputControl is the console's view of the running panel's input: the live
+// bindings, and the recognizer's gesture timing.
+type inputControl struct {
+	*inputbindings.Store
+	*input.Recognizer
+}
+
+// loadBindings is the panel's bindings: the config file's, with each invalid
+// entry logged and skipped, or the baseline when the file has none for the
+// panel.
+func loadBindings(rc ResolvedConfig, profile panels.Definition) inputbindings.Table {
+	ft, ok := rc.BindingsFor(profile.Name)
+	if !ok {
+		log.Printf("input: no bindings configured for panel %q; using the baseline", profile.Name)
+		return inputbindings.Baseline(profile.Inputs)
+	}
+	table, errs := inputbindings.FromFile(profile.Inputs, ft)
+	for _, err := range errs {
+		log.Printf("WARNING: config bindings.%s: %v (ignored)", profile.Name, err)
+	}
+	log.Printf("input: loaded %d binding(s) for panel %q", len(table), profile.Name)
+	return table
+}
+
+// displayStopTimeout caps how long shutdown waits for the display goroutine to
+// stop and release its hardware.
+const displayStopTimeout = 10 * time.Second
+
+// waitDisplay waits for the display goroutine to finish, at most
+// displayStopTimeout.
+func waitDisplay(done <-chan struct{}) {
+	select {
+	case <-done:
+	case <-time.After(displayStopTimeout):
+		log.Printf("display: did not stop within %s; exiting anyway", displayStopTimeout)
+	}
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -34,16 +35,14 @@ const (
 
 func init() {
 	driver.Register(driver.Definition{
-		ID:         "uc8179",
-		Title:      "UC8179",
-		Summary:    "SPI tri-color e-ink controller (black/white/red, 400x300).",
-		Monochrome: false,
+		ID:      "uc8179",
+		Title:   "UC8179",
+		Summary: "SPI tri-color e-ink controller (black/white/red, 400x300).",
 		// Tri-color (black/white/red) carries hue, so the native depth is color.
 		// Slow refresh → color-slow. DrawImage drives the red plane separately from
 		// the B/W plane, so a style's hue survives to the panel.
-		ColorDepth: driver.DepthColor,
-		Capability: textlayout.CapColorSlow,
-		IsEPaper:   true,
+		Capability:          panelcap.ColorSlow,
+		RetainsWithoutPower: true,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels.", Default: "400"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "300"},
@@ -116,43 +115,16 @@ func (d *UC8179) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: false, SupportsHorizontalScroll: false, SupportsAutoScroll: false,
 		PreferEventRefresh:     true,
-		Capability:             textlayout.CapColorSlow,
 		DefaultTickerDirection: textlayout.TickerDirectionNone, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
 
 // DrawImage converts pixels to B/W and red channel data for the tri-color panel.
-// Black/white is determined by luminance threshold. Red channel is extracted when
-// the red component dominates green and blue.
+// Pixels are classified by driver.ClassifyTriColor: bright non-warm pixels become
+// black ink on the white paper, warm pixels go to the red plane, and the dark
+// background stays paper.
 func (d *UC8179) DrawImage(src draw.Image) error {
-	w := d.cfg.Width
-	h := d.cfg.Height
-	lineBytes := (w + 7) / 8
-	bwBuf := make([]byte, lineBytes*h)
-	redBuf := make([]byte, lineBytes*h)
-
-	// Initialize B/W buffer to white (1=white, 0=black).
-	for i := range bwBuf {
-		bwBuf[i] = 0xFF
-	}
-
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			r, g, b, _ := src.At(x, y).RGBA()
-			idx := y*lineBytes + x/8
-			bit := uint(7 - (x % 8))
-
-			isRed := isRedPixel(r, g, b)
-			isBlack := !isRed && driver.Luminance(r, g, b) < driver.MonoThreshold
-
-			if isBlack {
-				bwBuf[idx] &^= 1 << bit // set black
-			}
-			if isRed {
-				redBuf[idx] |= 1 << bit // set red
-			}
-		}
-	}
+	bwBuf, redBuf := d.packFrames(src)
 
 	// Write B/W data.
 	if err := d.cmd(cmdDataStartTx1); err != nil {
@@ -175,6 +147,42 @@ func (d *UC8179) DrawImage(src draw.Image) error {
 		return err
 	}
 	return d.waitBusy()
+}
+
+// packFrames classifies the source image into the two 1-bpp planes the
+// controller takes. In the B/W plane (command 0x10) a set bit is white and a
+// cleared bit is black. In the red plane (command 0x13) a set bit is red. This
+// matches Waveshare's reference driver for UC8179 B/W/R panels.
+func (d *UC8179) packFrames(src draw.Image) (bwBuf []byte, redBuf []byte) {
+	w := d.cfg.Width
+	h := d.cfg.Height
+	lineBytes := (w + 7) / 8
+	bwBuf = make([]byte, lineBytes*h)
+	redBuf = make([]byte, lineBytes*h)
+
+	// Initialize B/W buffer to white (1=white, 0=black).
+	for i := range bwBuf {
+		bwBuf[i] = 0xFF
+	}
+
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			r, g, b, _ := src.At(x, y).RGBA()
+			idx := y*lineBytes + x/8
+			bit := uint(7 - (x % 8))
+
+			ink := driver.ClassifyTriColor(r, g, b)
+			isRed := ink == driver.InkRed
+
+			if ink == driver.InkBlack {
+				bwBuf[idx] &^= 1 << bit // set black
+			}
+			if isRed {
+				redBuf[idx] |= 1 << bit // set red
+			}
+		}
+	}
+	return bwBuf, redBuf
 }
 
 func (d *UC8179) init() error {
@@ -279,9 +287,3 @@ func (d *UC8179) data(buf []byte) error {
 	}
 	return nil
 }
-
-// isRedPixel returns true when the red channel significantly dominates.
-func isRedPixel(r, g, b uint32) bool {
-	return r > 0x8000 && g < 0x4000 && b < 0x4000
-}
-

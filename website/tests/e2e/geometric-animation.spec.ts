@@ -26,7 +26,7 @@ test.describe('Geometric Background Animation', () => {
     });
 
     test.describe('Performance', () => {
-        test('frame rate stays ≥30fps on desktop (1440px) for 5 seconds (Req 5.1)', async ({
+        test('frame rate stays ≥30fps on desktop (1440px) for 5 seconds', async ({
                                                                                                page,
                                                                                            }) => {
             await page.setViewportSize({width: 1440, height: 900});
@@ -66,7 +66,7 @@ test.describe('Geometric Background Animation', () => {
     });
 
     test.describe('First visible frame timing', () => {
-        test('first visible frame renders within 2 seconds of page load (Req 5.5)', async ({
+        test('first visible frame renders within 2 seconds of page load', async ({
                                                                                                page,
                                                                                            }) => {
             await page.setViewportSize({width: 1440, height: 900});
@@ -131,7 +131,7 @@ test.describe('Geometric Background Animation', () => {
     });
 
     test.describe('Reduced motion', () => {
-        test('with prefers-reduced-motion: reduce — animation does not render, no rAF calls (Req 4.4)', async ({
+        test('with prefers-reduced-motion: reduce — animation does not render, no rAF calls', async ({
                                                                                                                    page,
                                                                                                                }) => {
             // Emulate reduced motion preference before navigation

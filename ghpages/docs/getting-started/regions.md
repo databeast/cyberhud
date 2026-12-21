@@ -10,7 +10,7 @@ A **surface** is CyberHUD's abstraction for a physical screen. Each surface has 
 
 ### Regions
 
-A **region** is an addressable display unit within the coordinator. Every surface maps to a region identified by a **coordinator index** — a non-negative integer starting at 0. Regions are what you target when switching modes or querying status.
+A **region** is an addressable display unit: a rectangle of a screen that runs one mode. By default every surface is one region, identified by a **coordinator index** — a non-negative integer starting at 0. A screen can also be sliced into several regions (`main.0`, `main.1`, ...) with `display layout`; see the [CLI reference](../reference/cli.md). Regions are what you target when switching modes or querying status.
 
 ### Region Identifiers
 
@@ -69,12 +69,13 @@ The `display regions` command lists all configured regions:
 cyberhudctl display regions
 ```
 
-The output includes each region's:
+Each line holds one region's:
 
-- **Surface name** — the human-readable identifier (e.g., `main`, `left-aux`)
-- **Coordinator index** — the numeric position (e.g., `0`, `1`, `2`)
-- **Current mode** — the display mode currently active on that region
-- **Available modes** — the set of modes that can be assigned to that region
+- **Region ID** — `<surface>.<index>` (e.g., `main.0`, `left-aux.0`), followed by `alias=<name>` when the region has an alias
+- **`mode=`** — the display mode currently active on that region
+- **`modes=`** — the modes that can be assigned to that region, comma-separated
+
+`display geometry` reports each region's `index=` and its rectangle in the virtual display.
 
 ## Cycling Modes with `display next` / `display prev`
 
@@ -96,6 +97,8 @@ Cycling wraps around at both ends of the mode list:
 - **`display prev`** — when the current mode is the **first** in the list, it wraps around to the **last** mode
 
 This means you can repeatedly cycle in either direction without hitting a dead end.
+
+Modes that mark themselves "skip cycle" are left out of `next` and `prev`. The `systemd` boot screen is one: it starts on its own, hands off, and cannot be stepped to, though `display set <region> systemd` still shows it.
 
 ## Error Handling: Non-Existent Regions
 
@@ -157,7 +160,7 @@ Apply mode-specific policy settings to a single region:
 cyberhudctl display set 0 attract_bokeh speed=2.0 density=0.8
 
 # Adjust policy on left-aux without switching modes
-cyberhudctl display config left-aux.0 interval=5s
+cyberhudctl display config left-aux.0 substyle=compact
 ```
 
 ### Cycling Modes per Region

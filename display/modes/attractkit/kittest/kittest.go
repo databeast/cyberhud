@@ -4,19 +4,13 @@
 package kittest
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/databeast/cyberhud/display/modeid"
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
-	"github.com/databeast/cyberhud/display/modes/testsnapshot"
+	"github.com/databeast/cyberhud/internal/snapshot"
 )
-
-// OutputDir is where snapshot PNGs and GIFs are written, under the mode's
-// package directory.
-var OutputDir = filepath.Join("snapshots")
-
 
 // stillDwell is the shortest run, so a still lands mid-scene in few frames.
 const stillDwell = kit.MinDwell
@@ -28,70 +22,62 @@ const (
 	stillInterval = 200 * time.Millisecond
 )
 
-// PNGSnapshots renders one still per registered style of m into snapshots/,
-// clearing it first.
-func PNGSnapshots(t *testing.T, m *kit.Mode) {
-	t.Helper()
-	styles := m.Registry().Enumerate()
-	if len(styles) == 0 {
-		t.Fatal("mode registry contains zero styles")
-	}
-	if err := os.RemoveAll(OutputDir); err != nil {
-		t.Fatalf("clean snapshot dir: %v", err)
-	}
-	if err := os.MkdirAll(OutputDir, 0o755); err != nil {
-		t.Fatalf("create snapshot dir: %v", err)
-	}
-	t.Cleanup(func() { m.SetPolicy(kit.DefaultPolicy()) })
-	for _, s := range styles {
-		s := s
-		t.Run(s.Name(), func(t *testing.T) {
-			reqs := s.Requirements()
-			path := testsnapshot.RenderSnapshot(t,
-				testsnapshot.WithMode(m.ID()),
-				testsnapshot.WithDimensions(reqs.MinWidth, reqs.MinHeight),
-				testsnapshot.WithDisplayCategory(testsnapshot.CategoryFor(reqs.Capability)),
-				testsnapshot.WithOutputDir(OutputDir),
-				testsnapshot.WithBasename(s.Name()),
-				testsnapshot.WithReset(func() { m.SetPolicy(kit.DefaultPolicy()) }),
-				testsnapshot.WithPreRender(func() {
-					p := kit.DefaultPolicy()
-					p.Style = s.Name()
-					p.Dwell = stillDwell
-					// No glitch while the still is taken: a burst could land on it.
-					p.Effects.NoGlitch = true
-					m.SetPolicy(p)
-				}),
-				testsnapshot.WithFrameCount(stillFrames),
-				testsnapshot.WithFrameInterval(stillInterval),
-			)
-			testsnapshot.VerifyAll(t, path, reqs.MinWidth, reqs.MinHeight)
-		})
+// GIF capture: the scene's full run, entrance to exit.
+const (
+	gifInterval = 50 * time.Millisecond
+	gifDwell    = 12
+)
+
+// Mode is m's snapshots: a still per registered style, and the scene's full
+// run on the standard GIF panels.
+func Mode(m *kit.Mode) snapshot.Mode {
+	styles := snapshot.FromRegistry(m.Registry())
+	reset := func() { m.SetPolicy(kit.DefaultPolicy()) }
+	return snapshot.Mode{
+		ID:     m.ID(),
+		Styles: styles,
+		Prepare: func(snapshot.StyleInfo) func() {
+			return func() {
+				p := kit.DefaultPolicy()
+				p.Dwell = stillDwell
+				// No glitch while the still is taken: a burst could land on it.
+				p.Effects.NoGlitch = true
+				m.SetPolicy(p)
+			}
+		},
+		Options: func(snapshot.StyleInfo) []snapshot.SnapshotOption {
+			return []snapshot.SnapshotOption{
+				snapshot.WithReset(reset),
+				snapshot.WithFrameCount(stillFrames),
+				snapshot.WithFrameInterval(stillInterval),
+			}
+		},
+		GIFs: snapshot.StandardGIFs(styles,
+			snapshot.WithFrameCount(int((gifDwell*time.Second+2*time.Second)/gifInterval)),
+			snapshot.WithFrameInterval(gifInterval),
+			snapshot.WithPreRender(func() {
+				p := kit.DefaultPolicy()
+				p.Dwell = gifDwell
+				m.SetPolicy(p)
+			}),
+		),
 	}
 }
 
+// PNGSnapshots renders one still per registered style of m. The stills
+// select each style by its own panel alone: an attract mode has no
+// sub-styles to pin.
+func PNGSnapshots(t *testing.T, m *kit.Mode) {
+	t.Helper()
+	t.Cleanup(func() { m.SetPolicy(kit.DefaultPolicy()) })
+	snapshot.AssertSubstylePins(t, modeid.ID(m.ID()), m.Registry())
+	snapshot.Run(t, Mode(m))
+}
+
 // GIFSnapshots records the scene's full run, entrance to exit, on the
-// standard panels. It runs after PNGSnapshots, which clears snapshots/.
+// standard panels.
 func GIFSnapshots(t *testing.T, m *kit.Mode) {
 	t.Helper()
 	t.Cleanup(func() { m.SetPolicy(kit.DefaultPolicy()) })
-	const (
-		interval = 50 * time.Millisecond
-		dwell    = 12
-	)
-	frames := int((dwell*time.Second + 2*time.Second) / interval)
-	for _, s := range testsnapshot.SelectGIFStyles(m.Registry().Enumerate(), testsnapshot.StandardGIFStyles...) {
-		s := s
-		testsnapshot.RenderGIFSet(t, m.ID(), OutputDir,
-			[]testsnapshot.GIFStyle{s},
-			testsnapshot.WithFrameCount(frames),
-			testsnapshot.WithFrameInterval(interval),
-			testsnapshot.WithPreRender(func() {
-				p := kit.DefaultPolicy()
-				p.Style = s.Name
-				p.Dwell = dwell
-				m.SetPolicy(p)
-			}),
-		)
-	}
+	snapshot.RunGIFs(t, Mode(m))
 }

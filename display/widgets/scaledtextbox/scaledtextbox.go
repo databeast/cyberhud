@@ -131,8 +131,8 @@ func Render(cfg Config) *widgets.Sprite {
 
 	// 7. Return result.
 	return &widgets.Sprite{
-		Image:    scaled,
-		Position: cfg.Position,
-		Label:    label,
+		Image: scaled,
+		Place: widgets.At(cfg.Position),
+		Label: label,
 	}
 }

@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/databeast/cyberhud/display/coordinator"
-	"github.com/databeast/cyberhud/display/modes/stemma/source"
 	"github.com/databeast/cyberhud/display/region"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/runtime/console"
@@ -33,7 +31,10 @@ func newOptionsTestServer(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("NewVirtualDisplay: %v", err)
 	}
-	rm := region.NewRegionManager(vd)
+	rm, err := region.NewRegionManagerWithScreens(vd, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := rm.Allocate(region.RegionSpec{
 		Name: "main", Controller: "st7789",
 		Bounds: image.Rect(0, 0, 240, 240),
@@ -42,12 +43,10 @@ func newOptionsTestServer(t *testing.T) string {
 		t.Fatalf("Allocate: %v", err)
 	}
 
-	modes := coordinator.NewState()
-	modes.Bind(rm)
+	modes := rm
 
-	scanner := source.New(nil, 0)
 	gm := gpiomgr.New()
-	srv := console.New(sockPath, func() *source.Scanner { return scanner }, gm, func() string { return "OK" }, modes, nil, nil, "")
+	srv := console.New(sockPath, nil, gm, func() string { return "OK" }, modes, nil, nil, nil, nil)
 	if err := srv.Start(); err != nil {
 		t.Fatalf("server start: %v", err)
 	}

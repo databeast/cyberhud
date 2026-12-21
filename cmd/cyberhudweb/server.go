@@ -37,12 +37,22 @@ func NewServer(fetcher Fetcher) *Server {
 func (s *Server) routes() {
 	static, _ := fs.Sub(staticFS, "static")
 	s.mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
+	s.mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, static, "favicon.ico")
+	})
 	s.mux.HandleFunc("GET /", s.handleIndex)
 	s.mux.HandleFunc("POST /region/{id}/set", s.handleSet)
 	s.mux.HandleFunc("POST /region/{id}/next", s.handleNext)
 	s.mux.HandleFunc("POST /region/{id}/prev", s.handlePrev)
 	s.mux.HandleFunc("POST /config", s.handleConfig)
 	s.mux.HandleFunc("POST /freeze", s.handleFreeze)
+	s.mux.HandleFunc("POST /layout", s.handleLayout)
+	s.mux.HandleFunc("POST /freeze/layout", s.handleFreezeLayout)
+	s.mux.HandleFunc("POST /orientation", s.handleOrientation)
+	s.mux.HandleFunc("POST /region/{id}/orientation", s.handleRegionOrientation)
+	s.mux.HandleFunc("POST /freeze/orientation", s.handleFreezeOrientation)
+	s.mux.HandleFunc("POST /input/bind", s.handleInputBind)
+	s.mux.HandleFunc("POST /freeze/bindings", s.handleFreezeBindings)
 }
 
 // ServeHTTP lets Server satisfy http.Handler (used by httptest).
@@ -82,5 +92,8 @@ func templateFuncs() template.FuncMap {
 	return template.FuncMap{
 		// lower is used to make case-insensitive comparisons in templates.
 		"lower": strings.ToLower,
+		// orientations lists the values the orientation select offers: the
+		// ones the daemon advertised, each with its label.
+		"orientations": orientationOptions,
 	}
 }

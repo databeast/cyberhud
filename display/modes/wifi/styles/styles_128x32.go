@@ -5,69 +5,57 @@ import "github.com/databeast/cyberhud/display/style"
 // WiFi style declarations for 128x32 panels.
 
 var MonoSlow128x32Style = def{
-	name: "mono-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 32},
 }
 
 var MonoFast128x32Style = def{
-	name: "mono-fast-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 32},
+	p:  Params{Fast: true},
 }
 
 var GrayscaleSlow128x32Style = def{
-	name: "grayscale-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 32},
 }
 
 var GrayscaleFast128x32Style = def{
-	name: "grayscale-fast-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 32},
+	p:  Params{Fast: true},
 }
 
 var ColorSlow128x32Style = def{
-	name: "color-slow-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 32},
 }
 
 var ColorFast128x32Style = def{
-	name: "color-fast-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.ColorFast},
-	p:    Params{Fast: true, Color: true},
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 32},
+	p:  Params{Fast: true, Color: true},
 }
 
 // Portrait variant: 32x128
 
 var MonoSlow32x128Style = def{
-	name: "mono-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 32, H: 128},
 }
 
 var MonoFast32x128Style = def{
-	name: "mono-fast-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.MonoFast, W: 32, H: 128},
+	p:  Params{Fast: true},
 }
 
 var GrayscaleSlow32x128Style = def{
-	name: "grayscale-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 32, H: 128},
 }
 
 var GrayscaleFast32x128Style = def{
-	name: "grayscale-fast-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.GrayscaleFast},
-	p:    Params{Fast: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 32, H: 128},
+	p:  Params{Fast: true},
 }
 
 var ColorSlow32x128Style = def{
-	name: "color-slow-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 32, H: 128},
 }
 
 var ColorFast32x128Style = def{
-	name: "color-fast-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.ColorFast},
-	p:    Params{Fast: true, Color: true},
+	id: style.ID{Cap: style.ColorFast, W: 32, H: 128},
+	p:  Params{Fast: true, Color: true},
 }

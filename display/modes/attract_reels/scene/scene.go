@@ -8,7 +8,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// Reels is a tape deck: two reels turning as the tape runs from one to the
+// Scene is the reels scene, a tape deck: two reels turning as the tape runs from one to the
 // other, a counter, and a level meter dancing beneath.
 var Scene = kit.Scene{
 	ID: "reels",
@@ -109,13 +109,13 @@ func drawReels(c *kit.Canvas) {
 		return
 	}
 	// Counter and label.
-	t := kit.TypeAtMost(max(8, c.H*9/100))
+	t := c.TypeAtMost(max(8, c.H*9/100))
 	secs := int(c.T * 3)
 	kit.Text(c.Fore, t, fmt.Sprintf("%04d:%02d", secs/60, secs%60), c.W*8/100, c.H*9/100, pal.Hi)
 	kit.Text(c.Fore, t, "PLAY", c.W*60/100, c.H*9/100, pal.Accent)
 	if kit.Blink(c.T, 1.2) {
 		kit.Text(c.Fore, t, "REC", c.W*82/100, c.H*9/100, pal.Warn)
 	}
-	label := kit.TypeAtMost(max(8, c.H*6/100))
+	label := c.TypeAtMost(max(8, c.H*6/100))
 	kit.Text(c.Fore, label, labelFor(c), c.W*8/100, c.H*69/100, pal.Mid)
 }

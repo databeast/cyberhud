@@ -1,6 +1,8 @@
 package source
 
 import (
+	"fmt"
+	"os"
 	"strings"
 	"sync"
 )
@@ -67,9 +69,33 @@ func Slogans() []string {
 	return normalized
 }
 
-// SetSlogansForTest replaces the slogan list (normalized) until called again
+// SloganFile is the path of a slogan list that replaces the built-in one: one
+// slogan per line, blank lines skipped, and a literal `\n` in a line breaks
+// the slogan there (a two-line boot prompt). Empty means the built-in list.
+type SloganFile string
+
+// Load reads the file's slogans, normalized like the built-in list. A file
+// with no slogans is an error.
+func (f SloganFile) Load() ([]string, error) {
+	data, err := os.ReadFile(string(f))
+	if err != nil {
+		return nil, err
+	}
+	var list []string
+	for _, line := range strings.Split(string(data), "\n") {
+		if n := Normalize(strings.ReplaceAll(line, `\n`, "\n")); n != "" {
+			list = append(list, n)
+		}
+	}
+	if len(list) == 0 {
+		return nil, fmt.Errorf("%s: no slogans", f)
+	}
+	return list, nil
+}
+
+// UseSlogans replaces the slogan list (normalized) until called again
 // with nil, so snapshots can show chosen slogans.
-func SetSlogansForTest(list []string) {
+func UseSlogans(list []string) {
 	overrideMu.Lock()
 	defer overrideMu.Unlock()
 	if list == nil {

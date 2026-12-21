@@ -1,6 +1,6 @@
 package styles
 
-// Serial style declarations for 296x128 panels (e-paper, landscape).
+// Serial style declarations for 296x128 slow panels (landscape).
 
 var (
 	MonoSlow296x128Style      = monoSlowStyle(296, 128)

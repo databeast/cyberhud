@@ -10,7 +10,6 @@ import (
 	fontpkg "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // Rendering constants.
@@ -47,15 +46,6 @@ func init() {
 	})
 }
 
-// Handler implements action.Handler for the test pattern mode (no-op).
-type Handler struct{}
-
-// HandleAction returns a zero-value Result for all actions since the test
-// pattern mode is non-interactive.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return action.Result{}
-}
-
 // ViewData holds the rendered test pattern output.
 type ViewData struct {
 	Title   string
@@ -64,20 +54,8 @@ type ViewData struct {
 	Sprites []widgets.Sprite
 }
 
-// RenderCacheKey returns a deterministic string derived from the TextHints fields.
-// Same hints produce the same key; different hints produce different keys.
-func RenderCacheKey(hints textlayout.TextHints) string {
-	return fmt.Sprintf(
-		"testpattern:PW=%d,PH=%d,GW=%d,GH=%d,GA=%d,RH=%d",
-		hints.PixelWidth, hints.PixelHeight,
-		hints.GlyphWidth, hints.GlyphHeight,
-		hints.GlyphAdvance, hints.RowHeight,
-	)
-}
-
 // frameRenderable wraps a pre-rendered image as a widgets.Renderable so it can
-// be passed through the Compositor pattern. This replaces manual sprite slice
-// construction with the standard Add/Sprites flow.
+// be passed through the Compositor's Add/Sprites flow.
 type frameRenderable struct {
 	img   *image.RGBA
 	label string
@@ -87,11 +65,11 @@ func (f *frameRenderable) RenderFrame() *widgets.Sprite {
 	if f.img == nil {
 		return nil
 	}
-	return &widgets.Sprite{Image: f.img, Position: image.Point{}, Label: f.label}
+	return &widgets.Sprite{Image: f.img, Place: widgets.At(image.Point{}), Label: f.label}
 }
 
 // BuildView renders the complete test pattern for the given TextHints.
-func BuildView(hints textlayout.TextHints, monochrome bool) ViewData {
+func BuildView(hints textlayout.TextHints) ViewData {
 	if hints.PixelWidth <= 0 || hints.PixelHeight <= 0 {
 		return ViewData{Title: "TEST PATTERN", Hint: "", Image: image.NewRGBA(image.Rect(0, 0, 0, 0))}
 	}
@@ -105,7 +83,7 @@ func BuildView(hints textlayout.TextHints, monochrome bool) ViewData {
 	drawGuideGrid(img, hints)
 	drawBorder(img, hints)
 	drawCornerMarkers(img, hints)
-	drawColorSwatches(img, hints, monochrome)
+	drawColorSwatches(img, hints)
 	drawGlyphGrid(img, hints)
 	drawHintSummary(img, hints)
 
@@ -122,7 +100,7 @@ func BuildView(hints textlayout.TextHints, monochrome bool) ViewData {
 	return ViewData{Title: "TEST PATTERN", Hint: "", Image: img, Sprites: comp.Sprites()}
 }
 
-// --- Rendering sub-function stubs ---
+// --- Rendering sub-functions ---
 
 func drawBorder(img *image.RGBA, hints textlayout.TextHints) {
 	w := hints.PixelWidth
@@ -182,10 +160,12 @@ func drawCornerMarkers(img *image.RGBA, hints textlayout.TextHints) {
 	}
 }
 
-func drawColorSwatches(img *image.RGBA, hints textlayout.TextHints, monochrome bool) {
+// drawColorSwatches draws the colour band: white and black on a 1-bit panel,
+// red, green, blue, white and black on every other.
+func drawColorSwatches(img *image.RGBA, hints textlayout.TextHints) {
 	w := hints.PixelWidth
 	h := hints.PixelHeight
-	rh := hints.RowHeight
+	rh := hints.Baseline().RowHeight
 
 	// Position the swatch band below the top corner marker area.
 	startY := 1
@@ -214,7 +194,7 @@ func drawColorSwatches(img *image.RGBA, hints textlayout.TextHints, monochrome b
 
 	var colors []color.RGBA
 	var count int
-	if monochrome {
+	if hints.Capability.Mono() {
 		colors = []color.RGBA{colorSwatchWht, colorSwatchBlk}
 		count = monoSwatchCount
 	} else {
@@ -249,10 +229,10 @@ func drawColorSwatches(img *image.RGBA, hints textlayout.TextHints, monochrome b
 }
 
 func drawGlyphGrid(img *image.RGBA, hints textlayout.TextHints) {
-	ga := hints.GlyphAdvance
-	gw := hints.GlyphWidth
-	gh := hints.GlyphHeight
-	rh := hints.RowHeight
+	ga := hints.Baseline().GlyphAdvance
+	gw := hints.Baseline().GlyphWidth
+	gh := hints.Baseline().GlyphHeight
+	rh := hints.Baseline().RowHeight
 	w := hints.PixelWidth
 	h := hints.PixelHeight
 
@@ -335,10 +315,10 @@ func drawGlyphGrid(img *image.RGBA, hints textlayout.TextHints) {
 }
 
 func drawHintSummary(img *image.RGBA, hints textlayout.TextHints) {
-	ga := hints.GlyphAdvance
-	gw := hints.GlyphWidth
-	gh := hints.GlyphHeight
-	rh := hints.RowHeight
+	ga := hints.Baseline().GlyphAdvance
+	gw := hints.Baseline().GlyphWidth
+	gh := hints.Baseline().GlyphHeight
+	rh := hints.Baseline().RowHeight
 	w := hints.PixelWidth
 	h := hints.PixelHeight
 
@@ -357,10 +337,10 @@ func drawHintSummary(img *image.RGBA, hints textlayout.TextHints) {
 	}{
 		{"PW", hints.PixelWidth},
 		{"PH", hints.PixelHeight},
-		{"GW", hints.GlyphWidth},
-		{"GH", hints.GlyphHeight},
-		{"GA", hints.GlyphAdvance},
-		{"RH", hints.RowHeight},
+		{"GW", hints.Baseline().GlyphWidth},
+		{"GH", hints.Baseline().GlyphHeight},
+		{"GA", hints.Baseline().GlyphAdvance},
+		{"RH", hints.Baseline().RowHeight},
 	}
 
 	curY := startY
@@ -405,8 +385,8 @@ func drawHintSummary(img *image.RGBA, hints textlayout.TextHints) {
 func drawGuideGrid(img *image.RGBA, hints textlayout.TextHints) {
 	w := hints.PixelWidth
 	h := hints.PixelHeight
-	rh := hints.RowHeight
-	ga := hints.GlyphAdvance
+	rh := hints.Baseline().RowHeight
+	ga := hints.Baseline().GlyphAdvance
 
 	if rh <= 0 || ga <= 0 {
 		return

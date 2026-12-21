@@ -7,61 +7,49 @@ import "github.com/databeast/cyberhud/display/style"
 // These are hand-tweakable declarations over the shared layouts in core.go.
 
 var MonoFast176x264Style = def{
-	name: "mono-fast-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 176, H: 264},
 }
 
 var MonoFast264x176Style = def{
-	name: "mono-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 264, H: 176},
 }
 
 var GrayscaleSlow176x264Style = def{
-	name: "grayscale-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264},
 }
 
 var GrayscaleSlow264x176Style = def{
-	name: "grayscale-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 264, H: 176},
 }
 
 var GrayscaleFast176x264Style = def{
-	name: "grayscale-fast-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 176, H: 264},
 }
 
 var GrayscaleFast264x176Style = def{
-	name: "grayscale-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 264, H: 176},
 }
 
 var MonoSlow264x176Style = def{
-	name: "mono-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 264, H: 176},
 }
 
 var MonoSlow176x264Style = def{
-	name: "mono-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 176, H: 264},
 }
 
 var ColorSlow176x264Style = def{
-	name: "color-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264},
 }
 
 var ColorSlow264x176Style = def{
-	name: "color-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 264, H: 176},
 }
 
 var ColorFast176x264Style = def{
-	name: "color-fast-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 176, H: 264},
 }
 
 var ColorFast264x176Style = def{
-	name: "color-fast-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 264, H: 176},
 }

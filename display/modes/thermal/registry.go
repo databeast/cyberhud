@@ -6,12 +6,12 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// thermalRegistry is the StyleRegistry for the thermal display mode.
+// thermalRegistry is the style registry for the thermal display mode.
 // Styles are grouped by capability class, then by resolution. Every style is a
 // layout variant of its resolution; the main variant (thermometer on portrait
 // panels, overview elsewhere) is registered first in its group so it wins
 // fitness ties, and the remaining variants follow as its sub-styles.
-var thermalRegistry = style.NewRegistry[source.ThermalSnapshot, source.Policy](
+var thermalRegistry = style.NewRegistry[source.View](
 	// MonoSlow
 	// 122x250 (main: overview)
 	styles.MonoSlow122x250OverviewStyle,

@@ -1,140 +1,69 @@
 package pager
 
 import (
-	"strings"
-	"sync"
-
-	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/catalog/cmdutil"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/modes/pager/source"
 )
 
-// policyState holds the mutex-protected active policy.
-var policyState = struct {
-	sync.RWMutex
-	policy source.Policy
-}{
-	policy: source.DefaultPolicy(),
-}
-
-// GetPolicy returns the current pager policy (thread-safe read under RWMutex).
-func GetPolicy() source.Policy {
-	policyState.RLock()
-	defer policyState.RUnlock()
-	return policyState.policy
-}
-
-// SetPolicy updates the pager policy after normalization (thread-safe write).
-func SetPolicy(p source.Policy) {
-	policyState.Lock()
-	defer policyState.Unlock()
-	policyState.policy = normalizePolicy(p)
-}
-
 type Policy = source.Policy
 
-func DefaultPolicy() source.Policy {
-	return source.DefaultPolicy()
-}
+func DefaultPolicy() source.Policy { return source.DefaultPolicy() }
 
-func normalizePolicy(p source.Policy) source.Policy {
-	p = source.NormalizePolicy(p)
-	p.Source = strings.TrimSpace(p.Source)
-	p.Font = strings.TrimSpace(p.Font)
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	if p.Style != "" && pagerRegistry.Lookup(p.Style) == nil {
-		p.Style = ""
-	}
-	return p
-}
+// policy is the mode's live policy. The substyle key's values come from the
+// registry, which the source package cannot see, so the keys are assembled
+// here. Every console key is applied with State.Update, so a change cannot
+// lose a concurrent one.
+var policy = policykit.New(policykit.Spec[Policy]{
+	Verb:      "pager",
+	Default:   source.DefaultPolicy,
+	Keys:      policyKeys(),
+	PostApply: sourceChangePostApply,
+})
 
-// pagerSnapshotter implements catalog.PolicySnapshotter for the pager mode.
-type pagerSnapshotter struct{}
-
-// SnapshotPolicy returns the current pager policy as a JSON-serializable map
-// using snake_case keys matching the protocol wire format.
-func (pagerSnapshotter) SnapshotPolicy() map[string]interface{} {
-	p := GetPolicy()
-	return map[string]interface{}{
-		"source":       p.Source,
-		"scroll_speed": p.ScrollSpeed,
-		"type_speed":   p.TypeSpeed,
-		"max_lines":    p.MaxLines,
-		"scan_ms":      p.ScanMS,
-		"font":         p.Font,
-		"style":        p.Style,
-		"fade_out_ms":  p.FadeOutMS,
-		"fade_in_ms":   p.FadeInMS,
-		"line_time_ms": p.LineTimeMS,
-		"max_wait_s":   p.MaxWaitS,
-	}
-}
-
-// RestorePolicy applies policy values from a JSON map, running them through
-// the same normalization as SetPolicy. Keys use the protocol wire format.
-func (pagerSnapshotter) RestorePolicy(data map[string]interface{}) error {
-	p := source.DefaultPolicy()
-
-	if v, ok := data["source"]; ok {
-		if s, ok := v.(string); ok {
-			p.Source = s
-		}
-	}
-	if v, ok := data["type_speed"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.TypeSpeed = n
-		}
-	}
-	if v, ok := data["scroll_speed"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.ScrollSpeed = n
-		}
-	}
-	if v, ok := data["max_lines"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.MaxLines = n
-		}
-	}
-	if v, ok := data["scan_ms"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.ScanMS = n
-		}
-	}
-	if v, ok := data["font"]; ok {
-		if s, ok := v.(string); ok {
-			p.Font = s
-		}
-	}
-	if v, ok := data["style"]; ok {
-		if s, ok := v.(string); ok {
-			p.Style = s
-		}
-	}
-	if v, ok := data["fade_out_ms"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.FadeOutMS = n
-		}
-	}
-	if v, ok := data["fade_in_ms"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.FadeInMS = n
-		}
-	}
-	if v, ok := data["line_time_ms"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.LineTimeMS = n
-		}
-	}
-	if v, ok := data["max_wait_s"]; ok {
-		if n, ok := cmdutil.ToInt(v); ok {
-			p.MaxWaitS = n
-		}
-	}
-
-	SetPolicy(p)
-	return nil
+// policyKeys is the key list in console order: source.SourceKeys, the
+// substyle, then source.AfterSubstyleKeys.
+func policyKeys() []policykit.Key[Policy] {
+	keys := append([]policykit.Key[Policy](nil), source.SourceKeys...)
+	keys = append(keys, policykit.Field("substyle", policykit.Substyle(pagerRegistry.Substyles(), pagerRegistry.NormalizeSubstyle),
+		func(p *Policy) *string { return &p.Substyle }, "Presentation; empty picks one for each region."))
+	return append(keys, source.AfterSubstyleKeys...)
 }
 
 func init() {
-	catalog.RegisterSnapshotter("pager", pagerSnapshotter{})
+	policy.Register("Query or set pager display mode options.")
+}
+
+// GetPolicy returns the current pager policy (thread-safe).
+func GetPolicy() source.Policy { return policy.Get() }
+
+// SetPolicy updates the pager policy after normalization (thread-safe).
+func SetPolicy(p source.Policy) { policy.Set(p) }
+
+// sourceChangePostApply restarts the reader when the source changed and
+// retunes the live scroll when its speed changed. p is the policy after the
+// command.
+func sourceChangePostApply(appliedKeys []string, p Policy, _ cmdutil.CommandContext) []string {
+	sourceChanged := false
+	scrollSpeedChanged := false
+	for _, k := range appliedKeys {
+		switch k {
+		case "source":
+			sourceChanged = true
+		case "scroll_speed":
+			scrollSpeedChanged = true
+		}
+	}
+
+	if scrollSpeedChanged {
+		_, _, scroll, _ := source.ActiveStateSnapshot()
+		if scroll != nil {
+			scroll.SetBaseSpeed(p.ScrollSpeed)
+		}
+	}
+
+	if sourceChanged {
+		source.RestartActiveReader(p)
+	}
+	return nil
 }

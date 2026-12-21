@@ -1,86 +1,99 @@
 package source
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 )
+
+// Settings is the policy as a serial style uses it: whether to show the bytes
+// alone, and the line rate and buffer depth its gauges measure against.
+type Settings struct {
+	Raw      bool
+	Baud     int
+	MaxLines int
+}
+
+// SettingsOf is p as the styles use it.
+func SettingsOf(p Policy) Settings {
+	return Settings{Raw: p.Raw, Baud: p.Baud, MaxLines: p.MaxLines}
+}
+
+// View is what a serial style places: the monitor's snapshot and the settings.
+type View struct {
+	Snapshot Snapshot
+	Settings Settings
+}
 
 // Policy controls runtime behavior for the serial monitor.
 type Policy struct {
 	Port       string
-	Style      string // empty means auto-detect via style fitness
-	Font       string // "auto" or a specific font ID
 	Baud       int
 	MaxLines   int
-	ScanMS     int
+	Scan       time.Duration // between reconnect attempts
 	AutoSelect bool
 	Raw        bool // true suppresses the instrument-panel chrome, showing data bytes only
 }
 
+const (
+	DefaultBaud     = 115200
+	DefaultMaxLines = 24
+	DefaultScan     = 500 * time.Millisecond
+)
+
 // DefaultPolicy returns baseline serial monitor behavior.
 func DefaultPolicy() Policy {
-	return Policy{Port: "", Baud: DefaultBaud, MaxLines: DefaultMaxLines, AutoSelect: true, ScanMS: DefaultScanMS, Style: "", Font: "auto", Raw: false}
+	return Policy{Port: "", Baud: DefaultBaud, MaxLines: DefaultMaxLines, AutoSelect: true, Scan: DefaultScan, Raw: false}
 }
 
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "port", Type: "string", Summary: "Manual serial device path (disables auto-select when set).", Default: ""},
-		{Key: "baud", Type: "int", Summary: "Serial baud rate.", Default: "115200"},
-		{Key: "lines", Type: "int", Summary: "How many recent output lines to keep.", Default: "24"},
-		{Key: "autoselect", Type: "bool", Summary: "Auto-pick the best available USB serial port.", Default: "true", Allowed: []string{"true", "false"}},
-		{Key: "scan_ms", Type: "int", Summary: "Milliseconds between reconnect attempts.", Default: "500"},
-		{Key: "font", Type: "string", Summary: "Font selection (auto or a registered font ID).", Default: "auto"},
-		{Key: "raw", Type: "bool", Summary: "Show serial output bytes only, suppressing the connection/status chrome.", Default: "false", Allowed: []string{"true", "false"}},
+// portCodec is port: empty (auto-select) or a path without whitespace.
+func portCodec() policykit.Codec[string] {
+	c := policykit.String(func(v string) string {
+		if strings.ContainsAny(v, " \t\n\r") {
+			return "must be empty or a path without whitespace"
+		}
+		return ""
+	})
+	c.Usage = "path"
+	c.Normalize = func(v, _ string) string { return strings.TrimSpace(v) }
+	return c
+}
+
+// positive is a whole number of at least 1; a stored value below it is the
+// default.
+func positive() policykit.Codec[int] {
+	c := policykit.IntMin(1)
+	c.Normalize = func(v, def int) int {
+		if v < 1 {
+			return def
+		}
+		return v
 	}
+	return c
 }
 
-func (p Policy) Fingerprint() string {
-	return fmt.Sprintf("%s|%d|%d|%t|%d|%s|%s|%t", p.Port, p.Baud, p.MaxLines, p.AutoSelect, p.ScanMS, p.Style, p.Font, p.Raw)
+// Keys is the policy's declaration.
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("port", portCodec(), func(p *Policy) *string { return &p.Port },
+		"Manual serial device path (disables auto-select when set)."),
+	policykit.Field("baud", positive(), func(p *Policy) *int { return &p.Baud }, "Serial baud rate."),
+	policykit.Field("lines", positive(), func(p *Policy) *int { return &p.MaxLines }, "How many recent output lines to keep."),
+	policykit.Field("autoselect", policykit.Bool(), func(p *Policy) *bool { return &p.AutoSelect },
+		"Auto-pick the best available USB serial port."),
+	policykit.Field("scan_ms", policykit.DurationMSAtLeast(time.Millisecond), func(p *Policy) *time.Duration { return &p.Scan },
+		"Milliseconds between reconnect attempts."),
+	policykit.Field("raw", policykit.Bool(), func(p *Policy) *bool { return &p.Raw },
+		"Show serial output bytes only, suppressing the connection/status chrome."),
 }
 
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"port":       p.Port,
-		"baud":       p.Baud,
-		"lines":      p.MaxLines,
-		"autoselect": p.AutoSelect,
-		"scan_ms":    p.ScanMS,
-		"style":      p.Style,
-		"font":       p.Font,
-		"raw":        p.Raw,
-	}
-}
-
-// NormalizePolicy applies source-owned, registry-independent policy defaults.
-func NormalizePolicy(p Policy) Policy {
+// RepairAutoSelect turns auto-select back on for a policy that would
+// otherwise watch nothing: no port, and every other connection field at its
+// default.
+func RepairAutoSelect(p Policy) Policy {
 	d := DefaultPolicy()
-	p.Port = strings.TrimSpace(p.Port)
-	if p.Baud <= 0 {
-		p.Baud = d.Baud
-	}
-	if p.MaxLines <= 0 {
-		p.MaxLines = d.MaxLines
-	}
-	if p.ScanMS <= 0 {
-		p.ScanMS = d.ScanMS
-	}
-	if !p.AutoSelect && p.Port == "" && p.Baud == d.Baud && p.MaxLines == d.MaxLines && p.ScanMS == d.ScanMS {
+	if !p.AutoSelect && p.Port == "" && p.Baud == d.Baud && p.MaxLines == d.MaxLines && p.Scan == d.Scan {
 		p.AutoSelect = d.AutoSelect
-	}
-	p.Style = strings.ToLower(strings.TrimSpace(p.Style))
-	p.Font = strings.TrimSpace(p.Font)
-	if p.Font == "" {
-		p.Font = "auto"
 	}
 	return p
 }
-
-const (
-	DefaultBaud        = 115200
-	DefaultMaxLines    = 24
-	DefaultScanMS      = 500
-	DefaultReadTimeout = 500 * time.Millisecond
-)

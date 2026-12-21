@@ -6,9 +6,11 @@ import (
 	"time"
 )
 
-func tickPage(ps *PageState, buf *LineBuffer, delta time.Duration, rows, maxWait int) {
+// tickPage advances the page by delta with no fades; maxWaitS is the partial
+// page timeout in seconds.
+func tickPage(ps *PageState, buf *LineBuffer, delta time.Duration, rows, maxWaitS int) {
 	lines, first := buf.SnapshotWithPosition()
-	ps.Tick(delta, lines, first, rows, 0, 0, maxWait)
+	ps.Tick(delta, lines, first, rows, 0, 0, time.Duration(maxWaitS)*time.Second)
 }
 
 func finishPageTransition(t *testing.T, ps *PageState, buf *LineBuffer, rows int) {

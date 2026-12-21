@@ -5,25 +5,26 @@ import (
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/modes/gpio_control/source"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
+	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
 var MonoSlow800x480Style = def{
-	name: "mono-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: monoSlow800x480Build, Decor: border.On("sharp")},
+	id: style.ID{Cap: style.MonoSlow, W: 800, H: 480},
+	p:  Params{BuildFn: monoSlow800x480Build, Decor: border.On("sharp")},
 }
 
-func monoSlow800x480Build(snap source.Data, _ source.Policy, ctx style.StyleContext, d def) style.ViewData {
+func monoSlow800x480Build(snap source.Data, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 
 	// Step 1: Guard
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 2})
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	// Step 2: Border — this style's Params.Decor default; the framework draws it.
@@ -122,7 +123,7 @@ func monoSlow800x480Build(snap source.Data, _ source.Policy, ctx style.StyleCont
 	// Step 8: Centering — horizontal per-tier, vertical center
 	offsets := make([]style.TTYX, len(visibleRows))
 	for i, r := range visibleRows {
-		offsets[i] = bridge.CenterX(len([]rune(r.text)), layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, r.entry.FontID))
+		offsets[i] = bridge.CenterX(len([]rune(r.text)), layout.NewMetrics(r.entry.GlyphAdvance, r.entry.GlyphWidth, r.entry.RowHeight, font.ID(r.entry.FontID)))
 	}
 
 	var blockHeight int
@@ -132,10 +133,7 @@ func monoSlow800x480Build(snap source.Data, _ source.Policy, ctx style.StyleCont
 	if includeSecondary && len(visibleRows) > len(header) {
 		blockHeight += groupGap
 	}
-	offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := bridge.CenterY(blockHeight)
 
 	// Step 9: Emit ViewData
 	items := make([]string, len(visibleRows))
@@ -146,12 +144,7 @@ func monoSlow800x480Build(snap source.Data, _ source.Policy, ctx style.StyleCont
 	}
 
 	return style.ViewData{
-		PaddingPct: 2,
-		Items:       items,
-		Tiers:       tiers,
-		LineOffsets: offsets,
-		OffsetY:     offsetY,
-		
-		Sprites:     sprites,
+		Text:    style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, tiers, offsets), OffsetY: offsetY, Visible: len(items), PaddingPct: 2},
+		Sprites: sprites,
 	}
 }

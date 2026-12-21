@@ -8,21 +8,19 @@ import (
 // Load style declarations for 212x104 panels (landscape).
 
 var GrayscaleSlow212x104Style = def{
-	name: "grayscale-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow212x104},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 212, H: 104},
+	p:  Params{BuildFn: buildGrayscaleSlow212x104},
 }
 
-func buildGrayscaleSlow212x104(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return strainListBuild(snap, pol, ctx, d.p)
+func buildGrayscaleSlow212x104(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return strainListBuild(snap, ctx, d.p)
 }
 
 var ColorSlow212x104Style = def{
-	name: "color-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow212x104},
+	id: style.ID{Cap: style.ColorSlow, W: 212, H: 104},
+	p:  Params{BuildFn: buildColorSlow212x104},
 }
 
-func buildColorSlow212x104(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return strainListBuild(snap, pol, ctx, d.p)
+func buildColorSlow212x104(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return strainListBuild(snap, ctx, d.p)
 }

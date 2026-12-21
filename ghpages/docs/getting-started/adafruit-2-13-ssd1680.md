@@ -36,27 +36,18 @@ CyberHUD provides a single panel definition for this board.
 
 ## Pin Assignments
 
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| SPI MOSI | GPIO10 | SPI0 data out |
-| SPI SCLK | GPIO11 | SPI0 clock |
-| SPI CS | GPIO8 | SPI0 chip-select (CE0) |
-| DC (Data/Command) | GPIO22 | High = data, Low = command |
-| RST (Reset) | GPIO27 | Active-low reset |
-| Busy | GPIO17 | High = busy (display is refreshing) |
-| KEY1 | GPIO5 | Physical button 1 |
-| KEY2 | GPIO6 | Physical button 2 |
+--8<-- "_generated/pins/adafruit-2-13-ssd1680.md"
 
 SPI communication uses `/dev/spidev0.0` (CE0).
 
 ## Input Details
 
-| Input | GPIO Pin | Location / Label |
-|-------|----------|-----------------|
-| KEY1 | GPIO5 | Button 1 |
-| KEY2 | GPIO6 | Button 2 |
+| Input ID | Label | GPIO Pin |
+|----------|-------|----------|
+| `BUT1` | Button (GPIO5) | GPIO5 |
+| `BUT2` | Button (GPIO6) | GPIO6 |
 
-Both inputs are active-low with internal pull-ups enabled by the bonnet hardware. These buttons can be used for mode switching, menu navigation, or user-defined actions via CyberHUD's input mapping.
+Both inputs are active-low with internal pull-ups enabled by the bonnet hardware. Bind them to actions as described in [Input Bindings](../configuration/input-bindings.md). Until you do, they run the current mode's first and second actions.
 
 ## Troubleshooting
 
@@ -74,7 +65,6 @@ sudo journalctl -u cyberhudd.service -n 50
 | `spi device ... open=error` | SPI not enabled on the Raspberry Pi | Run `sudo raspi-config` → Interface Options → SPI → Enable, then reboot |
 | Ghosting or shadow of previous image | Normal for e-Paper after many partial refreshes | CyberHUD performs a full refresh every 20 partial updates automatically; force one by restarting the service |
 | Refresh is very slow (several seconds) | Expected for e-Paper technology | E-Paper refreshes are inherently slow (~2–4 s for full); use partial refresh modes where possible |
-| Image appears inverted (white-on-black when expecting black-on-white) | Display polarity mismatch | Check panel orientation settings in your JSON config; try `"orientation": "flip"` to rotate the display 180° |
 
 ## Related Pages
 

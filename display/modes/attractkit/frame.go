@@ -1,7 +1,7 @@
 package attractkit
 
 import (
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 )
 
 // Dwell bounds, in seconds: how long each run of a scene lasts.
@@ -69,28 +69,5 @@ func (e Effects) CRT() bool { return !e.NoCRT }
 // EffectKey is one effect's policy key: its catalog option (a literal
 // OptionDefinition in the mode's own source package, which clients read and
 // buildtools/doccheck matches against the documentation) and the opt-out flag
-// behind it.
-type EffectKey struct {
-	Option catalog.OptionDefinition
-	// Off returns the opt-out flag this key controls.
-	Off func(*Effects) *bool
-}
-
-// Key is the effect's policy key, e.g. "glitch".
-func (k EffectKey) Key() string { return k.Option.Key }
-
-// Get reports whether this effect is on in e.
-func (k EffectKey) Get(e Effects) bool { return !*k.Off(&e) }
-
-// Set turns this effect on or off in e.
-func (k EffectKey) Set(e *Effects, on bool) { *k.Off(e) = !on }
-
-// LookupEffect returns the effect switch named key from keys.
-func LookupEffect(keys []EffectKey, key string) (EffectKey, bool) {
-	for _, k := range keys {
-		if k.Key() == key {
-			return k, true
-		}
-	}
-	return EffectKey{}, false
-}
+// behind it. It is the shared policykit switch type.
+type EffectKey = policykit.Switch[Effects]

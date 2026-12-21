@@ -56,12 +56,13 @@ func TestDefaultTextHints_ZeroBounds_ZeroCatalog(t *testing.T) {
 	}
 }
 
-func TestDefaultTextHints_NoFontFits_ZeroCatalog(t *testing.T) {
+func TestDefaultTextHints_NoFontFits_RelaxedCatalog(t *testing.T) {
 	restore := font.SnapshotAndClear()
 	defer restore()
 
 	// Register only a font with advance 20. For a 128px region with MinChars=10,
-	// maxAdvance = 128/10 = 12, so advance 20 won't fit.
+	// maxAdvance = 128/10 = 12, so advance 20 misses the legibility minimum.
+	// Resolve builds best-effort, so the catalog is relaxed rather than zero.
 	font.Register(stubFace{
 		id:      "large-20x30",
 		metrics: font.Metrics{GlyphWidth: 20, GlyphHeight: 30, GlyphAdvance: 20, RowHeight: 32},
@@ -70,10 +71,13 @@ func TestDefaultTextHints_NoFontFits_ZeroCatalog(t *testing.T) {
 	bounds := image.Rect(0, 0, 128, 64)
 	h := textlayout.DefaultTextHints(bounds)
 
-	if h.Catalog.PixelWidth() != 0 {
-		t.Errorf("Catalog.PixelWidth() = %d, want 0 when no font fits", h.Catalog.PixelWidth())
+	if !h.Catalog.Relaxed() {
+		t.Errorf("Catalog.Relaxed() = false, want true when no font meets MinChars")
 	}
-	if h.Catalog.PixelHeight() != 0 {
-		t.Errorf("Catalog.PixelHeight() = %d, want 0 when no font fits", h.Catalog.PixelHeight())
+	if h.Catalog.PixelWidth() != 128 {
+		t.Errorf("Catalog.PixelWidth() = %d, want 128", h.Catalog.PixelWidth())
+	}
+	if h.Catalog.PixelHeight() != 64 {
+		t.Errorf("Catalog.PixelHeight() = %d, want 64", h.Catalog.PixelHeight())
 	}
 }

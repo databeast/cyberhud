@@ -8,17 +8,12 @@ import (
 
 // MonoFast240x240Style renders the ZMQ message feed on a 240x240 mono-fast panel.
 var MonoFast240x240Style = def{
-	name: "mono-fast-240x240",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   240,
-		MinHeight:  240,
-		Capability: style.MonoFast,
-	},
-	p: Params{BuildFn: buildMonoFast240x240},
+	id: style.ID{Cap: style.MonoFast, W: 240, H: 240},
+	p:  Params{BuildFn: buildMonoFast240x240},
 }
 
-func buildMonoFast240x240(snap content.ZMQData, pol content.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildItemsOnly(snap, pol, ctx, itemsConfig{
+func buildMonoFast240x240(snap content.ZMQData, ctx style.StyleContext, _ def) style.ViewData {
+	return buildItemsOnly(snap, ctx, itemsConfig{
 		tier:       tiercatalog.TierNormal,
 		paddingPct: 0,
 	})

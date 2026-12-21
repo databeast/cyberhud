@@ -36,14 +36,7 @@ CyberHUD provides a single panel definition for this board.
 
 ## Pin Assignments
 
-| Function | GPIO Pin | Notes |
-|----------|----------|-------|
-| SPI MOSI | GPIO10 | SPI0 data out |
-| SPI SCLK | GPIO11 | SPI0 clock |
-| SPI CS | GPIO8 | SPI0 chip-select (CE0) |
-| DC (Data/Command) | GPIO25 | High = data, Low = command |
-| RST (Reset) | GPIO17 | Active-low reset |
-| Busy | GPIO24 | High = display busy, wait before sending data |
+--8<-- "_generated/pins/waveshare-4-26-epaper.md"
 
 SPI communication uses `/dev/spidev0.0` (CE0).
 

@@ -27,6 +27,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -60,9 +61,7 @@ func init() {
 		ID:         "ili9486",
 		Title:      "ILI9486",
 		Summary:    "SPI color LCD controller used by 480x320 3.5\" Raspberry Pi TFT panels (18-bit/pixel).",
-		Monochrome: false,
-		ColorDepth: driver.DepthColor,
-		Capability: textlayout.CapColorFast,
+		Capability: panelcap.ColorFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Logical panel width in pixels.", Default: "480"},
 			{Key: "height", Type: "int", Summary: "Logical panel height in pixels.", Default: "320"},
@@ -140,13 +139,12 @@ func (d *Dev) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: true, SupportsHorizontalScroll: true, SupportsAutoScroll: true,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapColorFast,
 		DefaultTickerDirection: textlayout.TickerDirectionVertical, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
 
 // Draw renders src into the display window defined by r. Pixels are emitted as
-// 18-bit RGB666, three bytes per pixel (see package doc).
+// 16-bit RGB565, two bytes per pixel (see package doc).
 func (d *Dev) Draw(r image.Rectangle, src image.Image, sp image.Point) error {
 	r = r.Intersect(d.Bounds())
 	if r.Empty() {

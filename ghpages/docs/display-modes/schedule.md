@@ -42,24 +42,17 @@ Schedule reads an iCalendar source and renders the single event that spans the c
 On color panels an active event is accented (amber) to read as "live now"; idle and error states stay white so the accent always means something is on.
 
 !!! note
-    Recurring events (`RRULE`) are not yet expanded — only the single start/end an event literally declares is considered, so a repeating entry currently appears for its first occurrence only. Expanding recurrences is planned for a later iteration.
+    Recurring events (`RRULE`) are not expanded. Only the single start and end an event literally declares is used, so a repeating entry shows for its first occurrence only and disappears once that one has ended.
 
 ## Styles
 
-Schedule has a single visual intent — the "what's on now" card — that adapts to the panel rather than splitting into separate named looks. A style is selected automatically by panel capability and resolution; the `style` option lets you pin a specific per-panel variant by name (for example `color-fast-320x240` or `mono-slow-400x300`), but the default auto-selection is almost always what you want.
+Schedule has a single visual intent — the "what's on now" card — that adapts to the panel rather than splitting into separate named looks. Each region gets the per-panel style that best fits its capability and resolution; there is no sub-style to choose.
 
 The card sizes the active event's title in the largest font tier the panel can carry, with its time window on the row beneath and, when `show_upcoming` is enabled, a preview of the next event below that. Long titles and locations are truncated with an ellipsis to fit the panel width.
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| source | string | Calendar location: an `http(s)` URL or a local path to an `.ics` file (empty disables fetching) | (empty) | a URL or filesystem path, or empty |
-| refresh_sec | int | Seconds between calendar re-fetches | 300 | any integer >= 30 |
-| time_format | string | Event time display format | 24h | 24h, 12h |
-| show_upcoming | bool | Show the next upcoming event beneath the active one | true | true, false |
-| font | string | Font for rendering text | auto | auto, or any registered font ID |
-| style | string | Per-panel style name (empty auto-selects by panel) | (empty) | empty, or a registered per-panel style name |
+--8<-- "_generated/options/schedule.md"
 
 Configure options via the CLI:
 
@@ -121,11 +114,7 @@ Works on all panels. The card adapts its title size to the panel height and drop
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320, 480×800, 800×480) | Fully supported — accented active event, full color |
 | ColorSlow | Slow-refresh color (200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static color frame |
 
-| Input | Action |
-|-------|--------|
-| K1 / Primary | Navigate to the dashboard mode |
-
-The mode is a read-only status view and needs no input controls — it updates itself as events begin and end.
+The mode is a read-only status view and advertises no actions. It updates itself as events begin and end.
 
 ## Related Pages
 

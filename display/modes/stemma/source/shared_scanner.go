@@ -79,10 +79,10 @@ func Current() *Scanner {
 	return shared.scanner
 }
 
-// SetScannerForTest makes s the shared scanner without starting it, so a test
+// UseScanner makes s the shared scanner without starting it, so a test
 // can show fixed devices without I2C hardware. It returns a function that puts
 // the previous scanner back.
-func SetScannerForTest(s *Scanner) (restore func()) {
+func UseScanner(s *Scanner) (restore func()) {
 	shared.Lock()
 	prev := shared.override
 	shared.override = s

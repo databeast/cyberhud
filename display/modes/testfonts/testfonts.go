@@ -15,7 +15,6 @@ import (
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/surface/tierselect"
 	"github.com/databeast/cyberhud/display/widgets"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 func init() {
@@ -30,13 +29,9 @@ func init() {
 
 // Sample text constants.
 const (
-	sampleUpper     = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	sampleLower     = "abcdefghijklmnopqrstuvwxyz"
-	sampleDigits    = "0123456789"
-	sampleSymbols   = "!@#$%^&*()-+=[]{}|;:',.<>/?"
 	colorDuration   = 2 * time.Second           // time per color phase
 	numColors       = 4                         // white, blue, green, red
-	displayDuration = colorDuration * numColors // total time per font (8s)
+	displayDuration = colorDuration * numColors // total time per tier (8s)
 )
 
 // Rendering colors.
@@ -52,15 +47,6 @@ var (
 		{0xFF, 0x00, 0x00, 0xFF}, // red
 	}
 )
-
-// Handler implements action.Handler for the testfonts mode (no-op, non-interactive).
-type Handler struct{}
-
-// HandleAction returns a zero-value Result for all actions since the testfonts
-// mode is non-interactive.
-func (Handler) HandleAction(act action.Action, cursor, itemCount int) action.Result {
-	return action.Result{}
-}
 
 // ViewData holds the rendered font showcase output.
 type ViewData struct {
@@ -248,7 +234,7 @@ func (f *frameRenderable) RenderFrame() *widgets.Sprite {
 	if f.img == nil {
 		return nil
 	}
-	return &widgets.Sprite{Image: f.img, Position: image.Point{}, Label: f.label}
+	return &widgets.Sprite{Image: f.img, Place: widgets.At(image.Point{}), Label: f.label}
 }
 
 // BuildView renders the current font showcase page for the given panel hints and time.
@@ -288,17 +274,6 @@ func BuildView(hints textlayout.TextHints, now time.Time) ViewData {
 	comp.Add(&frameRenderable{img: img, label: "testfonts"})
 
 	return ViewData{Title: "TEST FONTS", Hint: "", Image: img, Sprites: comp.Sprites(), FontIndex: index}
-}
-
-// RenderCacheKey returns a string that changes when the displayed font or color changes.
-func RenderCacheKey(hints textlayout.TextHints, now time.Time) string {
-	rows := tierRows(hints)
-	if len(rows) == 0 {
-		return "testfonts:empty"
-	}
-	index := int(now.UnixMilli()/displayDuration.Milliseconds()) % len(rows)
-	colorIndex := int(now.UnixMilli()/colorDuration.Milliseconds()) % numColors
-	return fmt.Sprintf("testfonts:%s:%d:%d", rows[index].face.ID(), index, colorIndex)
 }
 
 // computeLayout determines vertical positioning of header and body.
@@ -374,34 +349,6 @@ func renderHeader(img *image.RGBA, hints textlayout.TextHints, face font.Face, l
 	for _, ch := range label {
 		renderGlyph(img, refFace, ch, x, layout.headerY, colorHeader)
 		x += refMetrics.GlyphAdvance
-	}
-}
-
-// renderSampleBody draws rows of sample characters in the showcased font.
-func renderSampleBody(img *image.RGBA, hints textlayout.TextHints, face font.Face, layout pageLayout, fg color.RGBA) {
-	m := face.Metrics()
-	if m.GlyphAdvance <= 0 || m.RowHeight <= 0 {
-		return
-	}
-
-	maxChars := hints.PixelWidth / m.GlyphAdvance
-	samples := []string{sampleUpper, sampleLower, sampleDigits, sampleSymbols}
-
-	y := layout.bodyY
-	for row := 0; row < layout.bodyRows; row++ {
-		sampleIdx := row % len(samples)
-		line := samples[sampleIdx]
-
-		if len(line) > maxChars {
-			line = line[:maxChars]
-		}
-
-		x := 0
-		for _, ch := range line {
-			renderGlyph(img, face, ch, x, y, fg)
-			x += m.GlyphAdvance
-		}
-		y += m.RowHeight
 	}
 }
 

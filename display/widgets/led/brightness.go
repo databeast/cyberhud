@@ -17,7 +17,7 @@ import (
 // clamp for NaN/Inf and out-of-range values that should already be caught by
 // validate).
 //
-// This function does NOT apply animation curves — see resolveAnimation (task 8.1).
+// This function does NOT apply animation curves — see resolveAnimation.
 func resolveBrightness(cfg Config) float64 {
 	if cfg.Brightness == -1.0 {
 		switch cfg.State {

@@ -1,10 +1,12 @@
 package styles
 
 import (
-	"github.com/databeast/cyberhud/display/mathx"
 	"image"
 	"image/color"
 
+	"github.com/databeast/cyberhud/display/mathx"
+
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/thermal/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -26,18 +28,18 @@ const (
 // buildPortraitThermometerStyle renders a thermometer for the hottest zone
 // (lowest zone ID on a tie), scaled to that zone's effective critical point.
 // It is the shared BuildFn used by per-resolution styles that want the thermometer layout.
-func buildPortraitThermometerStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
+func buildPortraitThermometerStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	if len(v.Zones) == 0 {
+		return modekit.Message(ctx, "no thermal data")
 	}
-	hottest := snapshot.Zones[0]
-	for _, z := range snapshot.Zones[1:] {
+	hottest := v.Zones[0]
+	for _, z := range v.Zones[1:] {
 		if z.TempC > hottest.TempC || (z.TempC == hottest.TempC && z.ZoneID < hottest.ZoneID) {
 			hottest = z
 		}
 	}
-	crit := effectiveCritical(hottest, float64(pol.CritThreshold))
-	return thermometerView(ctx, hottest.TempC, float64(pol.WarnThreshold), crit, pol.Unit, "portrait-thermometer")
+	crit := effectiveCritical(hottest, float64(v.CritThreshold))
+	return thermometerView(ctx, hottest.TempC, float64(v.WarnThreshold), crit, v.Unit, "portrait-thermometer")
 }
 
 // thermometerView draws a vertical thermometer for one reading: the reading
@@ -48,11 +50,12 @@ func buildPortraitThermometerStyle(snapshot source.ThermalSnapshot, pol source.P
 // (green at 0, amber at warn, red at crit). The empty part of the tube shows
 // the scale dimmed, so the warning band is visible before the reading reaches
 // it; the liquid shows the same scale at full strength.
-func thermometerView(ctx style.StyleContext, tempC, warn, crit float64, unit, label string) style.ViewData {
+func thermometerView(ctx style.StyleContext, tempC, warn, crit float64, unit source.TempUnit, label string) style.ViewData {
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
 
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	width := bridge.AvailableContentWidth()
 	height := bridge.AvailableContentHeight()
 
@@ -64,14 +67,11 @@ func thermometerView(ctx style.StyleContext, tempC, warn, crit float64, unit, la
 	scale := thermalScaleStops(warn, crit)
 
 	tempLabel := formatTemp(tempC, unit)
-	vd := style.ViewData{
-		PaddingPct: 5,
-		Items:      []string{tempLabel},
-		Colors:     []color.Color{severityColorRGBA(sev)},
-	}
-	block := fitTextBlock(ctx, bridge, vd.Items, 0, tiercatalog.TierHuge, blockTop)
-	block.apply(&vd)
-	vd.LineOffsets = []layout.TTYX{block.centerX(tempLabel)}
+	var vd style.ViewData
+	ln := lines{text: []string{tempLabel}, colors: []color.Color{severityColorRGBA(sev)}}
+	block := fitTextBlock(ctx, bridge, ln.text, 0, tiercatalog.TierHuge, blockTop)
+	block.emit(&vd, ln)
+	vd.Text.Rows[0].X = block.centerX(tempLabel)
 
 	// Tube and bulb sizes.
 	tubeW := mathx.Clamp(width/5, thermoTubeMinW, thermoTubeMaxW)
@@ -233,4 +233,3 @@ func lerp8(a, b uint8, f float64) uint8 {
 func dimRGBA(c color.RGBA, k float64) color.RGBA {
 	return color.RGBA{R: uint8(float64(c.R) * k), G: uint8(float64(c.G) * k), B: uint8(float64(c.B) * k), A: 255}
 }
-

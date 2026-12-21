@@ -1,7 +1,6 @@
 package style_test
 
 import (
-	"reflect"
 	"testing"
 
 	"github.com/databeast/cyberhud/display/style"
@@ -28,29 +27,12 @@ func TestCapabilityOrderingAndNames(t *testing.T) {
 		if i > 0 && !(ordered[i-1].c < tc.c) {
 			t.Errorf("%s must rank above %s", tc.name, ordered[i-1].name)
 		}
-		parsed, err := style.ParseCapability(tc.name)
-		if err != nil || parsed != tc.c {
-			t.Errorf("ParseCapability(%q) = %v, %v", tc.name, parsed, err)
-		}
 	}
 	if got := style.Capability(42).String(); got != "capability(42)" {
 		t.Errorf("unknown capability prints %q", got)
 	}
 	if got := style.Capability(-1).String(); got != "capability(-1)" {
 		t.Errorf("negative capability prints %q", got)
-	}
-}
-
-func TestParseCapabilityRejectsUnknownNames(t *testing.T) {
-	for _, bad := range []string{"", "color", "bogus", "mono_slow", " mono-slow"} {
-		got, err := style.ParseCapability(bad)
-		if err == nil {
-			t.Errorf("ParseCapability(%q) accepted", bad)
-			continue
-		}
-		if got != style.MonoSlow {
-			t.Errorf("ParseCapability(%q) = %v alongside its error, want the documented MonoSlow", bad, got)
-		}
 	}
 }
 
@@ -73,35 +55,55 @@ func TestStyleReportCapGap(t *testing.T) {
 	}
 }
 
-func TestTierForHeightThresholds(t *testing.T) {
-	cases := []struct {
-		h    int
-		want tiercatalog.Tier
-	}{
-		{-10, tiercatalog.TierSmall}, {0, tiercatalog.TierSmall}, {127, tiercatalog.TierSmall},
-		{128, tiercatalog.TierNormal}, {239, tiercatalog.TierNormal},
-		{240, tiercatalog.TierLarge}, {399, tiercatalog.TierLarge},
-		{400, tiercatalog.TierHuge}, {599, tiercatalog.TierHuge},
-		{600, tiercatalog.TierColossal}, {5000, tiercatalog.TierColossal},
+// tierCatalog is the catalog a w x h region gets.
+func tierCatalog(t testing.TB, w, h int) tiercatalog.Catalog {
+	t.Helper()
+	cat, err := tiercatalog.Build(tiercatalog.Params{PixelWidth: w, PixelHeight: h})
+	if err != nil {
+		t.Fatalf("build catalog %dx%d: %v", w, h, err)
 	}
-	for _, tc := range cases {
-		if got := style.TierForHeight(tc.h); got != tc.want {
-			t.Errorf("TierForHeight(%d) = %q, want %q", tc.h, got, tc.want)
+	return cat
+}
+
+// TierForHeight picks the largest catalog tier whose rows fit minRows deep,
+// and the smallest tier when none fits.
+func TestTierForHeightPicksLargestFittingTier(t *testing.T) {
+	cat := tierCatalog(t, 480, 320)
+	tiers := cat.Tiers()
+	for _, minRows := range []int{0, 1, 2, 4, 8, 50} {
+		for _, h := range []int{-10, 0, 8, 16, 40, 120, 320, 5000} {
+			got := style.TierForHeight(cat, h, minRows)
+			rows := max(minRows, 1)
+			want := tiers[0]
+			for i := len(tiers) - 1; i >= 0; i-- {
+				if e := cat.Entry(tiers[i]); e.RowHeight > 0 && e.RowHeight*rows <= h {
+					want = tiers[i]
+					break
+				}
+			}
+			if got != want {
+				t.Errorf("TierForHeight(h=%d, minRows=%d) = %q, want %q", h, minRows, got, want)
+			}
 		}
+	}
+}
+
+func TestTierForHeightEmptyCatalogIsSmall(t *testing.T) {
+	if got := style.TierForHeight(tiercatalog.Catalog{}, 500, 1); got != tiercatalog.TierSmall {
+		t.Errorf("empty catalog = %q, want %q", got, tiercatalog.TierSmall)
 	}
 }
 
 func TestSecondaryTierStepsOneBelow(t *testing.T) {
 	cases := map[tiercatalog.Tier]tiercatalog.Tier{
-		tiercatalog.TierFull:       tiercatalog.TierHuge,
-		tiercatalog.TierFullsize:   tiercatalog.TierHuge, // alias of TierFull
-		tiercatalog.TierColossal:   tiercatalog.TierHuge,
-		tiercatalog.TierHuge:       tiercatalog.TierLarge,
-		tiercatalog.TierLarge:      tiercatalog.TierNormal,
-		tiercatalog.TierNormal:     tiercatalog.TierSmall,
-		tiercatalog.TierSmall:      tiercatalog.TierSmall,
-		tiercatalog.Tier("bogus"):  tiercatalog.TierSmall,
-		tiercatalog.Tier(""):       tiercatalog.TierSmall,
+		tiercatalog.TierFull:      tiercatalog.TierHuge,
+		tiercatalog.TierColossal:  tiercatalog.TierHuge,
+		tiercatalog.TierHuge:      tiercatalog.TierLarge,
+		tiercatalog.TierLarge:     tiercatalog.TierNormal,
+		tiercatalog.TierNormal:    tiercatalog.TierSmall,
+		tiercatalog.TierSmall:     tiercatalog.TierSmall,
+		tiercatalog.Tier("bogus"): tiercatalog.TierSmall,
+		tiercatalog.Tier(""):      tiercatalog.TierSmall,
 	}
 	for in, want := range cases {
 		if got := style.SecondaryTier(in); got != want {
@@ -111,131 +113,17 @@ func TestSecondaryTierStepsOneBelow(t *testing.T) {
 }
 
 func TestTierForHeightNeverExceedsWhatSecondaryCanFollow(t *testing.T) {
+	cat := tierCatalog(t, 480, 800)
 	rapid.Check(t, func(rt *rapid.T) {
 		h := rapid.IntRange(-100, 2000).Draw(rt, "height")
-		primary := style.TierForHeight(h)
+		primary := style.TierForHeight(cat, h, rapid.IntRange(0, 10).Draw(rt, "minRows"))
 		secondary := style.SecondaryTier(primary)
 		order := map[tiercatalog.Tier]int{
 			tiercatalog.TierSmall: 0, tiercatalog.TierNormal: 1, tiercatalog.TierLarge: 2,
-			tiercatalog.TierHuge: 3, tiercatalog.TierColossal: 4,
+			tiercatalog.TierHuge: 3, tiercatalog.TierColossal: 4, tiercatalog.TierFull: 5,
 		}
 		if order[secondary] > order[primary] {
 			rt.Fatalf("height %d: secondary %q is larger than primary %q", h, secondary, primary)
-		}
-	})
-}
-
-func TestAllEmptyItems(t *testing.T) {
-	cases := []struct {
-		items []string
-		want  bool
-	}{
-		{nil, true},
-		{[]string{}, true},
-		{[]string{""}, true},
-		{[]string{"", "", ""}, true},
-		{[]string{" "}, false}, // whitespace is content
-		{[]string{"", "x"}, false},
-		{[]string{"x", ""}, false},
-	}
-	for _, tc := range cases {
-		if got := style.AllEmptyItems(tc.items); got != tc.want {
-			t.Errorf("AllEmptyItems(%q) = %v, want %v", tc.items, got, tc.want)
-		}
-	}
-}
-
-func TestGuardEmptyItems(t *testing.T) {
-	vd := style.ViewData{}
-	style.GuardEmptyItems(&vd)
-	if !reflect.DeepEqual(vd.Items, []string{""}) {
-		t.Errorf("nil Items -> %q, want a single empty row", vd.Items)
-	}
-
-	vd = style.ViewData{Items: []string{}}
-	style.GuardEmptyItems(&vd)
-	if !reflect.DeepEqual(vd.Items, []string{""}) {
-		t.Errorf("empty Items -> %q, want a single empty row", vd.Items)
-	}
-
-	vd = style.ViewData{Items: []string{"a", "b"}}
-	style.GuardEmptyItems(&vd)
-	if !reflect.DeepEqual(vd.Items, []string{"a", "b"}) {
-		t.Errorf("non-empty Items were changed to %q", vd.Items)
-	}
-}
-
-func TestMaxItemLenCountsBytes(t *testing.T) {
-	if got := style.MaxItemLen(nil); got != 0 {
-		t.Errorf("nil = %d", got)
-	}
-	if got := style.MaxItemLen([]string{"ab", "abcd", "abc"}); got != 4 {
-		t.Errorf("= %d, want 4", got)
-	}
-	if got := style.MaxItemLen([]string{"", ""}); got != 0 {
-		t.Errorf("empty strings = %d", got)
-	}
-	if got := style.MaxItemLen([]string{"\u00e9"}); got != 2 {
-		t.Errorf("a two-byte rune = %d, documented as a byte length of 2", got)
-	}
-}
-
-func TestClampListCases(t *testing.T) {
-	cases := []struct {
-		name                                  string
-		cursor, top, visible, count           int
-		wantCursor, wantTop                   int
-	}{
-		{"empty list", 5, 3, 4, 0, 0, 0},
-		{"negative count", 5, 3, 4, -2, 0, 0},
-		{"negative cursor", -3, 0, 4, 10, 0, 0},
-		{"cursor past end", 99, 0, 4, 10, 9, 6},
-		{"cursor above window scrolls up", 2, 5, 4, 10, 2, 2},
-		{"cursor below window scrolls down", 8, 0, 4, 10, 8, 5},
-		{"cursor on last visible row", 3, 0, 4, 10, 3, 0},
-		{"cursor one past last visible row", 4, 0, 4, 10, 4, 1},
-		{"unbounded window keeps top", 8, 2, 0, 10, 8, 2},
-		{"negative window keeps top", 8, 2, -1, 10, 8, 2},
-		{"negative top corrected", 1, -4, 4, 10, 1, 0},
-		{"single item", 7, 7, 3, 1, 0, 0},
-	}
-	for _, tc := range cases {
-		c, top := style.ClampList(tc.cursor, tc.top, tc.visible, tc.count)
-		if c != tc.wantCursor || top != tc.wantTop {
-			t.Errorf("%s: ClampList(%d,%d,%d,%d) = (%d,%d), want (%d,%d)",
-				tc.name, tc.cursor, tc.top, tc.visible, tc.count, c, top, tc.wantCursor, tc.wantTop)
-		}
-	}
-}
-
-func TestClampListInvariants(t *testing.T) {
-	rapid.Check(t, func(rt *rapid.T) {
-		cursor := rapid.IntRange(-50, 150).Draw(rt, "cursor")
-		top := rapid.IntRange(-50, 150).Draw(rt, "top")
-		visible := rapid.IntRange(-3, 20).Draw(rt, "visible")
-		count := rapid.IntRange(-3, 120).Draw(rt, "count")
-
-		c, tp := style.ClampList(cursor, top, visible, count)
-
-		if count <= 0 {
-			if c != 0 || tp != 0 {
-				rt.Fatalf("empty list gave (%d,%d)", c, tp)
-			}
-			return
-		}
-		if c < 0 || c >= count {
-			rt.Fatalf("cursor %d outside [0,%d)", c, count)
-		}
-		if tp < 0 || tp > c {
-			rt.Fatalf("top %d not within [0,cursor=%d]", tp, c)
-		}
-		if visible > 0 && c >= tp+visible {
-			rt.Fatalf("cursor %d falls outside the window [%d,%d)", c, tp, tp+visible)
-		}
-		// Idempotent: clamping a clamped pair changes nothing.
-		c2, t2 := style.ClampList(c, tp, visible, count)
-		if c2 != c || t2 != tp {
-			rt.Fatalf("not idempotent: (%d,%d) -> (%d,%d)", c, tp, c2, t2)
 		}
 	})
 }

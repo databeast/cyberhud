@@ -33,12 +33,12 @@ func TestScanlineOnlyDuringThePass(t *testing.T) {
 
 func TestScanlineDownMovesDownWithTrailAbove(t *testing.T) {
 	cfg := ScanlineConfig{Bounds: image.Rect(0, 0, 40, 100), Thickness: 2, Trail: 10, Color: warm}
-	early := opaqueRows(Scanline(cfg, 0.3).Image.(*image.RGBA))
-	late := opaqueRows(Scanline(cfg, 0.6).Image.(*image.RGBA))
+	early := opaqueRows(Scanline(cfg, 0.3).Image)
+	late := opaqueRows(Scanline(cfg, 0.6).Image)
 	if len(early) != 2 || len(late) != 2 || late[0] <= early[0] {
 		t.Fatalf("head rows early %v late %v; want a 2px head moving down", early, late)
 	}
-	img := Scanline(cfg, 0.6).Image.(*image.RGBA)
+	img := Scanline(cfg, 0.6).Image
 	above, below := img.RGBAAt(0, late[0]-3).A, img.RGBAAt(0, late[1]+3).A
 	if above == 0 || above == 255 || below != 0 {
 		t.Fatalf("trail must glow behind (above) the head only: above %d below %d", above, below)
@@ -50,11 +50,11 @@ func TestScanlineDownMovesDownWithTrailAbove(t *testing.T) {
 
 func TestScanlineUpAndRight(t *testing.T) {
 	up := ScanlineConfig{Bounds: image.Rect(0, 0, 40, 100), Direction: Up, Color: warm}
-	if r := opaqueRows(Scanline(up, 0.2).Image.(*image.RGBA)); len(r) == 0 || r[0] < 50 {
+	if r := opaqueRows(Scanline(up, 0.2).Image); len(r) == 0 || r[0] < 50 {
 		t.Fatalf("Up sweep starts near the bottom, head rows %v", r)
 	}
 	right := ScanlineConfig{Bounds: image.Rect(0, 0, 100, 20), Direction: Right, Thickness: 1, Color: warm}
-	img := Scanline(right, 0.5).Image.(*image.RGBA)
+	img := Scanline(right, 0.5).Image
 	cols := 0
 	for x := 0; x < 100; x++ {
 		if img.RGBAAt(x, 10).A == 255 {
@@ -73,7 +73,7 @@ func TestScanlineUpAndRight(t *testing.T) {
 
 func TestScanlineDissolveIsBinary(t *testing.T) {
 	cfg := ScanlineConfig{Bounds: image.Rect(0, 0, 32, 64), Trail: 16, Color: warm, Dissolve: true}
-	img := Scanline(cfg, texteffect.Progress(0.5)).Image.(*image.RGBA)
+	img := Scanline(cfg, texteffect.Progress(0.5)).Image
 	for i := 3; i < len(img.Pix); i += 4 {
 		if a := img.Pix[i]; a != 0 && a != 255 {
 			t.Fatalf("dissolved trail has mid alpha %d", a)

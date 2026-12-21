@@ -10,6 +10,30 @@ Description: Display panel attached to this device
  Choose "none" to skip for now. The service stays stopped until you run
  "dpkg-reconfigure cyberhud" or create /etc/cyberhudd.json yourself.
 
+Template: cyberhud/boot-config
+Type: boolean
+Default: true
+Description: Add the ${panel} settings to the boot configuration?
+ The ${panel} panel only works once the Raspberry Pi boot configuration
+ (config.txt) has this setting:
+ .
+ ${lines}
+ .
+ If you accept, it is added at the end of config.txt under an [all]
+ section, and the previous config.txt is kept as a timestamped backup next
+ to it. The setting only takes effect at boot: the panel cannot operate
+ until the Raspberry Pi is rebooted.
+ .
+ If you decline, config.txt is not changed, and the panel will not work
+ until you add the setting yourself.
+
+Template: cyberhud/boot-config-reboot
+Type: note
+Description: Reboot required before the ${panel} panel can operate
+ The boot configuration (config.txt) now has the setting the ${panel}
+ panel needs, but the Raspberry Pi only reads it at boot. Until you reboot,
+ the panel stays dark and cyberhudd cannot use it.
+
 Template: cyberhud/web-enable
 Type: boolean
 Default: false

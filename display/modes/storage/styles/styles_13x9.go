@@ -8,31 +8,28 @@ import (
 // Storage style declarations for 13x9 panels (LED matrix).
 
 var ColorFast13x9Style = def{
-	name: "color-fast-13x9",
-	reqs: style.SurfaceRequirements{MinWidth: 13, MinHeight: 9, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast13x9, UsesRates: true},
+	id: style.ID{Cap: style.ColorFast, W: 13, H: 9},
+	p:  Params{BuildFn: buildColorFast13x9},
 }
 
-func buildColorFast13x9(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildColorFast13x9(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }
 
 var ColorFast13x9BarsStyle = def{
-	name: "color-fast-13x9-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 13, MinHeight: 9, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast13x9Bars},
+	id: style.ID{Cap: style.ColorFast, W: 13, H: 9, Sub: "bars"},
+	p:  Params{BuildFn: buildColorFast13x9Bars},
 }
 
-func buildColorFast13x9Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildColorFast13x9Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var ColorFast13x9FocusStyle = def{
-	name: "color-fast-13x9-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 13, MinHeight: 9, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast13x9Focus, UsesRates: true},
+	id: style.ID{Cap: style.ColorFast, W: 13, H: 9, Sub: "focus"},
+	p:  Params{BuildFn: buildColorFast13x9Focus},
 }
 
-func buildColorFast13x9Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildColorFast13x9Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }

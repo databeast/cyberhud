@@ -42,10 +42,15 @@ func TestShowCyclesThroughEverySlogan(t *testing.T) {
 func TestEntrancesAndExitsVary(t *testing.T) {
 	a := animator{}
 	o := showOpts("ONE", "TWO", "THREE")
-	a.begin(t0, 3, o.Policy.Order)
+	a.seq.Begin(t0)
+	a.keepOrder(3, o.Policy.Order)
+	length := func() time.Duration { return a.program(o.Slogans, o).length() }
 	prev := a.program(o.Slogans, o)
+	now := t0
 	for i := 0; i < 20; i++ {
-		a.next(3, o.Policy.Order)
+		// One program's length on is the next cycle, as frame advances it.
+		now = now.Add(length())
+		a.seq.Advance(now, length, func() { a.next(3, o.Policy.Order) })
 		pg := a.program(o.Slogans, o)
 		if pg.enter == prev.enter || pg.exit == prev.exit {
 			t.Fatalf("cycle %d repeats the previous entrance or exit", pg.cycle)

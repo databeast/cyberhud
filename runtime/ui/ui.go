@@ -1,12 +1,12 @@
-// Package ui provides both an interactive menu system for button-equipped
-// ST7789 displays and a passive status dashboard for display-only setups.
+// Package ui is the runtime's bridge between regions and their modes: the
+// region renderer that draws each region's active mode instance every frame,
+// the input dispatcher that turns gestures into mode actions, the mode sync
+// used for the shutdown takeover, and Display, which builds a panel's regions
+// and renderer together.
 package ui
 
 import (
 	"image/color"
-
-	"github.com/databeast/cyberhud/hardware/input"
-	"github.com/databeast/cyberhud/runtime/action"
 )
 
 // Colors used throughout the UI.
@@ -18,19 +18,3 @@ var (
 )
 
 const defaultRowHeight = 10
-
-// Action is a logical UI input independent of physical key wiring.
-// Re-exported from internal/action for API consistency.
-type Action = action.Action
-
-// Logical action constants (see internal/action for definitions).
-const (
-	ActionNone      = action.None
-	ActionUp        = action.Up
-	ActionDown      = action.Down
-	ActionPrimary   = action.Primary
-	ActionSecondary = action.Secondary
-)
-
-// InputMapper converts a raw input event into a logical action.
-type InputMapper func(input.Event) Action

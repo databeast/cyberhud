@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/storage/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
@@ -49,7 +50,7 @@ const (
 // barsPlan is a solved overview: which mounts are shown, in which form, at
 // which font, and the row solution that places them.
 type barsPlan struct {
-	mounts []source.MountUsage
+	mounts []source.MountView
 	form   barsForm
 	tier   tiercatalog.Tier
 	rank   int // position of tier in the candidate list; lower is larger
@@ -92,14 +93,14 @@ func (p barsPlan) blockChars() int {
 // mount where the width allows and two lines per mount where it does not.
 // Mounts arrive root first, then most-used first, so when not every mount
 // fits, the least-urgent ones are dropped.
-func buildBarsStyle(snapshot source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	if len(snapshot.Mounts) == 0 {
-		return style.ViewData{Items: []string{"no storage data"}}
+func buildBarsStyle(v source.View, ctx style.StyleContext, _ def) style.ViewData {
+	if len(v.Mounts) == 0 {
+		return modekit.Message(ctx, "no storage data")
 	}
 	bridge := ctx.Layout(barsPaddingPct)
-	pl, ok := solveBars(ctx, bridge, snapshot.Mounts)
+	pl, ok := solveBars(ctx, bridge, v.Mounts)
 	if !ok {
-		return placeBarOnly(ctx, bridge, snapshot.Mounts[0])
+		return placeBarOnly(ctx, bridge, v.Mounts[0])
 	}
 	return placeBars(ctx, bridge, pl)
 }
@@ -108,8 +109,8 @@ func buildBarsStyle(snapshot source.StorageSnapshot, pol source.Policy, ctx styl
 // font down to barsFloorTier, then fewer mounts, then smaller fonts. For each
 // mount count it takes whichever form fits the larger font, preferring the
 // inline form on a tie.
-func solveBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountUsage) (barsPlan, bool) {
-	tiers := tiersDown(ctx, barsMaxTier)
+func solveBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountView) (barsPlan, bool) {
+	tiers := modekit.TiersDown(ctx, barsMaxTier)
 	floor := len(tiers)
 	for i, t := range tiers {
 		if tierBelow(ctx, t, barsFloorTier) {
@@ -135,7 +136,7 @@ func solveBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []
 // fitBars returns the first tier, largest first, at which these mounts fit in
 // the given form: the widest row plus a minimum bar fits the width, and every
 // row fits the height.
-func fitBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountUsage, form barsForm, tiers []tiercatalog.Tier) (barsPlan, bool) {
+func fitBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountView, form barsForm, tiers []tiercatalog.Tier) (barsPlan, bool) {
 	pl := barsPlan{mounts: mounts, form: form, nameW: widestName(mounts)}
 	nRows := len(mounts) * pl.rowsPerMount()
 	for rank, tier := range tiers {
@@ -168,7 +169,8 @@ func placeBars(ctx style.StyleContext, bridge layout.LayoutCalculator, pl barsPl
 	isColor := isColorPanel(ctx)
 	bands := rowBandsFor(bridge, pl.result, nRows, pl.m.RowHeight())
 
-	ox, _ := bridge.ContentOrigin()
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 	barX0 := ox + pl.m.TextWidth(strings.Repeat("M", pl.barTextChars())) + barGutterChars*pl.m.Advance()
 	barX1 := ox + bridge.AvailableContentWidth()
 	barH := ctx.Entry(pl.tier).GlyphHeight
@@ -176,26 +178,13 @@ func placeBars(ctx style.StyleContext, bridge layout.LayoutCalculator, pl barsPl
 		barH = pl.m.RowHeight()
 	}
 
-	vd := style.ViewData{
-		Items:        make([]string, 0, nRows),
-		Colors:       make([]color.Color, 0, nRows),
-		Tiers:        make([]tiercatalog.Tier, 0, nRows),
-		LineOffsets:  make([]style.TTYX, 0, nRows),
-		OffsetY:      pl.result.OffsetY,
-		RowHeights:   pl.result.RowHeights,
-		Spacing:      pl.result.Spacing,
-		VisibleCount: pl.result.VisibleCount,
-		PaddingPct:   barsPaddingPct,
-	}
+	vd := style.ViewData{Text: solvedBlock(pl.result, barsPaddingPct)}
 	addRow := func(text string, col color.Color) {
-		vd.Items = append(vd.Items, text)
-		vd.Colors = append(vd.Colors, col)
-		vd.Tiers = append(vd.Tiers, pl.tier)
-		vd.LineOffsets = append(vd.LineOffsets, 0)
+		vd.Text.Rows = append(vd.Text.Rows, style.Row{Text: text, Font: pl.m, Height: rowHeightAt(pl.result, len(vd.Text.Rows), pl.m), Color: col})
 	}
 	for i, m := range pl.mounts {
 		fill := m.Percent()
-		col := usageColor(fill, isColor)
+		col := usageColor(m.Pressure, isColor)
 		if pl.form == formStacked {
 			addRow(mountName(m), col)
 			addRow(fmt.Sprintf("%*s", pctChars, pctText(fill)), col)
@@ -203,7 +192,7 @@ func placeBars(ctx style.StyleContext, bridge layout.LayoutCalculator, pl barsPl
 			addRow(fmt.Sprintf("%-*s %*s", pl.nameW, mountName(m), pctChars, pctText(fill)), col)
 		}
 
-		band := bands[len(vd.Items)-1] // the row holding the percentage
+		band := bands[len(vd.Text.Rows)-1] // the row holding the percentage
 		y := band.Min.Y + (band.Dy()-barH)/2
 		if bar := usageBar(image.Rect(barX0, y, barX1, y+barH), fill, col, isColor); bar != nil {
 			bar.Label = fmt.Sprintf("storage-bar-%d", i)
@@ -215,17 +204,33 @@ func placeBars(ctx style.StyleContext, bridge layout.LayoutCalculator, pl barsPl
 
 // placeBarOnly is the overview on a panel too small for any text: the first
 // mount's usage bar across the whole content area.
-func placeBarOnly(ctx style.StyleContext, bridge layout.LayoutCalculator, m source.MountUsage) style.ViewData {
+func placeBarOnly(ctx style.StyleContext, bridge layout.LayoutCalculator, m source.MountView) style.ViewData {
 	isColor := isColorPanel(ctx)
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	area := image.Rect(ox, oy, ox+bridge.AvailableContentWidth(), oy+bridge.AvailableContentHeight())
-	vd := style.ViewData{PaddingPct: barsPaddingPct}
-	if bar := usageBar(area, m.Percent(), usageColor(m.Percent(), isColor), isColor); bar != nil {
+	var vd style.ViewData
+	if bar := usageBar(area, m.Percent(), usageColor(m.Pressure, isColor), isColor); bar != nil {
 		bar.Label = "storage-bar-0"
 		vd.Sprites = append(vd.Sprites, *bar)
 	}
-	style.GuardEmptyItems(&vd)
+	modekit.GuardEmptyItems(&vd)
 	return vd
+}
+
+// solvedBlock is an empty text block carrying the row solver's geometry;
+// the caller appends the rows.
+func solvedBlock(res layout.RowsResult, paddingPct int) style.TextBlock {
+	return style.TextBlock{OffsetY: res.OffsetY, Spacing: res.Spacing, Visible: res.VisibleCount, PaddingPct: paddingPct}
+}
+
+// rowHeightAt is the solved height of row i, or m's row height when the
+// solver gave it none.
+func rowHeightAt(res layout.RowsResult, i int, m layout.Metrics) int {
+	if i < len(res.RowHeights) {
+		return res.RowHeights[i]
+	}
+	return m.RowHeight()
 }
 
 // rowBandsFor returns the world rectangle each of nRows solved rows is drawn
@@ -264,7 +269,7 @@ func usageBar(bounds image.Rectangle, fill float64, fg color.RGBA, isColor bool)
 func pctText(fill float64) string { return fmt.Sprintf("%d%%", int(fill*100+0.5)) }
 
 // widestName returns the longest mount name among mounts, in characters.
-func widestName(mounts []source.MountUsage) int {
+func widestName(mounts []source.MountView) int {
 	w := 0
 	for _, m := range mounts {
 		if n := len(mountName(m)); n > w {
@@ -276,7 +281,7 @@ func widestName(mounts []source.MountUsage) int {
 
 // mountName is how a filesystem is named on screen: its volume label when it
 // has one, otherwise its absolute mountpoint.
-func mountName(m source.MountUsage) string {
+func mountName(m source.MountView) string {
 	if m.Label != "" {
 		return m.Label
 	}
@@ -289,7 +294,7 @@ func tierBelow(ctx style.StyleContext, a, b tiercatalog.Tier) bool {
 	order := ctx.FontCatalog().Tiers()
 	rank := func(t tiercatalog.Tier) int {
 		for i, x := range order {
-			if x == tiercatalog.NormalizeTier(t) {
+			if x == t {
 				return i
 			}
 		}
@@ -298,28 +303,4 @@ func tierBelow(ctx style.StyleContext, a, b tiercatalog.Tier) bool {
 	return rank(a) < rank(b)
 }
 
-// tiersDown returns the catalog's tiers from ceiling down to the smallest,
-// skipping tiers that resolve to the same font as a larger one.
-func tiersDown(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.Tier {
-	all := ctx.FontCatalog().Tiers()
-	ceil := tiercatalog.NormalizeTier(ceiling)
-	var out []tiercatalog.Tier
-	seen := map[string]bool{}
-	started := false
-	for i := len(all) - 1; i >= 0; i-- {
-		t := tiercatalog.NormalizeTier(all[i])
-		if t == ceil {
-			started = true
-		}
-		if !started {
-			continue
-		}
-		id := ctx.Entry(t).FontID
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
-		out = append(out, t)
-	}
-	return out
-}
+

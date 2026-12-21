@@ -8,7 +8,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// HexCrack is a wall of churning hex with a password being brute-forced in a
+// Scene is the hexcrack scene, a wall of churning hex with a password being brute-forced in a
 // window over it, ending in the flash of ACCESS GRANTED.
 var Scene = kit.Scene{
 	ID: "hexcrack",
@@ -51,12 +51,12 @@ func drawHexCrack(c *kit.Canvas) {
 	}
 
 	inner := box.Inset(max(2, c.U*3))
-	title := kit.TypeAtMost(max(8, bh/9))
+	title := c.TypeAtMost(max(8, bh/9))
 	kit.Text(c.Fore, title, words.title, inner.Min.X, inner.Min.Y, pal.Mid)
 
 	solved := kit.Span(c.P, 0.1, grantedAt-0.02)
 	pw := texteffect.Decrypt(words.password, texteffect.Progress(solved), c.Seed)
-	big := kit.TypeForCols(len(words.password), inner.Dx(), max(8, bh*28/100))
+	big := c.TypeForCols(len(words.password), inner.Dx(), max(8, bh*28/100))
 	col := pal.Hi
 	if granted {
 		col = pal.Accent
@@ -76,7 +76,7 @@ func drawHexCrack(c *kit.Canvas) {
 	kit.Text(c.Fore, title, fmt.Sprintf("%s 0x%s", words.attempt, kit.Hex(tries, 8)), inner.Min.X, barY+barH+max(2, bh/16), pal.Mid)
 
 	if granted {
-		g := kit.TypeForCols(len(words.verdict), c.W*90/100, max(8, c.H*10/100))
+		g := c.TypeForCols(len(words.verdict), c.W*90/100, max(8, c.H*10/100))
 		y := box.Max.Y + max(3, c.H/20)
 		if kit.Blink(c.T, 0.5) || c.P > grantedAt+0.06 {
 			kit.TextC(c.Fore, g, words.verdict, c.W/2, y, pal.Accent)
@@ -101,7 +101,7 @@ func drawHexWall(c *kit.Canvas) {
 		}
 		return
 	}
-	t := kit.TypeAtMost(max(8, c.H/24))
+	t := c.TypeAtMost(max(8, c.H/24))
 	cellW := t.Adv() * 3
 	rowH := t.H() + max(1, t.H()/4)
 	for row := 0; row*rowH < c.H; row++ {

@@ -1,43 +1,36 @@
 package progressbar
 
 import (
-	"image"
 	"time"
 
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// progressbarWidget is the internal struct implementing Renderable, Described,
-// Configurable, and Animated for the progressbar widget.
-type progressbarWidget struct {
+// Widget is the internal struct implementing Renderable, Informer
+// and Animated for the progressbar widget.
+type Widget struct {
 	cfg   Config
 	opts  widgets.OptionSet
 	cache widgets.RenderCache[Config, widgets.Sprite]
 }
 
 // New creates a progressbar widget instance satisfying widgets.Renderable.
-// The returned value also implements widgets.Described, widgets.Configurable,
+// The returned value also implements widgets.Informer,
 // and widgets.Animated.
-// When WithCaching is provided, the render path is wrapped in a render cache.
-// When WithLabel is provided, the sprite label is overridden.
-func New(cfg Config, opts ...widgets.Option) widgets.Renderable {
-	optSet := widgets.ApplyOptions(opts...)
-
-	w := &progressbarWidget{
+// The render path is wrapped in a render cache, so an unchanged config reuses
+// its sprite. When WithLabel is provided, the sprite label is overridden.
+func New(cfg Config, opts ...widgets.Option) *Widget {
+	w := &Widget{
 		cfg:  cfg,
-		opts: optSet,
+		opts: widgets.ApplyOptions(opts...),
 	}
-
-	if optSet.CachingEnabled {
-		w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
-	}
-
+	w.cache = widgets.NewRenderCache[Config, widgets.Sprite](w.renderSprite, sign)
 	return w
 }
 
 // RenderFrame executes the progressbar render logic and returns a positioned
 // Sprite, or nil if the widget cannot render (invalid bounds).
-func (w *progressbarWidget) RenderFrame() *widgets.Sprite {
+func (w *Widget) RenderFrame() *widgets.Sprite {
 	if w.cache != nil {
 		return w.cache.Render(w.cfg)
 	}
@@ -45,7 +38,7 @@ func (w *progressbarWidget) RenderFrame() *widgets.Sprite {
 }
 
 // renderSprite performs the actual rendering, producing a *widgets.Sprite.
-func (w *progressbarWidget) renderSprite(cfg Config) *widgets.Sprite {
+func (w *Widget) renderSprite(cfg Config) *widgets.Sprite {
 	sprite := Render(cfg)
 	if sprite == nil {
 		return nil
@@ -60,36 +53,17 @@ func (w *progressbarWidget) renderSprite(cfg Config) *widgets.Sprite {
 }
 
 // Tick advances animation state. Implements widgets.Animated.
-func (w *progressbarWidget) Tick(elapsed time.Duration) {
+func (w *Widget) Tick(elapsed time.Duration) {
 	if w.cfg.Animation.Type == NoAnimation {
 		return
 	}
 	w.cfg.animElapsed += elapsed
 }
 
-// Describe returns the widget's Descriptor for registry and suppression evaluation.
-func (w *progressbarWidget) Describe() widgets.Descriptor {
-	return widgets.Descriptor{
-		Name:         "progressbar",
-		MinWidth:     1,
-		MinHeight:    1,
-		Capabilities: []string{},
-	}
-}
+// SlowSafe implements widgets.Informer: the widget animates, so it is not safe on a slow panel.
+func (w *Widget) SlowSafe() bool { return false }
 
-// Configure updates the widget's configuration for the next RenderFrame call.
-// Accepts a Config value; panics on type mismatch (programming error).
-func (w *progressbarWidget) Configure(cfg interface{}) {
-	w.cfg = cfg.(Config)
-}
-
-// init registers the progressbar widget type in the global widget registry.
-func init() {
-	widgets.Register("progressbar", func() widgets.Described {
-		return &progressbarWidget{
-			cfg: Config{
-				Bounds: image.Rect(0, 0, 10, 10),
-			},
-		}
-	})
+// SetConfig replaces the widget's parameters between frames.
+func (w *Widget) SetConfig(cfg Config) {
+	w.cfg = cfg
 }

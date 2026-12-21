@@ -8,35 +8,29 @@ import (
 // Variant set: skeleton (adaptiveBuild) + default, compact.
 
 var GrayscaleSlow176x264Style = def{
-	name: "grayscale-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264},
 }
 
 var GrayscaleSlow176x264DefaultStyle = def{
-	name: "grayscale-slow-176x264-default",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildDefaultStyle},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264, Sub: "default"},
+	p:  Params{BuildFn: buildDefaultStyle},
 }
 
 var GrayscaleSlow176x264CompactStyle = def{
-	name: "grayscale-slow-176x264-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }
 
 var ColorSlow176x264Style = def{
-	name: "color-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264},
 }
 
 var ColorSlow176x264DefaultStyle = def{
-	name: "color-slow-176x264-default",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildDefaultStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264, Sub: "default"},
+	p:  Params{BuildFn: buildDefaultStyle},
 }
 
 var ColorSlow176x264CompactStyle = def{
-	name: "color-slow-176x264-compact",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildCompactStyle},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264, Sub: "compact"},
+	p:  Params{BuildFn: buildCompactStyle},
 }

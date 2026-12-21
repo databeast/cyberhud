@@ -13,9 +13,9 @@
 //
 // Promise (verbatim from catalog registration in mode.go init):
 //
-//	Name:        "Dashboard"
-//	Description: "Glanceable liveness panel showing hostname, uptime heartbeat,
-//	             IP, WiFi, version, and panel name."
+//	Title:   "Dashboard"
+//	Summary: "Glanceable liveness panel showing hostname, uptime heartbeat,
+//	             IP, WiFi, version, and overall health."
 //
 // Class: informational
 //
@@ -52,9 +52,6 @@
 //   - Landscape short (e.g. 160x80, 212x104): height is the binding constraint;
 //     prioritize rows by importance.
 //
-// Known promise drift (finding, not yet resolved):
-//   - The catalog Description promises "panel name", but DashboardContent
-//     carries no panel-name field; it carries Health instead. Either the
-//     Description or the content model is stale. Treat a missing panel name as
-//     expected until this is reconciled.
+// Not shown:
+//   - A panel name. DashboardContent carries Health, not a panel name.
 package dashboard

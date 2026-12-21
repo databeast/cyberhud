@@ -8,17 +8,12 @@ import (
 
 // MonoFast128x64Style renders the ZMQ message feed on a 128x64 mono-fast panel.
 var MonoFast128x64Style = def{
-	name: "mono-fast-128x64",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   128,
-		MinHeight:  64,
-		Capability: style.MonoFast,
-	},
-	p: Params{BuildFn: buildMonoFast128x64},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 64},
+	p:  Params{BuildFn: buildMonoFast128x64},
 }
 
-func buildMonoFast128x64(snap content.ZMQData, pol content.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildItemsOnly(snap, pol, ctx, itemsConfig{
+func buildMonoFast128x64(snap content.ZMQData, ctx style.StyleContext, _ def) style.ViewData {
+	return buildItemsOnly(snap, ctx, itemsConfig{
 		tier:       tiercatalog.TierSmall,
 		paddingPct: 0,
 	})

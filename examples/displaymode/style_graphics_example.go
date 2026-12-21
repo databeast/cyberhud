@@ -5,9 +5,10 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
@@ -27,44 +28,41 @@ import (
 // A ViewData is rendered through TWO SEPARATE, INDEPENDENT coordinate systems,
 // and the classic mistake is trying to make them line up with each other:
 //
-//  1. The TTY / ROW TEXT plane — ViewData.Items. The RENDERER owns vertical
-//     placement here. It flows the item strings top-to-bottom using ITS OWN row
-//     height (the surface font's metrics, or the hints in ViewData.RowHeights /
-//     Tiers), applies ViewData.OffsetY, and picks a per-row font itself when no
-//     Tiers/FontIDs are given. The style does NOT control the pixel Y of any
-//     row. Think of it as a terminal: you hand it lines of text, not
-//     coordinates.
+//  1. The TTY / ROW TEXT plane — ViewData.Text. The rows are placed in the
+//     TTY block: each row's X, height and font, and the block's OffsetY, are
+//     the solution ctx.LayoutRows returns, and the renderer draws exactly that.
+//     A row with no font of its own is fitted by the renderer. Think of it as
+//     a terminal: you hand it solved lines of text, not panel pixels.
 //
 //  2. The PIXEL-ANCHORED SPRITE plane — ViewData.Sprites. These are drawn at the
 //     absolute panel pixel coordinates the style sets, verbatim. The style owns
 //     every coordinate.
 //
-// THE TRAP: emitting a caption as an Items row AND a bar as a Sprite, then
+// THE TRAP: emitting a caption as a text row AND a bar as a Sprite, then
 // expecting row N of the text to sit at the same Y as a sprite you placed at
 // "origin + N * rowHeight". Those two only coincide if the row height you
 // assumed equals the one the renderer actually used — and they often do not.
-// On panels that report no glyph metrics (e.g. the PNG snapshot panel), a
-// style's LayoutBridge falls back to small default metrics (~6x10) while the
-// renderer draws the text at the font catalog's real, larger size. The text
-// then spreads by one measure and the sprites bunch by another, and the view
-// desyncs into an unreadable clump. No amount of tweaking RowHeights/Tiers
-// fixes it, because it is a PLANE-CATEGORY mismatch, not an arithmetic error.
+// If the sprites are placed with a hand-assumed row height while the renderer
+// draws the text at the font catalog's real size, the text spreads by one
+// measure and the sprites bunch by another, and the view desyncs into an
+// unreadable clump. No amount of tweaking row heights or fonts fixes it,
+// because it is a PLANE-CATEGORY mismatch, not an arithmetic error.
 //
 // THE RULE: either tie the sprites to the row solution, or leave the row plane
 // alone. Two correct ways:
 //
-//   - Solve the rows with LayoutRows, return the whole solution in ViewData
-//     (RowHeights, Spacing, OffsetY, ...), and place each sprite in the band
-//     the renderer will draw its row in: block origin bridge.TTYToPixel(x,
-//     result.OffsetY), stepping by RowHeights[i] + Spacing. The canonical
-//     example does this (display/modes/systemd/styles/ladder.go, rowBands).
+//   - Solve the rows with ctx.LayoutRows, return the TextBlock in ViewData.Text,
+//     and place each sprite in the band the renderer will draw its row in:
+//     block origin bridge.TTYToPixel(x, block.OffsetY), stepping by
+//     block.Rows[i].Height + block.Spacing. The canonical example does this
+//     (display/modes/systemd/styles/ladder.go, rowBands).
 //   - Commit ENTIRELY to the pixel plane: render the labels as sprites too,
-//     with the textlabel widget, and leave ViewData.Items empty so the row
+//     with the textlabel widget, and leave ViewData.Text empty so the row
 //     plane is never engaged. This style does that.
 //
 // Two supporting rules this style also demonstrates:
 //   - Get the real font face (ctx.Face) and metrics (ctx.Entry) for the tier;
-//     do not trust LayoutBridge glyph metrics when the panel reports none.
+//     measure with the face you will draw with, never with assumed metrics.
 //   - The font's row height is fixed and does NOT scale with panel size. To
 //     FILL a panel with N rows, distribute by availableHeight/N (a per-row
 //     pitch), not by the font's row height — otherwise N small rows float as a
@@ -74,36 +72,34 @@ import (
 // fill the panel) using only the pixel-anchored sprite plane, with no shared
 // engine. Snapshot in this template is empty, so the values below are
 // illustrative demo data; a real mode would read them from its Snapshot.
-func loadWallBuild(snapshot Snapshot, pol Policy, ctx style.StyleContext) style.ViewData {
+func loadWallBuild(snapshot Snapshot, ctx style.StyleContext) style.ViewData {
 	// Illustrative demo values (a real mode reads these from its Snapshot).
 	values := []float64{0.62, 0.18, 0.91, 0.07}
 
 	bridge := layout.NewLayoutBridge(ctx.Hints(), layout.BridgeConfig{})
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	width := bridge.AvailableContentWidth()
 	availH := bridge.AvailableContentHeight()
 
 	// Degenerate panel: no room for graphics. Fall back to the TTY plane with a
 	// single text row so the view still produces renderable output. (This is the
-	// one place a graphics view legitimately uses Items.)
+	// one place a graphics view legitimately uses the text plane.)
 	if width < 8 || availH < 8 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	// Real font face + metrics the labels draw with — NOT the bridge defaults,
 	// which are wrong on panels that report no glyph metrics.
-	face := ctx.Face("", tiercatalog.TierNormal)
+	face := textsprite.Face(ctx.Catalog(), "", tiercatalog.TierNormal)
 	// Measure with the font this style draws (TierNormal). ctx.Metrics binds the
 	// advance/height to the exact face the renderer resolves the tier to, so
 	// layout and drawing cannot disagree. Never measure with the bare bridge.
 	m := ctx.Metrics(tiercatalog.TierNormal)
 	rowH := m.RowHeight()
 	glyphAdvance := m.Advance()
-	if rowH < 1 {
-		rowH = textlayout.RowHeight
-	}
-	if glyphAdvance < 1 {
-		glyphAdvance = textlayout.GlyphAdvance
+	if rowH < 1 || glyphAdvance < 1 {
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	n := len(values)
@@ -113,9 +109,9 @@ func loadWallBuild(snapshot Snapshot, pol Policy, ctx style.StyleContext) style.
 	}
 	if n < 1 {
 		// Too small for the graphical view: fall back to the TTY plane with a
-		// single text row. (This is the one place Items is used — when there is
-		// no room for graphics at all.)
-		return style.ViewData{Items: []string{"(too small)"}}
+		// single text row. (This is the one place text rows are used — when there
+		// is no room for graphics at all.)
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	// Distribute rows across the FULL height so the view fills the panel.
@@ -138,14 +134,14 @@ func loadWallBuild(snapshot Snapshot, pol Policy, ctx style.StyleContext) style.
 		barH = 2
 	}
 
-	var vd style.ViewData // Items deliberately left empty — pixel plane only.
+	var vd style.ViewData // Text.Rows deliberately left empty — pixel plane only.
 
 	for i := 0; i < n; i++ {
 		slotTop := baseY + i*rowPitch
 		load := values[i]
 		fg := demoLoadColor(load)
 
-		// Label as a SPRITE (textlabel), not an Items row — so it shares the
+		// Label as a SPRITE (textlabel), not a text row — so it shares the
 		// bar's coordinate system.
 		labelTop := slotTop + (rowPitch-rowH)/2
 		if lbl := textlabel.Render(textlabel.Config{

@@ -22,11 +22,6 @@ type PagerSnapshot struct {
 	// not re-slice, re-truncate, or re-order them.
 	Lines []string
 
-	// Policy is the current pager configuration, carried so styles can read
-	// presentation-affecting fields (e.g. border intent) without a package-level
-	// lookup.
-	Policy Policy
-
 	// IsSlow selects the render strategy this frame was resolved for:
 	//   false → smooth-scroll frame (row plane, uses OffsetY)
 	//   true  → page-transition frame (sprite plane, uses Phase/Fade)

@@ -59,11 +59,7 @@ The codes are saved with `freeze policy`, along with the options below. They hol
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `style` | string | Visual presentation style. | | Resolution-specific style names |
-| `dwell_ms` | int | Milliseconds each code stays up before the next. Slow panels never go below 30000. | 8000 | |
-| `ec_level` | string | Error correction: higher survives more damage but draws smaller modules. | medium | low, medium, quartile, high |
+--8<-- "_generated/options/qrcode.md"
 
 ## CLI Examples
 
@@ -108,6 +104,15 @@ The mode has a style for every panel size in each of the six capability classes.
 | MonoFast, GrayscaleFast, ColorFast | Changes code every `dwell_ms`. |
 
 A small panel draws the code at one pixel per module, which a phone reads only at a short distance. A longer payload or a higher `ec_level` makes the code denser, and so smaller on the same panel. On a 128x32 strip a short payload fits, and a WiFi join or a vCard does not scan reliably.
+
+## Actions
+
+The QR code mode advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
+
+| Action | Action ID | Effect |
+|--------|-----------|--------|
+| Next code | `next_code` | Show the next code and restart its dwell |
+| Previous code | `prev_code` | Show the previous code and restart its dwell |
 
 ## Related Pages
 

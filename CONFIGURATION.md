@@ -12,7 +12,7 @@ Create a JSON config at `/etc/cyberhudd.json` and run:
 sudo ./cyberhudd -config /etc/cyberhudd.json
 ```
 
-Any CLI flag overrides the config file value. Specify a panel with `display.panel` or `-panel`; there is no default, even in headless mode.
+Any CLI flag overrides the config file value. Specify a panel with `display.panel` or `-panel`; there is no default. Without a panel the daemon runs with no display.
 
 ## Common Configurations
 
@@ -42,8 +42,7 @@ Supported GPIO overrides:
 - `rst` – Reset pin
 - `bl` – Backlight pin (`"none"` to disable)
 - `busy` – E-ink busy pin (e-ink displays only)
-- `input_key1`, `input_key2`, `input_key3` – Button pins
-- `input_up`, `input_down`, `input_left`, `input_right`, `input_press` – Joystick pins
+- `inputs` – an object that overrides or adds input pins by input ID, for example `{"UP": "GPIO21", "BUT1": "GPIO5"}` (the config form of the `-inputs` flag)
 
 ### Headless Mode (Testing/CI)
 
@@ -99,7 +98,7 @@ Supported values: `1s`, `500ms`, `100ms`, etc. (Go duration format)
 
 ## Complete Schema
 
-Here's the full configuration structure. The panel must be specified here or via `-panel`; other fields are optional. Field names use the exact JSON keys from the Go struct tags in `internal/cyberhudd/config.go`.
+Here's the full configuration structure. A panel must be specified here or via `-panel` for the daemon to drive a display; other fields are optional. Field names use the exact JSON keys from the Go struct tags in `internal/cyberhudd/config.go`.
 
 ```json
 {
@@ -107,12 +106,15 @@ Here's the full configuration structure. The panel must be specified here or via
   "i2c": "/dev/i2c-1",
   "scan": "2s",
   "policies": {},
+  "input": {},
+  "bindings": {},
   "display": {
     "panel": "waveshare-1.3hat",
     "disabled": false,
     "disable_input": false,
     "ppi": 0,
     "orientation": {},
+    "layout": {},
     "rotate": false,
     "width": 0,
     "height": 0,
@@ -123,14 +125,7 @@ Here's the full configuration structure. The panel must be specified here or via
     "rst": "",
     "bl": "",
     "busy": "",
-    "input_key1": "",
-    "input_key2": "",
-    "input_key3": "",
-    "input_up": "",
-    "input_down": "",
-    "input_left": "",
-    "input_right": "",
-    "input_press": ""
+    "inputs": {}
   }
 }
 ```
@@ -223,7 +218,7 @@ cyberhudctl display ticker font_tier=large accent=green
 Response:
 
 ```
-OK ticker style= font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=green show_glow=false border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
+OK ticker font=auto font_tier=large line_mode=truncate direction=vertical auto_scroll_ms=0 accent=green show_glow=false border=auto border_layer=auto border_theme=auto border_color=auto border_gradient=auto border_glow=auto border_inner=auto border_accents=auto border_notches=auto border_animation=auto wallpaper=auto wallpaper_color=auto wallpaper_intensity=auto wallpaper_gradient=auto wallpaper_gradient_style=auto wallpaper_angle=auto wallpaper_animate=auto
 ```
 
 Every mode also accepts the shared `border_*` and `wallpaper_*` keys; see [Border Frame](ghpages/docs/configuration/border-frame.md) and [Wallpaper](ghpages/docs/configuration/wallpaper.md).

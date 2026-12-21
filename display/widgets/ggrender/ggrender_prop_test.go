@@ -105,8 +105,8 @@ func TestToResultFieldFidelity(t *testing.T) {
 			t.Fatal("NewCanvas(64,64) returned nil")
 		}
 		result := c.ToResult(pos, label)
-		if result.Position != pos {
-			t.Fatalf("position %v != expected %v", result.Position, pos)
+		if result.Place.Rect.Min != pos {
+			t.Fatalf("position %v != expected %v", result.Place.Rect.Min, pos)
 		}
 		if result.Label != label {
 			t.Fatalf("label %q != expected %q", result.Label, label)

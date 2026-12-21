@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Shell guard",
+      "trigger": "PreToolUse",
+      "timeout": 10,
+      "description": "Blocks shell calls that break the workspace shell rule: background processes, compound/redirected commands, cd, sleep, multi-line perl rewrites, and a go build/test/vet while another is running.",
+      "matcher": "execute_bash|control_bash_process",
+      "action": {
+        "type": "command",
+        "command": "python3 /mnt/h/Code/cyberhud/.kiro/hooks/shell_guard.py"
+      }
+    }
+  ]
+}

@@ -8,31 +8,28 @@ import (
 // CPU style declarations for 168x144 panels (landscape).
 
 var MonoFast168x144Style = def{
-	name: "mono-fast-168x144",
-	reqs: style.SurfaceRequirements{MinWidth: 168, MinHeight: 144, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast168x144},
+	id: style.ID{Cap: style.MonoFast, W: 168, H: 144},
+	p:  Params{BuildFn: buildMonoFast168x144},
 }
 
-func buildMonoFast168x144(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return defaultBuild(snap, pol, ctx, d.p)
+func buildMonoFast168x144(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return defaultBuild(snap, ctx, d.p)
 }
 
 var MonoFast168x144CoresBarsStyle = def{
-	name: "mono-fast-168x144-cores-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 168, MinHeight: 144, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast168x144CoresBars},
+	id: style.ID{Cap: style.MonoFast, W: 168, H: 144, Sub: "cores-bars"},
+	p:  Params{BuildFn: buildMonoFast168x144CoresBars},
 }
 
-func buildMonoFast168x144CoresBars(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return coresBarsBuild(snap, pol, ctx, d.p)
+func buildMonoFast168x144CoresBars(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return coresBarsBuild(snap, ctx, d.p)
 }
 
 var MonoFast168x144CombinedGaugeStyle = def{
-	name: "mono-fast-168x144-combined-gauge",
-	reqs: style.SurfaceRequirements{MinWidth: 168, MinHeight: 144, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast168x144CombinedGauge},
+	id: style.ID{Cap: style.MonoFast, W: 168, H: 144, Sub: "combined-gauge"},
+	p:  Params{BuildFn: buildMonoFast168x144CombinedGauge},
 }
 
-func buildMonoFast168x144CombinedGauge(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return combinedGaugeBuild(snap, pol, ctx, d.p)
+func buildMonoFast168x144CombinedGauge(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	return combinedGaugeBuild(snap, ctx, d.p)
 }

@@ -13,10 +13,6 @@ import (
 func TestModePageTemplate(t *testing.T) {
 	projectRoot := filepath.Join("..", "..")
 
-	// Discover all registered modes from source.
-	registeredModes := discoverRegisteredModes(t, projectRoot)
-	t.Logf("discovered %d registered modes", len(registeredModes))
-
 	// Required sections for standard (non-attract) mode pages.
 	standardRequired := []string{
 		"Quick Start",
@@ -30,22 +26,9 @@ func TestModePageTemplate(t *testing.T) {
 		"Panel Compatibility",
 	}
 
-	// Modes whose documentation pages haven't been updated to the new
-	// template yet. They are excluded from the template conformance check
-	// until their pages are reworked.
-	templateExclusions := map[string]bool{}
-
-	for modeID := range registeredModes {
-		// Skip modes excluded from template enforcement.
-		if utilityModeExclusions[modeID] && modeID != "testfonts" && modeID != "testicons" && modeID != "testwidgets" && modeID != "testpattern" {
-			continue
-		}
-		if templateExclusions[modeID] {
-			t.Logf("skipping %q (template exclusion — page not yet updated)", modeID)
-			continue
-		}
-
-		docFile := filepath.Join(projectRoot, "ghpages", "docs", "display-modes", modeDocPagePath(modeID))
+	for _, m := range userModes() {
+		modeID := m.ID
+		docFile := filepath.Join(projectRoot, "ghpages", "docs", "display-modes", m.DocSlug()+".md")
 		headings := extractHeadings(docFile)
 
 		if headings == nil {

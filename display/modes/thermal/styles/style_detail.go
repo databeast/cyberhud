@@ -13,16 +13,8 @@ import (
 
 // buildDetailStyle renders a focused view of the hottest zone with label, temp, min/max, sparkline, and trip points.
 // It is the shared BuildFn used by per-resolution styles that want the detail layout.
-func buildDetailStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
-	}
-	result := buildDetail(snapshot, pol, ctx)
-	// Guard: ensure Items is never empty (renderer requires at least one row).
-	if len(result.Items) == 0 || allEmptyItems(result.Items) {
-		result.Items = []string{"thermal"}
-	}
-	return result
+func buildDetailStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return guarded(ctx, v, buildDetail)
 }
 
 // buildDetail renders the "detail" style: a focused view of the hottest zone
@@ -34,48 +26,47 @@ func buildDetailStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx st
 //   - blank rows holding the history sparkline: two on panels at least 128px
 //     tall, one below that, none under 64px
 //   - one row per trip point
-func buildDetail(snap source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func buildDetail(v source.View, ctx style.StyleContext) style.ViewData {
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
 
-	isColor := pol.FGColor != "none"
+	isColor := v.FGColor != "none"
 	nativeFG := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 
-	ox, _ := bridge.ContentOrigin()
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 	width := bridge.AvailableContentWidth()
 	height := bridge.AvailableContentHeight()
 
-	primary := snap.Zones[0]
-	for _, z := range snap.Zones[1:] {
+	primary := v.Zones[0]
+	for _, z := range v.Zones[1:] {
 		if z.TempC > primary.TempC || (z.TempC == primary.TempC && z.ZoneID < primary.ZoneID) {
 			primary = z
 		}
 	}
 
-	ec := effectiveCritical(primary, float64(pol.CritThreshold))
-	sev := severity(primary.TempC, float64(pol.WarnThreshold), ec)
+	ec := effectiveCritical(primary, float64(v.CritThreshold))
+	sev := severity(primary.TempC, float64(v.WarnThreshold), ec)
 
-	labelColor := resolveAccentForLabel(pol.FGColor, isColor, sev, nativeFG)
-	tempColor := resolveAccentForTemp(pol.FGColor, isColor, sev, nativeFG)
-	sparkFG := resolveAccentForBar(pol.FGColor, isColor, sev, nativeFG)
+	labelColor := resolveAccentForLabel(v.FGColor, isColor, sev, nativeFG)
+	tempColor := resolveAccentForTemp(v.FGColor, isColor, sev, nativeFG)
+	sparkFG := resolveAccentForBar(v.FGColor, isColor, sev, nativeFG)
 
 	history := source.GetHistory(primary.ZoneID)
 	minTemp, maxTemp := computeMinMax(history)
 
-	vd := style.ViewData{PaddingPct: 5}
+	var vd style.ViewData
+	var ln lines
 
-	vd.Items = append(vd.Items, primary.Label)
-	vd.Colors = append(vd.Colors, labelColor)
+	ln.add(primary.Label, labelColor)
 
-	tempStr := formatTemp(primary.TempC, pol.Unit)
+	tempStr := formatTemp(primary.TempC, v.Unit)
 	if sev == 2 {
 		tempStr += blinkIndicator
 	}
-	vd.Items = append(vd.Items, tempStr)
-	vd.Colors = append(vd.Colors, tempColor)
+	ln.add(tempStr, tempColor)
 
-	vd.Items = append(vd.Items, fmt.Sprintf("Lo:%s Hi:%s", formatTemp(minTemp, pol.Unit), formatTemp(maxTemp, pol.Unit)))
-	vd.Colors = append(vd.Colors, tempColor)
+	ln.add(fmt.Sprintf("Lo:%s Hi:%s", formatTemp(minTemp, v.Unit), formatTemp(maxTemp, v.Unit)), tempColor)
 
 	sparkRows := 0
 	switch {
@@ -84,23 +75,21 @@ func buildDetail(snap source.ThermalSnapshot, pol source.Policy, ctx style.Style
 	case height >= 64:
 		sparkRows = 1
 	}
-	sparkRow := len(vd.Items)
+	sparkRow := len(ln.text)
 	for i := 0; i < sparkRows; i++ {
-		vd.Items = append(vd.Items, "") // sparkline slot
-		vd.Colors = append(vd.Colors, tempColor)
+		ln.add("", tempColor) // sparkline slot
 	}
 	if sparkRows > 0 {
 		for _, tp := range primary.TripPoints {
-			vd.Items = append(vd.Items, fmt.Sprintf("%s: %s", tp.Type, formatTemp(tp.TempC, pol.Unit)))
-			vd.Colors = append(vd.Colors, tempColor)
+			ln.add(fmt.Sprintf("%s: %s", tp.Type, formatTemp(tp.TempC, v.Unit)), tempColor)
 		}
 	}
 
-	block := fitTextBlock(ctx, bridge, vd.Items, 0, tiercatalog.TierHuge, blockCentered)
-	block.apply(&vd)
+	block := fitTextBlock(ctx, bridge, ln.text, 0, tiercatalog.TierHuge, blockCentered)
+	rows := block.emit(&vd, ln)
 
 	// Draw the sparkline over however many of its slot rows survived the fit.
-	shown := len(vd.Items) - sparkRow
+	shown := rows - sparkRow
 	if shown > sparkRows {
 		shown = sparkRows
 	}

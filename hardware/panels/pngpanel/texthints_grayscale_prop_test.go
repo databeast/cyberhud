@@ -4,15 +4,12 @@ import (
 	"os"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/surface/textlayout"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 	"pgregory.net/rapid"
 )
 
-// This test encodes the EXPECTED (correct) behavior: a PNGPanel constructed with
-// ColorModeGrayscale should return CapGrayscaleFast (3) from TextHints().Capability.
-//
-// On UNFIXED code this test will FAIL because the else branch returns CapColorFast (5)
-// for both full-color and grayscale modes. Failure confirms the bug exists.
+// A PNGPanel constructed with ColorModeGrayscale returns GrayscaleFast from
+// TextHints().Capability, not the full-color capability.
 
 func TestProperty_GrayscaleCapability_BugCondition(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
@@ -30,11 +27,10 @@ func TestProperty_GrayscaleCapability_BugCondition(t *testing.T) {
 
 		hints := panel.TextHints()
 
-		// Assert expected behavior: grayscale panels should advertise CapGrayscaleFast (3).
-		// Bug condition: on unfixed code, this returns CapColorFast (5) instead.
-		if hints.Capability != textlayout.CapGrayscaleFast {
+		// Grayscale panels advertise GrayscaleFast.
+		if hints.Capability != panelcap.GrayscaleFast {
 			t.Fatalf("TextHints().Capability = %d (CapColorFast), want %d (CapGrayscaleFast) for grayscale panel with dimensions (%d, %d)",
-				hints.Capability, textlayout.CapGrayscaleFast, width, height)
+				hints.Capability, panelcap.GrayscaleFast, width, height)
 		}
 	})
 }

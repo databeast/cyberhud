@@ -2,9 +2,9 @@ package cmdutil
 
 import (
 	"fmt"
-	"sort"
-	"strconv"
 	"strings"
+
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
 // KeyValidator validates a string value for a command option key.
@@ -64,15 +64,40 @@ type CmdHandler struct {
 	// key=value pairs have passed validation.
 	Apply func(key, value string)
 	// PostApply is an optional hook called after all key=value pairs have been
-	// applied successfully. It receives the list of applied key names and returns
-	// additional response lines to append (e.g., fitness notes). May be nil.
-	PostApply func(appliedKeys []string) []string
+	// applied successfully. It receives the applied key names and the
+	// command's context, and returns additional response lines to append
+	// (e.g., fitness notes). May be nil.
+	PostApply func(appliedKeys []string, ctx CommandContext) []string
+	// Check, when set, runs after every pair has passed its own validator and
+	// before any is applied, with the handler's own pairs (universal keys
+	// excluded). A non-empty result rejects the whole command as its ERR
+	// reason, for rules that span keys.
+	Check func(pairs []KeyValue) string
 }
 
-// Handle processes a set of arguments and returns the command response string.
-// If args is empty, it returns the current state query. Otherwise it parses
-// key=value pairs, validates them, and applies atomically.
+// KeyValue is one key=value argument of a command.
+type KeyValue struct {
+	Key, Value string
+}
+
+// CommandContext is what the console knows about where a command applies:
+// the hints of every live region running the command's mode, or of
+// the one region a "display set/config <region>" names. Empty when the mode
+// runs nowhere, in which case a mode reports no fitness notes.
+type CommandContext struct {
+	Hints []textlayout.TextHints
+}
+
+// Handle processes a set of arguments with no context. See HandleWith.
 func (h *CmdHandler) Handle(args []string) string {
+	return h.HandleWith(args, CommandContext{})
+}
+
+// HandleWith processes a set of arguments and returns the command response
+// string. If args is empty, it returns the current state query. Otherwise it
+// parses key=value pairs, validates them, applies them atomically, and passes
+// ctx to PostApply.
+func (h *CmdHandler) HandleWith(args []string, ctx CommandContext) string {
 	if len(args) == 0 {
 		return h.queryResponse()
 	}
@@ -106,6 +131,17 @@ func (h *CmdHandler) Handle(args []string) string {
 		}
 		owners[i] = owner
 	}
+	if h.Check != nil {
+		var own []KeyValue
+		for i, p := range pairs {
+			if owners[i] == nil {
+				own = append(own, KeyValue{Key: p.key, Value: p.val})
+			}
+		}
+		if reason := h.Check(own); reason != "" {
+			return "ERR " + reason
+		}
+	}
 
 	// All valid — apply atomically.
 	for i, p := range pairs {
@@ -126,7 +162,7 @@ func (h *CmdHandler) Handle(args []string) string {
 		for i, p := range pairs {
 			keys[i] = p.key
 		}
-		if extra := h.PostApply(keys); len(extra) > 0 {
+		if extra := h.PostApply(keys, ctx); len(extra) > 0 {
 			resp += "\n" + strings.Join(extra, "\n")
 		}
 	}
@@ -196,36 +232,6 @@ func UniversalKeys() []string {
 	return out
 }
 
-// AllowedValidator returns a KeyValidator that accepts only values present in the
-// allowed list (case-insensitive comparison). The error message lists allowed values.
-func AllowedValidator(allowed []string) KeyValidator {
-	return func(value string) string {
-		lower := strings.ToLower(strings.TrimSpace(value))
-		for _, a := range allowed {
-			if strings.ToLower(a) == lower {
-				return ""
-			}
-		}
-		sorted := make([]string, len(allowed))
-		copy(sorted, allowed)
-		sort.Strings(sorted)
-		return fmt.Sprintf("must be one of [%s]", strings.Join(sorted, ", "))
-	}
-}
-
-// BoolValidator returns a KeyValidator that accepts boolean-like strings
-// (true/false/yes/no/on/off/1/0).
-func BoolValidator() KeyValidator {
-	return func(value string) string {
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case "true", "false", "yes", "no", "on", "off", "1", "0":
-			return ""
-		default:
-			return "must be true or false"
-		}
-	}
-}
-
 // ParseBool parses boolean-like strings. Returns the parsed value and
 // whether the input was recognized (true/yes/on/1 → true; false/no/off/0 → false).
 func ParseBool(s string) (bool, bool) {
@@ -273,81 +279,4 @@ func ToFloat64(v interface{}) (float64, bool) {
 func ToBool(v interface{}) (bool, bool) {
 	b, ok := v.(bool)
 	return b, ok
-}
-
-// FloatRangeValidator returns a KeyValidator that accepts float values within
-// the inclusive range [min, max].
-func FloatRangeValidator(min, max float64) KeyValidator {
-	return func(value string) string {
-		f, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
-		if err != nil {
-			return "must be a number"
-		}
-		if f < min || f > max {
-			return fmt.Sprintf("must be in [%.1f, %.1f]", min, max)
-		}
-		return ""
-	}
-}
-
-// FontValidator returns a KeyValidator that accepts "auto" or any non-empty
-// font ID, rejecting only the empty string.
-func FontValidator() KeyValidator {
-	return func(value string) string {
-		if strings.TrimSpace(value) == "" {
-			return "must be \"auto\" or a registered font ID"
-		}
-		return ""
-	}
-}
-
-// IntRangeValidator returns a KeyValidator that accepts integer values in
-// [min, max].
-func IntRangeValidator(min, max int) KeyValidator {
-	return func(value string) string {
-		n, err := strconv.Atoi(strings.TrimSpace(value))
-		if err != nil {
-			return "must be an integer"
-		}
-		if n < min || n > max {
-			return fmt.Sprintf("must be in [%d, %d]", min, max)
-		}
-		return ""
-	}
-}
-
-// IntValidator returns a KeyValidator that accepts integer strings,
-// optionally constrained to a minimum value.
-func IntValidator(min int) KeyValidator {
-	return func(value string) string {
-		value = strings.TrimSpace(value)
-		n := 0
-		negative := false
-		if len(value) == 0 {
-			return "must be an integer"
-		}
-		start := 0
-		if value[0] == '-' {
-			negative = true
-			start = 1
-		} else if value[0] == '+' {
-			start = 1
-		}
-		if start >= len(value) {
-			return "must be an integer"
-		}
-		for i := start; i < len(value); i++ {
-			if value[i] < '0' || value[i] > '9' {
-				return "must be an integer"
-			}
-			n = n*10 + int(value[i]-'0')
-		}
-		if negative {
-			n = -n
-		}
-		if n < min {
-			return fmt.Sprintf("must be >= %d", min)
-		}
-		return ""
-	}
 }

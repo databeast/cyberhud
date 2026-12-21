@@ -179,77 +179,6 @@ func TestDefaultIsSpleen5x8(t *testing.T) {
 	}
 }
 
-// TestByHeight32ReturnsSpleen16x32 verifies ByHeight(32) returns spleen-16x32.
-func TestByHeight32ReturnsSpleen16x32(t *testing.T) {
-	_, ok := font.Get("spleen-16x32")
-	if !ok {
-		t.Skip("spleen-16x32 not registered (generated fonts not yet available)")
-	}
-
-	face := font.ByHeight(32)
-	if face == nil {
-		t.Fatal("ByHeight(32) returned nil")
-	}
-	if got := face.ID(); got != "spleen-16x32" {
-		t.Fatalf("ByHeight(32).ID() = %q, want %q", got, "spleen-16x32")
-	}
-	if h := face.Metrics().GlyphHeight; h != 32 {
-		t.Fatalf("ByHeight(32).Metrics().GlyphHeight = %d, want 32", h)
-	}
-}
-
-// TestByHeight48ReturnsClosestNotExceeding verifies ByHeight(48) returns the
-// largest font whose GlyphHeight does not exceed 48.
-func TestByHeight48ReturnsClosestNotExceeding(t *testing.T) {
-	face := font.ByHeight(48)
-	if face == nil {
-		t.Fatal("ByHeight(48) returned nil")
-	}
-
-	h := face.Metrics().GlyphHeight
-	if h > 48 {
-		t.Fatalf("ByHeight(48) returned font with GlyphHeight=%d, which exceeds 48", h)
-	}
-
-	// Verify no registered font with height ≤ 48 is larger than what we got.
-	for _, f := range font.List() {
-		fh := f.Metrics().GlyphHeight
-		if fh > h && fh <= 48 {
-			t.Fatalf("ByHeight(48) returned %q (height %d) but %q (height %d) is larger and still ≤ 48",
-				face.ID(), h, f.ID(), fh)
-		}
-	}
-}
-
-// TestSpleenPreferredOverTerminusAtSameHeight verifies that when Spleen and
-// Terminus variants share the same glyph height, Spleen is selected.
-func TestSpleenPreferredOverTerminusAtSameHeight(t *testing.T) {
-	// Both spleen-8x16 and terminus-8x16 have GlyphHeight=16.
-	spleen, ok := font.Get("spleen-8x16")
-	if !ok {
-		t.Skip("spleen-8x16 not registered")
-	}
-	terminus, ok := font.Get("terminus-8x16")
-	if !ok {
-		t.Skip("terminus-8x16 not registered")
-	}
-
-	sh := spleen.Metrics().GlyphHeight
-	th := terminus.Metrics().GlyphHeight
-	if sh != th {
-		t.Skipf("spleen-8x16 height=%d != terminus-8x16 height=%d; no tie to test", sh, th)
-	}
-
-	face := font.ByHeight(sh)
-	if face == nil {
-		t.Fatal("ByHeight returned nil")
-	}
-	if got := face.ID(); got != "spleen-8x16" {
-		t.Fatalf("ByHeight(%d) = %q, want %q (Spleen preferred over Terminus at same height)",
-			sh, got, "spleen-8x16")
-	}
-}
-
 // TestAllGeneratedVariantsRegistered checks that generated font files are
 // properly registered in the font registry.
 func TestAllGeneratedVariantsRegistered(t *testing.T) {
@@ -539,7 +468,7 @@ func TestIconFaceRegistrationAndLookup(t *testing.T) {
 	}
 	font.Register(mock)
 
-	// Requirement 8.2: font.Get("material-icons-24") returns the face with ok=true.
+	// font.Get("material-icons-24") returns the face with ok=true.
 	face, ok := font.Get("material-icons-24")
 	if !ok {
 		t.Fatal("font.Get(\"material-icons-24\") returned ok=false, want ok=true")
@@ -548,12 +477,12 @@ func TestIconFaceRegistrationAndLookup(t *testing.T) {
 		t.Fatal("font.Get(\"material-icons-24\") returned nil face")
 	}
 
-	// Requirement 8.1: Verify the registered face ID matches the pattern.
+	// Verify the registered face ID matches the pattern.
 	if got := face.ID(); got != "material-icons-24" {
 		t.Fatalf("face.ID() = %q, want %q", got, "material-icons-24")
 	}
 
-	// Requirement 8.4: Verify square metrics (all four fields = 24).
+	// Verify square metrics (all four fields = 24).
 	m := face.Metrics()
 	if m.GlyphWidth != 24 {
 		t.Errorf("Metrics.GlyphWidth = %d, want 24", m.GlyphWidth)
@@ -568,7 +497,7 @@ func TestIconFaceRegistrationAndLookup(t *testing.T) {
 		t.Errorf("Metrics.RowHeight = %d, want 24", m.RowHeight)
 	}
 
-	// Requirement 8.3: font.Get for unregistered ID returns nil, false.
+	// font.Get for unregistered ID returns nil, false.
 	face2, ok2 := font.Get("material-icons-99")
 	if ok2 {
 		t.Fatal("font.Get(\"material-icons-99\") returned ok=true, want ok=false")

@@ -234,9 +234,9 @@ func TestPropertyOutputMetadataCorrectness(t *testing.T) {
 		}
 
 		// Assert Position == bounds.Min
-		if result.Position.X != minX || result.Position.Y != minY {
+		if result.Place.Rect.Min.X != minX || result.Place.Rect.Min.Y != minY {
 			t.Fatalf("Position mismatch: got (%d, %d), want (%d, %d)",
-				result.Position.X, result.Position.Y, minX, minY)
+				result.Place.Rect.Min.X, result.Place.Rect.Min.Y, minX, minY)
 		}
 
 		// Assert Label matches expected style identifier
@@ -903,11 +903,9 @@ func TestPieCentering(t *testing.T) {
 		er, eg, eb, ea := fg.RGBA()
 		return r == er && g == eg && b == eb && a == ea
 	}
-	isBg := func(x, y int) bool {
-		got := result.Image.At(x, y)
-		r, g, b, a := got.RGBA()
-		er, eg, eb, ea := bg.RGBA()
-		return r == er && g == eg && b == eb && a == ea
+	isClear := func(x, y int) bool {
+		_, _, _, a := result.Image.At(x, y).RGBA()
+		return a == 0
 	}
 
 	// Center pixel (10, 5) should be within the circle → foreground
@@ -915,11 +913,11 @@ func TestPieCentering(t *testing.T) {
 		t.Errorf("center pixel (10,5): expected foreground color")
 	}
 
-	// Corners should be outside the circle → background
+	// Corners should be outside the circle → transparent, not background
 	corners := [][2]int{{0, 0}, {19, 0}, {0, 9}, {19, 9}}
 	for _, c := range corners {
-		if !isBg(c[0], c[1]) {
-			t.Errorf("corner pixel (%d,%d): expected background color", c[0], c[1])
+		if !isClear(c[0], c[1]) {
+			t.Errorf("corner pixel (%d,%d): expected a transparent pixel", c[0], c[1])
 		}
 	}
 
@@ -2401,52 +2399,10 @@ func TestProperty25_VerticalGradientDirection(t *testing.T) {
 			earlyAngle = 3.0*math.Pi/2.0 + 0.1*2.0*math.Pi // t=0.1
 			lateAngle = 3.0*math.Pi/2.0 + 0.5*2.0*math.Pi  // t=0.5
 		} else {
-			// Arc: arcStart = geom.StartAngle - sweepRad/2
-			// geom.StartAngle for vertical Arc = π (9-o'clock in atan2(dx,-dy) system??)
-			// Actually: for Arc, the renderer uses arcStart = geom.StartAngle - sweepRad/2
-			// and geom.StartAngle comes from resolveOrientation which returns π for vertical Arc.
+			// Arc: the arc is centred on geom.StartAngle and spans sweepRad, so
+			// the fill starts at geom.StartAngle - sweepRad/2, the "bottom
+			// endpoint" of a vertical arc.
 			//
-			// But the Arc renderer computes relAngle = angle - arcStart in the atan2(dx,-dy) space.
-			// So the start angle in atan2 space is indeed: the angle where relAngle = 0.
-			//
-			// geom.StartAngle for vertical = π. But that's the "reference" angle.
-			// arcStart = π - sweepRad/2 (this is a clockwise-from-north angle).
-			//
-			// Wait, looking at renderArc: it uses math.Atan2(dx, -dy) just like renderRing,
-			// and arcStart = geom.StartAngle - sweepRad/2.
-			// For vertical: geom.StartAngle = π (from resolveOrientation for Arc vertical)
-			//
-			// But geom.StartAngle is in what coordinate system? Looking at resolveOrientation:
-			// For Arc vertical: startAngle = math.Pi → same -π/2 vs π as Ring.
-			//
-			// In renderArc: angle = math.Atan2(dx, -dy) which gives clockwise-from-north.
-			// Then relAngle = angle - arcStart.
-			// arcStart = geom.StartAngle - sweepRad/2.
-			//
-			// Hmm, but geom.StartAngle = π for vertical. atan2 gives values in [-π, π].
-			// And arcStart = π - sweepRad/2.
-			// For default sweep 270° = 3π/2 rad: arcStart = π - 3π/4 = π/4.
-			//
-			// So the arc starts at atan2 angle π/4 (which is clockwise 45° from north = ~1:30 position)
-			// That seems correct for a 270° arc centered on 9-o'clock (π in atan2 space... wait)
-			//
-			// Let me reconsider. atan2(dx,-dy) gives clockwise-from-north in [-π,π].
-			// π in this system is... sin(π)=0, cos(π)=-1 → x=cx, y=cy+midR → bottom center!
-			// That's 6-o'clock, not 9-o'clock.
-			//
-			// Wait: x = cx + midR*sin(θ), y = cy - midR*cos(θ)
-			// For θ=π: x = cx + 0 = cx, y = cy - midR*(-1) = cy + midR → bottom center (6 o'clock)
-			// For θ=-π/2 (or 3π/2): x = cx + midR*sin(-π/2) = cx - midR, y = cy - midR*cos(-π/2) = cy → left center (9 o'clock)
-			//
-			// So in resolveOrientation: vertical Arc gets startAngle = π (which is 6-o'clock, not 9).
-			// But the design says vertical should start at bottom endpoint...
-			// "Vertical orientation: fill begins from the bottom endpoint of the sweep"
-			// The arc is centered symmetrically about the reference angle. For vertical,
-			// geom.StartAngle = π (6-o'clock/bottom center). arcStart = π - sweepRad/2.
-			// That means the arc spans from (π - sweepRad/2) to (π + sweepRad/2), centered on bottom.
-			// Fill starts from arcStart = the left endpoint of this bottom-centered sweep.
-			// This is the "bottom endpoint" per the design.
-
 			// geom.StartAngle for vertical Arc is π in the shared standard-math
 			// convention; the renderer converts it into its atan2(dx,-dy)
 			// clockwise-from-12 space with a +π/2 shift (→ 3π/2 = 9-o'clock,
@@ -3117,7 +3073,7 @@ func TestProperty7_PulseAnimationBrightnessBounds(t *testing.T) {
 		foundFillPixel := false
 		for y := 0; y < height; y++ {
 			for x := 0; x < width; x++ {
-				c := result.Image.(*image.RGBA).RGBAAt(x, y)
+				c := result.Image.RGBAAt(x, y)
 
 				// Skip background pixels.
 				if c.R == bgArr[0] && c.G == bgArr[1] && c.B == bgArr[2] && c.A == bgArr[3] {
@@ -3564,9 +3520,9 @@ func TestProperty15_OutputDimensionsAndPositionMatchBounds(t *testing.T) {
 		}
 
 		// Assert Position equals Bounds.Min
-		if result.Position.X != minX || result.Position.Y != minY {
+		if result.Place.Rect.Min.X != minX || result.Place.Rect.Min.Y != minY {
 			t.Fatalf("position mismatch: got (%d, %d), want (%d, %d) (style=%d, orient=%d, bounds=%v)",
-				result.Position.X, result.Position.Y, minX, minY, style, orientation, bounds)
+				result.Place.Rect.Min.X, result.Place.Rect.Min.Y, minX, minY, style, orientation, bounds)
 		}
 	})
 }
@@ -3764,13 +3720,11 @@ func TestProperty19_Value1ProducesNoTrackPixels(t *testing.T) {
 }
 
 // =============================================================================
-// Widget Wrapper Integration Tests (Task 11.3)
+// Widget Wrapper Integration Tests
 // =============================================================================
 
 // TestWidgetNew verifies that New returns a non-nil widgets.Renderable
 // and that the returned value also satisfies Configurable, Animated, and Described.
-//
-// _Requirements: 3.4, 8.4, 10.1_
 func TestWidgetNew(t *testing.T) {
 	cfg := Config{
 		Style:      Linear,
@@ -3791,18 +3745,15 @@ func TestWidgetNew(t *testing.T) {
 		t.Fatal("RenderFrame returned nil for valid config")
 	}
 
-	// Verify Described interface
-	pw := w.(*progressbarWidget)
-	desc := pw.Describe()
-	if desc.Name != "progressbar" {
-		t.Errorf("Describe().Name = %q, want %q", desc.Name, "progressbar")
+	// A progress bar animates, so it is not slow-safe.
+	var _ widgets.Informer = w
+	if w.SlowSafe() {
+		t.Error("SlowSafe() = true, want false")
 	}
 }
 
 // TestWidgetConfigure verifies that Configure updates the widget's internal config
 // so that subsequent RenderFrame calls use the new parameters.
-//
-// _Requirements: 8.4_
 func TestWidgetConfigure(t *testing.T) {
 	cfg1 := Config{
 		Style:      Linear,
@@ -3826,8 +3777,8 @@ func TestWidgetConfigure(t *testing.T) {
 	}
 
 	// Configure with new config
-	pw := w.(*progressbarWidget)
-	pw.Configure(cfg2)
+	pw := w
+	pw.SetConfig(cfg2)
 
 	sprite2 := w.RenderFrame()
 	if sprite2 == nil {
@@ -3847,8 +3798,6 @@ func TestWidgetConfigure(t *testing.T) {
 
 // TestWidgetRenderFrame verifies that RenderFrame produces correct output
 // consistent with calling Render directly on the same config.
-//
-// _Requirements: 8.4_
 func TestWidgetRenderFrame(t *testing.T) {
 	cfg := Config{
 		Style:      Linear,
@@ -3865,8 +3814,8 @@ func TestWidgetRenderFrame(t *testing.T) {
 	}
 
 	// Verify the sprite position matches bounds.Min
-	if sprite.Position.X != 5 || sprite.Position.Y != 10 {
-		t.Errorf("Position = %v, want (5, 10)", sprite.Position)
+	if sprite.Place.Rect.Min.X != 5 || sprite.Place.Rect.Min.Y != 10 {
+		t.Errorf("Position = %v, want (5, 10)", sprite.Place.Rect.Min)
 	}
 
 	// Verify sprite dimensions match bounds
@@ -3884,8 +3833,6 @@ func TestWidgetRenderFrame(t *testing.T) {
 // TestWidgetTick verifies the animation state machine:
 // - Pulse animation: Tick advances animElapsed
 // - NoAnimation: Tick does not change animElapsed
-//
-// _Requirements: 3.4_
 func TestWidgetTick(t *testing.T) {
 	t.Run("Pulse_advances_animElapsed", func(t *testing.T) {
 		cfg := Config{
@@ -3899,7 +3846,7 @@ func TestWidgetTick(t *testing.T) {
 		}
 
 		w := New(cfg)
-		pw := w.(*progressbarWidget)
+		pw := w
 
 		// Initially animElapsed should be zero
 		if pw.cfg.animElapsed != 0 {
@@ -3930,7 +3877,7 @@ func TestWidgetTick(t *testing.T) {
 		}
 
 		w := New(cfg)
-		pw := w.(*progressbarWidget)
+		pw := w
 
 		// Tick should be a no-op
 		pw.Tick(100 * time.Millisecond)
@@ -3950,8 +3897,6 @@ func TestWidgetTick(t *testing.T) {
 // - Different config via Configure → re-render (different result)
 // - Orientation change → cache invalidation
 // - Style change → cache invalidation
-//
-// _Requirements: 8.4, 9.10_
 func TestWidgetCaching(t *testing.T) {
 	t.Run("same_config_returns_cached_sprite", func(t *testing.T) {
 		cfg := Config{
@@ -3962,7 +3907,7 @@ func TestWidgetCaching(t *testing.T) {
 			Background: color.RGBA{R: 0, G: 0, B: 255, A: 255},
 		}
 
-		w := New(cfg, widgets.WithCaching())
+		w := New(cfg)
 		sprite1 := w.RenderFrame()
 		sprite2 := w.RenderFrame()
 
@@ -3985,12 +3930,12 @@ func TestWidgetCaching(t *testing.T) {
 			Background: color.RGBA{R: 0, G: 0, B: 255, A: 255},
 		}
 
-		w := New(cfg, widgets.WithCaching())
+		w := New(cfg)
 		sprite1 := w.RenderFrame()
 
 		// Change config via Configure
-		pw := w.(*progressbarWidget)
-		pw.Configure(Config{
+		pw := w
+		pw.SetConfig(Config{
 			Style:      Linear,
 			Value:      0.8,
 			Bounds:     image.Rect(0, 0, 20, 10),
@@ -4019,14 +3964,14 @@ func TestWidgetCaching(t *testing.T) {
 			Background:  color.RGBA{R: 0, G: 0, B: 255, A: 255},
 		}
 
-		w := New(cfg, widgets.WithCaching())
+		w := New(cfg)
 		sprite1 := w.RenderFrame()
 
 		// Change only the orientation
-		pw := w.(*progressbarWidget)
+		pw := w
 		newCfg := cfg
 		newCfg.Orientation = OrientVertical
-		pw.Configure(newCfg)
+		pw.SetConfig(newCfg)
 		sprite2 := w.RenderFrame()
 
 		if sprite1 == nil || sprite2 == nil {
@@ -4048,14 +3993,14 @@ func TestWidgetCaching(t *testing.T) {
 			Background: color.RGBA{R: 0, G: 0, B: 255, A: 255},
 		}
 
-		w := New(cfg, widgets.WithCaching())
+		w := New(cfg)
 		sprite1 := w.RenderFrame()
 
 		// Change only the style
-		pw := w.(*progressbarWidget)
+		pw := w
 		newCfg := cfg
 		newCfg.Style = Pie
-		pw.Configure(newCfg)
+		pw.SetConfig(newCfg)
 		sprite2 := w.RenderFrame()
 
 		if sprite1 == nil || sprite2 == nil {
@@ -4071,8 +4016,6 @@ func TestWidgetCaching(t *testing.T) {
 
 // TestWidgetLabels verifies that each of the five styles produces the correct
 // sprite label string when rendered through the widget wrapper.
-//
-// _Requirements: 10.1_
 func TestWidgetLabels(t *testing.T) {
 	tests := []struct {
 		style Style
@@ -4111,8 +4054,6 @@ func TestWidgetLabels(t *testing.T) {
 // TestWidgetDefaultOrientation verifies that a zero-value Orientation field
 // in the widget config produces horizontal output (identical to explicitly
 // setting OrientHorizontal).
-//
-// _Requirements: 9.10_
 func TestWidgetDefaultOrientation(t *testing.T) {
 	// Config with zero-value Orientation (default = horizontal)
 	cfgDefault := Config{

@@ -5,11 +5,11 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/modes/dashboard/source"
-	"github.com/databeast/cyberhud/runtime/host"
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // colorListRows is the row list the colour list layouts (135x240, 240x240,
@@ -17,7 +17,7 @@ import (
 // least important: the hostname in the accent, the health verdict tinted by
 // its severity and naming what drags it down, the uptime, then the IP, WiFi
 // and version dimmed.
-func colorListRows(data source.DashboardContent, accent color.RGBA) ([]string, []color.Color, []tiercatalog.Tier) {
+func colorListRows(data source.View, accent color.RGBA) ([]string, []color.Color, []tiercatalog.Tier) {
 	white := color.RGBA{255, 255, 255, 255}
 	dimmed := color.RGBA{180, 180, 180, 255}
 	items := []string{data.Hostname, healthSummary(data.Health), data.Uptime, data.IPAddress, data.WifiSSID, data.Version}
@@ -44,9 +44,9 @@ func healthSummary(h host.Health) string {
 	return s
 }
 
-func buildGrayscaleFast128x128(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildGrayscaleFast128x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
-	accent := source.ResolveUptimeAccent(pol.ColorAccent)
+	accent := data.Accent
 	items := []string{data.Hostname, data.Uptime, data.IPAddress, data.WifiSSID}
 	colors := []color.Color{
 		color.RGBA{255, 255, 255, 255},
@@ -61,18 +61,17 @@ func buildGrayscaleFast128x128(data source.DashboardContent, pol source.Policy, 
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	// Declare a uniform TierNormal per row. Without this, resolveTierFonts
-	// (region_renderer.go) leaves Tiers/FontIDs empty and the renderer's
-	// resolveTextFitFonts fallback picks the largest font that independently
-	// fits each row's own text — a different face per row than the single
-	// glyphAdvance used above for CenterX, so rows drift off-centre and can
-	// clip past the panel edge.
+	// Declare a uniform TierNormal per row. Without it the rows carry no font,
+	// and the renderer's resolveTextFitFonts fallback picks the largest font
+	// that independently fits each row's own text — a different face per row
+	// than the single glyph advance used above for CenterX, so rows drift
+	// off-centre and can clip past the panel edge.
 	tiers := uniformTiers(len(items))
 
-	return style.ViewData{Items: items, Colors: colors, Tiers: tiers, LineOffsets: offsets}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets)}}
 }
 
-func buildMonoStyle128x128(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildMonoStyle128x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
 	items := []string{data.Hostname, data.Uptime, data.IPAddress}
@@ -85,7 +84,7 @@ func buildMonoStyle128x128(data source.DashboardContent, pol source.Policy, ctx 
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range items {
-			items[i] = textlayout.Truncate(item, maxChars)
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -95,10 +94,10 @@ func buildMonoStyle128x128(data source.DashboardContent, pol source.Policy, ctx 
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{Items: items, Tiers: uniformTiers(len(items)), LineOffsets: offsets}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, uniformTiers(len(items)), offsets)}}
 }
 
-func buildMonoStyle32x128(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildMonoStyle32x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
 	// Single-char abbreviations.
@@ -118,10 +117,10 @@ func buildMonoStyle32x128(data source.DashboardContent, pol source.Policy, ctx s
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{Items: items, Tiers: uniformTiers(len(items)), LineOffsets: offsets}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, uniformTiers(len(items)), offsets)}}
 }
 
-func buildMonoStyle128x32(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildMonoStyle128x32(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 	items := []string{data.Hostname, data.Uptime, data.IPAddress}
 
@@ -133,7 +132,7 @@ func buildMonoStyle128x32(data source.DashboardContent, pol source.Policy, ctx s
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range items {
-			items[i] = textlayout.Truncate(item, maxChars)
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -143,15 +142,10 @@ func buildMonoStyle128x32(data source.DashboardContent, pol source.Policy, ctx s
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{
-		Items:       items,
-		Tiers:       uniformTiers(len(items)),
-		LineOffsets: offsets,
-		
-	}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, uniformTiers(len(items)), offsets)}}
 }
 
-func buildMonoStyle64x128(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildMonoStyle64x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 	items := []string{data.Hostname, data.Uptime, data.IPAddress}
 
@@ -163,7 +157,7 @@ func buildMonoStyle64x128(data source.DashboardContent, pol source.Policy, ctx s
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range items {
-			items[i] = textlayout.Truncate(item, maxChars)
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -173,12 +167,12 @@ func buildMonoStyle64x128(data source.DashboardContent, pol source.Policy, ctx s
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{Items: items, Tiers: uniformTiers(len(items)), LineOffsets: offsets}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, uniformTiers(len(items)), offsets)}}
 }
 
-func buildGrayscaleFast128x160(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildGrayscaleFast128x160(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	_ = ctx.Layout(0)
-	accent := source.ResolveUptimeAccent(pol.ColorAccent)
+	accent := data.Accent
 	items := []string{data.Hostname, data.Uptime, data.IPAddress, data.WifiSSID}
 	colors := []color.Color{
 		color.RGBA{255, 255, 255, 255},
@@ -186,17 +180,17 @@ func buildGrayscaleFast128x160(data source.DashboardContent, pol source.Policy, 
 		color.RGBA{255, 255, 255, 255},
 		color.RGBA{180, 180, 180, 255},
 	}
-	return style.ViewData{Items: items, Colors: colors}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
 }
 
-func buildColorStyle160x128(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildColorStyle160x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
 	white := color.RGBA{255, 255, 255, 255}
 
 	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
-	// fields in order (IP, WiFi, Version, ActivePanelName). Omit from the
-	// bottom until rows fit.
+	// fields in order (IP, WiFi, Version). Omit from the bottom until rows
+	// fit.
 	allItems := []string{
 		data.Hostname,
 		data.Uptime,
@@ -207,7 +201,7 @@ func buildColorStyle160x128(data source.DashboardContent, pol source.Policy, ctx
 
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
 	if maxRows <= 0 {
-		return style.ViewData{Items: []string{}}
+		return style.ViewData{}
 	}
 	if len(allItems) > maxRows {
 		allItems = allItems[:maxRows]
@@ -238,7 +232,7 @@ func buildColorStyle160x128(data source.DashboardContent, pol source.Policy, ctx
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range allItems {
-			allItems[i] = textlayout.Truncate(item, maxChars)
+			allItems[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -248,31 +242,24 @@ func buildColorStyle160x128(data source.DashboardContent, pol source.Policy, ctx
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{
-		Items:       allItems,
-		Colors:      colors,
-		Tiers:       tiers,
-		LineOffsets: offsets,
-		OffsetY:     offsetY,
-		
-	}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, allItems, colors, tiers, offsets), OffsetY: offsetY}}
 }
 
-func buildGrayscaleFast80x160(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildGrayscaleFast80x160(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	_ = ctx.Layout(0)
-	accent := source.ResolveUptimeAccent(pol.ColorAccent)
+	accent := data.Accent
 	// Single combined line: hostname + uptime
 	line := data.Hostname + " " + data.Uptime
-	return style.ViewData{Items: []string{line}, Colors: []color.Color{accent}}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, []string{line}, []color.Color{accent}, nil, nil)}}
 }
 
-func buildColorStyle160x80(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildColorStyle160x80(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 	white := color.RGBA{255, 255, 255, 255}
 
 	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
-	// fields in order (IP, WiFi, Version, ActivePanelName). Omit from the
-	// bottom until rows fit.
+	// fields in order (IP, WiFi, Version). Omit from the bottom until rows
+	// fit.
 	allItems := []string{
 		data.Hostname,
 		data.Uptime,
@@ -283,7 +270,7 @@ func buildColorStyle160x80(data source.DashboardContent, pol source.Policy, ctx 
 
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
 	if maxRows <= 0 {
-		return style.ViewData{Items: []string{}}
+		return style.ViewData{}
 	}
 	if len(allItems) > maxRows {
 		allItems = allItems[:maxRows]
@@ -314,7 +301,7 @@ func buildColorStyle160x80(data source.DashboardContent, pol source.Policy, ctx 
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range allItems {
-			allItems[i] = textlayout.Truncate(item, maxChars)
+			allItems[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -324,20 +311,13 @@ func buildColorStyle160x80(data source.DashboardContent, pol source.Policy, ctx 
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{
-		Items:       allItems,
-		Colors:      colors,
-		Tiers:       tiers,
-		LineOffsets: offsets,
-		OffsetY:     offsetY,
-		
-	}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, allItems, colors, tiers, offsets), OffsetY: offsetY}}
 }
 
-func buildColorStyle135x240(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildColorStyle135x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	items, colors, tiers := colorListRows(data, source.ResolveUptimeAccent(pol.ColorAccent))
+	items, colors, tiers := colorListRows(data, data.Accent)
 
 	// Truncate to visible rows.
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
@@ -351,7 +331,7 @@ func buildColorStyle135x240(data source.DashboardContent, pol source.Policy, ctx
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range items {
-			items[i] = textlayout.Truncate(item, maxChars)
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -361,12 +341,12 @@ func buildColorStyle135x240(data source.DashboardContent, pol source.Policy, ctx
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{Items: items, Colors: colors, Tiers: tiers, LineOffsets: offsets}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets)}}
 }
 
-func buildGrayscaleFast240x135(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildGrayscaleFast240x135(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	_ = ctx.Layout(0)
-	accent := source.ResolveUptimeAccent(pol.ColorAccent)
+	accent := data.Accent
 
 	items := []string{
 		data.Hostname,
@@ -381,13 +361,13 @@ func buildGrayscaleFast240x135(data source.DashboardContent, pol source.Policy, 
 		color.RGBA{180, 180, 180, 255}, // clock: dimmed
 	}
 
-	return style.ViewData{Items: items, Colors: colors}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
 }
 
-func buildColorStyle240x240(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildColorStyle240x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	items, colors, tiers := colorListRows(data, source.ResolveUptimeAccent(pol.ColorAccent))
+	items, colors, tiers := colorListRows(data, data.Accent)
 
 	// Truncate to visible rows.
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
@@ -414,7 +394,7 @@ func buildColorStyle240x240(data source.DashboardContent, pol source.Policy, ctx
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range items {
-			items[i] = textlayout.Truncate(item, maxChars)
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -424,13 +404,13 @@ func buildColorStyle240x240(data source.DashboardContent, pol source.Policy, ctx
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{Items: items, Colors: colors, Tiers: tiers, LineOffsets: offsets, OffsetY: offsetY}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets), OffsetY: offsetY}}
 }
 
-func buildColorStyle320x240(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildColorStyle320x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	items, colors, tiers := colorListRows(data, source.ResolveUptimeAccent(pol.ColorAccent))
+	items, colors, tiers := colorListRows(data, data.Accent)
 
 	// Truncate to visible rows.
 	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
@@ -457,7 +437,7 @@ func buildColorStyle320x240(data source.DashboardContent, pol source.Policy, ctx
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range items {
-			items[i] = textlayout.Truncate(item, maxChars)
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
 		}
 	}
 
@@ -467,20 +447,22 @@ func buildColorStyle320x240(data source.DashboardContent, pol source.Policy, ctx
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	return style.ViewData{Items: items, Colors: colors, Tiers: tiers, LineOffsets: offsets, OffsetY: offsetY}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets), OffsetY: offsetY}}
 }
 
-func buildMonoSlow800x480Style(data source.DashboardContent, pol source.Policy, ctx style.StyleContext, d styleDef) style.ViewData {
+func buildMonoSlow800x480Style(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	// Step 2 (Border): this style's Params.Decor default; the framework draws it.
+	// The border, when this style has one, is its Params.Decor default; the
+	// framework draws it, so this style adds no sprites of its own.
 	var sprites []widgets.Sprite
 
-	// Step 4 (Tier resolution): query catalog for per-tier metrics.
+	// Per-tier metrics from the catalog.
 	hugeEntry := ctx.Entry(tiercatalog.TierHuge)
 	largeEntry := ctx.Entry(tiercatalog.TierLarge)
 
-	// Step 5 (Row assembly): define row groups with tier metadata.
+	// The rows, each with its tier. Only the primary group exists; the
+	// secondary-group handling below never has anything to add.
 	type rowSpec struct {
 		text  string
 		tier  tiercatalog.Tier
@@ -499,7 +481,7 @@ func buildMonoSlow800x480Style(data source.DashboardContent, pol source.Policy, 
 		groupGap = 8
 	}
 
-	// Step 6 (Adaptive fitting): determine visible rows.
+	// Adaptive fitting: determine visible rows.
 	visibleRows := append([]rowSpec(nil), primary...)
 	includeSecondary := true
 
@@ -529,18 +511,15 @@ func buildMonoSlow800x480Style(data source.DashboardContent, pol source.Policy, 
 		}
 	}
 
-	// Step 7 (Truncation): per-tier text truncation.
+	// Clipping: each row hard-clipped to the width in its own tier's
+	// face, with no ellipsis (the bitmap fonts have no U+2026 glyph).
 	for i := range visibleRows {
-		ga := visibleRows[i].entry.GlyphAdvance
-		if ga > 0 {
-			maxChars := layout.AvailableContentWidth() / ga
-			if maxChars > 0 {
-				visibleRows[i].text = textlayout.Truncate(visibleRows[i].text, maxChars)
-			}
+		if m := ctx.Metrics(visibleRows[i].tier); m.Usable() {
+			visibleRows[i].text = m.Clip(visibleRows[i].text, layout.AvailableContentWidth())
 		}
 	}
 
-	// Step 8 (Centering): horizontal per-tier centering.
+	// Horizontal per-tier centering.
 	offsets := make([]style.TTYX, len(visibleRows))
 	for i, r := range visibleRows {
 		offsets[i] = layout.CenterX(len([]rune(r.text)), ctx.Metrics(r.tier))
@@ -566,12 +545,9 @@ func buildMonoSlow800x480Style(data source.DashboardContent, pol source.Policy, 
 		}
 	}
 
-	offsetY := style.TTYY((layout.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := layout.CenterY(blockHeight)
 
-	// Build Items and Tiers from visible rows.
+	// Build row texts and Tiers from visible rows.
 	items := make([]string, len(visibleRows))
 	tiers := make([]tiercatalog.Tier, len(visibleRows))
 	for i, r := range visibleRows {
@@ -580,12 +556,8 @@ func buildMonoSlow800x480Style(data source.DashboardContent, pol source.Policy, 
 	}
 
 	return style.ViewData{
-		Items:       items,
-		Tiers:       tiers,
-		LineOffsets: offsets,
-		OffsetY:     offsetY,
-		
-		Sprites:     sprites,
+		Text:    style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, tiers, offsets), OffsetY: offsetY},
+		Sprites: sprites,
 	}
 }
 

@@ -1,32 +1,20 @@
 package source
 
 import (
-	"fmt"
+	"errors"
+	"strings"
 
-	"github.com/databeast/cyberhud/display/catalog"
+	"github.com/databeast/cyberhud/display/catalog/policykit"
 )
 
 // Policy captures all runtime-configurable parameters for the waveform attract mode.
-// Fields are exposed through catalog registration and CLI command handling via
-// the "attract_waveform" command verb.
 type Policy struct {
 	Speed       float64 // animation rate multiplier, [0.1, 10.0], default 1.0
 	Density     float64 // number of waveform cycles across the panel (maps [0.1,1.0] → [1.5,5.5] cycles), default 0.5
 	Amplitude   float64 // fraction of half panel height for trace amplitude, [0.1, 1.0], default 0.8
 	Traces      int     // number of simultaneous waveform traces, [1, 8], default 3
-	Persistence float64 // phosphor trail decay as fraction of panel width, [0.1, 1.0], default 0.5
+	Persistence float64 // phosphor trail length: 0.1 a short comet, 1.0 a long ghost, default 0.5
 	Direction   string  // trace direction: "horizontal" or "vertical", default "auto" (picks based on aspect ratio)
-}
-
-func (p Policy) Options() []catalog.OptionDefinition {
-	return []catalog.OptionDefinition{
-		{Key: "speed", Type: "float", Summary: "Animation rate multiplier.", Default: "1.0", Allowed: []string{}},
-		{Key: "density", Type: "float", Summary: "Waveform cycle density: maps [0.1,1.0] to [1.5,5.5] cycles across the panel. Higher values show more cycles and faster-apparent scrolling.", Default: "0.5", Allowed: []string{}},
-		{Key: "amplitude", Type: "float", Summary: "Trace amplitude as fraction of panel height.", Default: "0.8", Allowed: []string{}},
-		{Key: "traces", Type: "int", Summary: "Number of simultaneous waveform traces.", Default: "3", Allowed: []string{}},
-		{Key: "persistence", Type: "float", Summary: "Phosphor trail decay as fraction of panel width.", Default: "0.5", Allowed: []string{}},
-		{Key: "direction", Type: "string", Summary: "Trace direction: auto, horizontal, or vertical.", Default: "auto", Allowed: []string{"auto", "horizontal", "vertical"}},
-	}
 }
 
 // DefaultPolicy returns the default waveform policy with all fields initialized
@@ -42,24 +30,55 @@ func DefaultPolicy() Policy {
 	}
 }
 
-func (p Policy) Fingerprint() string {
-	return policyFingerprint(p)
-}
-
-func (p Policy) ToMap() map[string]interface{} {
-	return map[string]interface{}{
-		"speed":       p.Speed,
-		"density":     p.Density,
-		"amplitude":   p.Amplitude,
-		"traces":      p.Traces,
-		"persistence": p.Persistence,
-		"direction":   p.Direction,
+// canonicalDirection maps a direction or its h/v short form onto auto,
+// horizontal or vertical.
+func canonicalDirection(s string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "horizontal", "h":
+		return "horizontal", true
+	case "vertical", "v":
+		return "vertical", true
+	case "auto":
+		return "auto", true
 	}
+	return "", false
 }
 
-// policyFingerprint returns a pipe-delimited string representation of all
-// policy fields, used for change detection in RenderCacheKey.
-func policyFingerprint(p Policy) string {
-	return fmt.Sprintf("%v|%v|%v|%v|%v|%s",
-		p.Speed, p.Density, p.Amplitude, p.Traces, p.Persistence, p.Direction)
+// direction is the trace direction. The console also accepts h and v; a
+// stored value outside the set is auto.
+func direction() policykit.Codec[string] {
+	c := policykit.String(nil)
+	c.Parse = func(s string) (string, error) {
+		if d, ok := canonicalDirection(s); ok {
+			return d, nil
+		}
+		return "", errors.New("must be one of [auto, h, horizontal, v, vertical]")
+	}
+	c.Allowed = []string{"auto", "horizontal", "vertical"}
+	c.Usage = "auto|horizontal|vertical"
+	c.Normalize = func(v, _ string) string {
+		if d, ok := canonicalDirection(v); ok {
+			return d
+		}
+		return "auto"
+	}
+	return c
+}
+
+// Keys are the waveform policy's console keys. Stored values are clamped to
+// each key's range.
+var Keys = []policykit.Key[Policy]{
+	policykit.Field("speed", policykit.Float(0.1, 10.0), func(p *Policy) *float64 { return &p.Speed },
+		"Animation rate multiplier.", policykit.DefaultText("1.0"), policykit.UsageHint("0.1-10.0")),
+	policykit.Field("density", policykit.Float(0.1, 1.0), func(p *Policy) *float64 { return &p.Density },
+		"Waveform cycle density: maps [0.1,1.0] to [1.5,5.5] cycles across the panel. Higher values show more cycles and faster-apparent scrolling.",
+		policykit.UsageHint("0.1-1.0")),
+	policykit.Field("amplitude", policykit.Float(0.1, 1.0), func(p *Policy) *float64 { return &p.Amplitude },
+		"Trace amplitude as fraction of panel height.", policykit.UsageHint("0.1-1.0")),
+	policykit.Field("traces", policykit.Int(1, 8), func(p *Policy) *int { return &p.Traces },
+		"Number of simultaneous waveform traces."),
+	policykit.Field("persistence", policykit.Float(0.1, 1.0), func(p *Policy) *float64 { return &p.Persistence },
+		"Phosphor trail length: 0.1 a short comet, 1.0 a long lingering ghost.", policykit.UsageHint("0.1-1.0")),
+	policykit.Field("direction", direction(), func(p *Policy) *string { return &p.Direction },
+		"Trace direction: auto, horizontal, or vertical."),
 }

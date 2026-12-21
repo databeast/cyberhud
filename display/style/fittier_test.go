@@ -15,7 +15,7 @@ func fitCtx(t *testing.T, w, h int) style.StyleContext {
 	if err != nil {
 		t.Fatalf("build catalog: %v", err)
 	}
-	return style.NewStyleContext(textlayout.TextHints{PixelWidth: w, PixelHeight: h, Catalog: cat})
+	return style.NewStyleContext(textlayout.TextHints{PixelWidth: w, PixelHeight: h, Catalog: cat}, style.NoDecor())
 }
 
 // A short string fits at the ceiling tier itself — no sizing down needed.

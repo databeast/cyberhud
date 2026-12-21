@@ -1,6 +1,6 @@
 package styles
 
-// Serial style declarations for 122x250 panels (e-paper, portrait).
+// Serial style declarations for 122x250 slow panels (portrait).
 
 var (
 	MonoSlow122x250Style      = monoSlowStyle(122, 250)

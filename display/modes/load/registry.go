@@ -6,9 +6,9 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// loadRegistry is the per-mode StyleRegistry for the load display mode: one style per
+// loadRegistry is the per-mode style registry for the load display mode: one style per
 // panel, grouped by capability, then resolution (fitness tie-break order).
-var loadRegistry = style.NewRegistry[source.Snapshot, source.Policy](
+var loadRegistry = style.NewRegistry[source.Snapshot](
 	//  MonoSlow
 	// 32x128 (tiny)
 	styles.MonoSlow32x128Style,

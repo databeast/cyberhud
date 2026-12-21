@@ -8,17 +8,12 @@ import (
 
 // MonoSlow400x300Style renders the ZMQ message feed on a 400x300 mono-slow panel.
 var MonoSlow400x300Style = def{
-	name: "mono-slow-400x300",
-	reqs: style.SurfaceRequirements{
-		MinWidth:   400,
-		MinHeight:  300,
-		Capability: style.MonoSlow,
-	},
-	p: Params{BuildFn: buildMonoSlow400x300},
+	id: style.ID{Cap: style.MonoSlow, W: 400, H: 300},
+	p:  Params{BuildFn: buildMonoSlow400x300},
 }
 
-func buildMonoSlow400x300(snap content.ZMQData, pol content.Policy, ctx style.StyleContext, _ def) style.ViewData {
-	return buildItemsOnly(snap, pol, ctx, itemsConfig{
+func buildMonoSlow400x300(snap content.ZMQData, ctx style.StyleContext, _ def) style.ViewData {
+	return buildItemsOnly(snap, ctx, itemsConfig{
 		tier:       tiercatalog.TierNormal,
 		paddingPct: 2,
 	})

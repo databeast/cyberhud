@@ -24,102 +24,93 @@ import (
 //   - one row per other zone: label initial + temperature + progress bar
 //
 // It is the layout engine of the -compact variant styles.
-func buildCompactStyle(snapshot source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	if len(snapshot.Zones) == 0 {
-		return style.ViewData{Items: []string{"no thermal data"}}
-	}
-	result := buildCompact(snapshot, pol, ctx)
-	if len(result.Items) == 0 || allEmptyItems(result.Items) {
-		result.Items = []string{"thermal"}
-	}
-	return result
+func buildCompactStyle(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return guarded(ctx, v, buildCompact)
 }
 
-func buildCompact(snap source.ThermalSnapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func buildCompact(v source.View, ctx style.StyleContext) style.ViewData {
 	hints := ctx.Hints()
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 5})
+	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: thermalPaddingPct})
 
-	isColor := pol.FGColor != "none"
+	isColor := v.FGColor != "none"
 	nativeFG := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 
-	ox, _ := bridge.ContentOrigin()
+	wOx, _ := bridge.ContentOrigin()
+	ox := int(wOx) // world pixels
 	width := bridge.AvailableContentWidth()
 
 	// Primary zone: highest temp, lowest ID on tie.
-	primary := snap.Zones[0]
-	for _, z := range snap.Zones[1:] {
+	primary := v.Zones[0]
+	for _, z := range v.Zones[1:] {
 		if z.TempC > primary.TempC || (z.TempC == primary.TempC && z.ZoneID < primary.ZoneID) {
 			primary = z
 		}
 	}
 
-	ec := effectiveCritical(primary, float64(pol.CritThreshold))
-	sev := severity(primary.TempC, float64(pol.WarnThreshold), ec)
-	tempColor := resolveAccentForTemp(pol.FGColor, isColor, sev, nativeFG)
-	labelColor := resolveAccentForLabel(pol.FGColor, isColor, sev, nativeFG)
-	sparkFG := resolveAccentForBar(pol.FGColor, isColor, sev, nativeFG)
+	ec := effectiveCritical(primary, float64(v.CritThreshold))
+	sev := severity(primary.TempC, float64(v.WarnThreshold), ec)
+	tempColor := resolveAccentForTemp(v.FGColor, isColor, sev, nativeFG)
+	labelColor := resolveAccentForLabel(v.FGColor, isColor, sev, nativeFG)
+	sparkFG := resolveAccentForBar(v.FGColor, isColor, sev, nativeFG)
 
 	history := source.GetHistory(primary.ZoneID)
 	minTemp, maxTemp := computeMinMax(history)
 
-	vd := style.ViewData{PaddingPct: 5}
+	var vd style.ViewData
+	var ln lines
 
-	tempStr := formatTemp(primary.TempC, pol.Unit)
+	tempStr := formatTemp(primary.TempC, v.Unit)
 	if sev == 2 {
 		tempStr += blinkIndicator
 	}
-	vd.Items = append(vd.Items, fmt.Sprintf("%s %s", primary.Label, tempStr))
-	vd.Colors = append(vd.Colors, tempColor)
+	ln.add(fmt.Sprintf("%s %s", primary.Label, tempStr), tempColor)
 
 	const sparkRow = 1
-	vd.Items = append(vd.Items, "") // sparkline slot
-	vd.Colors = append(vd.Colors, tempColor)
+	ln.add("", tempColor) // sparkline slot
 
-	vd.Items = append(vd.Items, fmt.Sprintf("Lo:%s Hi:%s", formatTemp(minTemp, pol.Unit), formatTemp(maxTemp, pol.Unit)))
-	vd.Colors = append(vd.Colors, labelColor)
+	ln.add(fmt.Sprintf("Lo:%s Hi:%s", formatTemp(minTemp, v.Unit), formatTemp(maxTemp, v.Unit)), labelColor)
 
 	// Other zones, each with an inline bar.
-	firstZoneRow := len(vd.Items)
+	firstZoneRow := len(ln.text)
 	type zoneBar struct {
 		fill float64
 		fg   color.RGBA
 	}
 	var bars []zoneBar
 	var zoneTexts []string
-	for _, z := range snap.Zones {
+	for _, z := range v.Zones {
 		if z.ZoneID == primary.ZoneID {
 			continue
 		}
-		zec := effectiveCritical(z, float64(pol.CritThreshold))
-		zsev := severity(z.TempC, float64(pol.WarnThreshold), zec)
+		zec := effectiveCritical(z, float64(v.CritThreshold))
+		zsev := severity(z.TempC, float64(v.WarnThreshold), zec)
 		abbr := "?"
 		if z.Label != "" {
 			if r, _ := utf8.DecodeRuneInString(z.Label); r != utf8.RuneError {
 				abbr = string(unicode.ToLower(r))
 			}
 		}
-		text := fmt.Sprintf("%s %s", abbr, formatTemp(z.TempC, pol.Unit))
-		vd.Items = append(vd.Items, text)
-		vd.Colors = append(vd.Colors, resolveAccentForLabel(pol.FGColor, isColor, zsev, nativeFG))
+		text := fmt.Sprintf("%s %s", abbr, formatTemp(z.TempC, v.Unit))
+		ln.add(text, resolveAccentForLabel(v.FGColor, isColor, zsev, nativeFG))
 		zoneTexts = append(zoneTexts, text)
 		bars = append(bars, zoneBar{
 			fill: fillProportion(z.TempC, zec),
-			fg:   resolveAccentForBar(pol.FGColor, isColor, zsev, nativeFG),
+			fg:   resolveAccentForBar(v.FGColor, isColor, zsev, nativeFG),
 		})
 	}
 
 	// The zone rows keep a quarter of the width for their bars; measure the
 	// header rows against the full width and the zone rows against the rest.
-	block := fitTextBlock(ctx, bridge, vd.Items[:firstZoneRow], 0, tiercatalog.TierHuge, blockCentered)
+	block := fitTextBlock(ctx, bridge, ln.text[:firstZoneRow], 0, tiercatalog.TierHuge, blockCentered)
 	if len(zoneTexts) > 0 {
-		withZones := fitTextBlock(ctx, bridge, vd.Items, width/4, block.tier, blockCentered)
+		withZones := fitTextBlock(ctx, bridge, ln.text, width/4, block.tier, blockCentered)
 		if withZones.rows > firstZoneRow {
 			block = withZones
 		}
 	}
-	block.apply(&vd)
+	shown := block.emit(&vd, ln)
 
-	if sparkRow < len(vd.Items) {
+	if sparkRow < shown {
 		if spark := sparkline.Render(sparkline.Config{
 			Data:       normalizeSparkline(history, ec),
 			Style:      sparkline.Line,
@@ -138,7 +129,7 @@ func buildCompact(snap source.ThermalSnapshot, pol source.Policy, ctx style.Styl
 	}
 	for i, b := range bars {
 		row := firstZoneRow + i
-		if row >= len(vd.Items) {
+		if row >= shown {
 			break
 		}
 		bounds := block.rowRect(row, 1, barX, ox+width)

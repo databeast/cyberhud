@@ -8,181 +8,163 @@ import (
 // Storage style declarations for 135x240 panels (portrait).
 
 var MonoFast135x240Style = def{
-	name: "mono-fast-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast135x240},
+	id: style.ID{Cap: style.MonoFast, W: 135, H: 240},
+	p:  Params{BuildFn: buildMonoFast135x240},
 }
 
-func buildMonoFast135x240(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildMonoFast135x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var MonoFast135x240BarsStyle = def{
-	name: "mono-fast-135x240-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast135x240Bars},
+	id: style.ID{Cap: style.MonoFast, W: 135, H: 240, Sub: "bars"},
+	p:  Params{BuildFn: buildMonoFast135x240Bars},
 }
 
-func buildMonoFast135x240Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildMonoFast135x240Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var MonoFast135x240FocusStyle = def{
-	name: "mono-fast-135x240-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast135x240Focus, UsesRates: true},
+	id: style.ID{Cap: style.MonoFast, W: 135, H: 240, Sub: "focus"},
+	p:  Params{BuildFn: buildMonoFast135x240Focus},
 }
 
-func buildMonoFast135x240Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildMonoFast135x240Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }
 
 var MonoSlow135x240Style = def{
-	name: "mono-slow-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMonoSlow135x240},
+	id: style.ID{Cap: style.MonoSlow, W: 135, H: 240},
+	p:  Params{BuildFn: buildMonoSlow135x240},
 }
 
-func buildMonoSlow135x240(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildMonoSlow135x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var MonoSlow135x240BarsStyle = def{
-	name: "mono-slow-135x240-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMonoSlow135x240Bars},
+	id: style.ID{Cap: style.MonoSlow, W: 135, H: 240, Sub: "bars"},
+	p:  Params{BuildFn: buildMonoSlow135x240Bars},
 }
 
-func buildMonoSlow135x240Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildMonoSlow135x240Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var MonoSlow135x240FocusStyle = def{
-	name: "mono-slow-135x240-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.MonoSlow},
-	p:    Params{BuildFn: buildMonoSlow135x240Focus, UsesRates: true},
+	id: style.ID{Cap: style.MonoSlow, W: 135, H: 240, Sub: "focus"},
+	p:  Params{BuildFn: buildMonoSlow135x240Focus},
 }
 
-func buildMonoSlow135x240Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildMonoSlow135x240Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }
 
 var GrayscaleFast135x240Style = def{
-	name: "grayscale-fast-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast135x240},
+	id: style.ID{Cap: style.GrayscaleFast, W: 135, H: 240},
+	p:  Params{BuildFn: buildGrayscaleFast135x240},
 }
 
-func buildGrayscaleFast135x240(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildGrayscaleFast135x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var GrayscaleFast135x240BarsStyle = def{
-	name: "grayscale-fast-135x240-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast135x240Bars},
+	id: style.ID{Cap: style.GrayscaleFast, W: 135, H: 240, Sub: "bars"},
+	p:  Params{BuildFn: buildGrayscaleFast135x240Bars},
 }
 
-func buildGrayscaleFast135x240Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildGrayscaleFast135x240Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var GrayscaleFast135x240FocusStyle = def{
-	name: "grayscale-fast-135x240-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleFast},
-	p:    Params{BuildFn: buildGrayscaleFast135x240Focus, UsesRates: true},
+	id: style.ID{Cap: style.GrayscaleFast, W: 135, H: 240, Sub: "focus"},
+	p:  Params{BuildFn: buildGrayscaleFast135x240Focus},
 }
 
-func buildGrayscaleFast135x240Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildGrayscaleFast135x240Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }
 
 var GrayscaleSlow135x240Style = def{
-	name: "grayscale-slow-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow135x240},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 135, H: 240},
+	p:  Params{BuildFn: buildGrayscaleSlow135x240},
 }
 
-func buildGrayscaleSlow135x240(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildGrayscaleSlow135x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var GrayscaleSlow135x240BarsStyle = def{
-	name: "grayscale-slow-135x240-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow135x240Bars},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 135, H: 240, Sub: "bars"},
+	p:  Params{BuildFn: buildGrayscaleSlow135x240Bars},
 }
 
-func buildGrayscaleSlow135x240Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildGrayscaleSlow135x240Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var GrayscaleSlow135x240FocusStyle = def{
-	name: "grayscale-slow-135x240-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleSlow},
-	p:    Params{BuildFn: buildGrayscaleSlow135x240Focus, UsesRates: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 135, H: 240, Sub: "focus"},
+	p:  Params{BuildFn: buildGrayscaleSlow135x240Focus},
 }
 
-func buildGrayscaleSlow135x240Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildGrayscaleSlow135x240Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }
 
 var ColorFast135x240Style = def{
-	name: "color-fast-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast135x240},
+	id: style.ID{Cap: style.ColorFast, W: 135, H: 240},
+	p:  Params{BuildFn: buildColorFast135x240},
 }
 
-func buildColorFast135x240(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildColorFast135x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var ColorFast135x240BarsStyle = def{
-	name: "color-fast-135x240-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast135x240Bars},
+	id: style.ID{Cap: style.ColorFast, W: 135, H: 240, Sub: "bars"},
+	p:  Params{BuildFn: buildColorFast135x240Bars},
 }
 
-func buildColorFast135x240Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildColorFast135x240Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var ColorFast135x240FocusStyle = def{
-	name: "color-fast-135x240-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorFast},
-	p:    Params{BuildFn: buildColorFast135x240Focus, UsesRates: true},
+	id: style.ID{Cap: style.ColorFast, W: 135, H: 240, Sub: "focus"},
+	p:  Params{BuildFn: buildColorFast135x240Focus},
 }
 
-func buildColorFast135x240Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildColorFast135x240Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }
 
 var ColorSlow135x240Style = def{
-	name: "color-slow-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow135x240},
+	id: style.ID{Cap: style.ColorSlow, W: 135, H: 240},
+	p:  Params{BuildFn: buildColorSlow135x240},
 }
 
-func buildColorSlow135x240(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildColorSlow135x240(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var ColorSlow135x240BarsStyle = def{
-	name: "color-slow-135x240-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow135x240Bars},
+	id: style.ID{Cap: style.ColorSlow, W: 135, H: 240, Sub: "bars"},
+	p:  Params{BuildFn: buildColorSlow135x240Bars},
 }
 
-func buildColorSlow135x240Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildColorSlow135x240Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var ColorSlow135x240FocusStyle = def{
-	name: "color-slow-135x240-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorSlow},
-	p:    Params{BuildFn: buildColorSlow135x240Focus, UsesRates: true},
+	id: style.ID{Cap: style.ColorSlow, W: 135, H: 240, Sub: "focus"},
+	p:  Params{BuildFn: buildColorSlow135x240Focus},
 }
 
-func buildColorSlow135x240Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildColorSlow135x240Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }

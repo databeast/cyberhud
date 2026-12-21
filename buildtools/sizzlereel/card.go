@@ -10,9 +10,10 @@ import (
 
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
+	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets/backdrop"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 // Title cards are an attract scene at the video's size, run through the
@@ -82,9 +83,9 @@ func card(size image.Point, ct cardText, dwell, seq int) segment {
 	hints := textlayout.TextHints{
 		PixelWidth:  size.X,
 		PixelHeight: size.Y,
-		Capability:  textlayout.CapColorFast,
+		Capability:  panelcap.ColorFast,
 	}
-	base := style.NewStyleContext(hints)
+	base := style.NewStyleContext(hints, style.NoDecor())
 	scene := kit.Scene{
 		ID: "card", Palette: cardPalette, Poster: 0.5,
 		Draw: func(c *kit.Canvas) { drawCard(c, ct) },
@@ -130,7 +131,7 @@ func flatten(size image.Point, vd style.ViewData) *image.RGBA {
 			continue
 		}
 		b := s.Image.Bounds()
-		draw.Draw(img, b.Sub(b.Min).Add(s.Position), s.Image, b.Min, draw.Over)
+		draw.Draw(img, b.Sub(b.Min).Add(s.Place.Rect.Min), s.Image, b.Min, draw.Over)
 	}
 	return img
 }
@@ -153,9 +154,9 @@ func drawCard(c *kit.Canvas, ct cardText) {
 	}
 
 	u := max(1, c.H/100)
-	kickT := kit.TypeAtMost(16 * u / 5)
-	titleT := kit.TypeForCols(len([]rune(ct.title)), c.W*9/10, 64*u/5)
-	bodyT := kit.TypeAtMost(24 * u / 5)
+	kickT := c.TypeAtMost(16 * u / 5)
+	titleT := c.TypeForCols(len([]rune(ct.title)), c.W*9/10, 64*u/5)
+	bodyT := c.TypeAtMost(24 * u / 5)
 	lines := wrapWords(ct.body, colsFor(bodyT, c.W*8/10))
 
 	gapKick, gapRule, ruleH, lead := 4*u, 5*u, max(2, u/2), 2*u

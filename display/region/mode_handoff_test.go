@@ -2,10 +2,11 @@ package region
 
 import (
 	"image"
-	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/databeast/cyberhud/display/modeapi"
 )
 
 // handoffFixture is a manager with one region whose factory serves a, b, c and
@@ -22,7 +23,7 @@ func handoffFixture(t *testing.T) (*RegionManager, *Region) {
 		&stubInstance{id: "a"}, &stubInstance{id: "b"}, &stubInstance{id: "c"},
 		&stubInstance{id: "bad", activateFn: func() { panic("no") }},
 	))
-	if err := r.SetMode("a"); err != nil {
+	if err := SetModeForTesting(r, "a"); err != nil {
 		t.Fatal(err)
 	}
 	return rm, r
@@ -36,30 +37,58 @@ func TestModeChangesApplyInlineWhenNoLoopRuns(t *testing.T) {
 	if r.CurrentMode() != "b" || r.Instance().ID() != "b" {
 		t.Fatalf("mode %q instance %q, want b applied immediately", r.CurrentMode(), r.Instance().ID())
 	}
-	if err := rm.SetMode("r", "bad"); err == nil || !strings.Contains(err.Error(), "no") {
-		t.Fatalf("inline activation failure must be returned, got %v", err)
+	if err := rm.SetMode("r", "bad"); !IsSwitchError(err, modeapi.ErrActivate) {
+		t.Fatalf("inline activation failure must be returned as ErrActivate, got %v", err)
 	}
 }
 
-func TestModeChangesAreQueuedWhileALoopOwnsTheRegions(t *testing.T) {
+// switchAsync calls rm.SetMode on another goroutine, as the console does
+// while a loop owns the regions, and waits until the request is queued.
+func switchAsync(t *testing.T, rm *RegionManager, r *Region, mode string) <-chan error {
+	t.Helper()
+	before := r.pending.Load()
+	res := make(chan error, 1)
+	go func() { res <- rm.SetMode(r.Name(), modeapi.ModeID(mode)) }()
+	waitFor(t, func() bool { p := r.pending.Load(); return p != nil && p != before }, "the request to be queued")
+	return res
+}
+
+func result(t *testing.T, res <-chan error) error {
+	t.Helper()
+	select {
+	case err := <-res:
+		return err
+	case <-time.After(5 * time.Second):
+		t.Fatal("the switch caller was never answered")
+		return nil
+	}
+}
+
+func TestSwitchWaitsForTheLoopToApplyIt(t *testing.T) {
 	rm, r := handoffFixture(t)
 	rm.acquireForLoop()
 	before := r.Instance()
 
-	if err := rm.SetMode("r", " B "); err != nil {
-		t.Fatal(err)
-	}
+	res := switchAsync(t, rm, r, " B ")
 	if r.Instance() != before || r.CurrentMode() != "a" {
 		t.Fatal("a queued change touched the instance off the render goroutine")
 	}
 	select {
 	case <-rm.wake:
-	default:
+	case <-time.After(5 * time.Second):
 		t.Fatal("the loop was not woken")
+	}
+	select {
+	case err := <-res:
+		t.Fatalf("Switch returned %v before the loop applied it", err)
+	default:
 	}
 
 	if changed := rm.applyPendingModes(); len(changed) != 1 || changed[0] != r {
 		t.Fatalf("applyPendingModes changed %v", changed)
+	}
+	if err := result(t, res); err != nil {
+		t.Fatalf("Switch = %v, want the applied result nil", err)
 	}
 	if r.CurrentMode() != "b" || r.Instance().ID() != "b" {
 		t.Fatalf("after apply: mode %q instance %q", r.CurrentMode(), r.Instance().ID())
@@ -72,22 +101,102 @@ func TestModeChangesAreQueuedWhileALoopOwnsTheRegions(t *testing.T) {
 	}
 }
 
-func TestQueuedRequestsStillValidateSynchronously(t *testing.T) {
+// Every rejection a caller can get back is a *modeapi.SwitchError of the
+// right kind, with or without a loop.
+func TestSwitchErrorKinds(t *testing.T) {
+	for _, loop := range []bool{false, true} {
+		rm, r := handoffFixture(t)
+		rm.SetModeValidator(func(m string) bool { return m != "ghost" })
+		r.SetModeFactory(factoryOf(nil,
+			&stubInstance{id: "a"}, &stubInstance{id: "b"},
+			&stubInstance{id: "bad", activateFn: func() { panic("no") }},
+		))
+		if loop {
+			rm.acquireForLoop()
+		}
+		for _, tc := range []struct {
+			target, mode string
+			want         modeapi.SwitchErrKind
+		}{
+			{"nobody", "a", modeapi.ErrNoRegion},
+			{"r", "ghost", modeapi.ErrUnknownMode},
+			{"r", "wifi", modeapi.ErrNotAllowed},
+		} {
+			if err := rm.SetMode(tc.target, modeapi.ModeID(tc.mode)); !IsSwitchError(err, tc.want) {
+				t.Errorf("loop=%v SetMode(%q, %q) = %v, want kind %v", loop, tc.target, tc.mode, err, tc.want)
+			}
+		}
+		if r.pending.Load() != nil {
+			t.Errorf("loop=%v: a rejected request left something pending", loop)
+		}
+		// Allowed and passing the validator, but the factory does not know it.
+		for _, tc := range []struct {
+			mode string
+			want modeapi.SwitchErrKind
+		}{
+			{"c", modeapi.ErrUnknownMode},
+			{"bad", modeapi.ErrActivate},
+		} {
+			var err error
+			if loop {
+				res := switchAsync(t, rm, r, tc.mode)
+				rm.applyPendingModes()
+				err = result(t, res)
+			} else {
+				err = rm.SetMode("r", modeapi.ModeID(tc.mode))
+			}
+			if !IsSwitchError(err, tc.want) {
+				t.Errorf("loop=%v SetMode(r, %q) = %v, want kind %v", loop, tc.mode, err, tc.want)
+			}
+			if r.CurrentMode() != "a" || r.Instance().ID() != "a" {
+				t.Errorf("loop=%v: mode %q after a failed switch, want a kept", loop, r.CurrentMode())
+			}
+		}
+	}
+}
+
+func TestSwitchConstructPanicIsErrConstruct(t *testing.T) {
 	rm, r := handoffFixture(t)
-	rm.SetModeValidator(func(m string) bool { return m != "ghost" })
+	r.SetModeFactory(func(mid modeapi.ModeID, _ modeapi.Env) (modeapi.ModeInstance, bool) {
+		id := string(mid)
+		if id == "b" {
+			panic("boom")
+		}
+		return &stubInstance{id: id}, true
+	})
+	if err := rm.SetMode("r", "b"); !IsSwitchError(err, modeapi.ErrConstruct) {
+		t.Fatalf("SetMode = %v, want ErrConstruct", err)
+	}
+}
+
+func TestANewerRequestSupersedesAWaitingOne(t *testing.T) {
+	rm, r := handoffFixture(t)
 	rm.acquireForLoop()
 
-	if err := rm.SetMode("r", "ghost"); err == nil {
-		t.Error("an unregistered mode was queued")
+	first := switchAsync(t, rm, r, "b")
+	second := switchAsync(t, rm, r, "c")
+	if err := result(t, first); !IsSwitchError(err, modeapi.ErrSuperseded) {
+		t.Fatalf("first = %v, want ErrSuperseded", err)
 	}
-	if err := rm.SetMode("r", "wifi"); err == nil {
-		t.Error("a mode outside the allow-list was queued")
+	rm.applyPendingModes()
+	if err := result(t, second); err != nil {
+		t.Fatalf("second = %v, want nil", err)
 	}
-	if err := rm.SetMode("nobody", "a"); err == nil {
-		t.Error("an unknown region was accepted")
+	if r.CurrentMode() != "c" {
+		t.Fatalf("mode = %q, want c", r.CurrentMode())
 	}
-	if r.pending.Load() != nil {
-		t.Error("a rejected request left something pending")
+}
+
+func TestAWaitingRequestFailsWhenTheLoopStops(t *testing.T) {
+	rm, r := handoffFixture(t)
+	rm.acquireForLoop()
+	res := switchAsync(t, rm, r, "b")
+	rm.releaseFromLoop()
+	if err := result(t, res); !IsSwitchError(err, modeapi.ErrLoopStopped) {
+		t.Fatalf("Switch = %v, want ErrLoopStopped", err)
+	}
+	if r.CurrentMode() != "a" {
+		t.Fatalf("mode = %q, want a kept", r.CurrentMode())
 	}
 }
 
@@ -103,10 +212,13 @@ func TestQueuedNextAndPrevStepFromThePendingMode(t *testing.T) {
 	if got, _ := rm.Prev(0); got != "b" {
 		t.Fatalf("Prev = %q, want b", got)
 	}
-	if got, _ := rm.Set(0, "C"); got != "c" {
-		t.Fatalf("Set = %q, want the normalized requested mode", got)
-	}
+	got := make(chan modeapi.ModeID, 1)
+	go func() { m, _ := rm.Set(0, "C"); got <- m }()
+	waitFor(t, func() bool { p := r.pending.Load(); return p != nil && p.mode == "c" }, "Set to queue c")
 	rm.applyPendingModes()
+	if m := <-got; m != "c" {
+		t.Fatalf("Set = %q, want the normalized requested mode", m)
+	}
 	if r.CurrentMode() != "c" {
 		t.Fatalf("applied mode = %q, want the last request c", r.CurrentMode())
 	}
@@ -116,9 +228,8 @@ func TestFailedQueuedChangeIsDroppedAndThePreviousModeKept(t *testing.T) {
 	rm, r := handoffFixture(t)
 	rm.acquireForLoop()
 
-	if err := rm.SetMode("r", "bad"); err != nil {
-		t.Fatalf("queuing returned %v; activation errors surface when applied", err)
-	}
+	// Next does not wait, so the failure is the loop's to log.
+	r.pending.Store(&switchReq{mode: "bad"})
 	if changed := rm.applyPendingModes(); len(changed) != 0 {
 		t.Fatalf("a failed switch was reported as a change: %v", changed)
 	}
@@ -150,7 +261,7 @@ type instanceRenderer struct {
 	inner func(*Region)
 }
 
-func (ir *instanceRenderer) Render(r *Region) error {
+func (ir *instanceRenderer) Render(r *Region, _ LoopControl) error {
 	if in := r.Instance(); in != nil {
 		_ = in.BuildView()
 		ir.mu.Lock()

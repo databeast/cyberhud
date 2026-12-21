@@ -30,7 +30,6 @@ import {generateCluster, generateSquare, type RNG} from "../../src/animations/ge
 import {getCentralZoneOpacityCap} from "../../src/animations/geometric/central-zone";
 import {computeEmergenceTimes, computeFadeOpacity} from "../../src/animations/geometric/fade-cycle";
 import {computeGlowColor, computeGlowMultiplier, MIN_GLOW_SPREAD_PX} from "../../src/animations/geometric/glow";
-import type {ActiveClusterInfo} from "../../src/animations/geometric/fragment-scheduler";
 import {
     type ActiveClusterInfo,
     createFragmentSchedulerState,

@@ -1,60 +1,32 @@
 package wifi
 
 import (
-	"fmt"
-
 	"github.com/databeast/cyberhud/display/modes/wifi/source"
-	"github.com/databeast/cyberhud/display/region"
-	"github.com/databeast/cyberhud/display/region/modehints"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-func BuildView() style.ViewData {
-	return buildView(source.GatherWifiState())
+// gatherWifi reads the wireless interface's state through g. Tests replace it
+// with fixed data.
+var gatherWifi = func(g *source.Gatherer) source.WifiData { return g.GatherWifiState() }
+
+// BuildView renders the current wifi state for a region with hints.
+func BuildView(hints textlayout.TextHints) style.ViewData {
+	return buildView(hints, gatherWifi(new(source.Gatherer)))
 }
 
-func buildView(data source.WifiData) style.ViewData {
-	p := normalizePolicy(GetPolicy())
-
-	hints, ok := modehints.Current()
-	if !ok {
-		return style.ViewData{Items: []string{"error"}}
-	}
-
-	s, reason := style.ResolveStyle(wifiRegistry, hints, "wifi", p.Style)
-	ctx := style.NewStyleContext(hints)
-	vd := s.Build(data, p, ctx)
-	vd.StyleReport = style.ReportFor(s, reason, hints)
+func buildView(hints textlayout.TextHints, data source.WifiData) style.ViewData {
+	res := style.ResolveStyle(wifiRegistry, hints, "wifi", "")
+	v := source.View{Data: data, Settings: source.SettingsOf(GetPolicy())}
+	vd := res.Finish(res.Style.Build(v, res.Context(hints)))
 	if vd.Sprites == nil {
 		vd.Sprites = []widgets.Sprite{}
 	}
 	return vd
-}
-
-func RenderCacheKey() uint32 {
-	return renderCacheKey(source.GatherWifiState())
-}
-
-func renderCacheKey(snap source.WifiData) uint32 {
-	p := GetPolicy()
-	key := fmt.Sprintf("w|%d|%s|%d|%t|%d|%s|%d|%d|%s|%s",
-		int(snap.ConnectionState), snap.SSID, snap.SignalStrength, snap.SignalUnavailable, snap.LinkQuality,
-		snap.IPAddress, snap.Channel, snap.LinkSpeed, snap.InterfaceName, p.Fingerprint())
-	return region.CalcRegionCacheKey(key)
 }
 
 // BuildViewWithHints renders WiFi view data with explicit panel hints.
 func BuildViewWithHints(hints textlayout.TextHints) style.ViewData {
-	p := normalizePolicy(GetPolicy())
-	data := source.GatherWifiState()
-	s, reason := style.ResolveStyle(wifiRegistry, hints, "wifi", p.Style)
-	ctx := style.NewStyleContext(hints)
-	vd := s.Build(data, p, ctx)
-	vd.StyleReport = style.ReportFor(s, reason, hints)
-	if vd.Sprites == nil {
-		vd.Sprites = []widgets.Sprite{}
-	}
-	return vd
+	return buildView(hints, gatherWifi(new(source.Gatherer)))
 }

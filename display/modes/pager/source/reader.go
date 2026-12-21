@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-// tailReader manages the lifecycle of a background goroutine that tails a
+// TailReader manages the lifecycle of a background goroutine that tails a
 // configured data source (file, named pipe, or Unix domain socket) and pushes
-// ingested bytes into a lineBuffer. It uses context-based cancellation for
+// ingested bytes into a LineBuffer. It uses context-based cancellation for
 // clean shutdown.
 type TailReader struct {
 	mu     sync.Mutex
@@ -19,24 +19,13 @@ type TailReader struct {
 	done   chan struct{}
 }
 
-// clampScanMS ensures ScanMS falls within the valid range [100, 30000].
-func clampScanMS(ms int) int {
-	if ms < 100 {
-		return 100
-	}
-	if ms > 30000 {
-		return 30000
-	}
-	return ms
-}
-
 // Start launches a background goroutine that opens the data source specified
 // by policy.Source and continuously reads new bytes into buf. For regular files
 // it seeks to the end before entering the read loop. On EOF or pipe close it
-// sleeps for the clamped ScanMS duration then retries. On read errors it closes
-// the source and retries opening at the ScanMS interval. If the source path
-// does not exist at activation time, it retries at ScanMS until the path
-// becomes available or the reader is stopped.
+// sleeps for policy.Scan (normalized to 100ms..30s) then retries. On read
+// errors it closes the source and retries opening at the Scan interval. If the
+// source path does not exist at activation time, it retries at Scan until the
+// path becomes available or the reader is stopped.
 func (r *TailReader) Start(policy Policy, buf *LineBuffer) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -50,11 +39,7 @@ func (r *TailReader) Start(policy Policy, buf *LineBuffer) {
 	r.active = true
 	r.done = make(chan struct{})
 
-	scanMS := clampScanMS(policy.ScanMS)
-	scanDur := time.Duration(scanMS) * time.Millisecond
-	source := policy.Source
-
-	go r.run(ctx, source, scanDur, buf)
+	go r.run(ctx, policy.Source, policy.Scan, buf)
 }
 
 // run is the main goroutine loop. It handles opening, reading, and retrying

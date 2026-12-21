@@ -8,31 +8,28 @@ import (
 // Storage style declarations for 168x144 panels (landscape).
 
 var MonoFast168x144Style = def{
-	name: "mono-fast-168x144",
-	reqs: style.SurfaceRequirements{MinWidth: 168, MinHeight: 144, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast168x144},
+	id: style.ID{Cap: style.MonoFast, W: 168, H: 144},
+	p:  Params{BuildFn: buildMonoFast168x144},
 }
 
-func buildMonoFast168x144(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildMonoFast168x144(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var MonoFast168x144BarsStyle = def{
-	name: "mono-fast-168x144-bars",
-	reqs: style.SurfaceRequirements{MinWidth: 168, MinHeight: 144, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast168x144Bars},
+	id: style.ID{Cap: style.MonoFast, W: 168, H: 144, Sub: "bars"},
+	p:  Params{BuildFn: buildMonoFast168x144Bars},
 }
 
-func buildMonoFast168x144Bars(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildBarsStyle(snap, pol, ctx, d)
+func buildMonoFast168x144Bars(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildBarsStyle(v, ctx, d)
 }
 
 var MonoFast168x144FocusStyle = def{
-	name: "mono-fast-168x144-focus",
-	reqs: style.SurfaceRequirements{MinWidth: 168, MinHeight: 144, Capability: style.MonoFast},
-	p:    Params{BuildFn: buildMonoFast168x144Focus, UsesRates: true},
+	id: style.ID{Cap: style.MonoFast, W: 168, H: 144, Sub: "focus"},
+	p:  Params{BuildFn: buildMonoFast168x144Focus},
 }
 
-func buildMonoFast168x144Focus(snap source.StorageSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	return buildFocusStyle(snap, pol, ctx, d)
+func buildMonoFast168x144Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildFocusStyle(v, ctx, d)
 }

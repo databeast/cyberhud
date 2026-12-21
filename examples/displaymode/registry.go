@@ -9,10 +9,10 @@ import (
 // The first style (mono-fast-128x32) is the default selected by fitness when
 // none is configured.
 //
-// The graphics variant is registered LAST and selected by explicit name
-// (style=color-fast-240x240-graphics) so it never displaces the
+// The graphics variant is registered LAST and selected by its sub-style
+// (substyle=graphics) so it never displaces the
 // color-fast-240x240 def by fitness.
-var templateRegistry = style.NewRegistry[Snapshot, Policy](
+var templateRegistry = style.NewRegistry[Snapshot](
 	MonoFast128x32Style, // default (first)
 	MonoFast128x64Style,
 	ColorFast160x80Style,

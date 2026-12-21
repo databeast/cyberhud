@@ -12,400 +12,328 @@ import (
 // slow-refresh body, and Params{BuildFn: ...} attaches a bespoke layout.
 
 var TickerMonoSlow122x250Style = def{
-	name: "mono-slow-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 122, H: 250},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow176x264Style = def{
-	name: "mono-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 176, H: 264},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow200x200Style = def{
-	name: "mono-slow-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 200, H: 200},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow212x104Style = def{
-	name: "mono-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 212, H: 104},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow296x128Style = def{
-	name: "mono-slow-296x128",
-	reqs: style.SurfaceRequirements{MinWidth: 296, MinHeight: 128, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 296, H: 128},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow400x300Style = def{
-	name: "mono-slow-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 400, H: 300},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow480x800Style = def{
-	name: "mono-slow-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 480, H: 800},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow104x212Style = def{
-	name: "mono-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 104, H: 212},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow250x122Style = def{
-	name: "mono-slow-250x122",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 250, H: 122},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow128x296Style = def{
-	name: "mono-slow-128x296",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 296, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 296},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow264x176Style = def{
-	name: "mono-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 264, H: 176},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoSlow300x400Style = def{
-	name: "mono-slow-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.MonoSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.MonoSlow, W: 300, H: 400},
+	p:  Params{Slow: true},
 }
 
 var TickerMonoFast128x32Style = def{
-	name: "mono-fast-128x32",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 32, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 32},
 }
 
 var TickerMonoFast128x64Style = def{
-	name: "mono-fast-128x64",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 64, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 64},
 }
 
 var TickerMonoFast128x128Style = def{
-	name: "mono-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 128},
 }
 
 var TickerMonoFast32x128Style = def{
-	name: "mono-fast-32x128",
-	reqs: style.SurfaceRequirements{MinWidth: 32, MinHeight: 128, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 32, H: 128},
 }
 
 var TickerMonoFast64x128Style = def{
-	name: "mono-fast-64x128",
-	reqs: style.SurfaceRequirements{MinWidth: 64, MinHeight: 128, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 64, H: 128},
 }
 
 var TickerGrayscaleSlow122x250Style = def{
-	name: "grayscale-slow-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 122, H: 250},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow176x264Style = def{
-	name: "grayscale-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow200x200Style = def{
-	name: "grayscale-slow-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 200, H: 200},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow212x104Style = def{
-	name: "grayscale-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 212, H: 104},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow296x128Style = def{
-	name: "grayscale-slow-296x128",
-	reqs: style.SurfaceRequirements{MinWidth: 296, MinHeight: 128, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 296, H: 128},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow400x300Style = def{
-	name: "grayscale-slow-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 400, H: 300},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow480x800Style = def{
-	name: "grayscale-slow-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 480, H: 800},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow800x480Style = def{
-	name: "grayscale-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 800, H: 480},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow104x212Style = def{
-	name: "grayscale-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 104, H: 212},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow250x122Style = def{
-	name: "grayscale-slow-250x122",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 250, H: 122},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow128x296Style = def{
-	name: "grayscale-slow-128x296",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 296, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 296},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow264x176Style = def{
-	name: "grayscale-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 264, H: 176},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleSlow300x400Style = def{
-	name: "grayscale-slow-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.GrayscaleSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 300, H: 400},
+	p:  Params{Slow: true},
 }
 
 var TickerGrayscaleFast160x80Style = def{
-	name: "grayscale-fast-160x80",
-	reqs: style.SurfaceRequirements{MinWidth: 160, MinHeight: 80, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 160, H: 80},
 }
 
 var TickerGrayscaleFast160x128Style = def{
-	name: "grayscale-fast-160x128",
-	reqs: style.SurfaceRequirements{MinWidth: 160, MinHeight: 128, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 160, H: 128},
 }
 
 var TickerGrayscaleFast240x135Style = def{
-	name: "grayscale-fast-240x135",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 240, H: 135},
 }
 
 var TickerGrayscaleFast240x240Style = def{
-	name: "grayscale-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 240, H: 240},
 }
 
 var TickerGrayscaleFast320x240Style = def{
-	name: "grayscale-fast-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 320, H: 240},
 }
 
 var TickerGrayscaleFast480x320Style = def{
-	name: "grayscale-fast-480x320",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 320},
 }
 
 var TickerGrayscaleFast800x480Style = def{
-	name: "grayscale-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 800, H: 480},
 }
 
 var TickerGrayscaleFast80x160Style = def{
-	name: "grayscale-fast-80x160",
-	reqs: style.SurfaceRequirements{MinWidth: 80, MinHeight: 160, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 80, H: 160},
 }
 
 var TickerGrayscaleFast128x160Style = def{
-	name: "grayscale-fast-128x160",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 160, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 160},
 }
 
 var TickerGrayscaleFast135x240Style = def{
-	name: "grayscale-fast-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 135, H: 240},
 }
 
 var TickerGrayscaleFast240x320Style = def{
-	name: "grayscale-fast-240x320",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 320, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 240, H: 320},
 }
 
 var TickerGrayscaleFast320x480Style = def{
-	name: "grayscale-fast-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 320, H: 480},
 }
 
 var TickerGrayscaleFast480x800Style = def{
-	name: "grayscale-fast-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 800},
 }
 
 var TickerGrayscaleFast128x128Style = def{
-	name: "grayscale-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 128},
 }
 
 var TickerColorSlow122x250Style = def{
-	name: "color-slow-122x250",
-	reqs: style.SurfaceRequirements{MinWidth: 122, MinHeight: 250, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 122, H: 250},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow176x264Style = def{
-	name: "color-slow-176x264",
-	reqs: style.SurfaceRequirements{MinWidth: 176, MinHeight: 264, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 176, H: 264},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow200x200Style = def{
-	name: "color-slow-200x200",
-	reqs: style.SurfaceRequirements{MinWidth: 200, MinHeight: 200, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 200, H: 200},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow212x104Style = def{
-	name: "color-slow-212x104",
-	reqs: style.SurfaceRequirements{MinWidth: 212, MinHeight: 104, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 212, H: 104},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow296x128Style = def{
-	name: "color-slow-296x128",
-	reqs: style.SurfaceRequirements{MinWidth: 296, MinHeight: 128, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 296, H: 128},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow400x300Style = def{
-	name: "color-slow-400x300",
-	reqs: style.SurfaceRequirements{MinWidth: 400, MinHeight: 300, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 400, H: 300},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow480x800Style = def{
-	name: "color-slow-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 480, H: 800},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow800x480Style = def{
-	name: "color-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 800, H: 480},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow104x212Style = def{
-	name: "color-slow-104x212",
-	reqs: style.SurfaceRequirements{MinWidth: 104, MinHeight: 212, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 104, H: 212},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow250x122Style = def{
-	name: "color-slow-250x122",
-	reqs: style.SurfaceRequirements{MinWidth: 250, MinHeight: 122, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 250, H: 122},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow128x296Style = def{
-	name: "color-slow-128x296",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 296, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 296},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow264x176Style = def{
-	name: "color-slow-264x176",
-	reqs: style.SurfaceRequirements{MinWidth: 264, MinHeight: 176, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 264, H: 176},
+	p:  Params{Slow: true},
 }
 
 var TickerColorSlow300x400Style = def{
-	name: "color-slow-300x400",
-	reqs: style.SurfaceRequirements{MinWidth: 300, MinHeight: 400, Capability: style.ColorSlow},
-	p:    Params{Slow: true},
+	id: style.ID{Cap: style.ColorSlow, W: 300, H: 400},
+	p:  Params{Slow: true},
 }
 
 var TickerColorFast128x128Style = def{
-	name: "color-fast-128x128",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 128, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 128},
 }
 
 var TickerColorFast160x80Style = def{
-	name: "color-fast-160x80",
-	reqs: style.SurfaceRequirements{MinWidth: 160, MinHeight: 80, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 160, H: 80},
 }
 
 var TickerColorFast160x128Style = def{
-	name: "color-fast-160x128",
-	reqs: style.SurfaceRequirements{MinWidth: 160, MinHeight: 128, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 160, H: 128},
 }
 
 var TickerColorFast240x135Style = def{
-	name: "color-fast-240x135",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 135, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 240, H: 135},
 }
 
 var TickerColorFast240x240Style = def{
-	name: "color-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 240, H: 240},
 }
 
 var TickerColorFast240x320Style = def{
-	name: "color-fast-240x320",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 320, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 240, H: 320},
 }
 
 var TickerColorFast320x240Style = def{
-	name: "color-fast-320x240",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 240, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 320, H: 240},
 }
 
 var TickerColorFast320x480Style = def{
-	name: "color-fast-320x480",
-	reqs: style.SurfaceRequirements{MinWidth: 320, MinHeight: 480, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 320, H: 480},
 }
 
 var TickerColorFast480x320Style = def{
-	name: "color-fast-480x320",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 320, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 320},
 }
 
 var TickerColorFast480x800Style = def{
-	name: "color-fast-480x800",
-	reqs: style.SurfaceRequirements{MinWidth: 480, MinHeight: 800, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 800},
 }
 
 var TickerColorFast800x480Style = def{
-	name: "color-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 800, H: 480},
 }
 
 var TickerColorFast80x160Style = def{
-	name: "color-fast-80x160",
-	reqs: style.SurfaceRequirements{MinWidth: 80, MinHeight: 160, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 80, H: 160},
 }
 
 var TickerColorFast128x160Style = def{
-	name: "color-fast-128x160",
-	reqs: style.SurfaceRequirements{MinWidth: 128, MinHeight: 160, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 160},
 }
 
 var TickerColorFast135x240Style = def{
-	name: "color-fast-135x240",
-	reqs: style.SurfaceRequirements{MinWidth: 135, MinHeight: 240, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 135, H: 240},
 }
 
 var MonoSlow800x480Style = def{
-	name: "mono-slow-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.MonoSlow},
-	p:    Params{BuildFn: monoSlow800x480Build, Decor: border.On("sharp")},
+	id: style.ID{Cap: style.MonoSlow, W: 800, H: 480},
+	p:  Params{BuildFn: monoSlow800x480Build, Decor: border.On("sharp")},
 }

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-foreground-shell",
+      "trigger": "PreToolUse",
+      "timeout": 10,
+      "description": "Blocks the foreground shell tool so every command runs in a tracked control_bash_process terminal.",
+      "matcher": "^(execute_bash|execute_pwsh)$",
+      "action": {
+        "type": "command",
+        "command": "echo 'Foreground shell is disabled; use control_bash_process' >&2; exit 2"
+      }
+    }
+  ]
+}

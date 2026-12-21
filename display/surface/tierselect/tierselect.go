@@ -73,23 +73,14 @@ func Select(catalog tiercatalog.Catalog, req Request) font.Face {
 		req.Family, req.Tier, targetHeight, len(font.List())))
 }
 
-// SelectMulti resolves multiple tier+family requests in one call.
-// Returns a slice of exactly len(reqs) faces, one per request.
-func SelectMulti(catalog tiercatalog.Catalog, reqs []Request) []font.Face {
-	result := make([]font.Face, len(reqs))
-	for i, req := range reqs {
-		result[i] = Select(catalog, req)
-	}
-	return result
-}
-
 // findFamilyVariant looks for an exact family match at the given target height
 // that also satisfies GlyphAdvance ≤ maxAdvance (width constraint).
 // When multiple variants of the same family share the target height, the one with
 // the smallest font ID (lexicographic ascending) is returned for determinism.
 func findFamilyVariant(family string, targetHeight, maxAdvance int) font.Face {
 	var best font.Face
-	for _, f := range font.List() {
+	// A family asked for by name may be a named-only face (the matrix rain).
+	for _, f := range font.ListAll() {
 		if extractFamily(f.ID()) != family {
 			continue
 		}
@@ -112,7 +103,7 @@ func findFamilyVariant(family string, targetHeight, maxAdvance int) font.Face {
 // When multiple variants share the same best height, ties are broken by font ID ascending.
 func closestFamilyVariant(family string, maxHeight, maxAdvance int) font.Face {
 	var best font.Face
-	for _, f := range font.List() {
+	for _, f := range font.ListAll() {
 		if extractFamily(f.ID()) != family {
 			continue
 		}
@@ -131,8 +122,12 @@ func closestFamilyVariant(family string, maxHeight, maxAdvance int) font.Face {
 }
 
 // familyHasAnyVariant checks whether any font in the registry belongs to the given family.
+// KnownFamily reports whether any registered face belongs to family (the
+// prefix of its ID before the size, such as "spleen" or "terminus").
+func KnownFamily(family string) bool { return familyHasAnyVariant(family) }
+
 func familyHasAnyVariant(family string) bool {
-	for _, f := range font.List() {
+	for _, f := range font.ListAll() {
 		if extractFamily(f.ID()) == family {
 			return true
 		}
@@ -205,11 +200,10 @@ func extractFamily(id string) string {
 // Unrecognized strings (e.g. "bogus") return false; known tiers return true
 // even if the catalog was not built with that tier populated.
 func isKnownTier(tier tiercatalog.Tier) bool {
-	n := tiercatalog.NormalizeTier(tier)
-	return n == tiercatalog.TierSmall ||
-		n == tiercatalog.TierNormal ||
-		n == tiercatalog.TierLarge ||
-		n == tiercatalog.TierHuge ||
-		n == tiercatalog.TierColossal ||
-		n == tiercatalog.TierFull
+	return tier == tiercatalog.TierSmall ||
+		tier == tiercatalog.TierNormal ||
+		tier == tiercatalog.TierLarge ||
+		tier == tiercatalog.TierHuge ||
+		tier == tiercatalog.TierColossal ||
+		tier == tiercatalog.TierFull
 }

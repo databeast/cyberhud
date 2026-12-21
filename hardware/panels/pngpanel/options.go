@@ -27,7 +27,7 @@ type config struct {
 	width     int
 	height    int
 	colorMode ColorMode
-	threshold *uint8    // nil = use default (128)
+	threshold *uint8    // nil = use default (driver.MonoThreshold >> 8)
 	rotation  *Rotation // nil = use default (0)
 	outputDir string
 	basename  string // default: "frame"

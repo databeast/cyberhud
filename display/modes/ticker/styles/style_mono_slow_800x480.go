@@ -1,6 +1,7 @@
 package styles
 
 import (
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/ticker/source"
 
 	"github.com/databeast/cyberhud/display/style"
@@ -10,13 +11,11 @@ import (
 )
 
 // Bespoke BuildFn for the polished monochrome slow-refresh 800×480 style.
-func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx style.StyleContext, d def) style.ViewData {
-	hints := ctx.Hints()
-
+func monoSlow800x480Build(snap source.View, ctx style.StyleContext, d def) style.ViewData {
 	// Step 1 (Guard): LayoutBridge with PaddingPct:2, early return for zero dims.
-	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 2})
+	bridge := ctx.Layout(2)
 	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	// Step 2 (Border): this style's Params.Decor default; the framework draws it.
@@ -44,19 +43,15 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 
 		// Vertical centering
 		blockHeight := ctx.Entry(emptyTier).RowHeight
-		offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-		if offsetY < 0 {
-			offsetY = 0
-		}
+		offsetY := bridge.CenterY(blockHeight)
 
 		return style.ViewData{
-			PaddingPct: 2,
-			Items:       []string{emptyText},
-			Tiers:       []tiercatalog.Tier{emptyTier},
-			LineOffsets: []layout.TTYX{offsetX},
-			OffsetY:     offsetY,
-			
-			Sprites:     sprites,
+			Text: style.TextBlock{
+				Rows:       modekit.PlacedRows(ctx, []string{emptyText}, nil, []tiercatalog.Tier{emptyTier}, []layout.TTYX{offsetX}),
+				OffsetY:    offsetY,
+				PaddingPct: 2,
+			},
+			Sprites: sprites,
 		}
 	}
 
@@ -90,10 +85,7 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 
 	// Step 8 (Vertical centering): center the block of lines.
 	blockHeight := len(lines) * rowHeight
-	offsetY := layout.TTYY((bridge.AvailableContentHeight() - blockHeight) / 2)
-	if offsetY < 0 {
-		offsetY = 0
-	}
+	offsetY := bridge.CenterY(blockHeight)
 
 	// Step 9 (Emit): build tiers slice (all TierNormal).
 	tiers := make([]tiercatalog.Tier, len(lines))
@@ -102,12 +94,7 @@ func monoSlow800x480Build(snap source.TickerSnapshot, pol source.Policy, ctx sty
 	}
 
 	return style.ViewData{
-		PaddingPct: 2,
-		Items:       lines,
-		Tiers:       tiers,
-		LineOffsets: offsets,
-		OffsetY:     offsetY,
-		
-		Sprites:     sprites,
+		Text:    style.TextBlock{Rows: modekit.PlacedRows(ctx, lines, nil, tiers, offsets), OffsetY: offsetY, PaddingPct: 2},
+		Sprites: sprites,
 	}
 }

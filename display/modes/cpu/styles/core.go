@@ -15,36 +15,38 @@ import (
 // style's own build function; it calls its sub-style's engine (or
 // defaultBuild, for the plain per-panel style) and may add to or replace it.
 type Params struct {
-	BuildFn func(source.Snapshot, source.Policy, style.StyleContext, def) style.ViewData
+	BuildFn func(source.Snapshot, style.StyleContext, def) style.ViewData
 }
 
+// def is the declaration form of a cpu style. The snapshot is the view: cpu's
+// styles read no policy.
 type def struct {
-	name string
-	reqs style.SurfaceRequirements
+	id   style.ID
+	need style.TextNeed
 	p    Params
 }
 
-var _ style.Style[source.Snapshot, source.Policy] = def{}
+var _ style.Style[source.Snapshot] = def{}
 
-func (d def) Name() string                            { return d.name }
-func (d def) Requirements() style.SurfaceRequirements { return d.reqs }
+func (d def) ID() style.ID                            { return d.id }
+func (d def) Requirements() style.SurfaceRequirements { return d.id.RequirementsWith(d.need) }
 
 func (d def) Supports(hints textlayout.TextHints) style.Fitness {
-	return style.EvaluateFitness(d.reqs, hints)
+	return style.EvaluateFitness(d.Requirements(), hints)
 }
 
-func (d def) Build(data source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func (d def) Build(data source.Snapshot, ctx style.StyleContext) style.ViewData {
 	if d.p.BuildFn != nil {
-		return d.p.BuildFn(data, pol, ctx, d)
+		return d.p.BuildFn(data, ctx, d)
 	}
-	return defaultBuild(data, pol, ctx, d.p)
+	return defaultBuild(data, ctx, d.p)
 }
 
 // defaultBuild is the layout of the plain per-panel style (no sub-style
 // suffix), which fitness selects when the user has not chosen a sub-style.
 // The default sub-style is cores-bars.
-func defaultBuild(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, p Params) style.ViewData {
-	return coresBarsBuild(snap, pol, ctx, p)
+func defaultBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
+	return coresBarsBuild(snap, ctx, p)
 }
 
 // trackBG is the empty-track color behind a bar or gauge, so zero load still

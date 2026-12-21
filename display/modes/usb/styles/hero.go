@@ -7,6 +7,8 @@ import (
 
 	"github.com/databeast/cyberhud/display/modes/usb/source"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/style/fontpin"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
 	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
@@ -24,8 +26,8 @@ import (
 // a thin class-colored accent bar underlines the identity, and the VID:PID,
 // bus/dev, serial and status read as quiet supporting rows beneath.
 //
-// Everything is composited as absolute-positioned sprites with an empty
-// ViewData.Items, committing the whole view to the single sprite plane — the
+// Everything is composited as absolute-positioned sprites with empty
+// ViewData.Text.Rows, committing the whole view to the single sprite plane — the
 // renderer's row-text plane and the pixel-sprite plane use different vertical
 // metrics, and mixing them desyncs (see the mode docs). One plane, no desync.
 //
@@ -34,10 +36,11 @@ import (
 // thin white rule. Color is a color-panel enhancement, never load-bearing.
 // ──────────────────────────────────────────────────────────────────────────────
 
-func buildHero(snapshot source.Snapshot, pol source.Policy, ctx style.StyleContext) style.ViewData {
+func buildHero(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData {
 	hints := ctx.Hints()
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 6})
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	availW := bridge.AvailableContentWidth()
 	availH := bridge.AvailableContentHeight()
 
@@ -48,7 +51,7 @@ func buildHero(snapshot source.Snapshot, pol source.Policy, ctx style.StyleConte
 	if !snapshot.HasLast {
 		sp := centeredLine(ctx, "Waiting for USB...", tiercatalog.TierLarge,
 			image.Rect(ox, oy, ox+availW, oy+availH), white)
-		vd := style.ViewData{PaddingPct: 6}
+		vd := style.ViewData{}
 		if sp != nil {
 			vd.Sprites = append(vd.Sprites, *sp)
 		}
@@ -78,7 +81,7 @@ func buildHero(snapshot source.Snapshot, pol source.Policy, ctx style.StyleConte
 	if scale > 3 {
 		scale = 3
 	}
-	glyphSprite := scaledClassGlyph(iconRune, scale, glyphColor)
+	glyphSprite := scaledClassGlyph(ctx, iconRune, scale, glyphColor)
 
 	// ── Layout: glyph top-centered, title under it, accent bar, detail rows ──
 	// Compute the stack height to vertically center the whole group.
@@ -122,7 +125,7 @@ func buildHero(snapshot source.Snapshot, pol source.Policy, ctx style.StyleConte
 
 	// Glyph.
 	if glyphSprite != nil {
-		glyphSprite.Position = image.Point{X: cx - glyphW/2, Y: y}
+		glyphSprite.Place = widgets.At(image.Point{X: cx - glyphW/2, Y: y})
 		sprites = append(sprites, *glyphSprite)
 		y += glyphH + glyphTitleGap
 	}
@@ -172,9 +175,7 @@ func buildHero(snapshot source.Snapshot, pol source.Policy, ctx style.StyleConte
 	}
 
 	return style.ViewData{
-		Sprites:    sprites,
-		
-		PaddingPct: 6,
+		Sprites: sprites,
 	}
 }
 
@@ -187,11 +188,12 @@ func buildHero(snapshot source.Snapshot, pol source.Policy, ctx style.StyleConte
 //
 // The glyph is included only when the panel has vertical headroom for it
 // (short landscape strips skip it and fall back to name/sub-line only). Returns
-// a sprite-plane ViewData (empty Items) so it composes on one plane.
+// a sprite-plane ViewData (no text rows) so it composes on one plane.
 func buildCompactBadge(snapshot source.Snapshot, ctx style.StyleContext, name, subLine string) style.ViewData {
 	hints := ctx.Hints()
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 6})
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	availW := bridge.AvailableContentWidth()
 	availH := bridge.AvailableContentHeight()
 
@@ -199,7 +201,7 @@ func buildCompactBadge(snapshot source.Snapshot, ctx style.StyleContext, name, s
 	white := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 
 	// Largest tier (≤ Large) whose whole name fits the narrow width, measured
-	// exactly (Metrics.TextWidth) rather than by the old runes*advance estimate.
+	// exactly (Metrics.TextWidth) rather than by a runes*advance estimate.
 	nameTier, ok := ctx.FitTier(name, availW, tiercatalog.TierLarge)
 	if !ok {
 		if all := ctx.FontCatalog().Tiers(); len(all) > 0 {
@@ -247,7 +249,7 @@ func buildCompactBadge(snapshot source.Snapshot, ctx style.StyleContext, name, s
 
 	var glyphSprite *widgets.Sprite
 	if showGlyph {
-		glyphSprite = scaledClassGlyph(ClassIcon(snapshot.Device.DeviceClass), scale, glyphColor)
+		glyphSprite = scaledClassGlyph(ctx, ClassIcon(snapshot.Device.DeviceClass), scale, glyphColor)
 	} else {
 		glyphH = 0
 	}
@@ -271,7 +273,7 @@ func buildCompactBadge(snapshot source.Snapshot, ctx style.StyleContext, name, s
 
 	if glyphSprite != nil {
 		gw := glyphSprite.Image.Bounds().Dx()
-		glyphSprite.Position = image.Point{X: cx - gw/2, Y: y}
+		glyphSprite.Place = widgets.At(image.Point{X: cx - gw/2, Y: y})
 		sprites = append(sprites, *glyphSprite)
 		y += glyphH + glyphGap
 	}
@@ -295,7 +297,7 @@ func buildCompactBadge(snapshot source.Snapshot, ctx style.StyleContext, name, s
 		}
 	}
 
-	return style.ViewData{Sprites: sprites, PaddingPct: 6}
+	return style.ViewData{Sprites: sprites}
 }
 
 // detailRows returns the supporting identity lines beneath the title.
@@ -322,7 +324,7 @@ func detailRows(snapshot source.Snapshot) []string {
 // height consumed. Uses Clip overflow (no ellipsis tofu) as a last resort.
 func heroTitle(ctx style.StyleContext, name string, availW int, pos image.Point, boundsW int, fg color.RGBA) (*widgets.Sprite, int) {
 	// Largest tier (≤ Large) whose WHOLE name fits availW, measured exactly via
-	// Metrics.TextWidth — not the old runes*GlyphAdvance approximation, which
+	// Metrics.TextWidth — not a runes*GlyphAdvance approximation, which
 	// over-counts the final glyph and mis-measures multibyte names. FitTier's
 	// floor is the catalog's smallest tier; when even that overflows we keep it
 	// and let textbox.Clip hard-cut at the edge (no ellipsis tofu).
@@ -332,7 +334,7 @@ func heroTitle(ctx style.StyleContext, name string, availW int, pos image.Point,
 			tier = all[0] // ascending: smallest first
 		}
 	}
-	face := ctx.Face("", tier)
+	face := textsprite.Face(ctx.Catalog(), "", tier)
 	if face == nil {
 		return nil, 0
 	}
@@ -352,7 +354,7 @@ func heroTitle(ctx style.StyleContext, name string, availW int, pos image.Point,
 		Label:      "usb-title",
 	})
 	if sp != nil {
-		sp.Position = pos
+		sp.Place = widgets.At(pos)
 	}
 	return sp, rowH
 }
@@ -360,7 +362,7 @@ func heroTitle(ctx style.StyleContext, name string, availW int, pos image.Point,
 // centeredLine renders text centered within bounds as a single sprite, using
 // the given tier's face and Clip overflow (no ellipsis tofu).
 func centeredLine(ctx style.StyleContext, text string, tier tiercatalog.Tier, bounds image.Rectangle, fg color.RGBA) *widgets.Sprite {
-	face := ctx.Face("", tier)
+	face := textsprite.Face(ctx.Catalog(), "", tier)
 	if face == nil {
 		return nil
 	}
@@ -377,7 +379,7 @@ func centeredLine(ctx style.StyleContext, text string, tier tiercatalog.Tier, bo
 	// textbox renders into a 0-origin image; anchor it at the bounds' panel
 	// position so it lands where the caller intended.
 	if sp != nil {
-		sp.Position = bounds.Min
+		sp.Place = widgets.At(bounds.Min)
 	}
 	return sp
 }
@@ -385,11 +387,8 @@ func centeredLine(ctx style.StyleContext, text string, tier tiercatalog.Tier, bo
 // scaledClassGlyph rasterizes the material-icons-24 glyph for iconRune and
 // integer-upscales it by `scale` using nearest-neighbor, producing a crisp
 // blocky glyph. Returns nil if the icon face is unavailable.
-func scaledClassGlyph(iconRune rune, scale int, fg color.RGBA) *widgets.Sprite {
-	face, ok := font.Get("material-icons-24")
-	if !ok {
-		return nil
-	}
+func scaledClassGlyph(ctx style.StyleContext, iconRune rune, scale int, fg color.RGBA) *widgets.Sprite {
+	face := fontpin.Pin(ctx, font.MaterialIcons24ID, "hero device icon").Face
 	m := face.Metrics()
 	gw, gh := m.GlyphWidth, m.GlyphHeight
 	if gw <= 0 || gh <= 0 {
@@ -429,7 +428,7 @@ func fillRectSprite(r image.Rectangle, c color.RGBA, label string) *widgets.Spri
 			img.SetRGBA(x, y, c)
 		}
 	}
-	return &widgets.Sprite{Image: img, Position: r.Min, Label: label}
+	return &widgets.Sprite{Image: img, Place: widgets.At(r.Min), Label: label}
 }
 
 // classHeroColor maps a device class to its hero/accent color. These are

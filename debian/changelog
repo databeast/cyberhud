@@ -1,3 +1,10 @@
+cyberhud (1.0.0-1) unstable; urgency=medium
+
+  * Wayland support.
+  * Final cleanup of documentation and code cruft for the 1.0 release.
+
+ -- CyberHUD Maintainers <conrad@1211.net>  Sun, 20 Dec 2026 19:37:34 -0800
+
 cyberhud (0.8.1-1) unstable; urgency=medium
 
   * Grant the cyberhud service account access to GPIO, SPI, I2C and

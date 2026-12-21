@@ -2,7 +2,7 @@
 // and health card for the host the cyberHUD is attached to (hostname, OS/arch,
 // uptime, network addresses) in two sub-styles, default and compact, selected
 // via the "system" command verb. Live CPU load lives in the separate cpu mode
-// and the process leaderboard in the top mode.
+// and the processes straining the system in the load mode.
 //
 // Identity fields come from the source package. Styles are registered in
 // systemRegistry and dispatched by fitness through the shared style framework;

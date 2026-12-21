@@ -88,7 +88,7 @@ Beyond interactive CLI usage, you can control the daemon programmatically:
 - **Unix socket** — Connect directly to the daemon socket at `/run/cyberhudd/console.sock` for programmatic communication
 - **Display mode switching** — Automate transitions between GPIO, STEMMA, system, and other display modes
 
-You can persist mode settings across daemon restarts using `cyberhudctl freeze policy` — see [Configuration](../configuration/json-config.md) for details on the policy system.
+You can persist mode settings across daemon restarts using `cyberhudctl freeze policy` — see [Configuration](../configuration/index.md#policy-system) for details on the policy system.
 
 ```sh
 # Example: query status from a script

@@ -12,6 +12,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -24,9 +25,7 @@ func init() {
 		ID:         "sh1106",
 		Title:      "SH1106",
 		Summary:    "SPI monochrome OLED controller commonly used by 128x64 HAT panels.",
-		Monochrome: true,
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoFast,
+		Capability: panelcap.MonoFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Logical panel width in pixels.", Default: "128"},
 			{Key: "height", Type: "int", Summary: "Logical panel height in pixels.", Default: "64"},
@@ -79,14 +78,13 @@ func New(port spi.Port, dc, rst, bl gpio.PinOut, cfg driver.DriverConfig) (*SH11
 
 func (d *SH1106) Bounds() image.Rectangle { return image.Rect(0, 0, d.cfg.Width, d.cfg.Height) }
 
-// TextHints reports what this panel knows about itself: its pixel dimensions, its
-// colour/refresh capability and its scrolling behaviour.
+// TextHints reports what this panel knows about itself: its pixel dimensions and
+// its scrolling behaviour. The colour/refresh capability is not reported here:
+// the region takes it from the screen's declared Capability.
 //
-// It deliberately does not report glyph metrics. A panel has no font — font choice
+// It deliberately does not report glyph metrics. A panel has no font: font choice
 // depends on region size and which faces are registered, so it belongs to the
-// Region, which fills those fields from its tier catalog (see
-// region.applyBaselineGlyphMetrics). This driver previously asserted the
-// textlayout 5x8/6/10 constants, which described a font it had no knowledge of.
+// Region, whose hints carry a tier catalog built by textlayout.Resolve.
 //
 // PPI is likewise left unset here because this driver serves several physical panel
 // sizes. Supplying a real value where it is known (per panel product or per screen)
@@ -98,7 +96,6 @@ func (d *SH1106) TextHints() textlayout.TextHints {
 		PixelWidth: b.Dx(), PixelHeight: b.Dy(),
 		SupportsVerticalScroll: true, SupportsHorizontalScroll: true, SupportsAutoScroll: true,
 		PreferEventRefresh:     false,
-		Capability:             textlayout.CapMonoFast,
 		DefaultTickerDirection: textlayout.TickerDirectionVertical, DefaultLineMode: textlayout.LineModeTruncate,
 	}
 }
@@ -199,5 +196,3 @@ func (d *SH1106) data(buf []byte) error {
 	}
 	return d.c.Tx(buf, nil)
 }
-
-

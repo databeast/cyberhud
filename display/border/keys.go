@@ -50,7 +50,6 @@ var Decoration = decorations.New(Name, globalDefault,
 	decorations.Spec[Settings]{
 		Key: KeyGradient, Kind: decorations.KindColorList,
 		Summary: "Comma-separated colors swept around the frame (overrides border_color), or none.",
-		Allowed: decorations.ColorNames,
 		Set:     func(s *Settings, v string) { s.Gradient = decorations.ColorList(v) },
 	},
 	decorations.Spec[Settings]{

@@ -7,8 +7,8 @@ import (
 
 	"periph.io/x/conn/v3/i2c"
 
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
+	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
 const (
@@ -42,9 +42,7 @@ func init() {
 		ID:         "ssd1306",
 		Title:      "SSD1306",
 		Summary:    "I2C monochrome OLED controller (128x64 or 128x32).",
-		Monochrome: true,
-		ColorDepth: driver.DepthMono1,
-		Capability: textlayout.CapMonoFast,
+		Capability: panelcap.MonoFast,
 		OptionDefs: []driver.OptionDefinition{
 			{Key: "width", Type: "int", Summary: "Display width in pixels.", Default: "128"},
 			{Key: "height", Type: "int", Summary: "Display height in pixels.", Default: "64"},

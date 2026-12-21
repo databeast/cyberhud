@@ -28,14 +28,12 @@
 //     runtime/host's Mounts and disk counters into per-mount usage and
 //     read/write rates, data.go defines the snapshot types, and policy.go defines the Policy and its options metadata.
 //   - render.go and instance.go own the mode lifecycle: take the latest
-//     snapshot, resolve the style, build, and fingerprint the snapshot plus
-//     policy for the render cache key.
-//   - registry.go lists every registered style; styles.go validates their names.
+//     snapshot, resolve the style and build.
+//   - registry.go lists every registered style; the registry checks their names.
 //   - styles/ owns placement only. A style receives the snapshot and decides
 //     where rows and bars go.
-//   - cmd.go, policy.go and actions.go wire the policy into the console
-//     command (cmdutil.CmdHandler), persistence (a registered snapshotter) and
-//     the Left/Right style-cycling actions.
+//   - policy.go and actions.go declare the policy with policykit, which builds
+//     the console command and persistence, and the next-style action.
 //
 // # Data Source
 //
@@ -52,8 +50,12 @@
 // device's major:minor number, so /dev/root and /dev/mapper aliases resolve.
 // The counters are read every second (source.RateIntervalMS), independent of
 // refresh_ms, and each device keeps a minute of rate history while the mode is
-// active. The first second after activation has no rates yet. Styles that
-// show rates set Params.UsesRates, so only they redraw on every rate tick.
+// active. The first second after activation has no rates yet.
+//
+// The mode, not the styles, judges each mount: source.ViewOf ranks them (root
+// first, then most used), gives each its source.Pressure against the
+// WarnFill/CritFill thresholds, and picks the focus mount. Styles only map
+// pressure to color and place the rows.
 //
 // # Styles: one def and one function per panel
 //
@@ -73,15 +75,16 @@
 //     values where the panel is wide enough and on their own lines where it is
 //     not; smaller panels drop the space lines, then the name, then the rates.
 //
-// styles/core.go defines Params and the def type; styles/color.go holds the
-// usage thresholds and colors. A bare resolution requirement means larger panels in the
-// same capability class still resolve via the fitness scorer. Style names are
+// styles/core.go defines Params and the def type; styles/color.go maps a
+// mount's pressure to a color (the thresholds themselves are source.WarnFill
+// and source.CritFill). A style declared for one resolution also fits larger
+// panels of the same capability class, chosen by the fitness scorer. Style names are
 // <capability>-<WxH>[-bars|-focus] and are user-visible, so they never change.
 //
 // # Policy
 //
-// style picks a style by name (empty means fitness-based selection). font picks
-// the font. refresh_ms sets the sampling interval, unit chooses auto, si or iec
+// substyle picks bars or focus (empty means fitness-based selection). font
+// picks the font. refresh_ms sets the sampling interval, unit chooses auto, si or iec
 // capacity units (display/surface/textfmt), show_all includes pseudo
 // filesystems, and focus_mount picks the mountpoint the focus view shows
 // (empty for the first mount).

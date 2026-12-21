@@ -15,7 +15,7 @@ func scriptedHost() Host {
 }
 
 func TestKindPayloads(t *testing.T) {
-	defer SetHostForTest(scriptedHost())()
+	defer SetHost(scriptedHost())()
 	tests := []struct {
 		name   string
 		kind   Kind
@@ -68,7 +68,7 @@ func TestVCardPayload(t *testing.T) {
 }
 
 func TestKindErrors(t *testing.T) {
-	defer SetHostForTest(Host{
+	defer SetHost(Host{
 		Hostname: func() string { return "unknown" },
 		IP:       func() string { return "" },
 		SSID:     func() string { return "" },
@@ -117,7 +117,11 @@ func TestEncodeSizes(t *testing.T) {
 func TestPolicyRoundTrip(t *testing.T) {
 	p := DefaultPolicy()
 	p.Codes = []Code{{Label: "Guest WiFi", Kind: KindWiFi, Fields: map[string]string{"ssid": "G", "password": "p"}}}
-	got := ParseCodes(p.ToMap()["codes"])
+	c := codesCodec()
+	got, ok := c.Decode(c.Encode(p.Codes))
+	if !ok {
+		t.Fatal("decode rejected the encoded codes")
+	}
 	if len(got) != 1 || got[0].Label != "Guest WiFi" || got[0].Fields["password"] != "p" {
 		t.Fatalf("round trip lost the code: %+v", got)
 	}

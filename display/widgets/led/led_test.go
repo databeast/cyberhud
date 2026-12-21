@@ -65,9 +65,9 @@ func TestPropertyLEDOutputDimensionsAndMetadata(t *testing.T) {
 		}
 
 		// Verify Position equals Bounds.Min
-		if result.Position.X != minX || result.Position.Y != minY {
+		if result.Place.Rect.Min.X != minX || result.Place.Rect.Min.Y != minY {
 			t.Fatalf("Position mismatch: got (%d, %d), want (%d, %d)",
-				result.Position.X, result.Position.Y, minX, minY)
+				result.Place.Rect.Min.X, result.Place.Rect.Min.Y, minX, minY)
 		}
 
 		// Verify Label matches state
@@ -124,9 +124,8 @@ func TestPropertyLEDOnStateShinePixelPresence(t *testing.T) {
 			t.Fatal("expected non-nil result for valid diameter >= 3")
 		}
 
-		// Shine is not yet implemented (task 6.1), so we just verify the pixel
-		// at the shine position is NOT transparent (it's inside the circle, so
-		// it should be the foreground color).
+		// Verify the pixel at the shine position is not transparent: it is
+		// inside the circle.
 		sx := diameter / 4
 		sy := diameter / 4
 		pixel := result.Image.At(sx, sy)
@@ -379,8 +378,7 @@ func TestDiameter5OnWithShine(t *testing.T) {
 		t.Fatal("expected non-nil result for diameter 5")
 	}
 
-	// Shine is not yet implemented (task 6.1).
-	// Verify center pixel (2, 2) is foreground color.
+	// Verify the center pixel (2, 2) is the foreground color.
 	r, g, b, a := result.Image.At(2, 2).RGBA()
 	centerColor := color.RGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(b >> 8), A: uint8(a >> 8)}
 	if centerColor != fg {

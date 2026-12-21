@@ -12,12 +12,9 @@ The bokeh mode renders soft out-of-focus light circles that drift gently across 
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `speed` | float | Drift speed multiplier controlling how quickly bokeh circles move across the panel surface | 1.0 | any valid float (0.1–10.0 recommended) |
-| `density` | float | Circle count scaling factor from sparse (0.1) to maximum coverage (1.0) on the display | 0.5 | any valid float (0.1–1.0) |
-| `size_variance` | float | Radius spread from uniform circles (0.0) to maximum size variation (1.0) in the scene | 0.5 | any valid float (0.0–1.0) |
-| `saturation` | float | Color saturation level from desaturated pastel (0.0) to vivid fully-saturated hues (1.0) | 0.7 | any valid float (0.0–1.0) |
+--8<-- "_generated/options/attract_bokeh.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## Policy Fields
 

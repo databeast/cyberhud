@@ -7,31 +7,25 @@ import "github.com/databeast/cyberhud/display/style"
 // These are hand-tweakable declarations over the shared layouts in core.go.
 
 var MonoSlow240x240Style = def{
-	name: "mono-slow-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.MonoSlow},
+	id: style.ID{Cap: style.MonoSlow, W: 240, H: 240},
 }
 
 var MonoFast240x240Style = def{
-	name: "mono-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.MonoFast},
+	id: style.ID{Cap: style.MonoFast, W: 240, H: 240},
 }
 
 var GrayscaleSlow240x240Style = def{
-	name: "grayscale-slow-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.GrayscaleSlow},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 240, H: 240},
 }
 
 var GrayscaleFast240x240Style = def{
-	name: "grayscale-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.GrayscaleFast},
+	id: style.ID{Cap: style.GrayscaleFast, W: 240, H: 240},
 }
 
 var ColorSlow240x240Style = def{
-	name: "color-slow-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorSlow},
+	id: style.ID{Cap: style.ColorSlow, W: 240, H: 240},
 }
 
 var ColorStyle240x240 = def{
-	name: "color-fast-240x240",
-	reqs: style.SurfaceRequirements{MinWidth: 240, MinHeight: 240, Capability: style.ColorFast},
+	id: style.ID{Cap: style.ColorFast, W: 240, H: 240},
 }

@@ -6,16 +6,15 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// serialRegistry is the per-mode StyleRegistry for the serial display mode.
+// serialRegistry is the per-mode style registry for the serial display mode.
 //
 // Serial has one visual intent — the console instrument panel — declared per
 // panel in the styles subpackage's styles_WxH.go files and listed here
 // explicitly. Registration order follows capability ordering (MonoSlow →
 // MonoFast → GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast), which also
-// defines fitness tie-breaking (first registered wins). The first entry is the
-// default returned by Default().
-var serialRegistry = style.NewRegistry[source.Snapshot, source.Policy](
-	// ─── MonoSlow (e-paper mono) ──────────────────────────────────────────
+// defines fitness tie-breaking (first registered wins).
+var serialRegistry = style.NewRegistry[source.View](
+	// ─── MonoSlow ────────────────────────────────────────────────
 	styles.MonoSlow104x212Style,
 	styles.MonoSlow122x250Style,
 	styles.MonoSlow176x264Style,
@@ -40,7 +39,7 @@ var serialRegistry = style.NewRegistry[source.Snapshot, source.Policy](
 	styles.MonoFast480x320Style,
 	styles.MonoFast800x480Style,
 
-	// ─── GrayscaleSlow (grayscale e-paper) ────────────────────────────────
+	// ─── GrayscaleSlow ───────────────────────────────────────────
 	styles.GrayscaleSlow104x212Style,
 	styles.GrayscaleSlow122x250Style,
 	styles.GrayscaleSlow176x264Style,
@@ -68,7 +67,7 @@ var serialRegistry = style.NewRegistry[source.Snapshot, source.Policy](
 	styles.GrayscaleFast480x800Style,
 	styles.GrayscaleFast800x480Style,
 
-	// ─── ColorSlow (color e-paper) ────────────────────────────────────────
+	// ─── ColorSlow ───────────────────────────────────────────────
 	styles.ColorSlow104x212Style,
 	styles.ColorSlow122x250Style,
 	styles.ColorSlow176x264Style,

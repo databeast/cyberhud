@@ -5,14 +5,12 @@ import (
 	"testing"
 )
 
-func TestHandleCommand_ThresholdRejection(t *testing.T) {
+func TestThermalCommand_ThresholdRejection(t *testing.T) {
 	// Ensure default policy is in a valid state before test.
-	if err := SetPolicy(DefaultPolicy()); err != nil {
-		t.Fatalf("SetPolicy(default) failed: %v", err)
-	}
+	SetPolicy(DefaultPolicy())
 
 	// warn_threshold=90 crit_threshold=70 should return error because 90 >= 70.
-	result := HandleCommand([]string{"warn_threshold=90", "crit_threshold=70"})
+	result := policy.Handle([]string{"warn_threshold=90", "crit_threshold=70"})
 	if !strings.HasPrefix(result, "ERR") {
 		t.Fatalf("expected ERR response for warn>=crit, got: %s", result)
 	}
@@ -27,14 +25,12 @@ func TestHandleCommand_ThresholdRejection(t *testing.T) {
 	}
 }
 
-func TestHandleCommand_ValidThresholds(t *testing.T) {
+func TestThermalCommand_ValidThresholds(t *testing.T) {
 	// Reset to default.
-	if err := SetPolicy(DefaultPolicy()); err != nil {
-		t.Fatalf("SetPolicy(default) failed: %v", err)
-	}
+	SetPolicy(DefaultPolicy())
 
 	// warn_threshold=60 crit_threshold=80 is valid (60 < 80).
-	result := HandleCommand([]string{"warn_threshold=60", "crit_threshold=80"})
+	result := policy.Handle([]string{"warn_threshold=60", "crit_threshold=80"})
 	if strings.HasPrefix(result, "ERR") {
 		t.Fatalf("expected success for valid thresholds, got: %s", result)
 	}

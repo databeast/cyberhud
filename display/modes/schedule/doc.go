@@ -16,7 +16,7 @@
 //     and optionally previews the next event. Per-resolution declarations exist
 //     only so the registry can resolve a capability/size cell for a panel.
 //   - the mode package wires the two together: BuildView dispatches through the
-//     style registry; policy.go persists config via a PolicySnapshotter; cmd.go
+//     style registry; policy.go declares the policy with policykit (which also persists it); cmd.go
 //     registers the "schedule" catalog definition and console verb; instance.go
 //     registers the factory and drives the fetcher lifecycle.
 //
@@ -30,8 +30,7 @@
 //
 // # Limitation
 //
-// Recurring events (RRULE) are not yet expanded: only the single DTSTART/DTEND
-// an event literally declares is considered. A recurring entry therefore appears
-// only for its first occurrence. Expanding recurrences is deferred to a later
-// iteration.
+// Recurring events (RRULE) are not expanded: only the single DTSTART/DTEND
+// an event literally declares is considered. A recurring entry therefore shows
+// only for its first occurrence, and disappears once that one has ended.
 package schedule

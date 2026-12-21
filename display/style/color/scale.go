@@ -18,21 +18,3 @@ func Scale(c color.RGBA, factor float64) color.RGBA {
 		A: 255,
 	}
 }
-
-// Gradient generates a brightness ramp of n steps from c (index 0, full brightness)
-// down to black (index n-1). Each step i has factor = (n-1-i) / (n-1).
-// Returns nil if n < 1. Returns []color.RGBA{c with A=255} if n == 1.
-func Gradient(c color.RGBA, n int) []color.RGBA {
-	if n < 1 {
-		return nil
-	}
-	if n == 1 {
-		return []color.RGBA{{R: c.R, G: c.G, B: c.B, A: 255}}
-	}
-	result := make([]color.RGBA, n)
-	for i := 0; i < n; i++ {
-		factor := float64(n-1-i) / float64(n-1)
-		result[i] = Scale(c, factor)
-	}
-	return result
-}

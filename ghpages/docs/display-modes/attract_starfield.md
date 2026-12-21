@@ -12,11 +12,9 @@ The starfield mode renders a perspective depth starfield effect where stars eman
 
 ## Options
 
-| Key | Type | Description | Default | Allowed Values |
-|-----|------|-------------|---------|----------------|
-| `speed` | float | Travel speed multiplier controlling how quickly stars accelerate outward from the central vanishing point | 1.0 | any valid float (0.1–10.0) |
-| `density` | float | Star density scaling factor from sparse starfield (0.1) to a densely packed star-filled space (1.0) | 0.5 | any valid float (0.1–1.0) |
-| `layers` | int | Number of depth layers simulating parallax, with farther layers moving slower than nearer layers | 4 | any valid int (1–8) |
+--8<-- "_generated/options/attract_starfield.md"
+
+The last five are the attract kit's effect switches. They are off by default, so the mode keeps its own look; switch any on to add it. The mode plays continuously, so `crt` and `glitch` only shape how it first arrives, and `glitch` adds occasional signal glitches while it plays.
 
 ## Policy Fields
 

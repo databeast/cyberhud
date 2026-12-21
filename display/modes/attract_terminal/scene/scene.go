@@ -9,7 +9,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// Terminal is a green phosphor shell typing out an intrusion, line by line,
+// Scene is the terminal scene, a green phosphor shell typing out an intrusion, line by line,
 // scrolling as it fills.
 var Scene = kit.Scene{
 	ID: "terminal",
@@ -40,7 +40,7 @@ func drawTerminal(c *kit.Canvas) {
 		return
 	}
 	area := image.Rect(m, m, c.W-m, c.H-m)
-	t := kit.TypeForCols(38, area.Dx(), max(8, area.Dy()/9))
+	t := c.TypeForCols(38, area.Dx(), max(8, area.Dy()/9))
 	step := t.H() + max(1, t.H()/5)
 	y := area.Min.Y
 	if !c.Small() {

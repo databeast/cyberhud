@@ -17,8 +17,8 @@ var activeReaderState struct {
 	page   *PageState
 }
 
-// setActiveReader stores the reader, buffer, and scroll state references for
-// use by the command handler's PostApply hook. Called during Activate().
+// SetActiveReader stores the reader and buffer references for use by the
+// command handler's PostApply hook. Called during Activate().
 func SetActiveReader(r *TailReader, buf *LineBuffer) {
 	activeReaderState.Lock()
 	defer activeReaderState.Unlock()
@@ -26,7 +26,7 @@ func SetActiveReader(r *TailReader, buf *LineBuffer) {
 	activeReaderState.buffer = buf
 }
 
-// setActiveScroll stores the scroll state reference for runtime speed updates.
+// SetActiveScroll stores the scroll state reference for runtime speed updates.
 // Called during Activate() when the surface is classified as fast.
 func SetActiveScroll(s *ScrollState) {
 	activeReaderState.Lock()
@@ -34,15 +34,14 @@ func SetActiveScroll(s *ScrollState) {
 	activeReaderState.scroll = s
 }
 
-// setActivePage stores the page state reference for cache key generation.
-// Called during Activate() when the surface is classified as slow.
+// SetActivePage stores the page state reference. Called during Activate() when the surface is classified as slow.
 func SetActivePage(p *PageState) {
 	activeReaderState.Lock()
 	defer activeReaderState.Unlock()
 	activeReaderState.page = p
 }
 
-// clearActiveReader removes the reader, buffer, scroll, and page references.
+// ClearActiveReader removes the reader, buffer, scroll, and page references.
 // Called during Deactivate().
 func ClearActiveReader() {
 	activeReaderState.Lock()
@@ -53,22 +52,19 @@ func ClearActiveReader() {
 	activeReaderState.page = nil
 }
 
-// sourceChangePostApply is the PostApply hook for the pager CmdHandler.
-// When the "source" key is among the applied keys, it stops the current
-// reader and starts a new one with the updated policy. If the new source is
-// empty, the reader is left stopped (neutral status — no connection attempt).
-// On failure to open the new source, the reader's retry logic handles it:
-// it retries at scan_ms without reverting to the previous source.
-//
-// When the "scroll_speed" key is among the applied keys, it updates the
-// active scrollState's base speed so the new speed applies from the next
-// frame without altering the current scroll offset.
+// ActiveStateSnapshot returns the active reader, buffer, scroll state and page
+// state together, each nil when not set.
 func ActiveStateSnapshot() (*TailReader, *LineBuffer, *ScrollState, *PageState) {
 	activeReaderState.Lock()
 	defer activeReaderState.Unlock()
 	return activeReaderState.reader, activeReaderState.buffer, activeReaderState.scroll, activeReaderState.page
 }
 
+// RestartActiveReader stops the active reader and, when p names a source,
+// starts it again with p. With no source the reader is left stopped, so no
+// connection is attempted. If the new source fails to open, the reader's own
+// retry logic handles it without reverting to the previous source. It does
+// nothing when there is no active reader.
 func RestartActiveReader(p Policy) {
 	r, buf, _, _ := ActiveStateSnapshot()
 	if r == nil {

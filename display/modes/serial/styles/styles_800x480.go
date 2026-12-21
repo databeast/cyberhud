@@ -3,18 +3,19 @@ package styles
 import (
 	"image"
 
+	"github.com/databeast/cyberhud/display/modes/modekit"
 	"github.com/databeast/cyberhud/display/modes/serial/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
-	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/led"
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 )
 
 // Serial style declarations for 800x480 panels (large landscape). Covers both
-// slow-refresh e-paper and fast-refresh variants.
+// slow-refresh and fast-refresh variants.
 //
 // Most entries are thin stamps over the shared engine. ColorFast800x480Style is
 // the exception: it carries a bespoke Params.BuildFn (posterPanel800x480) to
@@ -39,8 +40,8 @@ var (
 // example of per-panel layout override — the rest of the grid delegates to the
 // engine; this cell owns its placement.
 var ColorFast800x480Style = def{
-	name: "color-fast-800x480",
-	reqs: style.SurfaceRequirements{MinWidth: 800, MinHeight: 480, Capability: style.ColorFast, MinRows: 2, MinCharsPerLine: 8},
+	id:   style.ID{Cap: style.ColorFast, W: 800, H: 480},
+	need: serialNeed,
 	p:    Params{BuildFn: posterPanel800x480},
 }
 
@@ -48,24 +49,23 @@ var ColorFast800x480Style = def{
 // pure placement function — it reads the already-settled snapshot and composites
 // sprites, holding no per-frame state — exactly like the shared engine, but
 // hand-tuned for this one panel. Copy this shape to override any other cell.
-func posterPanel800x480(snap source.Snapshot, pol source.Policy, ctx style.StyleContext, _ def) style.ViewData {
+func posterPanel800x480(snap source.Snapshot, opt source.Settings, ctx style.StyleContext, _ def) style.ViewData {
 	hints := ctx.Hints()
 
 	// A larger face for the title band; the body stays at the normal tier.
-	titleFace := ctx.Face(serialFontFamily, tiercatalog.TierLarge)
-	bodyFace := ctx.Face(serialFontFamily, tiercatalog.TierNormal)
-	hints = textlayout.WithFont(hints, bodyFace)
+	titleFace := textsprite.Face(ctx.Catalog(), serialFontFamily, tiercatalog.TierLarge)
+	bodyFace := textsprite.Face(ctx.Catalog(), serialFontFamily, tiercatalog.TierNormal)
 
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 3})
 	cw := bridge.AvailableContentWidth()
 	chh := bridge.AvailableContentHeight()
 	if cw <= 0 || chh <= 0 {
-		return style.ViewData{Items: []string{"(too small)"}}
+		return modekit.Message(ctx, "(too small)")
 	}
 
 	// Raw mode is a policy toggle, honoured here as everywhere: bytes only.
-	if pol.Raw {
-		return rawView(snap, ctx, bridge, false)
+	if opt.Raw {
+		return rawView(snap, ctx, bridge)
 	}
 
 	titleEntry := ctx.Entry(tiercatalog.TierLarge)
@@ -76,14 +76,12 @@ func posterPanel800x480(snap source.Snapshot, pol source.Policy, ctx style.Style
 	if titleH <= 0 {
 		titleH = 24
 	}
-	if bodyH <= 0 {
-		bodyH = textlayout.RowHeight
-	}
-	if bodyAdvance <= 0 {
-		bodyAdvance = textlayout.GlyphAdvance
+	if bodyH <= 0 || bodyAdvance <= 0 {
+		return modekit.Message(ctx, "(too small)")
 	}
 
-	ox, oy := bridge.ContentOrigin()
+	wOx, wOy := bridge.ContentOrigin()
+	ox, oy := int(wOx), int(wOy) // world pixels
 	comp := widgets.NewCompositor(widgets.SuppressionContext{
 		AvailableWidth:  cw,
 		AvailableHeight: chh,
@@ -105,9 +103,6 @@ func posterPanel800x480(snap source.Snapshot, pol source.Policy, ctx style.Style
 		Foreground: ledColor,
 	}))
 	titleAdvance := titleEntry.GlyphAdvance
-	if titleAdvance <= 0 {
-		titleAdvance = textlayout.GlyphAdvance
-	}
 	headerBudget := 0
 	if titleAdvance > 0 {
 		headerBudget = (cw - ledSize - 6) / titleAdvance
@@ -137,9 +132,5 @@ func posterPanel800x480(snap source.Snapshot, pol source.Policy, ctx style.Style
 	}
 	placeDataLines(comp, snap, ox, y, cw, bodyH, bodyAdvance, bodyFace, budget, true)
 
-	return style.ViewData{
-		PaddingPct: 3,
-		Sprites: comp.Sprites(),
-		
-	}
+	return style.ViewData{Sprites: comp.Sprites()}
 }

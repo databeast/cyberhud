@@ -17,10 +17,9 @@ If you've ever bought a display HAT and spent an afternoon fighting Python libra
 - **Multi-display** – drive up to 3 panels independently, each with its own mode
 - **Display modes** – dashboard, system info, CPU, load, storage, thermal, WiFi, USB bench, GPIO status and control, STEMMA/I2C device scanner, gauges, clock, QR codes, pager, ticker, schedule, serial monitor, ZMQ message display, image display, on-screen menu, boot progress, mode cycling, and attract-mode screensavers
 - **Runtime control** – switch modes, push text, query state via Unix socket or CLI — from your own scripts or userspace tools, no driver code required
-- **Input handling** – buttons and joystick mapped per-panel, or disabled for passive setups
+- **Input bindings** – each panel declares its buttons and joystick; you bind their press, long press and double press to mode and global actions, or disable input for passive setups
 - **I2C scanning** – auto-detects STEMMA QT / QWIIC sensors and breakouts on I2C buses
 - **GPIO monitoring** – tracks pin state across the 40-pin header
-- **Fallback panels** – if your display doesn't init, it tries alternatives automatically
 
 ## Supported Displays
 
@@ -63,6 +62,13 @@ Named panels below get pin/button mappings out of the box. Support is really dri
 | `adafruit-15x7-charlieplex` | IS31FL3731 | 15×7 LED matrix | I2C | none |
 | `adafruit-4120-charlieplex` | IS31FL3731 | 16×8 green LED matrix | I2C | none |
 
+### Pimoroni
+
+| Panel | Controller | Display | Bus | Input |
+|---|---|---|---|---|
+| `pimoroni-display-hat-mini` | ST7789 | 320×240 color IPS | SPI | 4 buttons |
+| `pimoroni-hyperpixel-4.0` | Wayland (DPI) | 480×800 color IPS | DPI | none (touch not yet supported) |
+
 ### Generic
 
 | Panel | Controller | Display | Bus | Input |
@@ -82,16 +88,16 @@ go build -o cyberhudd ./cmd/cyberhudd
 go build -o cyberhudctl ./cmd/cyberhudctl
 ```
 
-Requirements: Go 1.26+, SPI enabled on the Pi, user in `gpio`/`spi`/`i2c` groups.
+Requirements: Go 1.27+, SPI enabled on the Pi, user in `gpio`/`spi`/`i2c` groups.
 
 ### Debian package
 
 ```sh
-make deb VERSION=0.8.1
-sudo apt install ./dist/cyberhud_0.8.1-1_arm64.deb
+make deb VERSION=1.0.0
+sudo apt install ./dist/cyberhud_1.0.0-1_arm64.deb
 ```
 
-The `.deb` installs both binaries, a systemd service, and a `cyberhud` system user. The install asks which panel is attached and writes `/etc/cyberhudd.json`; run `sudo dpkg-reconfigure cyberhud` to change it. See [Systemd Integration](ghpages/docs/configuration/systemd.md). The GitHub Actions workflow at `.github/workflows/deb.yml` cross-builds arm64 packages automatically on tags.
+The `.deb` installs both binaries, a systemd service, and a `cyberhud` system user. The install asks which panel is attached and writes `/etc/cyberhudd.json`; run `sudo dpkg-reconfigure cyberhud` to change it. See [Systemd Integration](ghpages/docs/configuration/systemd.md). The GitHub Actions workflow at `.github/workflows/deb.yml` builds arm64 and amd64 packages automatically on `v*` tags.
 
 ## Running
 
@@ -105,7 +111,7 @@ On startup, the display shows boot progress until `multi-user.target` is reached
 
 | Flag | Default | Description |
 |---|---|---|
-| `-panel` | none | Required panel profile, unless specified in the config file |
+| `-panel` | none | Panel profile (or `display.panel` in the config file); without one the daemon runs with no display |
 | `-config` | | JSON config file (see CONFIGURATION.md) |
 | `-nodisplay` | `false` | Headless mode — no LCD |
 | `-noinput` | `false` | Passive mode — no buttons |
@@ -113,7 +119,7 @@ On startup, the display shows boot progress until `multi-user.target` is reached
 | `-i2c` | `/dev/i2c-1` | I2C bus(es) for STEMMA QT / QWIIC scanning |
 | `-scan` | `2s` | I2C rescan interval |
 
-A panel must be specified even in headless mode, where it defines the virtual display state. All display parameters (width, height, MADCTL, offsets, GPIO pins) are overridable via flags. Run `cyberhudd -help` for the full list, or use a JSON config file.
+With `-nodisplay` and a panel, the panel still defines the virtual display state. All display parameters (width, height, MADCTL, offsets, GPIO pins) are overridable via flags. Run `cyberhudd -help` for the full list, or use a JSON config file.
 
 ## Control
 
@@ -128,6 +134,8 @@ cyberhudctl display next main.0                         # cycle to next mode
 cyberhudctl display ticker set "line one | line two"    # push text to ticker mode
 cyberhudctl stemma status                               # show detected STEMMA QT / QWIIC devices
 cyberhudctl gpio status                                 # show GPIO pin state
+cyberhudctl input bindings                              # show what each panel input does
+cyberhudctl input bind BUT1 long global:pause           # hold BUT1 to pause the display
 cyberhudctl gpio pins                                   # pin conflict report
 ```
 
@@ -169,10 +177,11 @@ display/surface/           RGBA drawing surface, font rendering
 display/widgets/           reusable UI components (icons, borders, progress bars)
 hardware/driver/           display controller drivers (ST7789, SSD1680, SH1106, etc.)
 hardware/gpio/             GPIO pin manager
-hardware/input/            button and joystick input handler
+hardware/input/            panel input declarations, pin polling, gesture recognition
 hardware/panels/           panel definitions, override resolution, pin reporting
 runtime/console/           Unix socket server (line protocol)
-runtime/ui/                UI loop, mode engine, input mapping
+runtime/inputbindings/     input bindings: targets, global actions, starting bindings
+runtime/ui/                region renderer, input dispatch, shutdown mode sync
 ```
 
 ## Writing a Display Mode
