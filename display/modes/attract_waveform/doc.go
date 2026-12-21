@@ -23,8 +23,8 @@
 //
 // Promise (verbatim from the catalog registration in policy.go):
 //
-//	Name:        "Waveform"
-//	Description: "Oscilloscope-style animated waveform traces with phosphor persistence."
+//	Title:   "Waveform"
+//	Summary: "Oscilloscope-style animated waveform traces with phosphor persistence."
 //
 // Class: attract/decorative
 //

@@ -1,6 +1,6 @@
 # Schema Reference
 
-This page documents the complete JSON configuration schema for the CyberHUD daemon. All fields are derived from the `fileConfig` and `fileDisplayConfig` Go structs in `internal/cyberhudd/config.go`. A panel is required via `display.panel` or `-panel`, including in headless mode; other fields are optional.
+This page documents the complete JSON configuration schema for the CyberHUD daemon. All fields are derived from the `fileConfig` and `fileDisplayConfig` Go structs in `internal/cyberhudd/config.go`. A panel is needed via `display.panel` or `-panel` for the daemon to drive a display; without one it runs headless. Other fields are optional.
 
 ## Complete Schema
 

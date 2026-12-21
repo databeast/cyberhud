@@ -10,8 +10,7 @@ package styles
 //
 // To hand-tweak the clock for a specific display (surface/panel combo), edit
 // that resolution's Params — or set Params.BuildFn for a fully bespoke layout
-// (see MonoSlow800x480Style's mono-slow poster in styles_800x600.go).
-// Full tweak guide: README.md in this directory.
+// (see MonoSlow800x480Style's mono-slow poster; its file is styles_800x480.go).
 
 import (
 	"image/color"
@@ -66,8 +65,7 @@ type Params struct {
 	Date    Toggle
 	Weekday Toggle
 
-	// Fast selects the fast-panel layout: threshold-driven rows, fixed tier,
-	// non-static output for continuous refresh.
+	// Fast selects the fast-panel layout: threshold-driven rows and a fixed tier.
 	Fast bool
 
 	// Color enables the accent color scheme on the fast layout
@@ -190,8 +188,7 @@ func adaptiveBuild(v source.View, ctx style.StyleContext, d styleDef) style.View
 
 // fastBuild is the core clock layout for fast-refresh TFT/OLED panels.
 // Secondary rows engage by panel-height threshold (date at ≥64px, weekday at
-// ≥96px), the font tier is fixed, and output is non-static so seconds and
-// widget animations refresh continuously.
+// ≥96px) and the font tier is fixed.
 func fastBuild(v source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(clockPaddingPct)

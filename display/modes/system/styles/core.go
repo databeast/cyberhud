@@ -43,9 +43,9 @@ func isColorPanel(ctx style.StyleContext) bool {
 	return ctx.Cap() >= style.ColorSlow
 }
 
-// adaptiveBuild is the fallback layout for skeleton styles (nil BuildFn),
-// selected by fitness when the user has not picked a specific variant. It
-// chooses a sensible content variant based on panel dimensions:
+// adaptiveBuild is the layout for skeleton styles (those declared without a
+// BuildFn; the per-resolution files list them as "skeleton"). It
+// chooses a content variant based on panel dimensions:
 //   - Tiny panels (width < 64 or height < 64): the compact one-line name tag.
 //   - Everything else: the default identity card.
 func adaptiveBuild(data source.SystemSnapshot, ctx style.StyleContext, d def) style.ViewData {

@@ -8,7 +8,18 @@ description: The idiomatic way to lay out a cyberhud display-mode style - bridge
 A style owns layout; the renderer owns drawing. `style.ViewData` (display/style/style.go)
 is the whole interface between them. Follow this recipe instead of hand-rolling
 `ox + i*rowHeight` arithmetic. The reference implementation is
-`display/modes/clock/styles/core.go` (`adaptiveBuild`).
+`display/modes/systemd/styles/ladder.go` (`ladderBuild`, `solve`, `placeText`,
+`rowBands`); `display/modes/CODINGSTYLE.md` describes how styles are declared
+around it.
+
+## Where layout code lives
+
+Every panel has its own declaration and build function, grouped one file per
+resolution (e.g. `display/modes/systemd/styles/styles_240x240.go`). The function may call a shared
+engine and return its view, call the engine and then add its own sprites or
+rows, or skip the shared code entirely and lay the panel out from scratch.
+This recipe applies to all three; the shared engine is just the most common
+user of it.
 
 ## Two coordinate systems - never mix them silently
 
@@ -22,19 +33,30 @@ Cross the boundary deliberately with `bridge.TTYToPixel(x, y)`.
 
 ## Compositing depth - the text plane is the datum, sprites carry `Z`
 
-The renderer draws the text/cell plane first, at depth 0, then draws sprites in
-ascending `widgets.Sprite.Z` order around it. The default `Z: 0` therefore draws a
-sprite *on top of* the text - correct for the common case (icons, bars, labels
-decorating a row). A sprite with `Z < 0` sinks *beneath* the text.
+The renderer draws the text plane first, at depth 0, then draws sprites in
+ascending `widgets.Sprite.Z` order around it. The default `Z: 0` draws a sprite
+*on top of* the text (icons, bars, labels decorating a row). A sprite with
+`Z < 0` sinks *beneath* the text.
 
-A full-panel backdrop (gradient, fill, frame fill) is **`Z: -1`**. Leaving it at the
-default buries the text under an opaque sprite and the mode renders blank - every
-mechanical check still passes, so nothing warns you. If your text has vanished and a
-sprite covers the panel, the lever is the backdrop's `Z`, not the text's position.
+A full-panel backdrop (gradient, fill, frame fill) is **`Z: -1`**. Left at the
+default it buries the text under an opaque sprite and the mode renders blank,
+with no error. If your text has vanished and a sprite covers the panel, the lever
+is the backdrop's `Z`, not the text's position. Within one depth, declaration
+order breaks ties.
 
-99% of styles never set `Z`, because their elements do not overlap. Only reach for it
-when a sprite and the text (or another sprite) occupy the same pixels and order
-matters. Within one depth, declaration order breaks ties.
+## Rendered text is ASCII-only - non-ASCII glyphs render as tofu
+
+The bitmap fonts carry ASCII and little else. A non-ASCII character in an
+`Items` row or a `textlabel` renders as the missing-glyph box, visible on the
+panel as a stray `?` (`"11:29–12:29"` shows as `"11:29?12:29"`). Use ASCII in
+any string a style draws:
+
+- `–` / `—` / `→` become `-` / `->`; `·` becomes `-` or `|`.
+- `…` becomes `...`, and budget three columns for it.
+- `°`, `×`, curly quotes: use ASCII or drop them.
+
+Icons take a different path: the icon font is addressed by codepoint through the
+icon widgets, not by typing the character into a text row.
 
 ## The recipe
 
@@ -42,118 +64,60 @@ matters. Within one depth, declaration order breaks ties.
    (see `clockPaddingPct`) and reuse it for step 5. Do not call
    `layout.NewLayoutBridge` with a different padding for the same view.
 2. **Metrics:** measure with `ctx.Metrics(tier)`, or `ctx.DefaultMetrics()` for bare
-   rows with no tier. Never use raw `hints.RowHeight` / `hints.GlyphAdvance` or the
-   `textlayout` defaults - they belong to no real font. Emit the same tier you measured.
-3. **Solve rows once:** `result := bridge.LayoutRows([]layout.RowInput{{TextLen, Font}})`.
-   Do not compute `(availH - blockH) / 2` or per-row centring by hand;
+   rows with no tier. Never use hard-coded row heights or glyph advances - they
+   belong to no real font. Emit the same tier you measured.
+3. **Solve rows once:** `block := ctx.LayoutRows(pct, []style.RowSpec{{Text, Font: m}})`
+   (or `bridge.LayoutRows([]layout.RowInput{{TextLen, Font}})` when you need the raw
+   `RowsResult`). Do not compute `(availH - blockH) / 2` or per-row centring by hand;
    `FitRows`/`CenterBlockY`/`CenterX` already do it. Uniform single-font blocks may use
    `CenterBlockY` directly.
 4. **Place row-tied sprites with cell helpers:**
-   - `bridge.CellToPixel(row, col, m)` - world pixel of a character cell's top-left.
-   - `bridge.CellRect(row, col, m)` - the cell's world rectangle.
+   - `bridge.CellToPixel(layout.Cell{Row: r, Col: c}, m)` - world pixel of a character cell's top-left.
+   - `bridge.CellRect(layout.Cell{Row: r, Col: c}, m)` - the cell's world rectangle.
    - `bridge.PixelToCell(p, m)` - inverse; `ok` is false outside the content area.
    These are relative to the content origin and do NOT include `OffsetY`. When the
-   block is centred, add it: `bridge.CellToPixel(i, col, m).Add(image.Pt(0, int(vd.OffsetY)))`.
+   block is centred, add it: `bridge.CellToPixel(layout.Cell{Row: i, Col: col}, m).Add(image.Pt(0, int(vd.Text.OffsetY)))`.
    Prefer these over `ContentOrigin()` plus manual multiplication.
-5. **Return the whole solution in `ViewData`:** `Items`, `Tiers`, `LineOffsets`,
-   `OffsetY`, `RowHeights`, `Spacing`, `VisibleCount`, and `PaddingPct` (the same
-   value passed to `ctx.Layout`). Omitting a field makes the renderer re-derive it and
-   disagree with `OffsetY`. Call `style.GuardEmptyItems(&vd)` where the clock does.
+5. **Return the whole solution in `ViewData.Text`:** the `style.TextBlock` from
+   `ctx.LayoutRows` carries `Rows` (each with its own font, `X` and `Height`),
+   `OffsetY`, `Spacing`, `Visible` and `PaddingPct` (the same value passed to
+   `ctx.Layout`). Return it as is. Re-deriving any of it in the renderer disagrees
+   with `OffsetY`. Call `modekit.GuardEmptyItems(&vd)` before returning a view
+   that may have no rows (the clock's `adaptiveBuild` does).
 6. **Sprite builders take the bridge:** helpers that emit row-aligned sprites accept
    `(bridge layout.LayoutCalculator, m layout.Metrics)`, not `hints` or a bare
    `rowHeight`. Examples: `gpio_control/styles.BuildSprites`, `stemma/styles.BuildSprites`.
 
-## A single centred label: bind the font, or center it wrong
+## Fitting text: width AND height, never truncate
 
-A bare `Items` row (text, no `Tiers`, no `FontIDs`) opts out of the font contract.
-The renderer's `resolveTextFitFonts` fallback then re-picks the *largest font that
-fits the width* - usually a bigger face than the `ctx.Entry`/`ctx.Metrics` advance you
-measured `CenterX` against. You center for a narrow face; the renderer draws a wide
-one; the label leans right and clips (the classic "BOOT COMP" overflow).
+Pick the tier by trying candidates from the largest down and taking the first
+that fits both ways: `ctx.Metrics(tier).Fits(probe, width)` for width, and
+`bridge.LayoutRows(inputs).VisibleCount == len(inputs)` for height. Measure
+with a probe string as wide as the widest row will ever be (a ticking counter
+reserves its widest value), so the block never resizes between frames. If no
+tier fits, change the content (shorter labels, fewer rows, a compact form,
+or a graphic such as stage pips) rather than cutting text. Never ellipsize:
+the fonts are ASCII-only and `...` becomes a missing-glyph box. See systemd's
+`solve`.
 
-Two correct fixes, strongest last:
+## Sprites tied to stretched rows
 
-- **Emit the tier you measured:** set `ViewData.Tiers = []tiercatalog.Tier{tier}`
-  alongside the row. `resolveTierFonts` then binds the row to that face and the fit
-  fallback early-returns. Minimal, and it is what the `ctx.Metrics` doc prescribes.
-- **Rasterize the label as a sprite** with `textlabel.Render` /
-  `textlabel.New`, using the face from `ctx.Face(family, tier)`, placed with
-  `bridge.ContentOrigin()` + `AvailableContentWidth/Height()` and
-  `textlabel.Center`. The sprite owns its glyphs, so measurement and drawing are the
-  same face by construction and the renderer never re-resolves. This is the idiomatic
-  path when the label also sits over a backdrop (serial's engine, systemd's gradient
-  and single-label builders): the backdrop is `Z: -1`, the label sprite is the default
-  `Z: 0`, and it reads on top. See `display/modes/serial/styles/engine.go`.
+`CellToPixel` assumes rows at the font's own pitch. When the row solver adds
+`Spacing`, compute each row's band from the solution instead, starting at the
+block origin `bridge.TTYToPixel(x, result.OffsetY)` and stepping by
+`RowHeights[i] + Spacing`. Those are exactly the rectangles the renderer draws
+the rows in, so a sprite placed in a band (a sweep, an odometer readout, a pip
+strip) lines up with its text. See systemd's `rowBands`.
 
-Either way: a style must never measure with one font and let the renderer draw with
-another.
+## Per-row fades and backdrops
 
-## Rendered text is ASCII-only - non-ASCII glyphs render as tofu
-
-The bitmap fonts (spleen and friends) carry ASCII and little else. Any non-ASCII
-character you put in an `Items` row or a `textlabel` renders as the font's
-missing-glyph box - visible on-panel as a stray `?`. A time window written
-`"11:29–12:29"` with an en-dash shows up as `"11:29?12:29"`; the same trap caught a
-degree symbol (`52.3?C`) and a `…` ellipsis elsewhere.
-
-Use ASCII equivalents in any string a style emits for drawing:
-
-- `–` / `—` (en/em dash) and `→` (arrow) → `-` / `->`
-- `·` (middot) → `-` or `|`
-- `…` (ellipsis) → `...` (and budget three columns for it, not one)
-- `°`, `×`, curly quotes, etc. → ASCII or drop them
-
-Icons are the exception and go through a *different* path: the material-icons font
-is a private-use-area glyph set addressed by codepoint via the icon widgets, not by
-typing a Unicode character into a text row. Decorative symbols belong there, not in
-`Items`.
-
-## Fit text to the width - never truncate it
-
-A row clipped to `"Design re..."` is a visible failure, not information: the glance
-it exists for cannot use it. So a style never truncates a line to force a fit. It
-either makes the line fit, or it does not show the line.
-
-The primitive is `layout.Metrics.TextWidth(s)` - the exact horizontal pixels a
-string needs in that font, by the real draw rule ((n-1)·advance + last glyph's
-ink width, not advance·n). `Metrics.Fits(s, widthPx)` is the predicate. Both are
-pure and unit-tested in `display/style/layout` - a fit decision needs no render.
-
-The two structural responses when a line is too wide, in order:
-
-1. **Size the row down.** `ctx.FitTier(text, widthPx, ceiling)` returns the
-   largest tier (no bigger than `ceiling`) whose font renders the whole string
-   within the width. The text drives the font, capped by the tier the panel
-   height suggests. Measure and emit that tier so layout and drawing agree.
-2. **Drop the row.** When `FitTier` returns `ok == false`, the string will not fit
-   even at the smallest tier - omit the row rather than clip it. `FitRows` already
-   drops rows that do not fit *vertically*; this is the horizontal twin.
-
-The one exception is a mandatory headline (e.g. an event title): it must always
-show, so when nothing fits it falls back to the smallest tier and hard-clips at
-the panel edge - a clean cut, never an ellipsis apology. Decide per row which are
-mandatory and which are sheddable; secondary/preview rows are sheddable.
-
-`MaxChars` (width / advance) is a coarse character budget, fine for a quick bound;
-it is not the fit test. For "does this exact string fit?", use `TextWidth`/`Fits`.
-
-The tools, by situation:
-
-| Situation | Use |
-|---|---|
-| Row may be sheddable, size is flexible | `ctx.FitTier(text, w, ceiling)`; `ok == false` means drop the row |
-| Row must always show (headline, identity field) | `ctx.FitTierOrSmallest(text, w, ceiling)` |
-| Row must stay in one font (icons/dots are cell-aligned to it, or it is a terminal/feed) | shed low-value fields first, then `Metrics.Clip(text, w)` |
-| Value whose tail is the key fact (`name 42%`, `/mnt 87%`) | `Metrics.ClipKeeping(text, suffix, w)`, then append the suffix |
-
-`Clip` and `ClipKeeping` are exact (pixel width, whole runes) and never add a marker.
-They are the last resort, not the first move.
-
-**Do not use `textlayout.Truncate`.** It is deprecated: it appends U+2026, which the
-bitmap fonts cannot draw (it shows as a tofu box), and it cuts by character count.
-`textlayout.TruncateASCII` (marker `...`) exists only for the ticker's user-selectable
-`truncate` line mode, where the indicator is itself the feature. If you find yourself
-reaching for either, one of the four tools above is the right answer.
+- `Row.Fade` (set through `RowSpec.Fade`) fades that row's text. The renderer
+  realizes it per pixel: a dither dissolve on 1-bit panels, a blend elsewhere.
+- A sprite at `Z: -1` draws beneath the text plane (backdrops); the default
+  `Z: 0` draws over it (sweeps, readouts). Block rows paint no background band,
+  so a backdrop shows through between glyphs.
+- A row drawn as a sprite instead (an odometer readout) must leave its row text
+  empty, or the text is drawn twice.
 
 ## When NOT to use the cell helpers
 
@@ -168,15 +132,12 @@ at a font's own advance and row height.
 - No `ox + n*rowHeight`, `oy + i*rowHeight`, or `col*glyphAdvance` left that a cell
   helper could express.
 - No TTY value assigned to a world field without `TTYToPixel`.
-- Measured tier == emitted tier (or the label is a face-bound sprite). No bare
-  centred `Items` row relying on the renderer's font-fit fallback.
-- Any full-panel backdrop sprite is `Z: -1` so the text reads on top.
-- No non-ASCII characters in any string a style emits for drawing (dashes,
-  arrows, middots, ellipses, degree signs) - the bitmap fonts render them as
-  tofu. Use ASCII; icons go through the icon widgets, not text rows.
-- No truncation-to-fit. Every emitted row fits its width whole (size it down via
-  `ctx.FitTier`, or drop it when `ok == false`). A `...`-clipped row is a bug, not
-  a layout. Mandatory headlines may hard-clip at the edge as the sole exception.
+- Measured tier == emitted tier.
 - `PaddingPct` set whenever padding is non-zero.
+- Text fitted down by tier, never truncated or ellipsized.
+- Any full-panel backdrop sprite is `Z: -1`.
+- No non-ASCII characters in strings a style draws.
+- No clock read in the style: animated values arrive resolved in the snapshot,
+  and time-driven widgets get `ctx.FrameTime()` (the zero time on slow panels).
 - Run `go build ./...` and the mode's tests (snapshot tests catch positional drift).
 - To find usages and blast radius, use graphify (`$G query`, `$G affected`) before grepping.

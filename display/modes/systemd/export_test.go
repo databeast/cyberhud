@@ -8,7 +8,6 @@ type Policy = source.Policy
 type Snapshot = source.Snapshot
 
 func DefaultPolicy() Policy          { return source.DefaultPolicy() }
-func Signature() string              { return source.Signature(GetPolicy()) }
 func SanitizeTarget(v string) string { return source.SanitizeTarget(v) }
 
 var SystemdRegistryExported = systemdRegistry

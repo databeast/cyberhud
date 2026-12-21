@@ -74,7 +74,7 @@ func stubDaemon(t *testing.T) string {
 }
 
 // TestEndToEndFetchAndRender exercises the real socket Client against a stub
-// daemon and renders the page through the real Server — the Task 7 smoke test.
+// daemon and renders the page through the real Server (a smoke test).
 func TestEndToEndFetchAndRender(t *testing.T) {
 	sock := stubDaemon(t)
 	time.Sleep(20 * time.Millisecond)

@@ -54,7 +54,7 @@ func (ps *PolicyStore) All() map[string]json.RawMessage {
 // RestoreInto applies the saved policy, if any, to a mode through its
 // catalog snapshotter (which normalizes it). The daemon installs it as the
 // region activation hook, so it runs before every activation, whatever the
-// cause (Req 30).
+// cause.
 func (ps *PolicyStore) RestoreInto(modeID string) {
 	data := ps.Get(modeID)
 	if data == nil {

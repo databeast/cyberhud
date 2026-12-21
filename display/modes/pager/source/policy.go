@@ -14,7 +14,6 @@ type Policy struct {
 	TypeSpeed   int           // Characters per second for typer [1..1000], default 30.
 	MaxLines    int           // Buffer capacity [1..1000], default 24.
 	Scan        time.Duration // Reconnect/retry interval [100ms..30s], default 500ms.
-	Font        string        // Font family identifier; empty = auto.
 	Substyle    string        // "" (automatic), "smooth" or "typer"
 	FadeOut     time.Duration // Fade-out duration for page transitions, default 300ms.
 	FadeIn      time.Duration // Fade-in duration for page transitions, default 300ms.
@@ -30,7 +29,6 @@ func DefaultPolicy() Policy {
 		TypeSpeed:   30,
 		MaxLines:    24,
 		Scan:        500 * time.Millisecond,
-		Font:        "",
 		Substyle:    "",
 		FadeOut:     300 * time.Millisecond,
 		FadeIn:      300 * time.Millisecond,
@@ -64,14 +62,6 @@ func scrollSpeedCodec() policykit.Codec[int] {
 	return c
 }
 
-// trimmed is free text with surrounding space dropped.
-func trimmed(usage string) policykit.Codec[string] {
-	c := policykit.String(nil)
-	c.Usage = usage
-	c.Normalize = func(v, _ string) string { return strings.TrimSpace(v) }
-	return c
-}
-
 // SourceKeys are the keys before substyle, which the mode declares from its
 // registry, and AfterSubstyleKeys the keys after it.
 var (
@@ -86,8 +76,6 @@ var (
 			"Maximum buffered lines (1-1000)."),
 		policykit.Field("scan_ms", policykit.DurationMS(100*time.Millisecond, 30*time.Second), func(p *Policy) *time.Duration { return &p.Scan },
 			"Reconnect interval in milliseconds (100-30000)."),
-		policykit.Field("font", trimmed("name"), func(p *Policy) *string { return &p.Font },
-			"Font family identifier or empty for auto."),
 	}
 	AfterSubstyleKeys = []policykit.Key[Policy]{
 		policykit.Field("fade_out_ms", policykit.DurationMSAtLeast(0), func(p *Policy) *time.Duration { return &p.FadeOut },

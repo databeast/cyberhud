@@ -64,7 +64,10 @@ func New(opts ...Option) (*PNGPanel, error) {
 	}
 
 	// Apply defaults.
-	threshold := uint8(128)
+	// The default is the 1-bit drivers' cutoff (driver.MonoThreshold, on the
+	// 16-bit scale) on the 8-bit scale, so a snapshot shows the pixels a
+	// hardware panel would light.
+	threshold := uint8(driver.MonoThreshold >> 8)
 	if cfg.threshold != nil {
 		threshold = *cfg.threshold
 	}
@@ -205,10 +208,8 @@ func (p *PNGPanel) DrawImage(img draw.Image) error {
 // Implements textlayout.TextHintProvider.
 //
 // Glyph metrics are intentionally absent. A panel does not own a font; the Region
-// derives glyph metrics from the tier catalog it builds for the region's real
-// dimensions (see region.applyBaselineGlyphMetrics). This panel previously reported
-// the textlayout 5x8/6/10 constants, which happened to match the surface's default
-// face and so masked the fact that nothing was choosing a font deliberately.
+// derives glyph metrics from the tier catalog that textlayout.Resolve builds for
+// the region's real dimensions.
 func (p *PNGPanel) TextHints() textlayout.TextHints {
 	h := textlayout.TextHints{
 		PixelWidth:      p.width,

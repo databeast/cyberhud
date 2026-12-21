@@ -79,7 +79,7 @@ func RecordHistory(zoneID int, tempC float64) {
 	h.Append(tempC)
 }
 
-// getHistory returns the 64-sample history for a zone (oldest first, zero-padded).
+// GetHistory returns the 64-sample history for a zone (oldest first, zero-padded).
 func GetHistory(zoneID int) []float64 {
 	historyState.RLock()
 	defer historyState.RUnlock()
@@ -111,7 +111,7 @@ func ActivateWith(sampler Sampler, refresh func() time.Duration) {
 	loopState.Lock()
 	defer loopState.Unlock()
 
-	// Already running â€” idempotent no-op.
+	// Already running: idempotent no-op.
 	if loopState.stopCh != nil {
 		log.Printf("thermal: ActivateWith() called but already running, skipping")
 		return
@@ -142,6 +142,8 @@ func Deactivate() {
 	}
 }
 
+// SampleActive takes one sample with the running loop's sampler and stores it.
+// It reports false when no loop is running or the sample has no zones.
 func SampleActive() (ThermalSnapshot, bool) {
 	loopState.Lock()
 	sampler := loopState.sampler
@@ -163,7 +165,8 @@ func SampleActive() (ThermalSnapshot, bool) {
 // samplingLoop is the background goroutine that periodically samples thermal data.
 // It exits when stopCh is closed. On each tick it calls sampler.Sample(), and on
 // success updates the snapshot and records history for each zone.
-// It re-reads GetPolicy().RefreshMS each tick to pick up policy changes dynamically.
+// It calls refreshFunc after each sample to pick up refresh interval changes
+// without restarting the loop.
 func samplingLoop(sampler Sampler, stopCh <-chan struct{}, refreshFunc func() time.Duration) {
 	refresh := readRefresh(refreshFunc)
 	ticker := time.NewTicker(refresh)

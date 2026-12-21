@@ -2399,52 +2399,10 @@ func TestProperty25_VerticalGradientDirection(t *testing.T) {
 			earlyAngle = 3.0*math.Pi/2.0 + 0.1*2.0*math.Pi // t=0.1
 			lateAngle = 3.0*math.Pi/2.0 + 0.5*2.0*math.Pi  // t=0.5
 		} else {
-			// Arc: arcStart = geom.StartAngle - sweepRad/2
-			// geom.StartAngle for vertical Arc = π (9-o'clock in atan2(dx,-dy) system??)
-			// Actually: for Arc, the renderer uses arcStart = geom.StartAngle - sweepRad/2
-			// and geom.StartAngle comes from resolveOrientation which returns π for vertical Arc.
+			// Arc: the arc is centred on geom.StartAngle and spans sweepRad, so
+			// the fill starts at geom.StartAngle - sweepRad/2, the "bottom
+			// endpoint" of a vertical arc.
 			//
-			// But the Arc renderer computes relAngle = angle - arcStart in the atan2(dx,-dy) space.
-			// So the start angle in atan2 space is indeed: the angle where relAngle = 0.
-			//
-			// geom.StartAngle for vertical = π. But that's the "reference" angle.
-			// arcStart = π - sweepRad/2 (this is a clockwise-from-north angle).
-			//
-			// Wait, looking at renderArc: it uses math.Atan2(dx, -dy) just like renderRing,
-			// and arcStart = geom.StartAngle - sweepRad/2.
-			// For vertical: geom.StartAngle = π (from resolveOrientation for Arc vertical)
-			//
-			// But geom.StartAngle is in what coordinate system? Looking at resolveOrientation:
-			// For Arc vertical: startAngle = math.Pi → same -π/2 vs π as Ring.
-			//
-			// In renderArc: angle = math.Atan2(dx, -dy) which gives clockwise-from-north.
-			// Then relAngle = angle - arcStart.
-			// arcStart = geom.StartAngle - sweepRad/2.
-			//
-			// Hmm, but geom.StartAngle = π for vertical. atan2 gives values in [-π, π].
-			// And arcStart = π - sweepRad/2.
-			// For default sweep 270° = 3π/2 rad: arcStart = π - 3π/4 = π/4.
-			//
-			// So the arc starts at atan2 angle π/4 (which is clockwise 45° from north = ~1:30 position)
-			// That seems correct for a 270° arc centered on 9-o'clock (π in atan2 space... wait)
-			//
-			// Let me reconsider. atan2(dx,-dy) gives clockwise-from-north in [-π,π].
-			// π in this system is... sin(π)=0, cos(π)=-1 → x=cx, y=cy+midR → bottom center!
-			// That's 6-o'clock, not 9-o'clock.
-			//
-			// Wait: x = cx + midR*sin(θ), y = cy - midR*cos(θ)
-			// For θ=π: x = cx + 0 = cx, y = cy - midR*(-1) = cy + midR → bottom center (6 o'clock)
-			// For θ=-π/2 (or 3π/2): x = cx + midR*sin(-π/2) = cx - midR, y = cy - midR*cos(-π/2) = cy → left center (9 o'clock)
-			//
-			// So in resolveOrientation: vertical Arc gets startAngle = π (which is 6-o'clock, not 9).
-			// But the design says vertical should start at bottom endpoint...
-			// "Vertical orientation: fill begins from the bottom endpoint of the sweep"
-			// The arc is centered symmetrically about the reference angle. For vertical,
-			// geom.StartAngle = π (6-o'clock/bottom center). arcStart = π - sweepRad/2.
-			// That means the arc spans from (π - sweepRad/2) to (π + sweepRad/2), centered on bottom.
-			// Fill starts from arcStart = the left endpoint of this bottom-centered sweep.
-			// This is the "bottom endpoint" per the design.
-
 			// geom.StartAngle for vertical Arc is π in the shared standard-math
 			// convention; the renderer converts it into its atan2(dx,-dy)
 			// clockwise-from-12 space with a +π/2 shift (→ 3π/2 = 9-o'clock,
@@ -3762,13 +3720,11 @@ func TestProperty19_Value1ProducesNoTrackPixels(t *testing.T) {
 }
 
 // =============================================================================
-// Widget Wrapper Integration Tests (Task 11.3)
+// Widget Wrapper Integration Tests
 // =============================================================================
 
 // TestWidgetNew verifies that New returns a non-nil widgets.Renderable
 // and that the returned value also satisfies Configurable, Animated, and Described.
-//
-// _Requirements: 3.4, 8.4, 10.1_
 func TestWidgetNew(t *testing.T) {
 	cfg := Config{
 		Style:      Linear,
@@ -3798,8 +3754,6 @@ func TestWidgetNew(t *testing.T) {
 
 // TestWidgetConfigure verifies that Configure updates the widget's internal config
 // so that subsequent RenderFrame calls use the new parameters.
-//
-// _Requirements: 8.4_
 func TestWidgetConfigure(t *testing.T) {
 	cfg1 := Config{
 		Style:      Linear,
@@ -3844,8 +3798,6 @@ func TestWidgetConfigure(t *testing.T) {
 
 // TestWidgetRenderFrame verifies that RenderFrame produces correct output
 // consistent with calling Render directly on the same config.
-//
-// _Requirements: 8.4_
 func TestWidgetRenderFrame(t *testing.T) {
 	cfg := Config{
 		Style:      Linear,
@@ -3881,8 +3833,6 @@ func TestWidgetRenderFrame(t *testing.T) {
 // TestWidgetTick verifies the animation state machine:
 // - Pulse animation: Tick advances animElapsed
 // - NoAnimation: Tick does not change animElapsed
-//
-// _Requirements: 3.4_
 func TestWidgetTick(t *testing.T) {
 	t.Run("Pulse_advances_animElapsed", func(t *testing.T) {
 		cfg := Config{
@@ -3947,8 +3897,6 @@ func TestWidgetTick(t *testing.T) {
 // - Different config via Configure → re-render (different result)
 // - Orientation change → cache invalidation
 // - Style change → cache invalidation
-//
-// _Requirements: 8.4, 9.10_
 func TestWidgetCaching(t *testing.T) {
 	t.Run("same_config_returns_cached_sprite", func(t *testing.T) {
 		cfg := Config{
@@ -4068,8 +4016,6 @@ func TestWidgetCaching(t *testing.T) {
 
 // TestWidgetLabels verifies that each of the five styles produces the correct
 // sprite label string when rendered through the widget wrapper.
-//
-// _Requirements: 10.1_
 func TestWidgetLabels(t *testing.T) {
 	tests := []struct {
 		style Style
@@ -4108,8 +4054,6 @@ func TestWidgetLabels(t *testing.T) {
 // TestWidgetDefaultOrientation verifies that a zero-value Orientation field
 // in the widget config produces horizontal output (identical to explicitly
 // setting OrientHorizontal).
-//
-// _Requirements: 9.10_
 func TestWidgetDefaultOrientation(t *testing.T) {
 	// Config with zero-value Orientation (default = horizontal)
 	cfgDefault := Config{

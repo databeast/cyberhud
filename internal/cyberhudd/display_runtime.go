@@ -179,12 +179,13 @@ func runDisplayWithRegions(
 		PanelPPI:      profile.PPI,
 		ConfigPPI:     configPPI,
 	}
-	// The plan uses the -noinput flag, not detected pins, as before: a panel
-	// whose pins are missing still prefers the menu when input was asked for.
+	// The plan goes by whether input was asked for (the -noinput flag), not by
+	// which pins were detected: a panel whose pins are missing still prefers
+	// the menu when input was asked for.
 	activationModes(PlanRegions(profile, enableInput, catalog.SystemdBootPolicy{}), &config)
 
 	// ── Activate panel: regions, mode factory and renderer ───────────────
-	// Each region constructs its modes with its own hints and clock (Req 8.1),
+	// Each region constructs its modes with its own hints and clock,
 	// and every instance gets the panel's pin notices. The snapshot harness
 	// builds its display through the same ui.NewDisplay.
 	var warnings []string

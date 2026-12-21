@@ -19,9 +19,7 @@ type GpioSnapshot = source.GpioSnapshot
 // MaxVisibleRows computes how many rows fit in the panel's vertical space
 // given the current TextHints, minus the specified padding rows.
 // Returns 0 if RowHeight is non-positive or usable space is non-positive.
-//
-// Framework pattern demonstrated: LayoutBridge helper — adaptive row computation
-// for resolution-specific rendering decisions (label visibility, row truncation).
+// It measures with the baseline face's row height.
 func MaxVisibleRows(hints textlayout.TextHints, padding int) int {
 	rowHeight := hints.Baseline().RowHeight
 	if rowHeight <= 0 {
@@ -38,9 +36,7 @@ func MaxVisibleRows(hints textlayout.TextHints, padding int) int {
 // MaxCharsPerRow computes how many monospace glyphs fit in the panel's
 // horizontal space given the current TextHints.
 // Returns 0 if GlyphAdvance is non-positive or PixelWidth is non-positive.
-//
-// Framework pattern demonstrated: LayoutBridge helper — adaptive column computation
-// for text truncation in resolution-specific styles.
+// It measures with the baseline face's glyph advance.
 func MaxCharsPerRow(hints textlayout.TextHints) int {
 	advance := hints.Baseline().GlyphAdvance
 	if advance <= 0 || hints.PixelWidth <= 0 {
@@ -49,7 +45,6 @@ func MaxCharsPerRow(hints textlayout.TextHints) int {
 	return hints.PixelWidth / advance
 }
 
-// buildListInternal replicates the list-style rendering logic from BuildView.
 // buildListInternal renders the GPIO LIVE-FUNCTIONS view — the one idea this
 // mode exists to deliver on a headless box's only screen: "what is the header
 // actually doing, right now?"
@@ -63,11 +58,11 @@ func MaxCharsPerRow(hints textlayout.TextHints) int {
 //
 // It renders ENTIRELY on the pixel (sprite) plane: one indicator dot and one
 // text label per function, positioned by the SAME row arithmetic so they can
-// never desync. ViewData.Items is left empty so the renderer's TTY text flow is
-// never engaged (mixing the two planes is what smeared earlier versions). Rows
+// never desync. ViewData.Text.Rows is left empty so the renderer's TTY text flow is
+// never engaged (mixing the two planes desyncs their row positions). Rows
 // distribute across the full content height so a tall strip fills top-to-bottom
-// instead of clumping, and text truncates to the width budget so nothing runs
-// off a narrow panel.
+// instead of clumping, and text is clipped at the panel edge (no ellipsis) so
+// nothing runs past a narrow panel.
 func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData {
 	bridge := ctx.Layout(0)
 
@@ -147,7 +142,7 @@ func buildListInternal(snap GpioSnapshot, ctx style.StyleContext) style.ViewData
 	dimmed := snap.Dimmed
 	colorOn := snap.Color
 
-	// On slow panels the indicator dots are dropped (LEDs are not static-safe): the
+	// On slow panels the indicator dots are dropped (SuppressOnSlow): the
 	// text row already carries the full "identity + state" so the dot is
 	// redundant there. SuppressOnSlow enforces this via the compositor.
 	suppCtx := widgets.SuppressionContext{Slow: isSlow, AvailableWidth: availW, AvailableHeight: availH}

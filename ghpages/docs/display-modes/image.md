@@ -79,16 +79,15 @@ cyberhudctl display image
 
 ## Panel Compatibility
 
-Image mode works on all panels. Image rendering adapts to the panel's pixel dimensions and color depth — on monochrome panels, images are dithered to 1-bit; on grayscale panels, images are converted to luminance values. Larger panels show more detail, while smaller panels benefit from the `scale` fit policy to avoid clipping.
+Image mode works on all panels. Image rendering adapts to the panel's pixel dimensions and color depth — on monochrome panels each pixel becomes on or off at the driver's brightness cutoff, with no dithering, so a photograph loses its shading; on grayscale panels, images are converted to luminance values. Larger panels show more detail, while smaller panels benefit from the `scale` fit policy to avoid clipping.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — image dithered to 1-bit monochrome, scaled to panel dimensions |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — 1-bit dithered image, single static frame rendered on load |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — image converted to grayscale with luminance mapping |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — grayscale image rendered as single static frame |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — full color image rendering with native color depth |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — full color image rendered as single static frame |
+| Capability | Behavior |
+|---|---|
+| Mono | The image thresholded to on and off pixels. |
+| Grayscale | The image converted to luminance. |
+| Color | The image at the panel's native color depth. |
+
+The image is drawn once and redrawn only when it or the policy changes, on fast and slow panels alike.
 
 ## Actions
 

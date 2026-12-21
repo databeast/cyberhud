@@ -1,14 +1,14 @@
 [
   {
     "text": "CYBERDECK v2.1",
-    "font": "mono-16px",
+    "font": "terminus",
     "line_mode": "clip",
     "scaling": "fixed",
     "scroll": "pinned"
   },
   {
     "text": "uptime 14d 03:22:07",
-    "font": "ascii-5x7",
+    "font": "spleen",
     "line_mode": "truncate",
     "scaling": "fixed",
     "scroll": "pinned"
@@ -22,7 +22,7 @@
   },
   {
     "text": "eth0: 192.168.1.42 | wlan0: 10.0.0.7",
-    "font": "ascii-4x6",
+    "font": "cozette",
     "line_mode": "truncate",
     "scaling": "fixed",
     "scroll": "normal"

@@ -14,7 +14,7 @@ cyberhudctl display set 0 system
 
 The system mode gathers host information from the operating system and renders it as a multi-row text display showing hostname, OS architecture, uptime, and IP addresses. Each row is sized down from the default font tier until it fits the panel width, so values are never cut short with an ellipsis.
 
-The display is static between cache-key evaluations. It redraws when the policy changes or the region refreshes.
+The view is rebuilt on every render tick, and a frame identical to the one on the panel is not sent to the hardware again.
 
 The data sources are system APIs: `os.Hostname()` for the hostname, `runtime.GOOS/GOARCH` for OS info, `/proc/uptime` for uptime (Linux-only; shows "n/a" elsewhere), and `net.Interfaces()` for IP addresses of active non-loopback interfaces. When no IP addresses are available (no active network interfaces), the mode displays "IP: (none)" as a placeholder.
 
@@ -32,7 +32,7 @@ With a sub-style set, each region draws the style of that sub-style that best fi
 Configure options via the CLI:
 
 ```sh
-cyberhudctl display system substyle=<value> font=<value>
+cyberhudctl display system substyle=<value>
 ```
 
 ## CLI Examples
@@ -47,18 +47,6 @@ Use the compact name-tag layout:
 
 ```sh
 cyberhudctl display system substyle=compact
-```
-
-Use a specific font for rendering:
-
-```sh
-cyberhudctl display system font=ascii-5x7
-```
-
-Reset font to automatic selection:
-
-```sh
-cyberhudctl display system font=auto
 ```
 
 Query current system mode settings:

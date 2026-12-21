@@ -4,6 +4,8 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
+	"log"
+	"sync"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/scale"
@@ -150,11 +152,21 @@ func (s *Surface) drawText(x, y int, text string, fg color.Color, f texteffect.F
 	}
 }
 
-// SetFontID configures surface text drawing to a registered font by id.
+// unknownFontLogged records the font IDs already reported by SetFontID.
+var unknownFontLogged sync.Map
+
+// SetFontID configures surface text drawing to a registered font by id. It
+// reports whether id was registered. When it was not, the surface falls back to
+// the default face (it does not keep the previous one), SetFontID returns
+// false, and the first miss for each id is logged, because rows measured with
+// one font and drawn with another sit in the wrong place.
 func (s *Surface) SetFontID(id string) bool {
 	if face, ok := font.Get(id); ok {
 		s.font = face
 		return true
+	}
+	if _, seen := unknownFontLogged.LoadOrStore(id, struct{}{}); !seen {
+		log.Printf("surface: font ID %q is not registered; falling back to the default face", id)
 	}
 	s.font = font.Default()
 	return false

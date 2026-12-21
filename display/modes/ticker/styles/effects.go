@@ -39,9 +39,9 @@ func buildGlowBackground(width, height int, accent color.RGBA) widgets.Sprite {
 }
 
 // buildGlowSprites creates one glow sprite per visible text line.
-// Each glow sprite is an *image.RGBA rectangle extending at least 1px
-// beyond the text glyph bounds in all directions, filled with the accent
-// color at reduced opacity (alpha ~100).
+// Each glow sprite is an *image.RGBA rectangle starting at the left edge of the
+// panel and reaching 2px beyond the line's text width and row height, filled
+// with the accent color at reduced opacity (alpha 100).
 func buildGlowSprites(formatted []source.FormattedLine, hints textlayout.TextHints, offsetY layout.TTYY, accent color.RGBA) []widgets.Sprite {
 	if len(formatted) == 0 {
 		return nil

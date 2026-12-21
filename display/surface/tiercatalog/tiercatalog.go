@@ -54,8 +54,8 @@ type Entry struct {
 }
 
 // LegibilityMinChars is the number of monospace characters a region must fit
-// across before a tier counts as legible there. It is the one legibility knob
-// (Req 2): tiercatalog filters candidate fonts by PixelWidth/MinChars, so it
+// across before a tier counts as legible there. It is the one legibility knob:
+// tiercatalog filters candidate fonts by PixelWidth/MinChars, so it
 // decides how large a font any region may use. It is also the MinChars applied
 // when a caller passes zero or a negative value.
 const LegibilityMinChars = 10
@@ -78,9 +78,8 @@ type Catalog struct {
 // the tier has no assignment.
 //
 // Prefer [Catalog.Entry] in styles and renderers: it cannot fail, and its
-// fallbacks resolve to real registered fonts instead of the fabricated metrics
-// that callers used to substitute by hand. Get remains for callers to whom the
-// absence of a tier is itself meaningful.
+// fallbacks resolve to real registered fonts instead of fabricated metrics.
+// Use Get only where the absence of a tier is itself meaningful.
 func (c Catalog) Get(tier Tier) (Entry, bool) {
 	e, ok := c.entries[tier]
 	return e, ok

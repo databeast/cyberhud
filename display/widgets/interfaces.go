@@ -15,7 +15,7 @@ type Renderable interface {
 // A widget that does not implement it is never suppressed.
 type Informer interface {
 	// SlowSafe reports whether the widget draws a settled frame that is
-	// meaningful on a slow (e-paper) panel, with no animation.
+	// meaningful on a slow panel, with no animation.
 	SlowSafe() bool
 }
 

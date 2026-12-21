@@ -1409,7 +1409,7 @@ func TestDefaultFontFallback(t *testing.T) {
 }
 
 // TestDefaultAlignmentOverflowVAlign verifies that zero-value Alignment, Overflow,
-// and VAlign produce Left, Truncate, and Top respectively.
+// and VAlign produce Left, Clip, and Top respectively.
 
 func TestDefaultAlignmentOverflowVAlign(t *testing.T) {
 	face := font.Default()
@@ -1423,7 +1423,7 @@ func TestDefaultAlignmentOverflowVAlign(t *testing.T) {
 		Bounds: image.Rect(0, 0, width, height),
 		Text:   "ABCDE",
 		Font:   face,
-		// Zero values: Alignment=Left(0), Overflow=Truncate(0), VAlign=Top(0)
+		// Zero values: Alignment=Left(0), Overflow=Clip(0), VAlign=Top(0)
 	})
 	if result == nil {
 		t.Fatal("expected non-nil result")

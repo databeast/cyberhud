@@ -11,7 +11,7 @@ import (
 // tickerRegistry is the per-mode style registry for the ticker display mode.
 // Registration order: resolution-specific variants grouped by capability class.
 var tickerRegistry = style.NewRegistry[source.View](
-	// MonoSlow (e-paper mono)
+	// MonoSlow
 	styles.TickerMonoSlow122x250Style,
 	styles.TickerMonoSlow176x264Style,
 	styles.TickerMonoSlow200x200Style,
@@ -32,7 +32,7 @@ var tickerRegistry = style.NewRegistry[source.View](
 	styles.TickerMonoFast32x128Style,
 	styles.TickerMonoFast64x128Style,
 
-	// GrayscaleSlow (grayscale e-paper)
+	// GrayscaleSlow
 	styles.TickerGrayscaleSlow122x250Style,
 	styles.TickerGrayscaleSlow176x264Style,
 	styles.TickerGrayscaleSlow200x200Style,
@@ -66,7 +66,7 @@ var tickerRegistry = style.NewRegistry[source.View](
 	styles.TickerGrayscaleFast15x7Style,
 	styles.TickerGrayscaleFast16x8Style,
 
-	// ColorSlow (color e-paper)
+	// ColorSlow
 	styles.TickerColorSlow122x250Style,
 	styles.TickerColorSlow176x264Style,
 	styles.TickerColorSlow200x200Style,

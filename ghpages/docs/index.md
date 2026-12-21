@@ -32,7 +32,7 @@ Modern linux code, zero dependencies, two binary files.
 
 - **[Display Modes](display-modes/index.md)**
 
-    All 28 built-in display modes including informational dashboards, attract mode screensavers, and interactive menus.
+    All built-in display modes including informational dashboards, attract mode screensavers, and interactive menus.
 
 - **[Reference](reference/index.md)**
 
@@ -40,4 +40,4 @@ Modern linux code, zero dependencies, two binary files.
 
 </div>
 
-CyberHUD includes nine attract modes: ambient visual effects like bokeh, plasma, and starfield that activate automatically during idle periods to keep your panel visually engaged. Each mode's documentation page includes snapshot previews at representative resolutions.
+CyberHUD includes 26 attract modes: ambient visual effects like bokeh, plasma, and starfield that you select (or rotate through with the cycle mode) to keep your panel visually engaged. Each mode's documentation page includes snapshot previews at representative resolutions.

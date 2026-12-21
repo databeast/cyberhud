@@ -122,6 +122,10 @@ func closestFamilyVariant(family string, maxHeight, maxAdvance int) font.Face {
 }
 
 // familyHasAnyVariant checks whether any font in the registry belongs to the given family.
+// KnownFamily reports whether any registered face belongs to family (the
+// prefix of its ID before the size, such as "spleen" or "terminus").
+func KnownFamily(family string) bool { return familyHasAnyVariant(family) }
+
 func familyHasAnyVariant(family string) bool {
 	for _, f := range font.ListAll() {
 		if extractFamily(f.ID()) == family {

@@ -26,8 +26,8 @@ import (
 // a thin class-colored accent bar underlines the identity, and the VID:PID,
 // bus/dev, serial and status read as quiet supporting rows beneath.
 //
-// Everything is composited as absolute-positioned sprites with an empty
-// ViewData.Items, committing the whole view to the single sprite plane — the
+// Everything is composited as absolute-positioned sprites with empty
+// ViewData.Text.Rows, committing the whole view to the single sprite plane — the
 // renderer's row-text plane and the pixel-sprite plane use different vertical
 // metrics, and mixing them desyncs (see the mode docs). One plane, no desync.
 //
@@ -188,7 +188,7 @@ func buildHero(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData 
 //
 // The glyph is included only when the panel has vertical headroom for it
 // (short landscape strips skip it and fall back to name/sub-line only). Returns
-// a sprite-plane ViewData (empty Items) so it composes on one plane.
+// a sprite-plane ViewData (no text rows) so it composes on one plane.
 func buildCompactBadge(snapshot source.Snapshot, ctx style.StyleContext, name, subLine string) style.ViewData {
 	hints := ctx.Hints()
 	bridge := layout.NewLayoutBridge(hints, layout.BridgeConfig{PaddingPct: 6})
@@ -201,7 +201,7 @@ func buildCompactBadge(snapshot source.Snapshot, ctx style.StyleContext, name, s
 	white := color.RGBA{R: 255, G: 255, B: 255, A: 255}
 
 	// Largest tier (≤ Large) whose whole name fits the narrow width, measured
-	// exactly (Metrics.TextWidth) rather than by the old runes*advance estimate.
+	// exactly (Metrics.TextWidth) rather than by a runes*advance estimate.
 	nameTier, ok := ctx.FitTier(name, availW, tiercatalog.TierLarge)
 	if !ok {
 		if all := ctx.FontCatalog().Tiers(); len(all) > 0 {
@@ -324,7 +324,7 @@ func detailRows(snapshot source.Snapshot) []string {
 // height consumed. Uses Clip overflow (no ellipsis tofu) as a last resort.
 func heroTitle(ctx style.StyleContext, name string, availW int, pos image.Point, boundsW int, fg color.RGBA) (*widgets.Sprite, int) {
 	// Largest tier (≤ Large) whose WHOLE name fits availW, measured exactly via
-	// Metrics.TextWidth — not the old runes*GlyphAdvance approximation, which
+	// Metrics.TextWidth — not a runes*GlyphAdvance approximation, which
 	// over-counts the final glyph and mis-measures multibyte names. FitTier's
 	// floor is the catalog's smallest tier; when even that overflows we keep it
 	// and let textbox.Clip hard-cut at the edge (no ellipsis tofu).

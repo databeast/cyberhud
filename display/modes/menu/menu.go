@@ -26,11 +26,11 @@ func init() {
 	})
 }
 
-// Items returns the top-level menu entries for the primary UI mode.
+// Items returns the menu's entries: the names of the modes it lists.
 func Items() []string { return source.Items() }
 
-// Destinations maps cursor position to the mode an entry selects. Selection
-// waits for mode-emitted events (see actions.go).
+// Destinations maps cursor position to the mode the select action switches to,
+// in the order of Items.
 var Destinations = []string{"stemma", "gpio", "gpio-control", "usb", "serial", "system"}
 
 // BorderBuilder is a function that builds border frame sprites for a given pixel bounds.

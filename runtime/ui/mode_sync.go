@@ -8,7 +8,7 @@ import (
 )
 
 // takeOver forces the shutdown screen onto r while the host reboots, powers
-// off or halts (Req 28.3). It is a forced switch: the region's allowed modes
+// off or halts. It is a forced switch: the region's allowed modes
 // do not apply. Without a LoopControl (no render loop) it does nothing. A
 // region where it fails is tried and logged once.
 func (rr *RegionRenderer) takeOver(r *region.Region, lc region.LoopControl) {

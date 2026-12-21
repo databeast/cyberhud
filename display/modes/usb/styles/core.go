@@ -50,41 +50,31 @@ func buildCompactStyle(snapshot source.Snapshot, ctx style.StyleContext, _ def) 
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// buildFull — multi-row layout for panels ≥ 240×240.
-//
-// Rows:
-//   - Row 0: Device name at TierLarge
-//   - Row 1: VID:PID at TierSmall
-//   - Row 2: Bus N Dev M at TierSmall
-//   - Row 3: SN <serial> at TierSmall (if serial present)
-//   - Row 4: Status at TierSmall
-//
-// Landscape panels: center each row. Portrait panels: left-align.
-// Rows clamped to bridge.MaxVisibleRows().
-// Text truncated per tier's available character width.
+// buildFull — the hero layout for panels ≥ 240×240: class glyph, device name,
+// accent bar and detail rows (VID:PID, bus and device number, serial, status),
+// all drawn as sprites by buildHero in hero.go.
 // ──────────────────────────────────────────────────────────────────────────────
 
 func buildFull(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData {
-	// buildFull now delegates to the sprite-plane hero layout (hero.go): a large,
+	// buildFull delegates to the sprite-plane hero layout (hero.go): a large,
 	// class-colored device-class glyph as the focal point, the device name as a
 	// big title, a class accent bar, and quiet supporting detail rows. Everything
-	// is composited as absolute-positioned sprites with empty ViewData.Items, so
+	// is composited as absolute-positioned sprites with empty ViewData.Text.Rows, so
 	// the two-plane (row-text vs pixel-sprite) alignment hazard cannot occur.
 	return buildHero(snapshot, ctx)
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// buildCompact — single-row layout for panels 128–239px wide.
-//
-// Row 0: "<device-name> <VID>:<PID>" at TierSmall, centered.
+// buildCompact — the badge layout for panels 128–239px wide: class glyph over
+// the device name, with "<VID>:<PID>" as a sub-line.
 // ──────────────────────────────────────────────────────────────────────────────
 
 func buildCompact(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData {
 	// Compact panels get the badge treatment: a class glyph above the name with
 	// the VID:PID as a quiet sub-line, vertically centered. On short landscape
 	// strips without vertical room, buildCompactBadge drops the glyph and falls
-	// back to name + sub-line. This replaces the old lone condensed text line,
-	// which rode in the Items plane and looked bare.
+	// back to name + sub-line. A lone condensed text line would ride in the
+	// text-row plane and look bare.
 	if !snapshot.HasLast {
 		return buildCompactBadge(snapshot, ctx, "Waiting for USB...", "")
 	}
@@ -100,9 +90,8 @@ func buildMinimal(snapshot source.Snapshot, ctx style.StyleContext, _ def) style
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// buildMinimalLayout — single-row layout for panels < 128px wide.
-//
-// Row 0: device name at TierLarge, left-aligned.
+// buildMinimalLayout — the badge layout for panels < 128px wide: class glyph
+// over the device name, with no sub-line.
 // ──────────────────────────────────────────────────────────────────────────────
 
 func buildMinimalLayout(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData {
@@ -144,6 +133,5 @@ func coreSafeValue(v, fallback string) string {
 	return v
 }
 
-// The device-name fit (largest tier whose whole name fits the width) now lives
-// in the sprite builders via ctx.FitTier (hero.go); the former hand-rolled
-// nameTierLadder / fitName / truncatePlain helpers were removed with it.
+// The device-name fit (largest tier whose whole name fits the width) lives in
+// the sprite builders via ctx.FitTier (hero.go).

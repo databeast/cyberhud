@@ -9,7 +9,7 @@
 // calls for a test the runner does not fit.
 //
 // Font registration is automatic via transitive imports — all fonts registered
-// in display/surface/font are available without explicit blank imports.
+// in display/surface/fonts are available without explicit blank imports.
 package snapshot
 
 import (
@@ -22,8 +22,8 @@ import (
 )
 
 // DisplayCategory represents the logical category of a display panel.
-// It determines both the PNGPanel ColorMode and the RegionRenderer monochrome
-// flag via the category-to-colorMode mapping.
+// It determines both the PNGPanel ColorMode and whether the output is
+// monochrome, via the category-to-colorMode mapping.
 type DisplayCategory int
 
 const (
@@ -92,7 +92,6 @@ type snapshotConfig struct {
 	modeID        string
 	outputDir     string
 	basename      string
-	padding       int
 	reset         func()
 	preRender     func()
 	beforeFrame   func(frame int)
@@ -152,16 +151,6 @@ func WithColorMode(mode pngpanel.ColorMode) SnapshotOption {
 func WithDisplayCategory(category DisplayCategory) SnapshotOption {
 	return func(cfg *snapshotConfig) {
 		cfg.displayCategory = &category
-	}
-}
-
-// WithPadding sets the padding percentage used for LayoutBridge content-area
-// computation during tiercatalog pre-validation. The value is stored in
-// BridgeConfig.PaddingPct when constructing the LayoutBridge for font
-// qualification checks. Valid range is [0, 50]; default is 0.
-func WithPadding(pct int) SnapshotOption {
-	return func(cfg *snapshotConfig) {
-		cfg.padding = pct
 	}
 }
 

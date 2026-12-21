@@ -14,7 +14,7 @@ import (
 // Within each tier, resolutions are ordered small→large, landscape before portrait.
 var wifiRegistry = func() *style.Registry[source.View] {
 	r := style.NewRegistry[source.View](
-		// ─── MonoSlow (e-paper mono) ──────────────────────────────────────
+		// ─── MonoSlow ────────────────────────────────────────────
 		styles.MonoSlow128x128Style, // default
 		styles.MonoSlow128x32Style,
 		styles.MonoSlow32x128Style,
@@ -68,7 +68,7 @@ var wifiRegistry = func() *style.Registry[source.View] {
 		styles.MonoFast480x800Style,
 		styles.MonoFast800x600Style,
 
-		// ─── GrayscaleSlow (grayscale e-paper) ────────────────────────────
+		// ─── GrayscaleSlow ───────────────────────────────────────
 		styles.GrayscaleSlow128x32Style,
 		styles.GrayscaleSlow32x128Style,
 		styles.GrayscaleSlow128x64Style,
@@ -124,7 +124,7 @@ var wifiRegistry = func() *style.Registry[source.View] {
 		styles.GrayscaleFast15x7Style,
 		styles.GrayscaleFast16x8Style,
 
-		// ─── ColorSlow (color e-paper) ────────────────────────────────────
+		// ─── ColorSlow ───────────────────────────────────────────
 		styles.ColorSlow128x32Style,
 		styles.ColorSlow32x128Style,
 		styles.ColorSlow128x64Style,

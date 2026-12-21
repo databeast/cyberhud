@@ -3,7 +3,7 @@
 //
 // Usage:
 //
-//	go run ./tools/docsnap/gallery [flags]
+//	go run ./buildtools/docsnap/gallery [flags]
 //	  -img string    Root directory containing collected mode images (default "ghpages/docs/display-modes/img")
 //	  -pages string  Root directory containing mode markdown pages (default "ghpages/docs/display-modes")
 package main

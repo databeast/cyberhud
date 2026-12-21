@@ -30,9 +30,9 @@ const (
 type Overflow int
 
 const (
-	Truncate Overflow = iota // Append ellipsis (U+2026) when text is too wide
+	Clip     Overflow = iota // Hard cut at bounds edge, no indicator (the default)
+	Truncate                 // Append ellipsis (U+2026) when text is too wide; the ASCII-only bitmap faces draw it as a missing-glyph box, so use Clip or Wrap with them
 	Wrap                     // Break at whitespace boundaries
-	Clip                     // Hard cut at bounds edge, no indicator
 )
 
 // Config holds all parameters for TextBox rendering.
@@ -42,7 +42,7 @@ type Config struct {
 	Font          font.Face       // Bitmap font (nil → fonts.Default())
 	Alignment     Alignment       // Horizontal alignment (default: Left)
 	VAlign        VAlign          // Vertical alignment (default: Top)
-	Overflow      Overflow        // Overflow strategy (default: Truncate)
+	Overflow      Overflow        // Overflow strategy (default: Clip)
 	Foreground    color.RGBA      // Text color (zero value → opaque white)
 	LineSpacing   int             // Extra vertical pixels between lines (default: 0)
 	PadX          int             // Horizontal padding in pixels (default: 0)

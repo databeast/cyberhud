@@ -18,7 +18,7 @@ cyberhudctl display set 0 gpio
 
 ## How It Works
 
-The GPIO mode reads the state of each configured GPIO pin from the hardware GPIO manager and reduces it to the functions the header is performing. A standalone output or input pin is one function, shown with its level. All the pins of a recognized bus (SPI0, I2C1, UART0, PWM and so on) collapse into one function for that bus, shown as up. Unconfigured pins are left out. The display redraws on the standard 1-second render-loop tick and only flushes to the panel when the pin-state fingerprint changes, so a stable header causes no redraws.
+The GPIO mode reads the state of each configured GPIO pin from the hardware GPIO manager and reduces it to the functions the header is performing. A standalone output or input pin is one function, shown with its level. All the pins of a recognized bus (SPI0, I2C1, UART0, PWM and so on) collapse into one function for that bus, shown as up. Unconfigured pins are left out. The display is rebuilt on the standard 1-second render-loop tick, and a frame identical to the one on the panel is not sent to the hardware again, so a stable header causes no panel updates.
 
 Data is sourced from the kernel GPIO subsystem via the hardware GPIO manager, so only pins declared in your configuration file appear. When nothing on the header is configured as an output, input or bus, the mode shows a single "GPIO idle" line.
 
@@ -72,16 +72,13 @@ This returns all key=value pairs reflecting the active configuration.
 
 ## Panel Compatibility
 
-The GPIO mode is read-only and works on all panels regardless of input controls or resolution. It only observes configured GPIO states. On monochrome panels, pin state indicators use on/off pixel patterns instead of color-coded values. On slow-refresh panels, the display updates only when a pin state changes rather than on a continuous timer.
+The GPIO mode is read-only and works on all panels regardless of input controls or resolution. It only observes configured GPIO states. On panels that cannot show color, text and indicators are drawn bright in the accent. On slow-refresh panels the indicator dots are dropped, because the text row already carries each function's identity and state, and the display changes only when a pin state does.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — pin states shown as text labels with on/off indicators in white |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static pin state view, refreshes only on state change |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale intensity indicators for pin states |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static grayscale pin state view, refreshes on state change |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — live functions in the accent color, idle ones dimmed, with real-time updates |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color pin state view, refreshes on state change |
+| Capability | Behavior |
+|---|---|
+| Roomy panels (at any capability, when 20 pads across and 2 down are legible) | The 40-pin connector drawn as a live board map. |
+| Other fast panels | One row per live function with an indicator dot: lit for a live function, dimmed for a LOW pin. |
+| Other slow panels | The same rows without the indicator dots. |
 
 For interactive pin control (toggling output pins), see [GPIO Control](gpio_control.md).
 

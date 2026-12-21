@@ -193,19 +193,15 @@ The clock mode optimizes vertical space automatically:
 
 ## Panel Compatibility
 
-The clock mode works on all panels regardless of input controls. It does not require inputs or any specific resolution — the selected style adapts its rendering to fit the available display area. On monochrome panels, color information is discarded and all text renders in the native foreground color. On slow-refresh panels, the blink_colon feature is automatically suppressed to avoid excessive redraws.
+The clock mode works on all panels regardless of input controls. It does not require inputs or any specific resolution — the selected style adapts its rendering to fit the available display area. On monochrome panels, color information is discarded and all text renders in the native foreground color. On slow-refresh panels the LED and the seconds progress bar are not drawn; the day progress sparkline still is, since it changes only once a minute. The colon blink is not switched off on slow panels, so leave `blink_colon` at its default of `false` there.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — time text renders in white with adaptive font sizing, colon blink animates smoothly |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static time display, blink_colon forced off to prevent flicker, updates once per minute |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale text rendering with smooth colon blink animation |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static time display, blink_colon forced off, updates once per minute |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — full color rendering with accent-colored text and smooth animation |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color time display, blink_colon forced off, updates once per minute |
+| Capability | Behavior |
+|---|---|
+| MonoFast, GrayscaleFast, ColorFast | Time in the adaptive font size, with the optional LED, seconds bar and day sparkline. Color panels draw the time in the accent color and the date and weekday dimmed. |
+| MonoSlow, GrayscaleSlow, ColorSlow | Time in the adaptive font size, with the optional day sparkline. No LED or seconds bar. |
 
 !!! tip
-    Use `show_seconds=false` and `blink_colon=false` on battery-powered setups to reduce redraw frequency from once per second to once per minute.
+    Use `show_seconds=false` and `blink_colon=false` to reduce redraw frequency from once per second to once per minute.
 
 ## Actions
 

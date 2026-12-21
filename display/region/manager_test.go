@@ -401,8 +401,7 @@ func TestStatusReportsAllocationOrder(t *testing.T) {
 }
 
 // A ref parsed before a layout replacement names no region after it, even
-// though index 0 and the surface name still resolve to a (new) region (Req
-// 37.3).
+// though index 0 and the surface name still resolve to a (new) region.
 func TestStaleRegionRefIsErrNoRegion(t *testing.T) {
 	rm, _ := newReplaceManager(t)
 	ref, err := rm.ParseRef("0")

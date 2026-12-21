@@ -25,28 +25,28 @@ import {
 // Constants
 // ---------------------------------------------------------------------------
 
-/* Maximum number of simultaneously active fragments (Requirement 3.2) */
+/* Maximum number of simultaneously active fragments */
 const MAX_ACTIVE_FRAGMENTS = 3;
 
-/* Minimum time between spawns in seconds (Requirement 3.6) */
+/* Minimum time between spawns in seconds */
 const MIN_SPAWN_INTERVAL = 3;
 
-/* Proximity radius in pixels for fragment positioning (Requirement 3.7) */
+/* Proximity radius in pixels for fragment positioning */
 const CLUSTER_PROXIMITY_RADIUS = 100;
 
-/* Fragment fade-in duration range in seconds (Requirement 3.4) */
+/* Fragment fade-in duration range in seconds */
 const FADE_IN_RANGE: [number, number] = [1, 2];
 
-/* Fragment hold duration range in seconds (Requirement 3.4) */
+/* Fragment hold duration range in seconds */
 const HOLD_RANGE: [number, number] = [2, 5];
 
-/* Fragment fade-out duration range in seconds (Requirement 3.4) */
+/* Fragment fade-out duration range in seconds */
 const FADE_OUT_RANGE: [number, number] = [1, 2];
 
-/* Font size range in px (Requirements 3.5, 6.2) */
+/* Font size range in px */
 const FONT_SIZE_RANGE: [number, number] = [10, 16];
 
-/* Peak opacity range (Requirements 3.5, 6.2) */
+/* Peak opacity range */
 const PEAK_OPACITY_RANGE: [number, number] = [0.3, 0.8];
 
 // ---------------------------------------------------------------------------
@@ -163,10 +163,10 @@ export function updateFragments(
  * constraints prevent spawning).
  *
  * Constraints checked:
- * - Max 3 simultaneous fragments (Requirement 3.2)
- * - At least 3 seconds since last spawn (Requirement 3.6)
- * - At least one cluster must be active (Requirement 3.8)
- * - No consecutive same text (Requirement 3.9)
+ * - Max 3 simultaneous fragments
+ * - At least 3 seconds since last spawn
+ * - At least one cluster must be active
+ * - No consecutive same text
  *
  * @param state - Current scheduler state
  * @param time - Current animation time in seconds

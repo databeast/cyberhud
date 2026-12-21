@@ -206,6 +206,9 @@ func (d *SSD1680) packFrame(src draw.Image) []byte {
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			r, g, bl, _ := src.At(x, y).RGBA()
+			// E-paper polarity: modes draw bright content on a dark background,
+			// and paper is white, so bright content becomes black ink (cleared
+			// bit) and the dark background stays paper.
 			on := driver.Luminance(r, g, bl) > driver.MonoThreshold
 			lx := x - b.Min.X
 			ly := y - b.Min.Y

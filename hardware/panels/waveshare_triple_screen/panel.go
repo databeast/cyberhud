@@ -63,6 +63,10 @@ func init() {
 			{ID: input.But1, Label: "KEY1", Pin: panels.GPIO25},
 			{ID: input.But2, Label: "KEY2", Pin: panels.GPIO26},
 		},
+
+		// The main screen is on SPI1 (/dev/spidev1.0), which the Raspberry Pi
+		// does not enable by default.
+		BootConfig: []string{"dtoverlay=spi1-1cs"},
 	})
 
 	// Per-screen aliases (compound keys)

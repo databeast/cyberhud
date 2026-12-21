@@ -19,11 +19,10 @@ import (
 )
 
 // Params holds the hand-tweakable knobs for a single per-resolution WiFi style.
-// The zero value produces the shared placeholder layout used by unimplemented
-// legacy skeleton styles.
+// The zero value selects the slow-refresh layout, the same one MonoSlow selects.
 type Params struct {
-	// MonoSlow selects the shared polished mono slow-refresh WiFi layout.
-	// Retained for backward compatibility with existing styles that set it.
+	// MonoSlow selects the shared mono slow-refresh WiFi layout. It has the same
+	// effect as leaving Fast and BuildFn unset.
 	MonoSlow bool
 
 	// Fast selects the shared fast-refresh layout engine (icons, bars, progress).
@@ -36,12 +35,12 @@ type Params struct {
 	BuildFn func(data source.WifiData, opt source.Settings, ctx style.StyleContext, d def) style.ViewData
 
 	// Decor is this style's decoration defaults (border frame, wallpaper).
-	// Nil means the layout engine's: the slow e-paper engine is framed, the
+	// Nil means the layout engine's: the slow engine is framed, the
 	// fast one is not.
 	Decor decorations.Defaults
 }
 
-// slowEngineDecor is the frame the slow e-paper engine's design includes.
+// slowEngineDecor is the frame the slow engine's design includes.
 var slowEngineDecor = border.On("sharp")
 
 // DecorationDefaults implements style.DecorationDefaulter.
@@ -86,9 +85,9 @@ func (d def) Build(v source.View, ctx style.StyleContext) style.ViewData {
 		// for the gauge.
 		return buildSignalForwardWifi(data, opt, ctx, d)
 	}
-	// MonoSlow flag or zero-value Params both dispatch to the static e-paper
+	// MonoSlow flag or zero-value Params both dispatch to the static slow
 	// engine. An anti-aliased arc gauge is wrong for 1-bit no-refresh displays,
-	// so these keep a static, signal-first layout rendered with e-paper-safe
-	// widgets (segmented bar instead of the arc) rather than the gauge.
+	// so these keep a static, signal-first layout with a segmented bar instead
+	// of the arc.
 	return buildSlowWifi(data, opt, ctx, d)
 }

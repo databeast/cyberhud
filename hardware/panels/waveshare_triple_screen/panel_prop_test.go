@@ -46,7 +46,7 @@ func TestProperty_OrientationFlipProducesTrue180Rotation(t *testing.T) {
 }
 
 // screenOrientationCase holds a (screen-index, orientation) pair along with
-// the expected OrientationConfig values observed on the UNFIXED code.
+// the expected OrientationConfig values.
 type screenOrientationCase struct {
 	ScreenIndex int
 	Orientation driver.Orientation
@@ -55,7 +55,6 @@ type screenOrientationCase struct {
 
 func TestProperty_PreservationNonFlipOrientations(t *testing.T) {
 	// All (screen, orientation) pairs EXCEPT main+OrientationFlip.
-	// Expected values observed on current (unfixed) code.
 	cases := []screenOrientationCase{
 		// Main screen (index 0)
 		{ScreenIndex: 0, Orientation: driver.OrientationNormal, Expected: driver.OrientationConfig{MADCTL: driver.MadctlMX}},

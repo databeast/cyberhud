@@ -80,8 +80,8 @@ type KeyValue struct {
 	Key, Value string
 }
 
-// CommandContext is what the console knows about where a command applies
-// (Req 8.2): the hints of every live region running the command's mode, or of
+// CommandContext is what the console knows about where a command applies:
+// the hints of every live region running the command's mode, or of
 // the one region a "display set/config <region>" names. Empty when the mode
 // runs nowhere, in which case a mode reports no fitness notes.
 type CommandContext struct {

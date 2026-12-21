@@ -1,7 +1,7 @@
 // Package policykit declares a display mode's policy once, as a list of
 // typed keys, and derives everything else from that list: the console command
 // handler, the usage line, the catalog options, the saved-policy map, its
-// restore and the fingerprint (Req 38).
+// restore and the fingerprint.
 //
 // It imports only display/catalog and its cmdutil.
 package policykit
@@ -265,7 +265,7 @@ func Substyle(names []string, normalize func(string) string) Codec[string] {
 }
 
 // DurationMS is a duration written as whole milliseconds, from min to max.
-// The key name and the integer wire value stay as they were (Req 44).
+// The key name and the integer wire value stay as they were.
 func DurationMS(min, max time.Duration) Codec[time.Duration] {
 	return durationIn(time.Millisecond, min, max)
 }

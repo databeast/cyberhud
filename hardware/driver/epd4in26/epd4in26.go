@@ -225,8 +225,7 @@ func (d *EPD4in26) packFrame(src draw.Image) []byte {
 			// E-paper: bit set (1) = white, bit cleared (0) = black.
 			// So bright source pixels should CLEAR bits (become black on e-paper)
 			// to produce the inverted look: bright content → dark ink on white paper.
-			luma := (299*r + 587*g + 114*b) / 1000
-			if luma >= 0x8000 {
+			if driver.Luminance(r, g, b) > driver.MonoThreshold {
 				buf[y*lineBytes+x/8] &^= 0x80 >> uint(x%8)
 			}
 		}

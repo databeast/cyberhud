@@ -138,8 +138,7 @@ func (i *instance) Invoke(id action.ID) {
 }
 
 // tickRate is the mode's render cadence. The code changes only on a dwell
-// boundary, so a slow tick is enough; frames where nothing changed are skipped
-// by the cache key.
+// boundary, so a slow tick is enough.
 type tickRate struct{}
 
 func (tickRate) PreferredTickInterval() time.Duration { return 500 * time.Millisecond }

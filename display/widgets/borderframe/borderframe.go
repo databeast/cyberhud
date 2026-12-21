@@ -28,12 +28,12 @@ const (
 
 // Config holds all parameters needed to render a border frame.
 type Config struct {
-	// Existing fields (backward compatible).
+	// Placement and tile set.
 	Bounds  image.Rectangle // Pixel bounds for the border frame.
 	TileSet string          // Identifies which icon set to use (e.g., "border").
 
 	// Theme system.
-	Theme string // Theme name for Theme_Registry lookup (empty = "sharp").
+	Theme string // Theme name for LookupTheme (empty = "sharp").
 
 	// Color tinting.
 	ColorTint  color.RGBA // Foreground color for tile alpha compositing.
@@ -43,7 +43,7 @@ type Config struct {
 	GradientStops []gradient.ColorStop // 2-64 stops for perimeter gradient.
 
 	// Glow effect.
-	GlowRadius int        // 0-32 pixels outward bloom (0 = disabled).
+	GlowRadius int        // 0-32 pixels of bloom spreading from the border pixels, clipped to Bounds (0 = disabled).
 	GlowColor  color.RGBA // RGB + starting alpha for glow.
 
 	// Pulse animation.
@@ -113,7 +113,7 @@ func Render(cfg Config) *widgets.Sprite {
 // resolvePrefix determines the tile set prefix for icon lookups.
 //
 // Precedence:
-//  1. Config.TileSet if non-empty (backward compatibility override)
+//  1. Config.TileSet if non-empty (explicit override)
 //  2. Theme's TileSetPrefix (resolved via LookupTheme)
 //  3. Falls back to "border" (sharp theme default via LookupTheme(""))
 func resolvePrefix(cfg Config) string {
@@ -249,7 +249,7 @@ type Widget struct {
 	opts       widgets.OptionSet
 	cache      widgets.RenderCache[Config, widgets.Sprite]
 	anim       animationState
-	staticMode bool // Set externally or via suppression context inspection.
+	staticMode bool // Nothing outside tests sets it, so the still path (renderStillSprite) never runs in production.
 }
 
 // New creates a borderframe widget instance satisfying widgets.Renderable.

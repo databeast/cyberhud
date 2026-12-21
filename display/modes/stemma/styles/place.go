@@ -26,29 +26,10 @@ func (p Params) ceiling() tiercatalog.Tier {
 	return p.MaxTier
 }
 
-// tiersDown is the catalog's tiers from ceiling down to the smallest, one per
-// distinct font so the same face is never measured twice.
+// tiersDown is modekit.TiersDown, or just TierNormal when the ceiling is not a
+// tier of the catalog.
 func tiersDown(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.Tier {
-	all := ctx.FontCatalog().Tiers()
-	ceil := ceiling
-	var out []tiercatalog.Tier
-	seen := map[string]bool{}
-	started := false
-	for i := len(all) - 1; i >= 0; i-- {
-		t := all[i]
-		if t == ceil {
-			started = true
-		}
-		if !started {
-			continue
-		}
-		id := ctx.Entry(t).FontID
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
-		out = append(out, t)
-	}
+	out := modekit.TiersDown(ctx, ceiling)
 	if len(out) == 0 {
 		out = []tiercatalog.Tier{tiercatalog.TierNormal}
 	}

@@ -74,7 +74,7 @@ sudo journalctl -u cyberhudd.service -n 50
 | Display is white/blank but backlight is on | DC/RST mapped to the wrong GPIO, or wrong panel name | Confirm your `display.dc` / `display.rst` values match your wiring; check panel name spelling |
 | Colors appear inverted (BGR vs RGB) | MADCTL mismatch for your module | Override MADCTL in JSON config to adjust color order bit |
 | Image is rotated or mirrored | Orientation differs from the portrait default | Override MADCTL in JSON config to flip the row/column exchange and mirror bits |
-| Image is offset or clipped at edges | X/Y offset mismatch for your module | Override `xOffset` and `yOffset` in JSON config |
+| Image is offset or clipped at edges | X/Y offset mismatch for your module | Override `display.x_offset` and `display.y_offset` in JSON config |
 
 ## Related Pages
 

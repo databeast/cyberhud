@@ -27,6 +27,8 @@ type OptionDefinition struct {
 type Definition struct {
 	ID       string
 	Title    string
+	// Scope is a free-text label (for example "any") that the console and
+	// cyberhudctl report beside the mode. Nothing selects or filters by it.
 	Scope    string
 	Category string // UI grouping, e.g. "Attract", "System", "Data", "Clock", "Meta", "Test"
 	Summary  string

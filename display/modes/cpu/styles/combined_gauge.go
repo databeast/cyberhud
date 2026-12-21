@@ -29,7 +29,7 @@ var gaugeLabelTiers = []tiercatalog.Tier{
 // panel dimension and centred, filled and colored by that load, with "CPU" in
 // its hub.
 //
-// Like cores-bars, the view lives entirely in the pixel sprite plane; Items
+// Like cores-bars, the view lives entirely in the pixel sprite plane; Text.Rows
 // stays empty.
 func combinedGaugeBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
 	if len(snap.Cores) == 0 {

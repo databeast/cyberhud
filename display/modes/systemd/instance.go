@@ -43,8 +43,8 @@ const handoffMode = displaymodes.Dashboard
 
 // Next implements modeapi.Successor: once boot has completed and been shown
 // for source.BootHold, the region moves on to the dashboard. The render loop
-// asks only when this instance was started as the boot mode, and acts once
-// (Req 27.4), so choosing systemd by hand later keeps it on screen.
+// asks only when this instance was started as the boot mode, and acts once,
+// so choosing systemd by hand later keeps it on screen.
 func (i *instance) Next(now time.Time) (modeapi.ModeID, bool) {
 	return handoffMode, source.BootHandoffDue(now)
 }
@@ -70,7 +70,7 @@ func init() {
 		// systemd has one look, so there is no sub-style to choose; the style
 		// for each region is picked from its size.
 		Options: policy.Options(),
-		// The boot screen starts on its own and hands off (D14).
+		// The boot screen starts on its own and hands off.
 		SkipCycle: true,
 	})
 }

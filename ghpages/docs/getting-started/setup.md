@@ -71,6 +71,23 @@ go build -o cyberhudctl ./cmd/cyberhudctl
 Source builds leave the binaries in the current directory, so run them as `./cyberhudd`
 and `./cyberhudctl` in the commands below.
 
+### Boot settings a panel needs
+
+Some panels need a line in the Raspberry Pi boot configuration (`/boot/firmware/config.txt`, or `/boot/config.txt` on older releases) before the kernel can drive them. The Pimoroni HyperPixel 4.0 is one. `cyberhudd` can report and add those lines, then exit:
+
+```sh
+# print the lines the panel still needs, one per line
+cyberhudd -boot-config pimoroni-hyperpixel-4.0
+
+# add the missing lines (the previous file is kept as a timestamped backup)
+sudo cyberhudd -boot-config pimoroni-hyperpixel-4.0 -boot-config-apply
+
+# use a config.txt in another location instead of finding it
+cyberhudd -boot-config pimoroni-hyperpixel-4.0 -boot-config-file /path/to/config.txt
+```
+
+A panel with no boot requirements prints nothing. These flags have no key in the JSON config file. The Debian package offers the same step during install. Reboot after the change.
+
 ## Step 4: First Run
 
 Start the daemon with your panel, for example the Waveshare 1.3-inch HAT:
@@ -81,27 +98,28 @@ sudo cyberhudd -panel waveshare-1.3hat
 
 The daemon will:
 
-1. Show `Booting...` and system status on the display
-2. Initialize GPIO, I2C, and display drivers
-3. Start an interactive menu (if buttons are present) or a passive dashboard
-4. Listen on `/run/cyberhudd/console.sock` for remote commands
+1. Initialize GPIO, I2C, and display drivers
+2. Show boot progress on the first screen (the `systemd` mode) until the host has finished booting, then move it to the dashboard. Other screens start in the menu (if buttons are present) or the dashboard
+3. Listen on `/run/cyberhudd/console.sock` for remote commands
 
-**Expected output:**
+**Expected output** (abridged; each line also carries a timestamp and the `[cyberhudd]` prefix):
 
 ```
-[cyberhudd] STEMMA QT / QWIIC scanner started (buses: /dev/i2c-1, interval: 2s)
-[cyberhudd] GPIO manager started
-[cyberhudd] console socket: /run/cyberhudd/console.sock
-[cyberhudd] using panel: waveshare-1.3hat (ST7789, 240x240, input enabled)
-[cyberhudd] display initialized and ready
+CYBERHUD DAEMON STARTING
+  Panel:       waveshare-1.3hat (st7789, 240x240)
+  Input:       enabled
+STEMMA QT / QWIIC scanner configured (buses: /dev/i2c-1, interval: 2s)
+GPIO manager started
+DISPLAY INITIALIZED (region system)
+  Input:       active (interactive mode)
+console socket: /run/cyberhudd/console.sock
 ```
 
 !!! success "What You'll See"
 
-    On the physical display you will see `Booting...` followed by system status text as
-    drivers initialize. Once boot completes, the display enters **menu mode** (interactive
-    navigation via buttons) if your panel has input controls, or **dashboard mode** (a
-    passive system-status view) if no buttons are present. In the terminal, the line
+    On the physical display you will see boot progress, then the **dashboard** (a
+    passive system-status view). Open the **menu** (interactive navigation via
+    buttons) with your panel's inputs or `cyberhudctl display set`. In the terminal, the line
     `console socket: /run/cyberhudd/console.sock` confirms that the daemon is ready to
     accept commands from `cyberhudctl`.
 

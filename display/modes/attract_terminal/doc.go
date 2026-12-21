@@ -16,8 +16,8 @@
 //   - scene/: the scene itself. A pure function of how far through its run it
 //     is, drawn onto a two-layer canvas from the shared attractkit toolkit.
 //   - mode.go: the registration. attractkit.NewMode owns everything generic:
-//     the policy and its options, the command verb, persistence, the frame
-//     cache key and all timing (the toolkit's Animator).
+//     the policy and its options, the command verb, persistence and all
+//     timing (the toolkit's Animator).
 //   - registry.go, styles/: per-panel placement. Each panel's styles_WxH.go
 //     holds its own declarations and build functions; stageBuild runs the
 //     toolkit's Stage engine, which draws the scene at the panel's size,

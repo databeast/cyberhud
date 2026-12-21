@@ -11,16 +11,16 @@ import (
 type Capability = panelcap.Capability
 
 const (
-	MonoSlow      = panelcap.MonoSlow      // 1-bit, slow refresh (e-paper mono)
+	MonoSlow      = panelcap.MonoSlow      // 1-bit, slow refresh
 	MonoFast      = panelcap.MonoFast      // 1-bit, fast refresh (OLED mono)
-	GrayscaleSlow = panelcap.GrayscaleSlow // multi-level luminance, slow refresh (grayscale e-paper)
+	GrayscaleSlow = panelcap.GrayscaleSlow // multi-level luminance, slow refresh
 	GrayscaleFast = panelcap.GrayscaleFast // multi-level luminance, fast refresh (grayscale LED matrix)
-	ColorSlow     = panelcap.ColorSlow     // RGB, slow refresh (color e-paper)
+	ColorSlow     = panelcap.ColorSlow     // RGB, slow refresh
 	ColorFast     = panelcap.ColorFast     // RGB, fast refresh (color TFT)
 )
 
 // IsFastPanel reports whether the panel in hints refreshes fast enough to
-// animate. Slow (e-paper) panels get the settled frame only.
+// animate. Slow panels get the settled frame only.
 func IsFastPanel(hints textlayout.TextHints) bool {
 	return hints.Capability.Fast()
 }

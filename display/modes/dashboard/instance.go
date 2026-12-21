@@ -8,7 +8,7 @@ import (
 
 // instance implements modeapi.ModeInstance for the dashboard mode. The
 // embedded RegionClock is the hosting Region's animation clock (it drives the
-// hero layout's heartbeat), injected by Region.SetMode before Activate.
+// hero layout's heartbeat), taken from the Env at construction.
 type instance struct {
 	displaymodes.PanelHints
 	displaymodes.RegionClock

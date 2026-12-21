@@ -29,12 +29,11 @@ func buildView(hints textlayout.TextHints) style.ViewData {
 		}
 	}
 
-	// Dispatch to style-specific renderer.
-	// Font selection is handled by the registry's tier-based resolution
-	// (configured as spleen/TierNormal for thermal). We pass hints as-is.
+	// Dispatch to the style-specific builder. The styles choose their own fonts
+	// from the hints' tier catalog.
 	//
-	// Adaptive layout: on space-constrained panels, auto-select minimal style
-	// and suppress chrome (title/hint) to maximize useful content rows.
+	// Adaptive layout: on a panel with room for three rows or fewer, force the
+	// minimal sub-style to maximize useful content rows.
 	rowsCtx := style.NewStyleContext(hints, style.NoDecor())
 	totalRows := rowsCtx.Layout(0).MaxVisibleRows(rowsCtx.Metrics(tiercatalog.TierNormal))
 	if totalRows <= 3 {

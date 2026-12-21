@@ -12,7 +12,7 @@ const maxLineBytes = 4096
 
 const MaxLineBytes = maxLineBytes
 
-// lineBuffer is a thread-safe ring buffer that stores ingested text lines.
+// LineBuffer is a thread-safe ring buffer that stores ingested text lines.
 // It splits incoming byte data on newline boundaries, retains trailing partial
 // bytes, and discards the oldest lines when the configured capacity is exceeded.
 type LineBuffer struct {
@@ -25,7 +25,7 @@ type LineBuffer struct {
 	maxLines   int    // configurable capacity [1..1000]
 }
 
-// newLineBuffer creates a lineBuffer with the given capacity.
+// NewLineBuffer creates a LineBuffer with the given capacity.
 // The capacity is clamped to [1, 1000].
 func NewLineBuffer(maxLines int) *LineBuffer {
 	maxLines = clampMaxLines(maxLines)

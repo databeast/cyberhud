@@ -112,7 +112,7 @@ func runMultiCommand(args []string, sockPath string, timeout time.Duration, out 
 		return 0
 	}
 
-	// One connection per command (D13), so a multi-line response cannot leak
+	// One connection per command, so a multi-line response cannot leak
 	// into the next one. Execution stops at the first failure.
 	for _, cmd := range protoCmds {
 		resp, err := consoleproto.Roundtrip(sockPath, cmd, timeout)
@@ -155,7 +155,8 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "Display layout (replaces a screen's regions; the first keeps the old first region's mode):")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display layout <screen> <preset>")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display presets                  # list layout presets")
-	fmt.Fprintln(w, "  Presets: 2-horizontal (left/right), 2-vertical (top/bottom), 3-largetop, 3-largebottom,")
+	fmt.Fprintln(w, "  Presets: 1-full (one region, undoes a split), 2-horizontal (left/right), 2-vertical (top/bottom),")
+	fmt.Fprintln(w, "           3-largetop, 3-largebottom,")
 	fmt.Fprintln(w, "           3-largeleft, 3-largeright, 4-cross (2x2), 4-column")
 	fmt.Fprintln(w)
 	fmt.Fprintf(w, "Display orientation (%s):\n", orientationChoices())

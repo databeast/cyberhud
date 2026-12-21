@@ -481,11 +481,11 @@ func NewLayoutBridge(hints textlayout.TextHints, cfg BridgeConfig) LayoutCalcula
 		pixelHeight: hints.PixelHeight,
 	}
 
-	// The calculator no longer holds a glyph advance or row height. Text
-	// measurement requires a layout.Metrics (from the font the renderer will
-	// draw with); the calculator provides only pixel geometry (content area,
-	// padding origin) that is font-independent. This is deliberate: a baked-in
-	// default advance was the frictionless path to measuring with the wrong font.
+	// The calculator holds no glyph advance or row height. Text measurement
+	// requires a layout.Metrics (from the font the renderer will draw with); the
+	// calculator provides only pixel geometry (content area, padding origin)
+	// that is font-independent. This is deliberate: a baked-in default advance
+	// would be the frictionless path to measuring with the wrong font.
 
 	// Clamp PaddingPct to [0, 50].
 	paddingPct := cfg.PaddingPct
@@ -542,12 +542,10 @@ type RowsResult struct {
 	// [LayoutCalculator.FitRows]. It may be fewer than len(Offsets): FitRows drops
 	// rows from the end until the remainder fits.
 	//
-	// This field previously did not exist, and LayoutRows discarded FitRows'
-	// third return value with `spacing, offsetY, _ := lb.FitRows(rowHeights)`.
-	// The consequence was a silent inconsistency: on a region where only 2 of 3
-	// rows fit, OffsetY was centred for a 2-row block while the caller still
-	// emitted 3 items, and the renderer drew as many as its own unrelated
-	// heuristic allowed. The block was then neither centred nor correctly clipped.
+	// OffsetY is centred for exactly VisibleCount rows. On a region where only 2
+	// of 3 rows fit, OffsetY centres a 2-row block, so a caller that still emits
+	// 3 items, or a renderer that applies its own unrelated row budget, leaves
+	// the block neither centred nor correctly clipped.
 	//
 	// Renderers must truncate to VisibleCount rather than computing their own row
 	// budget. The style has already solved the fit against the real per-row font

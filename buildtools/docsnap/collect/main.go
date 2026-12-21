@@ -3,7 +3,7 @@
 //
 // Usage:
 //
-//	go run ./tools/docsnap/collect [flags]
+//	go run ./buildtools/docsnap/collect [flags]
 //	  -src string    Source root containing mode directories (default "display/modes")
 //	  -dst string    Destination root for collected images (default "ghpages/docs/display-modes/img")
 package main

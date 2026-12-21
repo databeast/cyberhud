@@ -77,27 +77,27 @@ type importRule struct {
 	Why      string
 }
 
-// importRules are the forbidden edges of design.md section 3 (Req 33.6).
+// importRules are the forbidden import edges between the top-level layers.
 var importRules = []importRule{
 	{From: "hardware", To: "display", Why: "hardware must not depend on display"},
 	{From: "display/region", To: "runtime", Why: "the region engine must not depend on the runtime"},
 	{From: "runtime", To: "display/modes/", Why: "the runtime reaches modes only through runtime ports"},
 	{From: "cmd/cyberhudctl", To: "display", Why: "clients speak the console protocol only"},
 	{From: "cmd/cyberhudctl", To: "runtime", Why: "clients speak the console protocol only"},
-	{From: "cmd/cyberhudctl", To: "hardware", Except: []string{"hardware/panels", "hardware/panels/all"}, Why: "ctl may list panels (D11), nothing more"},
+	{From: "cmd/cyberhudctl", To: "hardware", Except: []string{"hardware/panels", "hardware/panels/all"}, Why: "ctl may list panels, nothing more"},
 	{From: "cmd/cyberhudweb", To: "display", Why: "clients speak the console protocol only"},
 	{From: "cmd/cyberhudweb", To: "runtime", Why: "clients speak the console protocol only"},
 	{From: "cmd/cyberhudweb", To: "hardware", Why: "the web UI has no hardware access"},
 }
 
 // importAllowlist holds the forbidden edges that exist today, each with the
-// requirement that removes it. An entry is "importer imported"; the importer
+// reason it exists. An entry is "importer imported"; the importer
 // may end in "/*" to cover every package directly under a directory. The gate
 // fails on an entry that no longer matches anything, so the list only shrinks.
 var importAllowlist = map[string]string{
-	"hardware/driver/* display/surface/textlayout":        "Req 45/46: drivers return textlayout.TextHints",
-	"hardware/panels/* display/style":                     "Req 45/46: panel packages register style aliases",
-	"hardware/panels/pngpanel display/surface/textlayout": "Req 45/46: pngpanel returns textlayout.TextHints",
+	"hardware/driver/* display/surface/textlayout":        "drivers return textlayout.TextHints",
+	"hardware/panels/* display/style":                     "panel packages register style aliases",
+	"hardware/panels/pngpanel display/surface/textlayout": "pngpanel returns textlayout.TextHints",
 }
 
 func allowlisted(importer, imported string) (string, bool) {
@@ -110,8 +110,8 @@ func allowlisted(importer, imported string) (string, bool) {
 	return key, ok
 }
 
-// TestImportGate fails on any import that design.md section 3 forbids
-// (Req 33.6).
+// TestImportGate fails on any import that importRules forbids and
+// importAllowlist does not cover.
 func TestImportGate(t *testing.T) {
 	g := loadImports(t)
 	used := map[string]bool{}
@@ -157,7 +157,7 @@ var mermaidNode = regexp.MustCompile(`^\s*([A-Za-z0-9_]+)\[([^\]<]+)`)
 var mermaidEdge = regexp.MustCompile(`^\s*([A-Za-z0-9_]+)\s*-->\s*([A-Za-z0-9_]+)\s*$`)
 
 // TestArchitectureMapMatchesImports checks the component map in
-// ghpages/docs/reference/architecture.md against the import graph (Req 33.5).
+// ghpages/docs/reference/architecture.md against the import graph.
 // Each node names a package directory and stands for every package under it
 // that no more specific node claims. An edge A --> B must exist exactly when
 // some package of A imports some package of B.

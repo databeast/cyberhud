@@ -42,13 +42,11 @@ import (
 // expecting row N of the text to sit at the same Y as a sprite you placed at
 // "origin + N * rowHeight". Those two only coincide if the row height you
 // assumed equals the one the renderer actually used — and they often do not.
-// On panels that report no glyph metrics (e.g. the PNG snapshot panel), a
-// style's LayoutBridge falls back to small default metrics (~6x10) while the
-// renderer draws the text at the font catalog's real, larger size. The text
-// then spreads by one measure and the sprites bunch by another, and the view
-// desyncs into an unreadable clump. No amount of tweaking row heights or
-// fonts fixes it, because it is a PLANE-CATEGORY mismatch, not an arithmetic
-// error.
+// If the sprites are placed with a hand-assumed row height while the renderer
+// draws the text at the font catalog's real size, the text spreads by one
+// measure and the sprites bunch by another, and the view desyncs into an
+// unreadable clump. No amount of tweaking row heights or fonts fixes it,
+// because it is a PLANE-CATEGORY mismatch, not an arithmetic error.
 //
 // THE RULE: either tie the sprites to the row solution, or leave the row plane
 // alone. Two correct ways:
@@ -64,7 +62,7 @@ import (
 //
 // Two supporting rules this style also demonstrates:
 //   - Get the real font face (ctx.Face) and metrics (ctx.Entry) for the tier;
-//     do not trust LayoutBridge glyph metrics when the panel reports none.
+//     measure with the face you will draw with, never with assumed metrics.
 //   - The font's row height is fixed and does NOT scale with panel size. To
 //     FILL a panel with N rows, distribute by availableHeight/N (a per-row
 //     pitch), not by the font's row height — otherwise N small rows float as a
@@ -111,8 +109,8 @@ func loadWallBuild(snapshot Snapshot, ctx style.StyleContext) style.ViewData {
 	}
 	if n < 1 {
 		// Too small for the graphical view: fall back to the TTY plane with a
-		// single text row. (This is the one place Items is used — when there is
-		// no room for graphics at all.)
+		// single text row. (This is the one place text rows are used — when there
+		// is no room for graphics at all.)
 		return modekit.Message(ctx, "(too small)")
 	}
 
@@ -136,14 +134,14 @@ func loadWallBuild(snapshot Snapshot, ctx style.StyleContext) style.ViewData {
 		barH = 2
 	}
 
-	var vd style.ViewData // Items deliberately left empty — pixel plane only.
+	var vd style.ViewData // Text.Rows deliberately left empty — pixel plane only.
 
 	for i := 0; i < n; i++ {
 		slotTop := baseY + i*rowPitch
 		load := values[i]
 		fg := demoLoadColor(load)
 
-		// Label as a SPRITE (textlabel), not an Items row — so it shares the
+		// Label as a SPRITE (textlabel), not a text row — so it shares the
 		// bar's coordinate system.
 		labelTop := slotTop + (rowPitch-rowH)/2
 		if lbl := textlabel.Render(textlabel.Config{

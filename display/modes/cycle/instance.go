@@ -74,7 +74,8 @@ func (i *cycleInstance) tick() {
 	}
 }
 
-// BuildView checks the cycle deadline, then returns a static placeholder.
+// BuildView checks the cycle deadline (advancing the cycled regions when it has
+// passed), then returns a fixed "Cycling modes..." row.
 func (i *cycleInstance) BuildView() style.ViewData {
 	i.tick()
 	return style.PlainText("Cycling modes...")

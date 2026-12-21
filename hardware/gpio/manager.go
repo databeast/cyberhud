@@ -2,8 +2,7 @@
 // Cyberdeck HAT 40-pin GPIO breakout header.
 //
 // It tracks the current mode (input/output) and state (high/low) of each
-// configurable pin and exposes a snapshot suitable for display on the
-// Waveshare LCD.
+// configurable pin and exposes a snapshot for the GPIO display modes.
 package gpio
 
 import (
@@ -52,8 +51,6 @@ type PinState struct {
 	// collapses every alternate function to the single ModeAlt bucket — Func
 	// preserves WHICH peripheral an ALT pin is serving, so consumers can group
 	// pins belonging to the same bus (SPI0, I2C1, …) into one logical entity.
-	// This field is additive: existing consumers that read only Mode/Level are
-	// unaffected.
 	Func string
 }
 

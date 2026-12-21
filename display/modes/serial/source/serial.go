@@ -30,11 +30,11 @@ var state = struct {
 	lastError    string
 	errCategory  ErrorCategory
 	throughput   *ThroughputTracker
-	scrollOffset int
 	updatedAt    time.Time
 	now          func() time.Time
 	stopCh       chan struct{} // closed to signal the monitor goroutine to exit
 	loopDone     chan struct{} // closed when the monitor goroutine has exited
+	holders      int           // activations not yet balanced by a Deactivate
 }{
 	policy: DefaultPolicy(),
 	now:    time.Now,
@@ -107,7 +107,6 @@ func snapshotLocked() Snapshot {
 		Lines:         lines,
 		LineColors:    lineColors,
 		Throughput:    throughput,
-		ScrollOffset:  state.scrollOffset,
 		UpdatedAt:     state.updatedAt,
 	}
 }
@@ -127,11 +126,14 @@ func Clear() {
 	state.updatedAt = state.now()
 }
 
-// Activate starts the serial monitor background goroutine.
-// Safe to call multiple times; only one goroutine runs at a time.
+// Activate starts the serial monitor background goroutine, or joins it when it
+// is already running; only one goroutine runs at a time. Each Activate needs a
+// matching Deactivate, and the goroutine stops with the last one, so two
+// regions showing the mode share the port.
 func Activate() {
 	state.Lock()
 	defer state.Unlock()
+	state.holders++
 	if state.stopCh != nil {
 		return // already running
 	}
@@ -147,12 +149,19 @@ func Activate() {
 	}(state.stopCh)
 }
 
-// Deactivate stops the serial monitor background goroutine and waits for it
-// to close the port, so a mode activated next can open it (Req 36.3).
+// Deactivate releases one activation. With the last one it stops the serial
+// monitor background goroutine and waits for it to close the port, so a mode
+// activated next can open it. Deactivate with nothing active does nothing.
 func Deactivate() {
 	state.Lock()
-	ch, done := state.stopCh, state.loopDone
-	state.stopCh, state.loopDone = nil, nil
+	if state.holders > 0 {
+		state.holders--
+	}
+	var ch, done chan struct{}
+	if state.holders == 0 {
+		ch, done = state.stopCh, state.loopDone
+		state.stopCh, state.loopDone = nil, nil
+	}
 	state.Unlock()
 	if ch != nil {
 		close(ch)

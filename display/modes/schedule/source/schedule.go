@@ -9,8 +9,8 @@ import (
 )
 
 // state holds the live schedule state behind a mutex. It mirrors the serial
-// mode's shape: a policy, the latest parsed data, a sequence counter for change
-// detection, and a stop channel for the background fetch goroutine.
+// mode's shape: a policy, the latest parsed data, a sequence counter, and a
+// stop channel for the background fetch goroutine.
 var state = struct {
 	sync.RWMutex
 	policy    Policy

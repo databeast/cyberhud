@@ -53,7 +53,7 @@ cyberhudctl display config main.0 glow_intensity=0.6 fragment_rate=1.5
 
 ### Slow Refresh Behavior
 
-On slow-refresh panels, the geometric mode produces a single static frame suitable for displays that cannot handle continuous animation. All clusters are rendered at full fade-in with no pseudocode fragments, and the RenderCacheKey remains stable after the initial frame to prevent unnecessary refreshes.
+On slow-refresh panels, the geometric mode produces a single static frame suitable for displays that cannot handle continuous animation. All clusters are rendered at full fade-in with no pseudocode fragments, and the frame stays identical after the initial render, so the panel is not refreshed again.
 
 ## Related Pages
 

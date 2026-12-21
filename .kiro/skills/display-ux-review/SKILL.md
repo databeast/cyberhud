@@ -101,7 +101,7 @@ work — no image cost). Template:
 ```go
 // # User Experience
 //
-// Promise (verbatim from catalog registration in cmd.go / init):
+// Promise (verbatim from catalog registration in instance.go / init):
 //   Name:        "<mode name>"
 //   Description: "<mode summary>"
 //
@@ -135,7 +135,7 @@ Read the Class first. It changes what counts as a defect.
 - **Informational** (clock, dashboard, thermal, gauges, wifi, storage, ...):
   legibility, fit, centering, alignment, correct glyphs, no clipping — all
   matter. Irregularity is probably a broken promise.
-- **Attract / decorative** (attract_hacking, attract_matrix, attract_bokeh,
+- **Attract / decorative** (attract_terminal, attract_matrix, attract_bokeh,
   attract_plasma, ticker, ...): **the chaos is the intention.** Deliberate
   disorder, text clipping at the edges, noise, streaming off-screen — that is
   the design, and it is what the user was promised. Do not report it as a bug.
@@ -179,7 +179,7 @@ is what tells them apart.
   wipes the other snapshots and regenerates only the target. Harmless: the
   `snapshots/` dirs are gitignored regenerable artifacts, not committed golden
   files. Rebuild everything with `go test .` (no filter).
-- Mechanical verification (`testsnapshot.VerifyAll`) only checks the PNG
+- Mechanical verification (`snapshot.VerifyAll` in `internal/snapshot`) only checks the PNG
   decodes, has the right dimensions, and is non-blank. It does **not** judge
   whether the output looks right. That judgment is the whole point of this skill.
 
@@ -220,7 +220,7 @@ affordable review and an unaffordable one.
 **This must be recomputed per mode.** The capability axis is shared, but the
 variant vocabulary and aspect cutoffs are chosen independently by each mode
 (clock, dashboard, gauges each declare their own). There is no central table —
-read the target mode's own `styles/` registration (its `styles.go` registry and
+read the target mode's own `styles/` registration (its `registry.go` or `styles.go` registry and
 `styles_WxH.go` files, and the `adaptiveBuild`/`BuildFn` wiring in
 `styles/core.go`) to derive that mode's actual bucket list before sampling.
 When you propose a sample to the user, say which code paths each chosen
@@ -278,7 +278,7 @@ geometry first; delete the script afterward (it is a diagnostic, not committed).
    (narrow portrait): text laid out for a wider panel overflowed and clipped
    both edges; a stale "cyberdeck" (old project name) was visible only because
    the render could be read. Narrow/portrait aspect ratios are a weak spot.
-4. **The trap** — attract_hacking `mono-slow-264x176`: clipped, streaming text
+4. **The trap** — attract_terminal `mono-slow-264x176`: clipped, streaming text
    that looks like example 3's overflow bug but is the intended Hollywood-hacker
    aesthetic. The chaos is the promise. Correct read: does the effect land, and
    be honest that one frame cannot judge the animation.

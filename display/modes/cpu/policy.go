@@ -15,8 +15,6 @@ var policy = policykit.New(policykit.Spec[Policy]{
 	Keys: []policykit.Key[Policy]{
 		policykit.Field("substyle", policykit.Substyle(cpuRegistry.Substyles(), cpuRegistry.NormalizeSubstyle),
 			func(p *Policy) *string { return &p.Substyle }, "Presentation; empty picks one for each region."),
-		policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
-			"Font selection (auto or a registered font ID)."),
 	},
 })
 

@@ -65,7 +65,6 @@ sudo journalctl -u cyberhudd.service -n 50
 | `spi device ... open=error` | SPI not enabled on the Raspberry Pi | Run `sudo raspi-config` → Interface Options → SPI → Enable, then reboot |
 | Ghosting or shadow of previous image | Normal for e-Paper after many partial refreshes | CyberHUD performs a full refresh every 20 partial updates automatically; force one by restarting the service |
 | Refresh is very slow (several seconds) | Expected for e-Paper technology | E-Paper refreshes are inherently slow (~2–4 s for full); use partial refresh modes where possible |
-| Image appears inverted (white-on-black when expecting black-on-white) | Display polarity mismatch | Check panel orientation settings in your JSON config; try `"orientation": "flip"` to rotate the display 180° |
 
 ## Related Pages
 

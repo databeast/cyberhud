@@ -39,7 +39,7 @@ type LoopControl interface {
 	// SwitchOnLoop validates and applies a switch of r to mode.
 	SwitchOnLoop(r *Region, mode modeapi.ModeID, cause modeapi.SwitchCause) error
 	// ForceOnLoop is SwitchOnLoop without the allowed-modes check, for the
-	// shutdown takeover (Req 28.3).
+	// shutdown takeover.
 	ForceOnLoop(r *Region, mode modeapi.ModeID, cause modeapi.SwitchCause) error
 	// StepOnLoop switches r to its next (delta > 0) or previous (delta < 0)
 	// allowed mode, choosing as RegionManager.Next and Prev do.
@@ -66,7 +66,7 @@ func (rm *RegionManager) validate(r *Region, mode string, force bool) error {
 	return nil
 }
 
-// apply is the one path every mode switch takes (Req 28.1): validate, run the
+// apply is the one path every mode switch takes: validate, run the
 // activation hook, construct, activate and commit. It runs on the render
 // goroutine while a RenderLoop owns the regions, otherwise on the caller's.
 func (rm *RegionManager) apply(r *Region, req switchReq) error {
@@ -98,8 +98,7 @@ func (rm *RegionManager) apply(r *Region, req switchReq) error {
 const shutdownWait = 5 * time.Second
 
 // Shutdown deactivates every region's mode instance, concurrently, and
-// leaves the regions without one, so modes release their hardware (Req
-// 31.6). It waits for them, at most shutdownWait. Call it after the
+// leaves the regions without one, so modes release their hardware. It waits for them, at most shutdownWait. Call it after the
 // RenderLoop has stopped.
 func (rm *RegionManager) Shutdown() {
 	var dones []<-chan struct{}
@@ -132,7 +131,7 @@ func (rm *RegionManager) SetActivationHook(hook func(r *Region, mode modeapi.Mod
 //     now, on the caller's goroutine.
 //   - While a RenderLoop runs, the request is queued, the loop is woken, and
 //     Switch waits until the loop has applied it, so the caller gets the real
-//     result (Req 28.5, 28.6). A newer request for the region replaces this one
+//     result. A newer request for the region replaces this one
 //     and this call returns ErrSuperseded; a loop that stops first returns
 //     ErrLoopStopped.
 //
@@ -234,7 +233,7 @@ func (rl *RenderLoop) StepOnLoop(r *Region, delta int, cause modeapi.SwitchCause
 
 // bootstrap activates the mode of every region that has one but no instance
 // (Run step 0), with CauseBootstrap. A construction failure is logged once and
-// not retried until a switch request for the region arrives (Req 32.2).
+// not retried until a switch request for the region arrives.
 func (rl *RenderLoop) bootstrap() {
 	for _, r := range rl.rm.Regions() {
 		mode := r.CurrentMode()
@@ -251,7 +250,7 @@ func (rl *RenderLoop) bootstrap() {
 }
 
 // handOff lets a boot-started instance hand its region to its successor
-// (modeapi.Successor), once (Req 27.4, 28.4).
+// (modeapi.Successor), once.
 func (rl *RenderLoop) handOff(r *Region, now time.Time) {
 	if r.cause != modeapi.CauseBootstrap || r.handedOff {
 		return

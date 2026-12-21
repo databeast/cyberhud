@@ -20,7 +20,7 @@ cyberhudctl display set 0 stemma
 
 The stemma mode renders a list of I2C devices detected on configured STEMMA QT / QWIIC buses, showing each device as a row with a presence icon (green check for present, red error for absent), bus name, hexadecimal address, and a human-readable device name from a built-in lookup table of common Adafruit and SparkFun peripherals. The rows are arranged vertically in list order, with the number of visible rows adapting to the panel's available height.
 
-The display updates on a fixed interval driven by the background scanner goroutine, which rescans all configured I2C buses periodically (interval set at daemon startup via scanner configuration). Each scan queries every known address on each bus and updates the presence flag for each device. A change in any device's presence state triggers a cache-key change, causing the display to redraw.
+The display updates on a fixed interval driven by the background scanner goroutine, which rescans all configured I2C buses periodically (interval set at daemon startup via scanner configuration). Each scan queries every known address on each bus and updates the presence flag for each device. A change in any device's presence state changes the next frame, which is then sent to the panel; an unchanged frame is not sent again.
 
 The data source is the Linux I2C subsystem accessed via direct bus reads on the configured bus paths. When no I2C devices are detected, the mode displays a placeholder message. When the scanner is nil (no I2C hardware available or not yet initialized), the mode gracefully returns a valid view with zero data items. Unrecognized device addresses are labeled "unknown" in the device name column.
 
@@ -76,16 +76,7 @@ cyberhudctl display stemma substyle=
 
 ## Panel Compatibility
 
-The stemma mode works on all panels. It does not require input controls. On monochrome panels, device labels and sensor values render in the native foreground color without color differentiation. The mode adapts its layout density based on panel dimensions to show as many detected I2C devices as will fit.
-
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — I2C device list with addresses and values in white text |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static device list, refreshes on scan interval |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale text rendering of device data |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static grayscale device list, refreshes on scan interval |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — color-coded device status with periodic scan updates |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color device list, refreshes on scan interval |
+The stemma mode works on all panels. It does not require input controls. On monochrome and grayscale panels, rows render in the native foreground color and the status icon carries presence. Every font tier up to the style's maximum is tried, and the largest at which every row fits is used. A row that is too wide gives up its bus label, then its address, then shortens its name before anything is clipped. The mode has no animation; the display changes only when a scan changes the device list.
 
 ## Actions
 

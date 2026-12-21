@@ -1,6 +1,6 @@
 name: build-deb
 
-# Packages are built only for releases (D9): a v* tag, or a manual run that
+# Packages are built only for releases: a v* tag, or a manual run that
 # names the version.
 on:
   push:

@@ -13,8 +13,7 @@ func DefaultPolicy() source.Policy { return source.DefaultPolicy() }
 // policy is the mode's live policy. The substyle key's values come from the
 // registry, which the source package cannot see, so the keys are assembled
 // here. Every console key is applied with State.Update, so a change cannot
-// lose a concurrent one (the old handler read, edited and wrote the policy
-// in three steps).
+// lose a concurrent one.
 var policy = policykit.New(policykit.Spec[Policy]{
 	Verb:      "pager",
 	Default:   source.DefaultPolicy,

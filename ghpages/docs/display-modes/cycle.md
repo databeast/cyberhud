@@ -12,13 +12,13 @@ With default settings, cycle advances to the next mode on the activating region 
 
 ## How It Works
 
-When activated, the cycle mode starts a background goroutine that fires on the configured interval. Each tick:
+The cycle mode runs no background goroutine. It checks a deadline each time its own region renders: once the configured interval has passed since the last advance (or since activation), it:
 
 1. Re-reads the current policy (supporting hot-reload of interval and mode list changes).
 2. Determines which regions to cycle — either the configured `regions` list or the region that activated the mode.
 3. Advances each region to the next mode, skipping "cycle" itself and any mode not in the configured `modes` list (when specified).
 
-The sequencer uses `coordinator.Next()` to advance modes, which wraps around from the last mode to the first. If a configured mode list is provided, only modes in that list are cycled to — others are skipped during advancement.
+A switch therefore lands on the next render of the region showing cycle, within about a second at the default tick. The sequencer steps modes with the region's next-mode control, which wraps around from the last mode to the first. If a configured mode list is provided, only modes in that list are cycled to — others are skipped during advancement.
 
 The mode renders a static placeholder view ("Cycling modes...") since its primary function is orchestrating other modes rather than producing display content.
 
@@ -106,16 +106,7 @@ When `regions` contains specific indices (e.g., `0,1,2`), all listed regions are
 
 ## Panel Compatibility
 
-Cycle mode works on all panels. It produces a static placeholder display and does not require input controls. Since cycle is a meta-mode, the actual display content comes from the modes being cycled to — the cycle mode itself only renders a brief transition indicator before switching.
-
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — placeholder text rendered in native foreground, transitions occur at configured interval |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static placeholder frame, mode switches occur without animation |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale placeholder rendering with timed transitions |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static placeholder, transitions occur without animation |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — color placeholder text, smooth timed transitions |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static placeholder, transitions occur without animation |
+Cycle mode works on all panels. It does not require input controls. Since cycle is a meta-mode, the display content comes from the modes it switches the regions to. A region running cycle itself shows the fixed text "Cycling modes..." in the panel's plain text style, the same on every capability class; the cycled regions change mode at the configured interval, with no transition animation.
 
 ## Related Pages
 

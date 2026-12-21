@@ -14,7 +14,7 @@ import (
 // MonoFast → GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast), which also
 // defines fitness tie-breaking (first registered wins).
 var serialRegistry = style.NewRegistry[source.View](
-	// ─── MonoSlow (e-paper mono) ──────────────────────────────────────────
+	// ─── MonoSlow ────────────────────────────────────────────────
 	styles.MonoSlow104x212Style,
 	styles.MonoSlow122x250Style,
 	styles.MonoSlow176x264Style,
@@ -39,7 +39,7 @@ var serialRegistry = style.NewRegistry[source.View](
 	styles.MonoFast480x320Style,
 	styles.MonoFast800x480Style,
 
-	// ─── GrayscaleSlow (grayscale e-paper) ────────────────────────────────
+	// ─── GrayscaleSlow ───────────────────────────────────────────
 	styles.GrayscaleSlow104x212Style,
 	styles.GrayscaleSlow122x250Style,
 	styles.GrayscaleSlow176x264Style,
@@ -67,7 +67,7 @@ var serialRegistry = style.NewRegistry[source.View](
 	styles.GrayscaleFast480x800Style,
 	styles.GrayscaleFast800x480Style,
 
-	// ─── ColorSlow (color e-paper) ────────────────────────────────────────
+	// ─── ColorSlow ───────────────────────────────────────────────
 	styles.ColorSlow104x212Style,
 	styles.ColorSlow122x250Style,
 	styles.ColorSlow176x264Style,

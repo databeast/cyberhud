@@ -141,7 +141,7 @@ func assignLabel(cfg Config, effectiveBrightness float64) string {
 }
 
 // effectiveGlowRadius computes the actual glow radius in pixels.
-// When GlowRadius is 0, defaults to 30% of Body_Radius (clamped to [1, 32]).
+// When GlowRadius is 0, defaults to 30% of the body radius (clamped to [1, 32]).
 // Otherwise uses the configured value (already clamped by validate to [0, 32]).
 func effectiveGlowRadius(cfg Config) int {
 	if cfg.GlowRadius == 0 {

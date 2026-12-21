@@ -103,7 +103,7 @@ This is a transient boot-time mode that hands off to the dashboard once boot is 
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — animated ladder with the active stage in the accent color |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — settled frame, no animation or running counter |
 
-Non-interactive — pressing K1 or K2 navigates to dashboard.
+This mode offers no actions of its own, so the starting bindings leave only `UP` and `DOWN` doing anything (previous and next mode). See [Input Bindings](../configuration/input-bindings.md).
 
 ## Related Pages
 

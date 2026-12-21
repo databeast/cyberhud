@@ -334,7 +334,7 @@ func TestSingleScreenPanelNeverSetsScreenName(t *testing.T) {
 }
 
 // A region's hints carry a catalog built for the region's own size, and its
-// baseline metrics are the catalog's normal tier (Req 2.3).
+// baseline metrics are the catalog's normal tier.
 func TestTextHintsCatalogIsTheRegions(t *testing.T) {
 	screens := []ScreenPosition{{Index: 0, Name: "only", Bounds: image.Rect(0, 0, 200, 50)}}
 	r := newHintRegion(image.Rect(0, 0, 100, 50), screens, "p")

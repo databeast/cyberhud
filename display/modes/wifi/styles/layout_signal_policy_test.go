@@ -12,7 +12,6 @@ func connectedSnapshot() source.WifiData {
 	return source.WifiData{
 		SSID:            "CyberNet-5G",
 		SignalStrength:  -45,
-		LinkQuality:     78,
 		IPAddress:       "192.168.1.42",
 		Frequency:       5.18,
 		Channel:         36,

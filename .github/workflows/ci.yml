@@ -30,7 +30,7 @@ jobs:
       - run: go test ./...
       - run: make check-binary
 
-  # Not required yet: existing race findings are fixed first (D12).
+  # Not required yet (continue-on-error): existing race findings are fixed first.
   race:
     name: Go race detector
     runs-on: ubuntu-latest

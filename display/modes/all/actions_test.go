@@ -41,7 +41,7 @@ func TestEveryModeWithActionsIsAnActor(t *testing.T) {
 // TestModeActionContract pins every mode's action IDs, in order. Saved
 // bindings name them (<mode>:<action>, modeAction[N]), so a rename, reorder
 // or removal breaks users' configs; this fails until the golden file is
-// regenerated on purpose with CYBERHUD_UPDATE_GOLDEN=1 (Req 2.2, 2.3).
+// regenerated on purpose with CYBERHUD_UPDATE_GOLDEN=1.
 func TestModeActionContract(t *testing.T) {
 	var b strings.Builder
 	for _, d := range catalog.Definitions() {

@@ -10,11 +10,6 @@ import (
 // imageRegistry is the mode's styles: its sub-styles, default first.
 var imageRegistry = style.NewRegistry[source.View](styles.DefaultStyle, styles.BorderedStyle)
 
-// ScaledDimensions and ScaleToFit are the styles' aspect-preserving fit.
-type ScaledDimensions = styles.ScaledDimensions
-
-var ScaleToFit = styles.ScaleToFit
-
 // BuildView is the frame for the panel in hints: the current image under the
 // policy's fit, in the policy's sub-style.
 func BuildView(hints textlayout.TextHints) style.ViewData {

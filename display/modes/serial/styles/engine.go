@@ -6,7 +6,7 @@ package styles
 // header, a connection-state line, an optional throughput sparkline + buffer
 // gauge, and the ANSI-colored output below. buildFastPanel renders the live
 // version (animated LED, throughput sparkline) for refresh-capable panels;
-// buildSlowPanel renders an e-paper-safe static version (no animated widgets)
+// buildSlowPanel renders a static version for slow panels (no animated widgets)
 // for slow panels. Both answer "where does this go?" for an already-settled
 // snapshot — no clock, no per-frame state.
 //
@@ -43,14 +43,16 @@ const sparklineMinHeight = 96
 // buildFastPanel renders the live instrument panel for refresh-capable panels:
 // an animated connection LED, the header/status chrome, a throughput sparkline
 // and buffer gauge when the panel is tall enough, and the ANSI-colored output.
-// Non-static so the LED and sparkline refresh.
+// The LED and sparkline refresh with the frame.
 func buildFastPanel(snap source.Snapshot, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
 	return buildPanel(snap, opt, ctx, d, panelOpts{color: d.p.Color, live: true, static: false})
 }
 
-// buildSlowPanel renders the e-paper-safe static panel: the same instrument
-// layout, but with a static LED (no blink), no throughput sparkline (animated
-// chrome shimmers under 1-bit refresh), and Static output.
+// buildSlowPanel renders the static slow-panel layout: the same instrument
+// layout, but with a static LED (no blink) and no throughput sparkline or
+// buffer gauge (animated chrome shimmers under slow refresh). The compositor
+// is told the panel is slow but given no suppression rule, so no widget is
+// dropped; the sparkline and gauge are simply not added.
 func buildSlowPanel(snap source.Snapshot, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
 	return buildPanel(snap, opt, ctx, d, panelOpts{color: d.p.Color, live: false, static: true})
 }
@@ -59,7 +61,7 @@ func buildSlowPanel(snap source.Snapshot, opt source.Settings, ctx style.StyleCo
 type panelOpts struct {
 	color  bool // engage the accent palette
 	live   bool // animated LED + throughput sparkline (fast panels only)
-	static bool // emit a static frame (slow panels)
+	static bool // slow-panel frame: the compositor's Slow flag
 }
 
 // buildPanel is the shared instrument-panel assembly for both engine variants.
@@ -76,7 +78,7 @@ func buildPanel(snap source.Snapshot, opt source.Settings, ctx style.StyleContex
 
 	// Raw mode: just the output bytes, no chrome. Same at every panel size.
 	if opt.Raw {
-		return rawView(snap, ctx, bridge, opts.static)
+		return rawView(snap, ctx, bridge)
 	}
 
 	entry := ctx.Entry(tiercatalog.TierNormal)
@@ -253,8 +255,9 @@ func placeDataLines(comp *widgets.Compositor, snap source.Snapshot, ox, startY, 
 }
 
 // rawView renders output bytes only — no LED, header, or status — on the row
-// plane, honouring Policy.Raw. The one chrome-free variant.
-func rawView(snap source.Snapshot, ctx style.StyleContext, bridge layout.LayoutCalculator, static bool) style.ViewData {
+// plane, honouring Policy.Raw. The one chrome-free variant; it draws no
+// widgets, so a slow panel has nothing to suppress.
+func rawView(snap source.Snapshot, ctx style.StyleContext, bridge layout.LayoutCalculator) style.ViewData {
 	entry := ctx.Entry(tiercatalog.TierNormal)
 	rowHeight := entry.RowHeight
 	glyphAdvance := entry.GlyphAdvance

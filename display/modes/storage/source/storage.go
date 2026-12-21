@@ -49,21 +49,26 @@ func sortMounts(mounts []MountUsage) {
 var loopState struct {
 	sync.Mutex
 	stopCh chan struct{}
+	// holders counts the activations not yet balanced by a Deactivate: one per
+	// region showing the mode. The loop runs while it is above zero.
+	holders int
 }
 
-// Activate starts the background sampling loop using the default platform sampler.
-// It is idempotent: calling Activate when the loop is already running is a no-op.
-// refresh and showAll are re-read each tick so policy changes apply live.
+// Activate starts the background sampling loop using the default platform
+// sampler, or joins it when it is already running. Each Activate needs a
+// matching Deactivate; the loop stops with the last one. refresh and showAll
+// are re-read each tick so policy changes apply live.
 func Activate(refresh func() time.Duration, showAll func() bool) {
 	ActivateWith(NewSampler(), refresh, showAll)
 }
 
-// ActivateWith starts the background sampling loop using the provided Sampler.
-// It is idempotent.
+// ActivateWith is Activate with the provided Sampler. A loop that is already
+// running keeps its own sampler.
 func ActivateWith(sampler Sampler, refresh func() time.Duration, showAll func() bool) {
 	loopState.Lock()
 	defer loopState.Unlock()
 
+	loopState.holders++
 	if loopState.stopCh != nil {
 		return // already running
 	}
@@ -77,11 +82,18 @@ func ActivateWith(sampler Sampler, refresh func() time.Duration, showAll func() 
 	go l.run(loopState.stopCh, refresh, showAll)
 }
 
-// Deactivate stops the background sampling loop. It is idempotent.
+// Deactivate releases one activation and stops the background sampling loop
+// with the last one. Deactivate with nothing active does nothing.
 func Deactivate() {
 	loopState.Lock()
-	ch := loopState.stopCh
-	loopState.stopCh = nil
+	if loopState.holders > 0 {
+		loopState.holders--
+	}
+	var ch chan struct{}
+	if loopState.holders == 0 {
+		ch = loopState.stopCh
+		loopState.stopCh = nil
+	}
 	loopState.Unlock()
 
 	if ch != nil {

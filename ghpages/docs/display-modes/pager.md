@@ -44,7 +44,6 @@ When the source is empty or unset, the mode displays a neutral status message in
 | type_speed | int | [1, 1000] | 30 | Characters per second for typer |
 | max_lines | int | [1, 1000] | 24 | Maximum buffered lines in the ring buffer |
 | scan_ms | int | [100, 30000] | 500 | Reconnect/retry interval in milliseconds |
-| font | string | any | (empty) | Font family identifier; empty for auto-selection |
 | substyle | string | empty, typer, smooth | (empty) | Presentation; empty picks one for each region |
 | fade_out_ms | int | >= 0 | 300 | Fade-out duration in ms for page transitions |
 | fade_in_ms | int | >= 0 | 300 | Fade-in duration in ms for page transitions |
@@ -101,14 +100,14 @@ The pager mode adapts its rendering strategy based on the panel's capability cla
 
 | Capability | Description | Behavior |
 |---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — scroll, typer, or smooth sub-style, automatic font fitting |
+| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — scroll, typer, or smooth sub-style |
 | MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300) | Fully supported — page-transition mode with fade-out/fade-in animation timed to reading cadence |
 | GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320) | Fully supported — scroll, typer, or smooth sub-style with grayscale text rendering |
 | GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300) | Fully supported — page-transition mode, static rendering between transitions to avoid artifacts |
 | ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 240×320, 320×240, 320×480, 480×320) | Fully supported — scroll, typer, or smooth sub-style with monochrome text on color surface |
 | ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300) | Fully supported — page-transition mode with static frames between updates |
 
-All panels are supported regardless of input controls or resolution — the font is automatically fitted to the available display area.
+All panels are supported regardless of input controls or resolution — the pager sets its text in the panel's normal font tier and shows as many rows and columns as fit.
 
 ## Actions
 

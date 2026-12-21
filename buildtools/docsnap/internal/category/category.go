@@ -19,8 +19,8 @@ type PrefixMapping struct {
 	Category Category
 }
 
-// Prefixes maps filename prefixes to categories, ordered longest-first
-// to ensure correct longest-prefix matching.
+// Prefixes maps filename prefixes to categories. Their order does not matter:
+// Match picks the longest prefix that fits.
 var Prefixes = []PrefixMapping{
 	{Prefix: "color-slow-", Category: Color},
 	{Prefix: "color-fast-", Category: Color},

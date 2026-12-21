@@ -8,7 +8,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// HexCrack is a wall of churning hex with a password being brute-forced in a
+// Scene is the hexcrack scene, a wall of churning hex with a password being brute-forced in a
 // window over it, ending in the flash of ACCESS GRANTED.
 var Scene = kit.Scene{
 	ID: "hexcrack",

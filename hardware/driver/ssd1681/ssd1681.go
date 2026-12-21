@@ -1,7 +1,7 @@
 // Package ssd1681 drives SSD1681-based monochrome SPI e-paper panels — notably
-// the Adafruit 1.54" 200x200 eInk breakouts (product 4196 monochrome and 4868
-// tri-color) and the many generic 1.54" 200x200 modules built around this
-// controller.
+// the Adafruit 1.54" 200x200 eInk breakout (product 4196, monochrome) and the
+// many generic 1.54" 200x200 modules built around this controller. The
+// tri-color board (product 4868) has its own driver, ssd1681_tricolor.
 //
 // The SSD1681 is a member of the same SSD16xx e-paper controller family as the
 // SSD1680 and shares its command set (driver-output/data-entry/RAM-window/
@@ -220,6 +220,9 @@ func (d *SSD1681) packFrame(src draw.Image) []byte {
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			r, g, bl, _ := src.At(x, y).RGBA()
+			// E-paper polarity: modes draw bright content on a dark background,
+			// and paper is white, so bright content becomes black ink (cleared
+			// bit) and the dark background stays paper.
 			on := driver.Luminance(r, g, bl) > driver.MonoThreshold
 			lx := x - b.Min.X
 			ly := y - b.Min.Y

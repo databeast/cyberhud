@@ -11,7 +11,7 @@ import (
 // RegionRef names one region for as long as it exists. It is assigned when
 // the region is allocated and never reused, so a ref parsed before a layout
 // replacement does not name a different region after it: it names none, and
-// using it returns ErrNoRegion (Req 37.3).
+// using it returns ErrNoRegion.
 type RegionRef struct{ id uint64 }
 
 // IsZero reports whether the ref names no region.

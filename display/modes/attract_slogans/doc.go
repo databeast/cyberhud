@@ -19,7 +19,7 @@
 // Consecutive slogans never repeat an entrance or exit.
 //
 // Panels trade effects for legibility: 1-bit panels draw in white with
-// dithered fades and no tinted effects; slow (e-paper) panels show one still
+// dithered fades and no tinted effects; slow panels show one still
 // slogan at a time and change it at most every 30 seconds; panels too small
 // for the slogan whole scroll it past as a marquee; panels under 48 pixels a
 // side get the bare text.
@@ -32,7 +32,7 @@
 //   - animate.go: all timing. The animator picks the order and each slogan's
 //     entrance and exit, and resolves every animated value from the region
 //     clock's frame instant.
-//   - render.go / instance.go: lifecycle, style resolution and the frame cache key.
+//   - render.go / instance.go: lifecycle and style resolution.
 //   - styles/: placement only. billboard.go fits and draws the slogan and runs
 //     the frame's effects through the shared display/widgets/postfx package;
 //     styles_<W>x<H>.go declare one style per panel and capability.

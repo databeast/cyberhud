@@ -13,8 +13,9 @@ import (
 const accentName = "amber"
 
 // adaptiveBuild is the single schedule layout. It resolves the view model, sizes
-// the title row to the panel, truncates each row to the content width of its own
-// font, and hands the renderer the complete layout solution.
+// the title row to the panel, fits each row whole to the content width in its own
+// font (stepping down a tier, dropping a secondary row, never ellipsizing),
+// and hands the renderer the complete layout solution.
 func adaptiveBuild(v source.View, ctx style.StyleContext, d def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(schedulePaddingPct)

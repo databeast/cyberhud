@@ -36,8 +36,11 @@ type TextHints struct {
 	// than the panel provides is Unsupported.
 	//
 	// The region overwrites it with the capability its screen declares
-	// (region.ScreenPosition.Capability). Drivers must not set it in
-	// TextHints(); whatever they put here is discarded.
+	// (region.ScreenPosition.Capability); a hardware driver declares that on
+	// its driver.Definition and must not set it in TextHints(), whatever it
+	// put here would be discarded. The PNG snapshot panel is the exception:
+	// it has no driver definition, so its TextHints is where the snapshot
+	// pipeline reads the screen's capability from.
 	Capability panelcap.Capability
 
 	DefaultTickerDirection string
@@ -45,7 +48,7 @@ type TextHints struct {
 
 	// Catalog provides tier-based font metrics for styles that need layout
 	// calculations (GlyphWidth, GlyphHeight, GlyphAdvance, RowHeight per tier).
-	// Styles query Catalog.Get(tier) instead of calling BestFontFor or
+	// Styles query Catalog.Entry(tier) (via StyleContext.Entry) instead of
 	// accessing fonts directly. Only [Resolve] builds it.
 	Catalog tiercatalog.Catalog
 
@@ -91,7 +94,7 @@ func DefaultBase() TextHints {
 
 // Resolve returns the hints for a region of spec's size and density: spec's
 // base with the size, PPI and line defaults filled in, and the region's tier
-// catalog. It is the only place a catalog is built (Req 2.1).
+// catalog. It is the only place a catalog is built.
 //
 // The catalog is built best-effort (AllowRelaxedMinChars): a region too narrow
 // for LegibilityMinChars characters gets the true metrics of a real, narrow
@@ -168,15 +171,20 @@ func TruncateASCII(s string, max int) string {
 
 // Face returns a catalog-validated font.Face for the given family and tier.
 // The face is guaranteed to satisfy GlyphAdvance ≤ maxAdvance for this panel.
-// Returns nil when no catalog is available (degraded mode).
+// A family that cannot be resolved falls back to the catalog's own face for the
+// tier instead of panicking, so a bad family name from a mode or a user never
+// takes down a frame; a caller that needs to tell the difference checks
+// tierselect.KnownFamily first. Returns nil when no catalog is available
+// (degraded mode).
 func (h TextHints) Face(family string, tier tiercatalog.Tier) font.Face {
 	if h.Catalog.PixelWidth() <= 0 {
 		return nil
 	}
-	return tierselect.Select(h.Catalog, tierselect.Request{
+	face, _ := tierselect.TrySelect(h.Catalog, tierselect.Request{
 		Family: family,
 		Tier:   tier,
 	})
+	return face
 }
 
 // AllFaces returns one catalog-validated face per tier (Small, Normal, Large, Fullsize)

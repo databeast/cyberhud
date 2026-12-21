@@ -1,6 +1,6 @@
 # Test Icons
 
-Cycles through all registered Material Symbols icons, displaying each one enlarged with its name label. Useful for verifying icon rendering, confirming that expected icons are registered, and previewing glyph appearance at display size.
+Cycles through all registered icons, displaying each one enlarged with its name label. Useful for verifying icon rendering, confirming that expected icons are registered, and previewing glyph appearance at display size.
 
 ## Quick Start
 

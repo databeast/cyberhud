@@ -17,19 +17,15 @@
 //
 // Architecture:
 //
-//   - Catalog registration: mode and command definitions registered via init()
-//     with ID "pager", title, summary, and a "pager" command verb for runtime
-//     policy queries and mutations.
-//   - Policy definition and normalization: a mutex-protected Policy struct with
-//     Source, ScrollSpeed, MaxLines, ScanMS, FadeOutMS, FadeInMS, LineTimeMS,
-//     MaxWaitS, Font, and Substyle fields.
+//   - Catalog registration: the mode is registered via init() with ID "pager",
+//     title and summary, and a "pager" command verb for runtime policy queries
+//     and mutations.
+//   - Policy and command handling: policykit holds the Policy (Source,
+//     ScrollSpeed, TypeSpeed, MaxLines, Scan, Substyle, FadeOut, FadeIn,
+//     LineTime and MaxWait) behind a lock, with per-key validation, atomic
+//     mutation and formatted query/mutation responses.
 //   - Data ingestion: a tailReader goroutine tails the configured data source,
-//     splitting on newlines into a thread-safe ring buffer.
-//   - Rendering strategies: Smooth_Scroll for fast displays and Page_Transition
-//     for slow displays, selected automatically based on TextHints capabilities.
-//   - Command handling: CLI verb processing with per-key validation, atomic
-//     policy mutation, and formatted query/mutation responses.
-//   - Change detection: RenderCacheKey incorporates buffer sequence, scroll
-//     offset (or page phase), and policy fingerprint to enable skip-redraw
-//     optimization.
+//     splitting on newlines into a thread-safe line buffer.
+//   - Rendering strategies: smooth scrolling for fast displays and page
+//     transitions for slow displays, selected by the panel's capability.
 package pager

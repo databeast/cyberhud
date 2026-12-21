@@ -15,7 +15,7 @@ import (
 //   - Outside the inner body boundary (Diameter - 2×borderWidth)
 //
 // The border is at full configured border color regardless of LED state (no dimming
-// for Off state — per Requirement 11.6).
+// for Off state).
 //
 // Layer ordering: border is drawn AFTER glow and BEFORE body fill.
 func applyBorder(img *image.RGBA, cfg Config, glowRadius int) {

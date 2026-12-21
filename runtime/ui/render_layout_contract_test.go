@@ -15,15 +15,13 @@ import (
 // These tests guard the ViewData layout contract described on style.ViewData: a
 // style solves layout and the renderer draws what it was given.
 //
-// They exist because that contract has been broken three separate ways, each time
-// silently and each time only visible as mis-positioned text on hardware:
-// per-row font heights collapsed to one global height, inter-row spacing dropped,
-// and per-row horizontal offsets ignored on the non-static path. Unit tests that
-// only assert "renders without error" cannot catch any of those, so these assert
-// on actual pixel positions.
+// They exist because that contract can be broken silently, visible only as
+// mis-positioned text on hardware: per-row font heights collapsed to one global
+// height, inter-row spacing dropped, or per-row horizontal offsets ignored on
+// the list path. Unit tests that only assert "renders without error" cannot
+// catch any of those, so these assert on actual pixel positions.
 //
-// Both draw paths are covered. renderItems regressed independently of
-// renderStaticItems precisely because nothing pinned its behaviour.
+// Both draw paths are covered: renderStaticItems (block) and renderItems (list).
 
 // inkRows returns the inclusive y ranges of rows containing any lit pixel, so a
 // test can assert where text actually landed rather than trusting the call
@@ -167,9 +165,9 @@ func TestLayoutContract_RowHeightsAndSpacingHonoured(t *testing.T) {
 // TestLayoutContract_LineOffsetsHonoured asserts per-row horizontal offsets are
 // applied on both paths.
 //
-// renderItems ignored LineOffsets entirely and drew every row at the content
-// origin. Live styles depend on these offsets for centring: wifi's 240x240 view is
-// Static:false and supplies its own per-row offsets.
+// A path that ignored LineOffsets would draw every row at the content origin.
+// Live styles depend on these offsets for centring, including views drawn by the
+// list path.
 func TestLayoutContract_LineOffsetsHonoured(t *testing.T) {
 	restore := contractTestFonts()
 	defer restore()

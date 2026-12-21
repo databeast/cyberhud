@@ -41,7 +41,7 @@ func intervalCodec() policykit.Codec[time.Duration] {
 }
 
 // modesCodec is a comma-separated list of mode IDs. The console accepts any
-// ID (Req 8.4); a restored list keeps only IDs the catalog knows.
+// ID; a restored list keeps only IDs the catalog knows.
 func modesCodec() policykit.Codec[[]string] {
 	return policykit.Codec[[]string]{
 		Type: "string-list",

@@ -24,7 +24,7 @@ import (
 )
 
 // goldenCommands is every console request whose response bytes the
-// architecture remediation must keep unchanged (Requirement 25.3). The order
+// refactoring must keep unchanged. The order
 // matters: the mode switches near the end change what later requests report.
 var goldenCommands = []string{
 	"status",

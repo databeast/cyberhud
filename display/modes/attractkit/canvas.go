@@ -17,9 +17,9 @@
 // SpecOf[X] declares them as policykit keys on X, listed before the kit's, and
 // the policy carries them as PolicyOf[X].Knobs; its styles bind them into the
 // scene's Draw. A mode whose effect is endless rather than a show of runs sets
-// Continuous: one run from the first frame, no dwell, no exits. The modes that
-// predate the kit's effects default every effect off (NoEffects), so they keep
-// their own look until one is switched on.
+// Continuous: one run from the first frame, no dwell, no exits. A mode whose own
+// look should not get the kit's effects unless asked sets its Effects default
+// to NoEffects.
 package attractkit
 
 import (

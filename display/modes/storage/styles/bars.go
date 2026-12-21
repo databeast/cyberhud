@@ -110,7 +110,7 @@ func buildBarsStyle(v source.View, ctx style.StyleContext, _ def) style.ViewData
 // mount count it takes whichever form fits the larger font, preferring the
 // inline form on a tie.
 func solveBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountView) (barsPlan, bool) {
-	tiers := tiersDown(ctx, barsMaxTier)
+	tiers := modekit.TiersDown(ctx, barsMaxTier)
 	floor := len(tiers)
 	for i, t := range tiers {
 		if tierBelow(ctx, t, barsFloorTier) {
@@ -303,28 +303,4 @@ func tierBelow(ctx style.StyleContext, a, b tiercatalog.Tier) bool {
 	return rank(a) < rank(b)
 }
 
-// tiersDown returns the catalog's tiers from ceiling down to the smallest,
-// skipping tiers that resolve to the same font as a larger one.
-func tiersDown(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.Tier {
-	all := ctx.FontCatalog().Tiers()
-	ceil := ceiling
-	var out []tiercatalog.Tier
-	seen := map[string]bool{}
-	started := false
-	for i := len(all) - 1; i >= 0; i-- {
-		t := all[i]
-		if t == ceil {
-			started = true
-		}
-		if !started {
-			continue
-		}
-		id := ctx.Entry(t).FontID
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
-		out = append(out, t)
-	}
-	return out
-}
+

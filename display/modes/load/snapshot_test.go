@@ -31,7 +31,7 @@ func snapshotMode() snapshot.Mode {
 		Reset:  func() { load.SetPolicy(load.DefaultPolicy()) },
 		Prepare: func(snapshot.StyleInfo) func() {
 			return func() {
-				load.SetPolicy(load.Policy{Font: "auto"})
+				load.SetPolicy(load.Policy{})
 				load.SetSamplerForTest(load.NewFakeSampler())
 				// A minute of readings: severities settle and the load
 				// sparkline fills, so the snapshot shows the sustained

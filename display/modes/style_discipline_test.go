@@ -63,7 +63,7 @@ func TestModesUseNoFrameworkDepth(t *testing.T) {
 
 // inputPaths are the packages that name physical inputs or bind them. A mode
 // knows nothing of inputs: it advertises actions, and the bindings that
-// invoke them live outside it (Req 1.1, 1.3).
+// invoke them live outside it.
 var inputPaths = []string{
 	"github.com/databeast/cyberhud/hardware/input",
 	"github.com/databeast/cyberhud/hardware/panels",

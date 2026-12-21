@@ -24,7 +24,7 @@ func init() {
 	})
 }
 
-// Cycle interval: each icon is displayed for 8 seconds.
+// Cycle interval: each icon is displayed for 1 second.
 const displayDuration = 1000 // milliseconds
 
 // Rendering colors.

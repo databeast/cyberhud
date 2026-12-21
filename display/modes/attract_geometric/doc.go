@@ -30,7 +30,7 @@
 //
 // # Panels of every kind
 //
-// A fast panel animates; a slow (e-paper) panel gets one settled frame with
+// A fast panel animates; a slow panel gets one settled frame with
 // every cluster fully faded in and no fragments. Panels with a shortest side
 // under 80 pixels get no fragments, and panels of 16x8 or smaller have the
 // knobs tuned down. Rectangle and font sizes scale down on panels under 240

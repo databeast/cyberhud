@@ -6,7 +6,7 @@ package styles
 // is a one-liner — the layout itself lives in layout.go.
 
 var (
-	// MonoSlow — e-paper mono.
+	// MonoSlow.
 	MonoSlow128x64Style  = monoSlowStyle(128, 64)
 	MonoSlow128x128Style = monoSlowStyle(128, 128)
 	MonoSlow200x200Style = monoSlowStyle(200, 200)
@@ -22,7 +22,7 @@ var (
 	MonoFast240x240Style = monoFastStyle(240, 240)
 	MonoFast320x240Style = monoFastStyle(320, 240)
 
-	// GrayscaleSlow — grayscale e-paper.
+	// GrayscaleSlow.
 	GrayscaleSlow200x200Style = grayscaleSlowStyle(200, 200)
 	GrayscaleSlow296x128Style = grayscaleSlowStyle(296, 128)
 	GrayscaleSlow400x300Style = grayscaleSlowStyle(400, 300)
@@ -35,7 +35,7 @@ var (
 	GrayscaleFast320x240Style = grayscaleFastStyle(320, 240)
 	GrayscaleFast480x320Style = grayscaleFastStyle(480, 320)
 
-	// ColorSlow — color e-paper.
+	// ColorSlow.
 	ColorSlow200x200Style = colorSlowStyle(200, 200)
 	ColorSlow296x128Style = colorSlowStyle(296, 128)
 	ColorSlow400x300Style = colorSlowStyle(400, 300)

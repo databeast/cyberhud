@@ -20,7 +20,7 @@ func (f testFontFace) ID() string                { return f.id }
 func (f testFontFace) Metrics() font.Metrics     { return f.metrics }
 func (f testFontFace) GlyphRow(rune, int) uint32 { return 0 }
 
-// --- Requirement 1.2: Zero-dimension rejection ---
+// --- Zero-dimension rejection ---
 
 func TestEvaluateFitness_ZeroPixelWidth(t *testing.T) {
 	reqs := style.SurfaceRequirements{}
@@ -49,7 +49,7 @@ func TestEvaluateFitness_BothDimensionsZero(t *testing.T) {
 	}
 }
 
-// --- Requirement 1.3: MinWidth boundary cases ---
+// --- MinWidth boundary cases ---
 
 func TestEvaluateFitness_BelowMinWidth(t *testing.T) {
 	reqs := style.SurfaceRequirements{MinWidth: 100}
@@ -88,7 +88,7 @@ func TestEvaluateFitness_MinWidthZeroIgnored(t *testing.T) {
 	}
 }
 
-// --- Requirement 1.4: MinHeight boundary cases ---
+// --- MinHeight boundary cases ---
 
 func TestEvaluateFitness_BelowMinHeight(t *testing.T) {
 	reqs := style.SurfaceRequirements{MinHeight: 50}
@@ -117,7 +117,7 @@ func TestEvaluateFitness_MinHeightZeroIgnored(t *testing.T) {
 	}
 }
 
-// --- Requirement 1.5: Capability ordering gating ---
+// --- Capability ordering gating ---
 
 func TestEvaluateFitness_CapabilityRequired_NotAvailable(t *testing.T) {
 	reqs := style.SurfaceRequirements{Capability: style.ColorFast}
@@ -147,7 +147,7 @@ func TestEvaluateFitness_CapabilityNotRequired_LowPanel(t *testing.T) {
 	}
 }
 
-// --- Requirement 1.6: TextFitness delegation ---
+// --- TextFitness delegation ---
 
 func TestEvaluateFitness_TextFitnessDelegation_MinRowsPositive(t *testing.T) {
 	// Register a font that can satisfy the text constraints.
@@ -236,7 +236,7 @@ func TestEvaluateFitness_TextFitnessDelegation_EmptyRegistry(t *testing.T) {
 	}
 }
 
-// --- Requirement 1.7: Optimal when preferred dimensions met ---
+// --- Optimal when preferred dimensions met ---
 
 func TestEvaluateFitness_Optimal_BothPreferredMet(t *testing.T) {
 	reqs := style.SurfaceRequirements{
@@ -277,7 +277,7 @@ func TestEvaluateFitness_Optimal_PreferredZeroMeansUnconstrained(t *testing.T) {
 	}
 }
 
-// --- Requirement 1.8: Full when min met but preferred not ---
+// --- Full when min met but preferred not ---
 
 func TestEvaluateFitness_Full_PreferredWidthNotMet(t *testing.T) {
 	reqs := style.SurfaceRequirements{

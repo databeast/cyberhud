@@ -29,7 +29,6 @@ type View struct {
 // Policy controls runtime behavior for the serial monitor.
 type Policy struct {
 	Port       string
-	Font       string // "auto" or a specific font ID
 	Baud       int
 	MaxLines   int
 	Scan       time.Duration // between reconnect attempts
@@ -38,15 +37,14 @@ type Policy struct {
 }
 
 const (
-	DefaultBaud        = 115200
-	DefaultMaxLines    = 24
-	DefaultScan        = 500 * time.Millisecond
-	DefaultReadTimeout = 500 * time.Millisecond
+	DefaultBaud     = 115200
+	DefaultMaxLines = 24
+	DefaultScan     = 500 * time.Millisecond
 )
 
 // DefaultPolicy returns baseline serial monitor behavior.
 func DefaultPolicy() Policy {
-	return Policy{Port: "", Baud: DefaultBaud, MaxLines: DefaultMaxLines, AutoSelect: true, Scan: DefaultScan, Font: "auto", Raw: false}
+	return Policy{Port: "", Baud: DefaultBaud, MaxLines: DefaultMaxLines, AutoSelect: true, Scan: DefaultScan, Raw: false}
 }
 
 // portCodec is port: empty (auto-select) or a path without whitespace.
@@ -85,8 +83,6 @@ var Keys = []policykit.Key[Policy]{
 		"Auto-pick the best available USB serial port."),
 	policykit.Field("scan_ms", policykit.DurationMSAtLeast(time.Millisecond), func(p *Policy) *time.Duration { return &p.Scan },
 		"Milliseconds between reconnect attempts."),
-	policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
-		"Font selection (auto or a registered font ID)."),
 	policykit.Field("raw", policykit.Bool(), func(p *Policy) *bool { return &p.Raw },
 		"Show serial output bytes only, suppressing the connection/status chrome."),
 }

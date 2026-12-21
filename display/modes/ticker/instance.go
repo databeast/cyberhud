@@ -11,8 +11,8 @@ func init() {
 }
 
 // instance implements modeapi.ModeInstance for the ticker mode. The
-// embedded RegionClock is the hosting Region's animation clock, injected by
-// Region.SetMode before Activate.
+// embedded RegionClock is the hosting Region's animation clock, taken from the
+// Env at construction.
 type instance struct {
 	displaymodes.PanelHints
 	displaymodes.RegionClock

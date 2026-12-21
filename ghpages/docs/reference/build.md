@@ -4,7 +4,7 @@ This page documents the build toolchain, CI/CD workflows, and external dependenc
 
 ## Go Version
 
-CyberHUD requires **Go 1.26** or later, as specified by the `go 1.26.0` directive in `go.mod`.
+CyberHUD requires **Go 1.27** or later, as specified by the `go 1.27.0` directive in `go.mod`.
 
 ## Makefile Targets
 
@@ -22,32 +22,45 @@ The project Makefile provides the following targets:
 | `clean` | Removes compiled binaries, generated font/icon source files, caches, and the `dist/` directory |
 | `run` | Builds then runs the daemon with sudo (supports `DAEMON_FLAGS` for extra arguments) |
 | `run-headless` | Builds then runs the daemon with `-nodisplay` (supply a panel via `DAEMON_FLAGS`, e.g. `DAEMON_FLAGS="-panel waveshare-1.3hat"`) |
+| `all` | `vet`, `test`, then `build` |
+| `race` | Runs `go test -race ./...` (needs `CGO_ENABLED=1`) |
+| `check-binary` | Builds the daemon unstripped and fails if test-only symbols (`internal/testkit`, fakes, scripted stories) reached it |
+| `actionlint` | Lints the GitHub workflows with a pinned `actionlint` |
+| `mutate`, `mutate-pkgs` | Mutation testing with `gremlins` on the core pipeline packages; `PKG=./display/style` picks packages, `mutate-pkgs` lists the default set |
+| `print-version` | Prints the package version derived from the release tag |
+| `list-panels` | Prints the supported panel IDs |
+| `install-service`, `install-web-service`, `uninstall`, `service-status` | Install, remove and inspect the systemd units |
+| `run-profile` | Builds then runs the daemon with `-panel="$(PROFILE)"` |
+| `snapshots` | Renders every mode's PNG and GIF snapshots into its `snapshots/` directory (`CYBERHUD_UPDATE_SNAPSHOTS=1`) |
+| `gifs` | Renders only the animated GIF snapshots |
+| `sizzle-reel` | Renders the display-mode gallery video from the snapshots (needs `ffmpeg`) |
+| `collect-snapshots`, `generate-gallery`, `docs-preview` | Collect snapshots into the docs tree, generate the gallery page, and serve the MkDocs site locally |
+| `website-install`, `website-dev`, `website-build`, `website-preview`, `website-clean` | Install, develop, build, preview and clean the Astro website |
+| `website-test`, `website-test-e2e`, `website-test-a11y`, `website-test-visual` | Run the website's unit, end-to-end, accessibility and visual tests |
 
 ## CI/CD Workflows
 
 ### Debian Packaging (`.github/workflows/deb.yml`)
 
-Builds arm64 and amd64 `.deb` packages and, on tagged builds, publishes them as GitHub release assets.
+Builds arm64 and amd64 `.deb` packages for releases and publishes them as GitHub release assets.
 
 **Triggers:**
 
-- Push to `main` branch
 - Tag push matching `v*`
-- Pull requests (all branches)
 - Manual dispatch (with optional version override)
 
 **Architectures:** arm64 and amd64, built as separate matrix jobs (one architecture failing does not cancel the other)
+
+**CI gate:** the workflow first runs the reusable CI workflow (`.github/workflows/ci.yml`); the package jobs wait for it to pass.
 
 **Build steps (per architecture):**
 
 1. Check out repository
 2. Set up Go (version from `go.mod`)
-3. Derive package version from manual input, tag (without the leading `v`), or `0.8.0-dev.<run number>`
+3. Derive package version from the manual input or the tag (without the leading `v`; `make print-version`), and check that it is a valid Debian upstream version
 4. Install Debian packaging dependencies (`debhelper`, `dpkg-dev`, `fakeroot`; plus `crossbuild-essential-arm64` for arm64)
-5. Run code generation (`make generate`)
-6. Run tests (`go test ./...`)
-7. Build the Debian package (`make deb ARCH=<arch>`)
-8. Upload `.deb` as artifact
+5. Build the Debian package (`make deb VERSION=... ARCH=<arch>`; `make deb` runs code generation first)
+6. Upload `.deb` as artifact
 
 **Outputs:**
 
@@ -62,8 +75,8 @@ Builds and deploys the MkDocs documentation site to GitHub Pages.
 
 **Triggers:**
 
-- Push to `main` branch affecting `ghpages/`, `display/modes/`, `tools/docsnap/`, or `.github/workflows/docs.yml`
-- Pull requests affecting the same paths
+- Push to `main` branch (no path filter: the snapshots and gallery depend on much of the tree)
+- Pull requests
 - Manual dispatch
 
 **Build steps:**
@@ -72,9 +85,9 @@ Builds and deploys the MkDocs documentation site to GitHub Pages.
 2. Set up Go (version from `go.mod`)
 3. Set up Python 3.x and install MkDocs dependencies from `ghpages/requirements.txt`
 4. Run code generation (`make generate`)
-5. Generate mode PNG snapshots (`make snapshots`)
-6. Collect snapshots into docs directory (`make collect-snapshots`)
-7. Generate gallery page (`make generate-gallery`)
+5. Collect snapshots into docs directory (`make collect-snapshots`, which first renders the mode PNG snapshots with `make snapshots`)
+6. Generate gallery page (`make generate-gallery`)
+7. Generate the option and pin tables (`go run ./buildtools/docgen`)
 8. Build site with `mkdocs build --strict`
 9. Upload pages artifact (push and manual dispatch only)
 
@@ -113,7 +126,11 @@ Direct dependencies declared in `go.mod`:
 | `github.com/go-zeromq/zmq4` | ZeroMQ messaging library enabling the ZMQ display mode to receive and render external data streams |
 | `github.com/mdlayher/wifi` | Wi-Fi station information retrieval for the WiFi display mode (signal strength, SSID, link speed) |
 | `github.com/tarm/serial` | Serial port communication for the Serial display mode, reading data from UART-connected devices |
-| `github.com/fsnotify/fsnotify` | File system event notifications used to watch configuration files for live-reload on changes |
+| `github.com/fsnotify/fsnotify` | File system event notifications used by the USB display mode to notice device changes |
+| `github.com/boombuler/barcode` | QR code encoding for the QR code display mode |
+| `github.com/arran4/golang-ical` | iCalendar (.ics) parsing for the schedule display mode |
+| `github.com/prometheus/procfs` | Reads of `/proc` and `/sys` (CPU, memory, mounts, disk counters, fans) behind `runtime/host` |
+| `golang.org/x/sys` | Low-level system calls |
 | `pgregory.net/rapid` | Property-based testing framework used for randomized test generation in policy and protocol tests |
 | `github.com/srwiley/oksvg` | SVG parsing library that loads Material Symbols icon SVGs for rendering on display surfaces |
 | `github.com/srwiley/rasterx` | SVG rasterization engine that renders parsed SVG paths into pixel bitmaps for display output |

@@ -1,4 +1,4 @@
-// Package gallery implements the core logic for the Gallery_Generator tool.
+// Package gallery implements the core logic for the gallery generator tool.
 // It reads collected snapshot images and produces markdown gallery sections
 // for display mode documentation pages.
 package gallery
@@ -17,10 +17,10 @@ import (
 
 // dimensionPattern matches a leading "<width>x<height>" token, used to locate
 // the resolution embedded in a snapshot filename immediately after its
-// category prefix (e.g. "320x240" in "color-320x240-overview_0001.png").
+// category prefix (e.g. "320x240" in "color-fast-320x240-overview_0001.png").
 var dimensionPattern = regexp.MustCompile(`^(\d+)x(\d+)`)
 
-// CategoryFromFilename derives the Display_Category from a snapshot filename
+// CategoryFromFilename derives the display category from a snapshot filename
 // using longest-prefix matching. Returns empty string if no prefix matches.
 func CategoryFromFilename(filename string) string {
 	cat, ok := category.Match(filename)
@@ -31,7 +31,7 @@ func CategoryFromFilename(filename string) string {
 }
 
 // DimensionsFromFilename extracts width and height from a filename like
-// "color-240x320_0001.png" or "color-320x240-overview_0001.png" (where an
+// "color-fast-240x320_0001.png" or "color-fast-320x240-overview_0001.png" (where an
 // optional style-name suffix follows the dimensions). Returns (0, 0, false)
 // if dimensions cannot be parsed.
 func DimensionsFromFilename(filename string) (width, height int, ok bool) {

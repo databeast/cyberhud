@@ -27,8 +27,9 @@ const (
 	// decryptDur is how long a label takes to resolve out of scrambled glyphs,
 	// on entrance and whenever its rung changes state.
 	decryptDur = 600 * time.Millisecond
-	// footerDecrypt is how long the "BOOT OK" readout takes to resolve when the
-	// boot time is unknown.
+	// footerDecrypt is how long the finished-boot readout ("UP 12.3s" or
+	// "BOOT OK") takes to resolve when the odometer count-up is not used
+	// (boot time unknown, or the odometer effect off).
 	footerDecrypt = 900 * time.Millisecond
 	// countUpDur is how long the boot time takes to count up on the odometer.
 	countUpDur = 1600 * time.Millisecond
@@ -69,8 +70,8 @@ type animator struct {
 }
 
 // observe records rung transitions seen at now. It is idempotent for an
-// unchanged snapshot, so calling it from both the cache key and BuildView in
-// the same frame is harmless. A zero now records nothing.
+// unchanged snapshot, so calling it more than once in a frame is harmless. A
+// zero now records nothing.
 func (a *animator) observe(snap source.Snapshot, now time.Time) {
 	if now.IsZero() {
 		return

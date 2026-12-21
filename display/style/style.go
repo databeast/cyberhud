@@ -22,7 +22,7 @@ type StyleReport struct {
 
 	// Capability-utilization fields (lever 2). These make the gap between what the
 	// panel can show and what the chosen style actually uses observable at runtime
-	// — the number the fitness scorer previously computed and discarded. They are
+	// — the number the fitness scorer computes. They are
 	// populated by ResolveStyle; a hand-built report (some attract modes) leaves
 	// them at the HasCapInfo=false zero value, meaning "gap unknown".
 	HasCapInfo bool       // true when the cap fields below are meaningful
@@ -132,19 +132,18 @@ func (c Cursor) Row() int { return int(c) - 1 }
 // The distinction is derived, not declared. A view is a list exactly when it
 // carries live navigation state — a selected row (Cursor.Active()) or a scroll offset
 // (TopRow > 0) — and that state only ever changes when a mode's action handler
-// responds to navigation input (see e.g. gpio's HandleAction advancing its
+// responds to navigation input (see e.g. gpio's Invoke advancing its
 // cursor). A mode that does not handle navigation input never sets these fields,
 // so they rest at their zero values and the view is a block. "Is this a
 // list?" is therefore the same question as "does this mode participate in input
 // navigation?", answered by the fields that input drives rather than by a
 // separate flag a mode could set inconsistently with its own input behaviour.
 //
-// This replaced the former ViewData.Static bool, whose single reader was this
-// render-path choice. Static conflated the list/block decision with refresh
-// cadence (which is owned elsewhere: the TickRateResolver and driver-side frame
-// dedup), and could silently disagree with a mode's input behaviour — a
-// non-interactive mode emitting Static: false got list rendering it never wanted,
-// which is how a status view ended up blank on monochrome panels.
+// No separate flag selects the path. A declared flag could disagree with a
+// mode's input behaviour, and a non-interactive mode would get list rendering
+// it never wanted (a status view rendering blank on monochrome panels). Refresh
+// cadence is a separate concern, owned by the TickRateResolver and driver-side
+// frame dedup.
 func (v ViewData) IsNavigable() bool {
 	return v.Cursor.Active() || v.TopRow > 0
 }

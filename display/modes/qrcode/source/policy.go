@@ -17,7 +17,7 @@ const (
 	MinDwell = 2 * time.Second
 	// MaxDwell bounds the dwell option.
 	MaxDwell = 10 * time.Minute
-	// SlowPanelDwell is the shortest dwell on a slow (e-paper) panel, whose
+	// SlowPanelDwell is the shortest dwell on a slow panel, whose
 	// refresh is too slow and too wearing to change every few seconds.
 	SlowPanelDwell = 30 * time.Second
 	// MaxLabelLen bounds a code's label so it can be shown on a small panel.

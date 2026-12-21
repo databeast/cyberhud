@@ -2,18 +2,14 @@ package source
 
 import "github.com/databeast/cyberhud/display/catalog/policykit"
 
-// Policy captures all runtime-configurable parameters for the load mode.
-type Policy struct {
-	Font string // "auto" or a specific font ID
-}
+// Policy is the load mode's configuration. The mode has no options: what it
+// shows follows the processes and the panel.
+type Policy struct{}
 
 // DefaultPolicy returns the default load policy.
 func DefaultPolicy() Policy {
-	return Policy{Font: "auto"}
+	return Policy{}
 }
 
-// Keys is the policy's declaration.
-var Keys = []policykit.Key[Policy]{
-	policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
-		"Font selection (auto or a registered font ID)."),
-}
+// Keys is the policy's declaration: none.
+var Keys []policykit.Key[Policy]

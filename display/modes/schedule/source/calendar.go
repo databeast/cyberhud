@@ -69,9 +69,8 @@ func loadCalendar(source string) (*ics.Calendar, error) {
 // events that have not already ended relative to now and sorting them by start
 // time ascending.
 //
-// Recurring events (RRULE) are not expanded in this iteration: only the single
-// DTSTART/DTEND the event literally declares is used. This is a known limitation
-// noted in the mode docs.
+// Recurring events (RRULE) are not expanded: only the single DTSTART/DTEND the
+// event literally declares is used. This limitation is noted in the mode docs.
 func extractEvents(cal *ics.Calendar, now time.Time) []Event {
 	if cal == nil {
 		return nil

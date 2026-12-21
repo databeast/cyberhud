@@ -771,7 +771,7 @@ func TestExtProperty4_AvailableContentWidth(t *testing.T) {
 		}
 
 		// Also verify consistency: AvailableContentWidth() is what CenterX uses internally
-		// This verifies Requirement 4.2: same value used by horizontal centering
+		// This verifies the same value used by horizontal centering
 		charCount := rapid.IntRange(1, 50).Draw(t, "charCountForConsistency")
 		m := layout.NewMetrics(defaultAdvance, defaultAdvance, defaultRowHeight, "")
 		centerX := lb.CenterX(charCount, m)

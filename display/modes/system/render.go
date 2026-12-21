@@ -8,7 +8,8 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// BuildView returns the system mode view data with sprites, adaptive font, and style support.
+// BuildView returns the system mode view data, built by the style resolved for
+// the panel and the policy's Substyle.
 // The getIcon parameter resolves icon names to images (typically icons.Get).
 func BuildView(hints textlayout.TextHints, getIcon func(name string) (*image.RGBA, bool)) style.ViewData {
 	p := GetPolicy()

@@ -59,7 +59,7 @@ const (
 	page1Count      = ledCount - page0Count
 
 	// defaultGlobalCurrent balances brightness against the ~40mA/column sink
-	// limit; Adafruit examples use a mid value. Tunable later if needed.
+	// limit; Adafruit examples use a mid value.
 	defaultGlobalCurrent byte = 0xFF
 )
 

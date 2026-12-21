@@ -38,7 +38,7 @@ var dashboardRegistry = style.NewRegistry[source.View](
 	styles.MonoSlow320x240Style,
 	styles.MonoSlow320x480Style,
 	styles.MonoSlow480x320Style,
-	// MonoFast (existing mono + skeletons for the larger slow-panel resolutions)
+	// MonoFast
 	styles.MonoStyle128x32,
 	styles.MonoStyle128x64,
 	styles.MonoStyle128x128,
@@ -98,7 +98,7 @@ var dashboardRegistry = style.NewRegistry[source.View](
 	styles.GrayscaleSlow320x240Style,
 	styles.GrayscaleSlow320x480Style,
 	styles.GrayscaleSlow480x320Style,
-	// GrayscaleFast (existing + skeletons)
+	// GrayscaleFast
 	styles.GrayscaleFast160x80,
 	styles.GrayscaleFast80x160,
 	styles.GrayscaleFast128x128,
@@ -158,7 +158,7 @@ var dashboardRegistry = style.NewRegistry[source.View](
 	styles.ColorSlow320x240Style,
 	styles.ColorSlow320x480Style,
 	styles.ColorSlow480x320Style,
-	// ColorFast (existing color + skeletons)
+	// ColorFast
 	styles.ColorStyle240x240,
 	styles.ColorStyle160x80,
 	styles.ColorStyle80x160,

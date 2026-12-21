@@ -8,7 +8,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// Reels is a tape deck: two reels turning as the tape runs from one to the
+// Scene is the reels scene, a tape deck: two reels turning as the tape runs from one to the
 // other, a counter, and a level meter dancing beneath.
 var Scene = kit.Scene{
 	ID: "reels",

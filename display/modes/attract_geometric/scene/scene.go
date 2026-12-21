@@ -138,9 +138,15 @@ func replacement(rng *rand.Rand, cl source.ClusterConfig, orig []source.SquareCo
 	return sq
 }
 
-// fragmentSlotsBack is how many recent slots can still be showing a
-// fragment: one lasts at most 9 seconds and slots are at least 3 apart.
-const fragmentSlotsBack = 3
+// fragmentLifeMax is the longest a fragment can show after its slot opens:
+// up to a second of start jitter, 2s fade in, 5s hold and 2s fade out.
+const fragmentLifeMax = 10.0
+
+// fragmentSlotsBack is how many earlier slots can still be showing a
+// fragment when slots are interval seconds apart.
+func fragmentSlotsBack(interval float64) int64 {
+	return int64(math.Ceil(fragmentLifeMax / interval))
+}
 
 // fragments are the pseudocode fragments showing at t. Slot n opens at
 // n*interval (plus up to a second's jitter), interval being
@@ -155,7 +161,7 @@ func fragments(c *kit.Canvas, clusters []source.ClusterConfig, rate, t, sf float
 	interval := source.MinSpawnInterval / rate
 	last := math.Floor(t / interval)
 	var out []source.ActiveFragment
-	for n := last - fragmentSlotsBack; n <= last; n++ {
+	for n := last - float64(fragmentSlotsBack(interval)); n <= last; n++ {
 		if n < 0 {
 			continue
 		}

@@ -10,9 +10,9 @@ import (
 )
 
 // StyleContext is the parameter for Style.Build(). It provides region
-// constraints (TextHints), a pre-built LayoutBridge for backward compatibility,
-// capability flags, and font catalog access. Styles that need to control their
-// own layout construct a new LayoutBridge from Hints() with their own BridgeConfig.
+// constraints (TextHints), capability flags, font catalog access and the frame's
+// decorations. A style gets its layout calculator from Layout with the padding
+// it wants.
 type StyleContext struct {
 	hints                    textlayout.TextHints
 	catalog                  tiercatalog.Catalog
@@ -72,16 +72,16 @@ func (ctx StyleContext) FrameTime() time.Time {
 	return ctx.frameTime
 }
 
-// Layout returns the encapsulated LayoutBridge for spatial queries.
-// Styles that need custom padding should construct their own bridge from
-// Hints() rather than relying on this pre-built one.
+// Layout returns a layout calculator for the region's pixel geometry, with
+// paddingPercent of each dimension as padding (clamped to 0..50). The padding
+// must match the one the TextBlock carries to the renderer (see LayoutRows).
 func (ctx StyleContext) Layout(paddingPercent int) layout.LayoutCalculator {
 	return layout.NewLayoutBridge(ctx.hints, layout.BridgeConfig{PaddingPct: paddingPercent})
 }
 
 // Hints returns the region's TextHints, giving the style access to the raw
-// panel constraints (dimensions, glyph metrics, capability). Styles use this
-// to construct their own LayoutBridge with an appropriate BridgeConfig.
+// panel constraints (dimensions, PPI, capability and scrolling flags). Font
+// metrics are not in the hints; use Entry or Metrics for them.
 func (ctx StyleContext) Hints() textlayout.TextHints {
 	return ctx.hints
 }
@@ -96,20 +96,10 @@ func (ctx StyleContext) FontCatalog() tiercatalog.Catalog {
 
 // Entry returns the font metrics a style should lay out tier with, and cannot fail.
 //
-// This replaces the following block, which every tiered style used to carry:
-//
-//	entry, ok := ctx.FontCatalog().Get(tier)
-//	if !ok {
-//	    entry = tiercatalog.Entry{
-//	        GlyphAdvance: hints.GlyphAdvance,
-//	        RowHeight:    hints.RowHeight,
-//	    }
-//	}
-//
-// That fallback substituted textlayout's 6x10 defaults, which belong to no
-// registered font, so the style measured with metrics the renderer would never
-// draw with and its text landed wrong. See [tiercatalog.Catalog.Entry] for the
-// full history.
+// Do not hand-roll a fallback around FontCatalog().Get that substitutes fixed
+// metrics when the tier is missing. A style measuring with metrics that belong to
+// no font the renderer draws with would land its text wrong. See
+// [tiercatalog.Catalog.Entry] for the fallback order.
 //
 // The returned Entry names its face in FontID. The renderer draws each row with
 // exactly that face, so a style using Entry is guaranteed that the glyph advance
@@ -124,8 +114,9 @@ func (ctx StyleContext) Entry(tier tiercatalog.Tier) tiercatalog.Entry {
 // (CenterX, MaxChars, MaxVisibleRows, LayoutRows via RowInput.Font, ...).
 //
 // It is the correct-by-construction path: because the renderer resolves the same
-// tier to the same catalog Entry, measuring with ctx.Metrics(tier) and emitting
-// ViewData.Tiers=[tier] guarantees layout and drawing agree on one font. A style
+// tier to the same catalog Entry, measuring with ctx.Metrics(tier) and setting
+// that Metrics as the row's RowSpec.Font guarantees layout and drawing agree on
+// one font. A style
 // cannot measure with a font it is not going to draw.
 func (ctx StyleContext) Metrics(tier tiercatalog.Tier) layout.Metrics {
 	e := ctx.catalog.Entry(tier)
@@ -190,7 +181,7 @@ func (ctx StyleContext) FitTier(text string, widthPx int, ceiling tiercatalog.Ti
 //
 // This is the DELIBERATE, greppable "I am laying out against the region default
 // face, not a tier I declared" escape hatch. Reach for it only when a style
-// genuinely emits bare rows with no Tiers/FontIDs; for anything that declares a
+// genuinely emits bare rows with no RowSpec.Font; for anything that declares a
 // tier, use Metrics(tier) so measurement is bound to the drawn font.
 func (ctx StyleContext) DefaultMetrics() layout.Metrics {
 	return ctx.Metrics(tiercatalog.TierNormal)

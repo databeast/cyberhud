@@ -232,7 +232,7 @@ func (w *Widget) tickSegmentReveal(elapsed time.Duration) {
 		w.anim.revealAccum -= interval
 	}
 
-	// Mark done when all tiles revealed — hold fully-revealed state until Configure restarts.
+	// Mark done when all tiles revealed — hold the fully-revealed state until SetConfig resets the animation.
 	if w.anim.revealedTiles >= totalTiles {
 		w.anim.revealedTiles = totalTiles
 		w.anim.revealDone = true
@@ -272,7 +272,7 @@ func (w *Widget) revealedTileCount() int {
 // Origin corner mapping:
 //   - TopLeft:     index 0
 //   - TopRight:    index cols-1
-//   - BottomRight: index cols+rows-3
+//   - BottomRight: index cols+rows-2, the corner tile
 //   - BottomLeft:  index 2*cols+rows-3
 func revealStartIndex(cols, rows int, origin Corner) int {
 	if cols < 2 || rows < 2 {
@@ -285,8 +285,8 @@ func revealStartIndex(cols, rows int, origin Corner) int {
 	case TopRight:
 		return cols - 1
 	case BottomRight:
-		// Top edge (cols) + right edge (rows-2) - 1 = cols + rows - 3.
-		return cols + rows - 3
+		// Top edge (cols) + right edge (rows-2) = cols + rows - 2.
+		return cols + rows - 2
 	case BottomLeft:
 		// Top edge (cols) + right edge (rows-2) + bottom-right-to-BL (cols-1) = 2*cols + rows - 3.
 		return 2*cols + rows - 3

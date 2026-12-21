@@ -666,7 +666,7 @@ func TestBuild_ZeroPixelWidth_ReturnsError(t *testing.T) {
 // TestBuild_TierTargetFarFromPool verifies that when a tier's pixel target
 // is much larger than any available font, the system still selects the
 // closest (largest) qualifying font without error.
-// This validates Req 3.5 behavior: the global candidate pool is used for all tiers.
+// This validates that the global candidate pool is used for all tiers.
 func TestBuild_TierTargetFarFromPool(t *testing.T) {
 	restore := font.SnapshotAndClear()
 	defer restore()

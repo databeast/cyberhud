@@ -7,14 +7,9 @@ import (
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 )
 
-// BuildView constructs the full GPIO Control view result including Colors,
-// Sprites, and TextHints-based truncation. It uses registry-based dispatch
-// instead of conditional branching on style name strings.
-//
-// Font resolution is handled by the registry wrapper's tier-based resolution
-// (configured as terminus/TierNormal for gpio-control). BuildView no longer
-// selects fonts directly — it uses hints.Face for sprite widget faces and
-// relies on the registry wrapper for the Items path.
+// BuildView resolves the style for the panel and builds it from the pins and
+// the cursor row (0 when omitted). It selects no fonts itself; the styles
+// resolve them from the tier catalog.
 func BuildView(pins []gpiomgr.PinState, hints textlayout.TextHints, cursor ...int) style.ViewData {
 	pol := PolicySnapshot()
 

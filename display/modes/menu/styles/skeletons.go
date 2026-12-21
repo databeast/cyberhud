@@ -4,9 +4,9 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// Skeleton registrations that fill per-resolution/capability gaps. They reuse
-// plainBuild until bespoke layouts exist, and deliberately need no text
-// minimum so tiny panels are not rejected.
+// Skeleton registrations that fill per-resolution/capability gaps. They use
+// plainBuild, and deliberately need no text minimum so tiny panels are not
+// rejected.
 
 func skeleton(c style.Capability, w, h int) def {
 	return def{

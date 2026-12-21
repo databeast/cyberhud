@@ -4,7 +4,7 @@ import "github.com/databeast/cyberhud/display/modeapi"
 
 // ModeFactory constructs a modeapi.ModeInstance for the region env describes.
 //
-// The region's hints and clock arrive here, at construction (Req 8.1). Embed
+// The region's hints and clock arrive here, at construction. Embed
 // [PanelHints] and [RegionClock] and fill them from env to keep them:
 //
 //	func newInstance(env modeapi.Env) modeapi.ModeInstance {

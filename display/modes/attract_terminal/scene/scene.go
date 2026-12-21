@@ -9,7 +9,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// Terminal is a green phosphor shell typing out an intrusion, line by line,
+// Scene is the terminal scene, a green phosphor shell typing out an intrusion, line by line,
 // scrolling as it fills.
 var Scene = kit.Scene{
 	ID: "terminal",

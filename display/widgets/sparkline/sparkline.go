@@ -32,7 +32,7 @@ type Widget struct {
 	cache widgets.RenderCache[Config, widgets.Sprite]
 }
 
-// New creates a sparkline Widget_Instance satisfying Renderable and Informer.
+// New creates a sparkline Widget satisfying Renderable and Informer.
 // It accepts optional functional options such as WithLabel.
 func New(cfg Config, opts ...widgets.Option) *Widget {
 	w := &Widget{

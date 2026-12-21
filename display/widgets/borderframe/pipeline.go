@@ -134,17 +134,12 @@ func renderScanLine(img *image.RGBA, g tileGrid, cfg Config, scanPos float64) {
 	for tileIdx, pos := range positions {
 		for ty := 0; ty < tileSize; ty++ {
 			for tx := 0; tx < tileSize; tx++ {
-				// Determine pixel's perimeter position.
-				pixelPerimPos := float64(tileIdx*tileSize + ty*0 + tx)
-				// Actually, we need to determine pixel position within the tile along
-				// the perimeter direction. For simplicity, use tile-center based approach:
-				// Each tile occupies tileSize pixels along the perimeter.
-				_ = ty // pixels within a tile are at sub-tile positions
-
-				// For the scan line, we treat each pixel column within a tile as one
-				// perimeter pixel. The exact mapping depends on which edge we're on.
-				// Simplified approach: pixel perimeter position = tileIdx*tileSize + sub-pixel offset.
-				// For horizontal edges, offset is tx. For vertical edges, offset is ty.
+				// The pixel's position along the perimeter. Each tile occupies
+				// tileSize pixels of it, so the position is
+				// tileIdx*tileSize + subOffset, where subOffset depends on the
+				// edge the tile is on: tx on a horizontal edge, ty on a vertical
+				// one, mirrored on the bottom and left edges, which run against
+				// the scan direction.
 				var subOffset int
 				px := pos.X
 				py := pos.Y
@@ -177,7 +172,7 @@ func renderScanLine(img *image.RGBA, g tileGrid, cfg Config, scanPos float64) {
 					py = pos.Y + ty
 				}
 
-				pixelPerimPos = float64(tileIdx*tileSize + subOffset)
+				pixelPerimPos := float64(tileIdx*tileSize + subOffset)
 
 				// Compute distance from leading edge (scanPos).
 				// Distance wraps around the perimeter.

@@ -9,7 +9,7 @@ import (
 
 // Render produces a progress bar image based on the given configuration.
 // Returns nil if Bounds are too small for meaningful rendering, the Style is
-// unrecognized, or Ring/Arc bounds are smaller than 3×3.
+// unrecognized, or Pie/Ring/Arc bounds are smaller than 3×3.
 func Render(cfg Config) *widgets.Sprite {
 	// Validate and clamp all config fields in place.
 	validate(&cfg)

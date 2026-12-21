@@ -1,4 +1,4 @@
-package adafruit_2_13_ssd1680_landscape
+package adafruit_2_13_ssd1680
 
 import (
 	"github.com/databeast/cyberhud/display/style"

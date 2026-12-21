@@ -40,8 +40,8 @@ type RegionManager struct {
 	// exclusively; every reader takes it shared.
 	mu sync.RWMutex
 
-	// controlMu serializes mode-change requests (SetMode, Set, Next, Prev) and
-	// the hand-over of regions to a running RenderLoop. See SetMode.
+	// controlMu serializes mode-change requests (Switch, SetMode, Set, Next, Prev)
+	// and the hand-over of regions to a running RenderLoop. See Switch.
 	controlMu sync.Mutex
 	// layoutQueue holds validated layout replacements waiting for the running
 	// RenderLoop to apply them. Guarded by controlMu.
@@ -122,7 +122,7 @@ func NewRegionManagerWithScreens(vd *VirtualDisplay, screens []ScreenPosition) (
 }
 
 // SetModeValidator configures the mode validation function used by Allocate and
-// SetMode. Passing nil disables validation and treats all modes as valid.
+// mode switches. Passing nil disables validation and treats all modes as valid.
 func (rm *RegionManager) SetModeValidator(validator func(string) bool) {
 	rm.modeValidator = validator
 }
@@ -221,7 +221,7 @@ func nextMode(r *Region) (string, error) { return stepMode(r, 1) }
 func prevMode(r *Region) (string, error) { return stepMode(r, -1) }
 
 // stepMode returns the allowed mode dir steps from the region's current (or
-// pending) one, skipping modes the catalog keeps out of cycling (Req 27.5).
+// pending) one, skipping modes the catalog keeps out of cycling.
 // From a mode not in the list, next starts at the first and prev at the last.
 func stepMode(r *Region, dir int) (string, error) {
 	modes := r.Modes()

@@ -13,7 +13,7 @@ var MonoSlow400x300Style = def{
 }
 
 // buildMonoSlow400x300 builds the mono-slow-400x300 style, 400x300, for
-// a 1-bit e-paper panel with slow refresh.
+// a 1-bit slow panel.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -47,7 +47,7 @@ var GrayscaleSlow400x300Style = def{
 }
 
 // buildGrayscaleSlow400x300 builds the grayscale-slow-400x300 style, 400x300, for
-// a grayscale e-paper panel with slow refresh.
+// a grayscale slow panel.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -81,7 +81,7 @@ var ColorSlow400x300Style = def{
 }
 
 // buildColorSlow400x300 builds the color-slow-400x300 style, 400x300, for
-// a color e-paper panel with slow refresh.
+// a color slow panel.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the

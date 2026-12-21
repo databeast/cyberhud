@@ -14,10 +14,9 @@ import (
 // dashRow is one candidate row for the adaptive dashboard layout, in priority
 // order. Lower-priority rows are dropped first when the panel cannot fit them
 // all — so identity and health survive on the smallest panels while version
-// and WiFi fall away. This is what the old skeleton lacked: it emitted the
-// struct's five string fields in declaration order and let FitRows trim from
-// the bottom, which on a 2-row panel meant "hostname, uptime" and silently no
-// health at all.
+// and WiFi fall away. Emitting the rows in declaration order and letting
+// FitRows trim from the bottom would leave "hostname, uptime" and silently no
+// health on a 2-row panel.
 type dashRow struct {
 	text string
 	// sev carries the row's health severity when it is the health row, so a
@@ -109,7 +108,7 @@ func buildAdaptive(data source.DashboardContent, ctx style.StyleContext, coloriz
 	for i, r := range prio {
 		// Keep every row — just make it fit. Size the row down from TierNormal
 		// until its whole text fits the width, rather than truncating it to a
-		// clipped "cyberdeck-0…" that tells a glance nothing. FitTier's floor is
+		// clipped "myhost-0" that tells a glance nothing. FitTier's floor is
 		// the smallest catalog tier; if even that overflows (a pathologically long
 		// hostname on a tiny panel) ok is false and we keep the smallest tier and
 		// let it hard-clip — a dashboard field is never dropped on width grounds.

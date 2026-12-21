@@ -34,9 +34,11 @@
 
   {{if .State}}
   <main>
-    {{if and .Layout .Layout.Scaled}}
+    {{if or (and .Layout .Layout.Scaled) .State.Screens}}
     <section class="panel layout">
       <h2>layout</h2>
+      <div class="layout-body">
+      {{if and .Layout .Layout.Scaled}}
       <svg class="vd" viewBox="0 0 {{.Layout.ViewW}} {{.Layout.ViewH}}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="virtual display layout">
         <rect class="vd-outline" x="{{.Layout.OutlineX}}" y="{{.Layout.OutlineY}}" width="{{.Layout.OutlineW}}" height="{{.Layout.OutlineH}}"></rect>
         {{range .Layout.Regions}}
@@ -47,12 +49,11 @@
         </a>
         {{end}}
       </svg>
-    </section>
-    {{end}}
-
+      {{end}}
+      <div class="layout-side">
     {{if and .State.Screens .State.Presets}}
-    <section class="panel layout-controls">
-      <h2>slice screens</h2>
+    <div class="layout-sub">
+      <h3>slice screens</h3>
       {{$presets := .State.Presets}}
       {{range .State.Screens}}
       <form method="post" action="/layout" class="layout-form">
@@ -68,12 +69,12 @@
       <form method="post" action="/freeze/layout" class="freeze-layout">
         <button type="submit" title="Write the current screen layouts to the daemon config file so they survive a restart">save layout to config</button>
       </form>
-    </section>
+    </div>
     {{end}}
 
     {{if .State.Screens}}{{if (index .State.Screens 0).Orientation}}
-    <section class="panel layout-controls orientation-controls">
-      <h2>orient screens</h2>
+    <div class="layout-sub orientation-controls">
+      <h3>orient screens</h3>
       {{range .State.Screens}}
       {{$wanted := .Wanted}}
       <form method="post" action="/orientation" class="layout-form">
@@ -90,8 +91,12 @@
       <form method="post" action="/freeze/orientation" class="freeze-layout">
         <button type="submit" title="Write each screen's orientation to the daemon config file so it survives a restart. A screen turned by 90° also drops its saved layout, which was sized for the old shape.">save orientation to config</button>
       </form>
-    </section>
+    </div>
     {{end}}{{end}}
+      </div>
+      </div>
+    </section>
+    {{end}}
 
     {{with .State.Input}}
     {{$groups := .Groups}}

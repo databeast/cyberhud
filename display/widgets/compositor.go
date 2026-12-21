@@ -52,8 +52,7 @@ func (c *Compositor) AddIf(condition bool, r Renderable) {
 // plane) and preserves this insertion order to break ties within equal Z. A
 // backdrop added first but left at the default Z still composites above a later
 // sprite given a positive Z — the depth wins, insertion order only settles ties.
-// The insertion order defines z-order: first added renders below,
-// last added renders on top.
+// Within one depth, the first added renders below and the last added on top.
 func (c *Compositor) Sprites() []Sprite {
 	return c.sprites
 }

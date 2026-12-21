@@ -51,6 +51,37 @@ func TestMountUsagePercentClamps(t *testing.T) {
 	}
 }
 
+// Two regions showing storage share one loop; the first to leave must not
+// stop sampling for the other.
+func TestLoopStopsWithLastHolder(t *testing.T) {
+	t.Cleanup(func() { Deactivate(); Deactivate(); UpdateSnapshot(StorageSnapshot{}) })
+
+	f := &fakeSampler{}
+	refresh := func() time.Duration { return time.Minute }
+	showAll := func() bool { return false }
+	running := func() bool {
+		loopState.Lock()
+		defer loopState.Unlock()
+		return loopState.stopCh != nil
+	}
+
+	ActivateWith(f, refresh, showAll)
+	ActivateWith(f, refresh, showAll)
+	Deactivate()
+	if !running() {
+		t.Fatal("loop stopped while a region still holds it")
+	}
+	Deactivate()
+	if running() {
+		t.Fatal("loop still running after the last holder left")
+	}
+	Deactivate() // no holder: no-op, must not go negative
+	ActivateWith(f, refresh, showAll)
+	if !running() {
+		t.Fatal("loop did not restart after an extra Deactivate")
+	}
+}
+
 func TestActivatePrimesSnapshotAndIsIdempotent(t *testing.T) {
 	t.Cleanup(func() { Deactivate(); UpdateSnapshot(StorageSnapshot{}) })
 	UpdateSnapshot(StorageSnapshot{})

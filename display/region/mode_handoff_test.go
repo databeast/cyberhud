@@ -102,7 +102,7 @@ func TestSwitchWaitsForTheLoopToApplyIt(t *testing.T) {
 }
 
 // Every rejection a caller can get back is a *modeapi.SwitchError of the
-// right kind, with or without a loop (Req 28.5).
+// right kind, with or without a loop.
 func TestSwitchErrorKinds(t *testing.T) {
 	for _, loop := range []bool{false, true} {
 		rm, r := handoffFixture(t)

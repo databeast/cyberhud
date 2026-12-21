@@ -95,9 +95,33 @@ h2 {
   max-height: 440px;
   height: auto;
   display: block;
-  margin: 0 auto;
+  margin: 0;
+  flex: 1 1 360px;
+  min-width: 0;
   background: var(--panel-2);
   border-radius: 6px;
+}
+/* The slice/orient controls sit to the right of the map and wrap below it
+   when the window is too narrow for both. */
+.layout-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: clamp(16px, 2vw, 28px);
+}
+.layout-side {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.layout-sub h3 {
+  margin: 0 0 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
 }
 .vd-outline {
   fill: none;

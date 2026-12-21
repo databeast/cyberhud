@@ -21,8 +21,7 @@ func NewRenderCache[C any, R any](render func(C) *R, sign func(C) uint64) Render
 	return newCachedRenderer(render, sign)
 }
 
-// cachedRenderer provides opt-in memoization for widget Render functions.
-// It caches the two most recent render results using a 2-slot ring buffer,
+// cachedRenderer memoizes a widget's Render function. It caches the two most recent render results using a 2-slot ring buffer,
 // preventing thrashing when a widget alternates between two Config signatures
 // (e.g., an LED blinking On/Off every frame).
 //

@@ -1,8 +1,6 @@
-// Package baseline holds golden tests that record behaviour the architecture
-// remediation must preserve. Each golden is captured from the code as it was
-// before the remediation started, so a later change that alters it shows up as
-// a test failure. Run with CYBERHUD_UPDATE_GOLDEN=1 to accept an intended
-// change.
+// Package baseline holds golden tests that record behaviour a refactor must
+// preserve. A change that alters a golden shows up as a test failure. Run with
+// CYBERHUD_UPDATE_GOLDEN=1 to accept an intended change.
 package baseline
 
 import (
@@ -43,7 +41,7 @@ import (
 
 // driverRow is the capability data one driver declares in the registry.
 // Monochrome and IsEPaper are derived the way the old fields were declared, so
-// the table recorded before Requirement 1 still checks them.
+// the table recorded before the typed Capability still checks them.
 type driverRow struct {
 	ID         string
 	ColorDepth string
@@ -53,7 +51,7 @@ type driverRow struct {
 }
 
 // TestDriverCapabilityTable records the capability facts every driver
-// declares, so the move to one typed Capability (Requirement 1) can be checked
+// declares, so the move to one typed Capability can be checked
 // against them.
 func TestDriverCapabilityTable(t *testing.T) {
 	var rows []driverRow
@@ -89,7 +87,7 @@ type planRow struct {
 }
 
 // TestPanelDump records every registered panel definition and the per-screen
-// plan the daemon builds from it, for Requirements 45, 46 and 49.
+// plan the daemon builds from it.
 func TestPanelDump(t *testing.T) {
 	all := panels.All()
 	names := make([]string, 0, len(all))

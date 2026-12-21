@@ -32,7 +32,6 @@ func storyWifi(i int) source.WifiData {
 		}
 	}
 	d.SignalStrength = dbm
-	d.LinkQuality = min(100, max(0, 2*(dbm+100)))
 	d.LinkSpeed = max(6, 867*(dbm+95)/50)
 	return d
 }

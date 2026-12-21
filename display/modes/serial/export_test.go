@@ -41,7 +41,6 @@ func testPolicy() Policy {
 		MaxLines:   24,
 		AutoSelect: true,
 		Scan:       500 * time.Millisecond,
-		Font:       "auto",
 	}
 }
 

@@ -1,24 +1,35 @@
 // Package cyberhudd implements the background daemon that drives SPI and I2C displays
 // attached to a Raspberry Pi (any model with a 40-pin GPIO header).
 //
-// A built-in display panel must be selected at startup.
+// A built-in display panel is selected with -panel or display.panel in the
+// config file. Without one, or with -nodisplay, the daemon runs headless: the
+// console still works and the display verbs say there is no display.
 //
 // A Unix domain socket at /run/cyberhudd/console.sock provides programmatic
-// access using a simple line-oriented protocol (see internal/runtime/console).
+// access using a simple line-oriented protocol (see runtime/console).
 //
 // Usage:
 //
 //	cyberhudd [flags]
 //
-// Flags:
+// Flags (run cyberhudd -h for the full text of each):
 //
 //	-socket   path to the Unix domain socket  (default /run/cyberhudd/console.sock)
 //	-i2c      comma-separated I2C bus paths   (default /dev/i2c-1)
 //	-scan     I2C re-scan interval            (default 2s)
+//	-config           path to a JSON configuration file (flags take precedence)
 //	-nodisplay        skip display/input init             (useful for headless testing)
 //	-noinput          disable GPIO buttons/joystick       (useful for display-only panels)
 //	-panel            select a built-in display panel
 //	-list-panels      print built-in panel names and exit
+//	-spi              SPI device name for the display
+//	-display-width, -display-height, -display-madctl, -display-rotate,
+//	-display-x-offset, -display-y-offset, -display-dc, -display-rst,
+//	-display-bl, -display-busy, -display-ppi
+//	                  override one setting of the selected panel
+//	-inputs           override or add input GPIO pins by input ID
+//	-boot-config, -boot-config-apply, -boot-config-file
+//	                  report or add the config.txt lines a panel needs, then exit
 //	-pprof            serve Go runtime profiles on an address (off by default)
 package cyberhudd
 
@@ -138,7 +149,7 @@ func Main() {
 	}
 
 	// Without a panel, or with -nodisplay, the daemon runs headless: the
-	// console starts with no display and display verbs say so (Req 32.3).
+	// console starts with no display and display verbs say so.
 	havePanel := rc.Display.Panel != ""
 	headless := rc.Display.Disabled || !havePanel
 	var profile panels.Definition
@@ -236,7 +247,7 @@ func Main() {
 	// ── Display + input (skipped when headless) ───────────────────────────
 	// The display goroutine reports the bound display on boundCh, or its
 	// initialisation error on errCh, and closes done once it has stopped and
-	// cleaned up (Req 31.1, 32.1).
+	// cleaned up.
 	stopUI := make(chan struct{})
 	done := make(chan struct{})
 	var (
@@ -283,7 +294,7 @@ func Main() {
 		}
 	}
 
-	// ── Console socket (only once the display is bound; D15) ──────────────
+	// ── Console socket (only once the display is bound) ──────────────
 	consoleServer := console.New(rc.Socket, stemmaReader{}, gpioManager, func() string {
 		if !havePanel {
 			return ""

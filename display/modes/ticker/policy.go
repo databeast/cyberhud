@@ -25,7 +25,7 @@ var policy = policykit.New(policykit.Spec[Policy]{
 		"get": handleGet,
 	},
 	PostApply: fitnessNotesPostApply,
-	Usage:     "ticker set <text> | ticker get | ticker [font=<auto|font-id>] [font_tier=<auto|small|normal|large|fullsize>] [line_mode=<truncate|clip>] [direction=<vertical|horizontal|none>] [auto_scroll_ms=<n>] [accent=<name>] [show_glow=<true|false>]",
+	Usage:     "ticker set <text> | ticker get | ticker [font=<auto|family>] [font_tier=<auto|small|normal|large|fullsize>] [line_mode=<truncate|clip>] [direction=<vertical|horizontal|none>] [auto_scroll_ms=<n>] [accent=<name>] [show_glow=<true|false>]",
 })
 
 func init() {

@@ -12,7 +12,7 @@ var MonoSlow176x264Style = def{
 }
 
 // buildMonoSlow176x264 builds the mono-slow-176x264 style, 176x264, for
-// a 1-bit e-paper panel with slow refresh: the still, no animation.
+// a 1-bit slow panel: the still, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -29,7 +29,7 @@ var GrayscaleSlow176x264Style = def{
 }
 
 // buildGrayscaleSlow176x264 builds the grayscale-slow-176x264 style, 176x264, for
-// a grayscale e-paper panel with slow refresh: the still, no animation.
+// a grayscale slow panel: the still, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -46,7 +46,7 @@ var ColorSlow176x264Style = def{
 }
 
 // buildColorSlow176x264 builds the color-slow-176x264 style, 176x264, for
-// a color e-paper panel with slow refresh: the still, no animation.
+// a color slow panel: the still, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the

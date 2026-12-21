@@ -468,7 +468,7 @@ func TestIconFaceRegistrationAndLookup(t *testing.T) {
 	}
 	font.Register(mock)
 
-	// Requirement 8.2: font.Get("material-icons-24") returns the face with ok=true.
+	// font.Get("material-icons-24") returns the face with ok=true.
 	face, ok := font.Get("material-icons-24")
 	if !ok {
 		t.Fatal("font.Get(\"material-icons-24\") returned ok=false, want ok=true")
@@ -477,12 +477,12 @@ func TestIconFaceRegistrationAndLookup(t *testing.T) {
 		t.Fatal("font.Get(\"material-icons-24\") returned nil face")
 	}
 
-	// Requirement 8.1: Verify the registered face ID matches the pattern.
+	// Verify the registered face ID matches the pattern.
 	if got := face.ID(); got != "material-icons-24" {
 		t.Fatalf("face.ID() = %q, want %q", got, "material-icons-24")
 	}
 
-	// Requirement 8.4: Verify square metrics (all four fields = 24).
+	// Verify square metrics (all four fields = 24).
 	m := face.Metrics()
 	if m.GlyphWidth != 24 {
 		t.Errorf("Metrics.GlyphWidth = %d, want 24", m.GlyphWidth)
@@ -497,7 +497,7 @@ func TestIconFaceRegistrationAndLookup(t *testing.T) {
 		t.Errorf("Metrics.RowHeight = %d, want 24", m.RowHeight)
 	}
 
-	// Requirement 8.3: font.Get for unregistered ID returns nil, false.
+	// font.Get for unregistered ID returns nil, false.
 	face2, ok2 := font.Get("material-icons-99")
 	if ok2 {
 		t.Fatal("font.Get(\"material-icons-99\") returned ok=true, want ok=false")

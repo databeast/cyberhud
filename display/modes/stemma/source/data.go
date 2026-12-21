@@ -15,10 +15,11 @@ const NoDevicesText = "(no devices found)"
 
 // The present/absent color pair of a device's row, by what the panel can show.
 //
-// A 1-bit panel turns any color under luminance 128 black, and the green and
-// red below are both under it (about 127 and 61): drawn there, the text would
-// vanish. So mono panels get white for both and show presence through the
-// row's mark and status icon alone.
+// Color means nothing on a 1-bit panel: the green and red below have
+// luminance of about 127 and 61, so which side of a panel's on threshold each
+// lands depends on the panel (the PNG snapshot panel thresholds at 128, the
+// hardware drivers at driver.MonoThreshold, about 48). So mono panels get white
+// for both and show presence through the row's mark and status icon alone.
 var (
 	// ColorPalette is for panels that show color.
 	ColorPalette = sharedcolor.NewBinaryPalette(

@@ -101,6 +101,7 @@ The following verbs are accepted by the protocol:
 | `stemma` | STEMMA QT / QWIIC device queries |
 | `display` | Display region and mode control |
 | `policy` | Policy store queries |
+| `input` | Panel inputs, their bindable actions and gesture bindings |
 | `freeze` | Persist configuration to disk |
 | `config` | Runtime configuration dump |
 | `help` | Command metadata queries |
@@ -134,13 +135,13 @@ The daemon itself does not enforce idle timeouts on connections — clients may 
 
 ## Multi-Command Sessions
 
-A single socket connection can be reused for multiple sequential commands. The client sends each command line, reads its response, and then sends the next. The `cyberhudctl` tool supports this via semicolon-delimited multi-command syntax:
+A single socket connection can be reused for multiple sequential commands. The client sends each command line, reads its response, and then sends the next. The `cyberhudctl` tool offers semicolon-delimited multi-command syntax:
 
 ```bash
-cyberhudctl region main.0 ';' mode clock ';' config format=24h
+cyberhudctl display set main.0 clock ';' display policy main.0
 ```
 
-Each semicolon-separated group is resolved and sent as a separate protocol command over the same connection. Execution stops on the first error response.
+Each semicolon-separated group is parsed as an ordinary command and sent as its own protocol command. `cyberhudctl` opens a new connection for each one, so a multi-line response cannot run into the next. Execution stops on the first error response.
 
 ## Implementation Notes
 

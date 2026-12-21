@@ -4,7 +4,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// USB style declarations for 128x296 panels (portrait e-ink).
+// USB style declarations for 128x296 slow panels (portrait).
 // Width ≥ 128 → skeleton + minimal variant for all capability levels.
 
 // ── MonoSlow ──

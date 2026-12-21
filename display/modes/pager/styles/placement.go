@@ -8,7 +8,7 @@ package styles
 //
 // The pager shows text and nothing else: no border, no decorative chrome. A
 // frame is committed to exactly one plane. Fast (smooth-scroll) frames use the
-// renderer's row plane: Items plus a sub-line OffsetY. Typer uses that plane
+// renderer's row plane: text rows plus a sub-line OffsetY. Typer uses that plane
 // without an offset and with left-aligned text. Slow (page-transition)
 // frames rasterize the page to a single sprite so the fade can be baked in per pixel,
 // which the row plane cannot express. The -smooth sub-style likewise rasterizes
@@ -138,9 +138,9 @@ func placeSmooth(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style
 // placePage places a page-transition frame on the sprite plane.
 //
 // The page text is rasterized to one image with the frame's fade baked in, so the
-// whole page fades as one piece. Output is static: a settled page holds until the
-// next transition, and mid-fade frames are driven by BuildView advancing Fade,
-// not by the renderer.
+// whole page fades as one piece. A settled page holds until the next transition,
+// and mid-fade frames are driven by BuildView advancing Fade, not by the
+// renderer.
 func placePage(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style.ViewData {
 	hints := ctx.Hints()
 	bridge := ctx.Layout(pagerPaddingPct)

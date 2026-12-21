@@ -263,7 +263,7 @@ func TestRun_StyleSetWithFitnessNotes(t *testing.T) {
 	stop := startFakeServer(t, sock, func(line string) []string {
 		if strings.HasPrefix(line, "display config") {
 			return []string{
-				"OK thermal substyle=graph font=auto refresh_ms=2000 warn_threshold=70 crit_threshold=90 show_border=false unit=C color_accent=thermal show_led=false show_refresh_bar=false",
+				"OK thermal substyle=graph refresh_ms=2000 warn_threshold=70 crit_threshold=90 show_border=false unit=C color_accent=thermal",
 				"note: style requires minimum width 200 but panel is 128",
 				"note: style prefers 240×240 but panel is 128×64",
 			}

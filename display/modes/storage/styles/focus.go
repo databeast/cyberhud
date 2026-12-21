@@ -110,7 +110,7 @@ func buildFocusStyle(v source.View, ctx style.StyleContext, _ def) style.ViewDat
 // attempt it takes whichever arrangement fits the larger font, preferring
 // graphs beside their values on a tie.
 func solveFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, m source.MountView, unit textfmt.ByteUnit) (focusPlan, bool) {
-	tiers := tiersDown(ctx, barsMaxTier)
+	tiers := modekit.TiersDown(ctx, barsMaxTier)
 	floor := len(tiers)
 	for i, t := range tiers {
 		if tierBelow(ctx, t, barsFloorTier) {

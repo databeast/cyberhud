@@ -40,29 +40,23 @@ const (
 // Policy captures all runtime-configurable parameters for the thermal mode.
 // The border frame is configured by the framework's border_* keys, not here.
 type Policy struct {
-	Substyle       string        // "" (automatic) or one of the registry's sub-styles: "overview", "detail", ...
-	Font           string        // "auto" or a registered font ID
-	Refresh        time.Duration // sampling interval, MinRefresh..MaxRefresh
-	WarnThreshold  int           // warning temperature in °C [0, ∞)
-	CritThreshold  int           // critical temperature in °C [0, ∞), must be > WarnThreshold
-	Unit           TempUnit
-	FGColor        FGColor
-	ShowLED        bool // LED activity indicator
-	ShowRefreshBar bool // refresh progress bar
+	Substyle      string        // "" (automatic) or one of the registry's sub-styles: "overview", "detail", ...
+	Refresh       time.Duration // sampling interval, MinRefresh..MaxRefresh
+	WarnThreshold int           // warning temperature in °C [0, ∞)
+	CritThreshold int           // critical temperature in °C [0, ∞), must be > WarnThreshold
+	Unit          TempUnit
+	FGColor       FGColor
 }
 
 // DefaultPolicy returns the default thermal policy.
 func DefaultPolicy() Policy {
 	return Policy{
-		Substyle:       "",
-		Font:           "auto",
-		Refresh:        DefaultRefresh,
-		WarnThreshold:  70,
-		CritThreshold:  90,
-		Unit:           Celsius,
-		FGColor:        FGThermal,
-		ShowLED:        true,
-		ShowRefreshBar: true,
+		Substyle:      "",
+		Refresh:       DefaultRefresh,
+		WarnThreshold: 70,
+		CritThreshold: 90,
+		Unit:          Celsius,
+		FGColor:       FGThermal,
 	}
 }
 
@@ -83,8 +77,6 @@ func refreshCodec() policykit.Codec[time.Duration] {
 // SourceKeys are the keys after substyle, which the mode declares from its
 // registry.
 var SourceKeys = []policykit.Key[Policy]{
-	policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
-		"Font selection (auto or a registered font ID)."),
 	policykit.Field("refresh_ms", refreshCodec(), func(p *Policy) *time.Duration { return &p.Refresh },
 		"Sampling interval in milliseconds.", policykit.UsageHint("ms")),
 	policykit.Field("warn_threshold", policykit.IntMin(0), func(p *Policy) *int { return &p.WarnThreshold },
@@ -93,12 +85,10 @@ var SourceKeys = []policykit.Key[Policy]{
 		"Critical temperature threshold in °C.", policykit.UsageHint("°C")),
 	policykit.Field("unit", TempUnits, func(p *Policy) *TempUnit { return &p.Unit }, "Temperature display unit."),
 	policykit.Field("fgcolor", FGColors, func(p *Policy) *FGColor { return &p.FGColor }, "Foreground color palette."),
-	policykit.Field("show_led", policykit.Bool(), func(p *Policy) *bool { return &p.ShowLED }, "Show LED activity indicator."),
-	policykit.Field("show_refresh_bar", policykit.Bool(), func(p *Policy) *bool { return &p.ShowRefreshBar }, "Show refresh progress bar."),
 }
 
 // ValidateThresholds rejects a warning threshold at or above the critical one
-// (requirement 2.6).
+// (a warning threshold at or above critical is meaningless).
 func ValidateThresholds(p Policy) string {
 	if p.WarnThreshold >= p.CritThreshold {
 		return fmt.Sprintf("warn_threshold (%d) must be < crit_threshold (%d)", p.WarnThreshold, p.CritThreshold)

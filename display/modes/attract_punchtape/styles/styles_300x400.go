@@ -13,7 +13,7 @@ var MonoSlow300x400Style = Set.Add(kit.Def{
 })
 
 // buildMonoSlow300x400 builds the mono-slow-300x400 style, 300x400, for
-// a 1-bit e-paper panel with slow refresh: the poster frame, white-only, no animation.
+// a 1-bit slow panel: the poster frame, white-only, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -47,7 +47,7 @@ var GrayscaleSlow300x400Style = Set.Add(kit.Def{
 })
 
 // buildGrayscaleSlow300x400 builds the grayscale-slow-300x400 style, 300x400, for
-// a grayscale e-paper panel with slow refresh: the poster frame, no animation.
+// a grayscale slow panel: the poster frame, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -81,7 +81,7 @@ var ColorSlow300x400Style = Set.Add(kit.Def{
 })
 
 // buildColorSlow300x400 builds the color-slow-300x400 style, 300x400, for
-// a color e-paper panel with slow refresh: the poster frame, no animation.
+// a color slow panel: the poster frame, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the

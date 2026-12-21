@@ -26,7 +26,7 @@ var EffectKeys = []EffectKey{
 }
 
 // NoEffects is every effect switched off: the default of a mode whose own look
-// predates the kit's effects.
+// does not use the kit's effects unless the user turns them on.
 var NoEffects = Effects{NoGlitch: true, NoChroma: true, NoGlow: true, NoScanlines: true, NoCRT: true}
 
 // effectKeys is EffectKeys with each catalog Default read from def.
@@ -58,8 +58,9 @@ type Policy = PolicyOf[None]
 // the effect switches. The modes have no live data, so this is the whole
 // view.
 type ViewOf[X any] struct {
-	// Scene is the mode's scene, for StageBuild. A mode whose knobs or
-	// panel shape the scene builds its own in its styles instead.
+	// Scene is the mode's scene, for StageBuild. A mode whose scene depends
+	// on its knobs or on the panel's shape builds its own in its styles
+	// instead.
 	Scene   Scene
 	Frame   Frame
 	Knobs   X

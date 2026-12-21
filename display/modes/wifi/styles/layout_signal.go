@@ -52,8 +52,8 @@ func placeLabel(sprites []widgets.Sprite, ctx style.StyleContext, text string,
 // toggles are enabled.
 //
 // Everything is composited as absolute-positioned sprites; this layout emits no
-// renderer text rows (ViewData.Items stays empty). That deliberately sidesteps
-// the two-plane (text-rows vs sprites) alignment problem that previously caused
+// renderer text rows (ViewData.Text.Rows stays empty). That deliberately sidesteps
+// the two-plane (text-rows vs sprites) alignment problem, which can cause
 // overlapping lines, by keeping the whole frame on a single sprite plane.
 func buildSignalForwardWifi(data source.WifiData, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
 	const paddingPct = 4
@@ -482,10 +482,10 @@ func signalForwardDetailLine(data source.WifiData, opt source.Settings) string {
 // returned sprite is exactly the size of the rendered text (not the band), so
 // the caller centers it within the band itself.
 //
-// Earlier attempts magnified a small bitmap face up to the band height with
-// nearest-neighbor scaling; bitmap fonts do not magnify cleanly and the logical
-// box starved the text of width, producing truncated garbage. Picking the
-// biggest face that natively fits and drawing it 1:1 is crisp and correct. The
+// Bitmap fonts do not magnify cleanly: scaling a small face up to the band
+// height with nearest-neighbor scaling starves the text of width and truncates
+// it. So this picks the biggest face that natively fits and draws it 1:1, which
+// is crisp and correct. The
 // ceiling is the largest available font asset (spleen-16x32), so on a very large
 // panel the text is "only" 32px tall — modest but legible — rather than a
 // blown-up smear. Growing past that needs a larger font asset, a separate change.
@@ -584,10 +584,11 @@ func joinParts(parts []string, sep string) string {
 
 // secondaryColor returns the color for secondary text (IP footer, detail line).
 // On color panels it is a dimmed white, giving visual hierarchy below the SSID
-// and readout. On mono/grayscale panels it stays full white: the mono panel
-// quantizes at luminance 128, and Dim(white) = {127,127,127} (luminance 127)
-// falls just BELOW that threshold, so a dimmed footer renders as BLACK and
-// vanishes against the background — which is why the IP disappeared on mono.
+// and readout. On mono/grayscale panels it stays full white: Dim(white) is
+// {127,127,127}, which the PNG snapshot panel (threshold 128) renders black, so
+// a dimmed footer vanished from mono snapshots. The hardware drivers threshold
+// lower (driver.MonoThreshold, about 48), but a dim level is still not
+// something a 1-bit panel can show, so full white is used everywhere.
 func secondaryColor(colorPanel bool) color.RGBA {
 	if colorPanel {
 		return sharedcolor.Dim(color.RGBA{255, 255, 255, 255})

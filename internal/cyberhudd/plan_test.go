@@ -86,7 +86,7 @@ func TestPlanRegionsSlowPanelIncludesClock(t *testing.T) {
 }
 
 // The boot policy's mode goes first and becomes the default on the screen it
-// names, and only there (Req 27.1 to 27.3).
+// names, and only there.
 func TestPlanRegionsBootModeFirstOnPrimaryOnly(t *testing.T) {
 	p := getPanel(t, "waveshare-triple-screen")
 	plan := PlanRegions(p, false, catalog.SystemdBootPolicy{})

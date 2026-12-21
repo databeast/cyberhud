@@ -9,7 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/greeble"
 )
 
-// Popups is the movie hack at its silliest: alarm windows pile up over one
+// Scene is the popups scene, the movie hack at its silliest: alarm windows pile up over one
 // another faster than anyone could read them, until the whole mess resolves
 // into a giant ACCESS GRANTED.
 var Scene = kit.Scene{

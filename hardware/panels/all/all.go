@@ -36,7 +36,7 @@ import (
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_1_8_tft_st7735r"
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_2_13_breakout"
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_2_13_featherwing"
-	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_2_13_ssd1680_landscape"
+	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_2_13_ssd1680"
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_2_4_ili9341"
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_2_7_oled_ssd1325"
 	_ "github.com/databeast/cyberhud/hardware/panels/adafruit_4120_charlieplex"

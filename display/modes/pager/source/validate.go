@@ -6,7 +6,7 @@ import "errors"
 // with "/".
 var errSourceNotAbsolute = errors.New("source path must be absolute (begin with /)")
 
-// validateSource checks that the given path is a valid absolute source path.
+// ValidateSource checks that the given path is a valid absolute source path.
 // It accepts only non-empty strings beginning with "/". Empty strings and
 // non-absolute paths are rejected with a descriptive error.
 func ValidateSource(path string) error {

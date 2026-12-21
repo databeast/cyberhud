@@ -10,7 +10,7 @@ import (
 // Registration order: MonoSlow → MonoFast → GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast.
 // Fitness ties go to the first registered.
 var clockRegistry = style.NewRegistry[source.View](
-	// MonoSlow — skeletons (16) + polished (1)
+	// MonoSlow — skeletons, then the bespoke 800x480 poster
 	styles.MonoSlow32x128Style,
 	styles.MonoSlow64x128Style,
 	styles.MonoSlow80x160Style,
@@ -30,7 +30,7 @@ var clockRegistry = style.NewRegistry[source.View](
 	styles.MonoSlow480x320Style,
 	styles.MonoSlow800x480Style,
 
-	// MonoFast — existing mono (5) + 400x240 skeleton
+	// MonoFast
 	styles.MonoSmall128x32Style,
 	styles.MonoSmall128x64Style,
 	styles.MonoFast128x64OdometerStyle,
@@ -39,7 +39,7 @@ var clockRegistry = style.NewRegistry[source.View](
 	styles.MonoSmall64x128Style,
 	styles.MonoSmall400x240Style,
 
-	// GrayscaleSlow — all skeletons (29)
+	// GrayscaleSlow — all skeletons
 	styles.GrayscaleSlow32x128Style,
 	styles.GrayscaleSlow64x128Style,
 	styles.GrayscaleSlow80x160Style,
@@ -70,7 +70,7 @@ var clockRegistry = style.NewRegistry[source.View](
 	styles.GrayscaleSlow480x800Style,
 	styles.GrayscaleSlow800x480Style,
 
-	// GrayscaleFast (14 existing) + LED-matrix and 128x64 skeletons
+	// GrayscaleFast — LED matrices first, then per-resolution and odometer
 	styles.GrayscaleFast15x7Style,
 	styles.GrayscaleFast16x8Style,
 	styles.GrayscaleFast128x64Style,
@@ -94,7 +94,7 @@ var clockRegistry = style.NewRegistry[source.View](
 	styles.GrayscaleFast800x480Style,
 	styles.GrayscaleFast800x480OdometerStyle,
 
-	// ColorSlow — all skeletons (29)
+	// ColorSlow — all skeletons
 	styles.ColorSlow32x128Style,
 	styles.ColorSlow64x128Style,
 	styles.ColorSlow80x160Style,
@@ -125,7 +125,7 @@ var clockRegistry = style.NewRegistry[source.View](
 	styles.ColorSlow480x800Style,
 	styles.ColorSlow800x480Style,
 
-	// ColorFast — existing color (14) + 13x9 LED-matrix skeleton
+	// ColorFast — the 13x9 LED matrix first, then per-resolution and odometer
 	styles.ColorSmall13x9Style,
 	styles.ColorSmall80x160Style,
 	styles.ColorSmall128x128Style,

@@ -101,8 +101,7 @@ func (d *SSD1351) Bounds() image.Rectangle {
 
 // TextHints advertises this panel as a fast color OLED. DrawImage packs RGB565,
 // so the full color a style emits reaches the panel; declaring color-fast lets
-// style selection offer the richest styles instead of mono fallbacks. Without
-// this method the driver silently defaulted to mono and under-drove the display.
+// style selection offer the richest styles instead of mono fallbacks.
 func (d *SSD1351) TextHints() textlayout.TextHints {
 	b := d.Bounds()
 	return textlayout.TextHints{

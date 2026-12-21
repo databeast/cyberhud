@@ -1,10 +1,8 @@
 package source
 
 import (
-	"fmt"
 	"time"
 
-	"github.com/databeast/cyberhud/display/catalog/policykit"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
@@ -26,17 +24,19 @@ const (
 type Stage struct {
 	Unit  string // systemd unit name, e.g. "basic.target"
 	Label string // display label, e.g. "multi-user"
-	Short string // narrow-panel label, at most 5 characters, e.g. "multi"
+	Short string // narrow-panel label, at most 6 characters, e.g. "multi"
 	State StageState
 }
 
-// Snapshot is one boot-progress sample used for rendering and signatures.
+// Snapshot is one boot-progress sample. The ladder (Stages, BootFailed,
+// BootTime, Uptime, CompletedAt, Shutdown) and the resolved Frame are what the
+// mode renders; Desired, Loading, Loaded and the target counts are polled but
+// read by no renderer.
 type Snapshot struct {
-	Desired      string
-	Loading      string
-	Loaded       string
-	BootComplete bool
-	// Progress fields for bar/pie styles.
+	Desired       string // default target, e.g. "multi-user.target"
+	Loading       string // first target with a queued job, else Desired
+	Loaded        string // previous Loading value after it changed
+	BootComplete  bool
 	ActiveTargets int // Number of currently active targets
 	TotalTargets  int // Total known targets
 
@@ -126,23 +126,3 @@ type Count struct {
 	Value        float64
 }
 
-// Signature returns a stable key for boot-progress change detection.
-func Signature(p Policy) string { return SignatureOf(PollSnapshot(), p) }
-
-// SignatureOf is Signature for a snapshot already in hand, so a render path
-// that has just polled does not poll again.
-func SignatureOf(snap Snapshot, p Policy) string {
-	return fmt.Sprintf("%t|%d|%s|%s|%s|%d/%d|%s|%t|%s|%s",
-		snap.BootComplete, snap.Shutdown, snap.Desired, snap.Loading, snap.Loaded,
-		snap.ActiveTargets, snap.TotalTargets,
-		stageSignature(snap.Stages), snap.BootFailed, snap.BootTime,
-		policykit.Fingerprint(Keys, p))
-}
-
-func stageSignature(stages []Stage) string {
-	b := make([]byte, len(stages))
-	for i, s := range stages {
-		b[i] = byte('0' + int(s.State))
-	}
-	return string(b)
-}

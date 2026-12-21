@@ -10,7 +10,7 @@ import (
 )
 
 // BuildView returns the clock mode view data as a complete style.ViewData,
-// including Title, Hint, and Static fields. Dispatch is performed through
+// for the current time. Dispatch is performed through
 // the clockRegistry: lookup the active style by name, fall back to the
 // default style if unregistered, and invoke Build.
 //

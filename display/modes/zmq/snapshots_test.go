@@ -42,7 +42,6 @@ func seedSnapshotMessages() {
 // snapshotPolicy is the policy every zmq snapshot renders in.
 func snapshotPolicy() content.Policy {
 	p := content.DefaultPolicy()
-	p.Font = "auto"
 	p.MaxLines = 24
 	return p
 }

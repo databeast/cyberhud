@@ -1,5 +1,8 @@
-// Package ui provides both an interactive menu system for button-equipped
-// ST7789 displays and a passive status dashboard for display-only setups.
+// Package ui is the runtime's bridge between regions and their modes: the
+// region renderer that draws each region's active mode instance every frame,
+// the input dispatcher that turns gestures into mode actions, the mode sync
+// used for the shutdown takeover, and Display, which builds a panel's regions
+// and renderer together.
 package ui
 
 import (

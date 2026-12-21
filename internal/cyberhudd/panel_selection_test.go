@@ -36,7 +36,7 @@ func TestPanelSelection(t *testing.T) {
 	invalid := config("invalid.json", `{"display":{"panel":"not-a-panel"}}`)
 	headless := config("headless.json", `{"display":{"disabled":true}}`)
 
-	// With no panel the daemon runs headless (Req 32.3). A socket path under a
+	// With no panel the daemon runs headless. A socket path under a
 	// regular file cannot be created, so a headless run exits right after its
 	// startup banner instead of serving.
 	noSocket := filepath.Join(missing, "console.sock")

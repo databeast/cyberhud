@@ -46,8 +46,8 @@ const (
 	ErrNoRegion    SwitchErrKind = iota + 1 // no region matches the reference
 	ErrUnknownMode                          // no mode is registered under the ID
 	ErrNotAllowed                           // the region may not show the mode
-	ErrConstruct                            // the mode's constructor failed
-	ErrActivate                             // the mode's Activate failed
+	ErrConstruct                            // the mode's constructor panicked
+	ErrActivate                             // the mode's Activate panicked
 	ErrSuperseded                           // a newer request replaced this one before it applied
 	ErrLoopStopped                          // the render loop stopped before applying the request
 )
@@ -90,6 +90,14 @@ func (e *SwitchError) Error() string {
 }
 
 func (e *SwitchError) Unwrap() error { return e.Err }
+
+// SwitchRequester is implemented by a mode whose action can ask for its region
+// to change mode, such as the menu's select. After invoking an action the input
+// dispatcher calls TakeSwitch, and switches the region (CauseInput) when it
+// returns true. TakeSwitch clears the request.
+type SwitchRequester interface {
+	TakeSwitch() (ModeID, bool)
+}
 
 // Successor is implemented by a mode that hands its region to another mode on
 // its own, such as the boot screen once boot has finished. The render loop asks

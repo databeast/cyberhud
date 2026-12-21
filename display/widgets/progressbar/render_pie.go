@@ -8,7 +8,7 @@ import (
 )
 
 // renderPie draws a solid pie (filled circle) swept clockwise from geom.StartAngle.
-// Gradient is ignored per Req 1.6 — the pie always uses solid foreground color.
+// Gradient is ignored: the pie always uses solid foreground color.
 //
 // The unfilled part of the disc is drawn in the background color. Pixels
 // outside the circle stay transparent, so a non-black background does not

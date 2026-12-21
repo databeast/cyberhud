@@ -2,7 +2,7 @@
 
 The Waveshare Zero LCD HAT (A) is a triple-screen display board designed for Raspberry Pi Zero. It features a 1.3" 240×240 main display (ST7789) and two 0.96" 160×80 auxiliary displays (ST7735S), plus two physical buttons. CyberHUD registers this board under the panel ID `waveshare-triple-screen`.
 
-This is the first multi-screen panel supported by cyberhud. Each screen is independently addressable and can run a different display mode simultaneously.
+Each screen is independently addressable and can run a different display mode simultaneously.
 
 ## Quick Start
 
@@ -43,7 +43,7 @@ All three screens use RGB565 color format.
 | Backlight | GPIO19 | main | PWM-capable; high = on |
 | DC (Data/Command) | GPIO4 | left-aux | High = data, Low = command |
 | RST (Reset) | GPIO24 | left-aux | Active-low reset |
-| Backlight | GPIO13 | left-aux | Conflicts with 3-pin connector |
+| Backlight | GPIO13 | left-aux | PWM-capable; high = on. Conflicts with 3-pin connector |
 | DC (Data/Command) | GPIO5 | right-aux | High = data, Low = command |
 | RST (Reset) | GPIO23 | right-aux | Active-low reset |
 | Backlight | GPIO12 | right-aux | PWM-capable; high = on |
@@ -81,7 +81,7 @@ You can run any combination of display modes across the three screens simultaneo
 
     The Raspberry Pi does not enable SPI1 by default. The main display will fail to initialize unless you explicitly enable SPI1 via device tree overlay. A reboot is required after making this change.
 
-Add the following line to `/boot/config.txt`:
+The Debian package offers to add this line when you choose the panel, and `cyberhudd -boot-config waveshare-triple-screen -boot-config-apply` does the same by hand (see [Setup](setup.md#boot-settings-a-panel-needs)). To do it yourself, add the following line to `/boot/firmware/config.txt` (`/boot/config.txt` on older releases):
 
 ```ini
 dtoverlay=spi1-1cs
@@ -128,7 +128,7 @@ sudo journalctl -u cyberhudd.service -n 50
 
 | Symptom | Likely Cause | Fix |
 |---------|-------------|-----|
-| `spi1 device ... open=error` | SPI1 not enabled on the Raspberry Pi | Add `dtoverlay=spi1-1cs` to `/boot/config.txt` and reboot |
+| `spi1 device ... open=error` | SPI1 not enabled on the Raspberry Pi | Add `dtoverlay=spi1-1cs` to `config.txt` (see above) and reboot |
 | One screen stays blank while others work | Pin conflict with another overlay or GPIO export claiming DC/RST pin | Check `cyberhudctl gpio pins` output; remove conflicting overlays or GPIO exports |
 | Backlight on but screen shows no image | BL pin active but DC or RST not toggling; GPIO export conflict | Verify no other process has exported the screen's DC or RST GPIO pin |
 | Screens initialize in wrong order or one times out | Multi-screen SPI bus contention during init sequence | Ensure SPI0 and SPI1 are on separate buses (not shared); restart the service to retry initialization |

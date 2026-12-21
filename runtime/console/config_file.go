@@ -35,8 +35,7 @@ type PanelBindings struct {
 }
 
 // ConfigFile is the daemon's config file, as the "freeze" command writes it.
-// Writes are serialised by its lock (Req 34.4) and go through typed changes
-// (Req 34.3).
+// Writes are serialised by its lock and go through typed changes.
 type ConfigFile struct {
 	path string
 	mu   sync.Mutex

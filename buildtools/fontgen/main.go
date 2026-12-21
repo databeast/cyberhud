@@ -1,3 +1,8 @@
+// Command fontgen generates a Go source file for one bitmap font face from an
+// upstream BDF file (cloned at a pinned commit or downloaded against a pinned
+// checksum, see sources.go) or from a TrueType file rasterised at a target
+// height. The files it writes (display/surface/fonts/gen_*.go) are produced
+// by `go generate` through `make generate`.
 package main
 
 import (
@@ -262,7 +267,7 @@ func runBDF(bdfPath, outPath, fontID, pkg string, width, height, advance, rowhei
 	}
 	defer f.Close()
 
-	// Parse with ranges — default to ASCII 32-126 when no ranges provided.
+	// Step 2: Parse with ranges — default to ASCII 32-126 when no ranges provided.
 	var bdfCfg bdf.ParseConfig
 	if len(ranges) > 0 {
 		bdfRanges := make([]bdf.CodepointRange, len(ranges))

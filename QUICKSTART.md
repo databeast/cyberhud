@@ -19,8 +19,7 @@ Look at the display board you're connecting to your Raspberry Pi and find it in 
 
 | Display | Panel | Size | Input |
 |---------|-------|------|-------|
-| Adafruit 2.13-inch SSD1680 e-ink | `adafruit-2.13-ssd1680-landscape` | 250×122 | 2 buttons |
-| Adafruit 2.13-inch e-ink (2-button) | `adafruit-2.13-ssd1680-landscape-2btn` | 250×122 | 2 buttons |
+| Adafruit 2.13-inch SSD1680 e-ink bonnet | `adafruit-2.13-ssd1680` | 122×250 | 2 buttons |
 
 ### Generic ST7789 Panels (no buttons)
 
@@ -84,19 +83,21 @@ sudo ./cyberhudd -panel waveshare-1.3hat
 ```
 
 The daemon will:
-1. Show `Booting...` and system status on the display
-2. Initialize GPIO, I2C, and display drivers
-3. Start an interactive menu when fully booted
-4. Listen on `/run/cyberhudd/console.sock` for remote commands
+1. Initialize GPIO, I2C, and the display driver
+2. Show boot progress on the first screen (the `systemd` mode) until the host has finished booting, then move it to the dashboard. Other screens start in the panel's default mode: the menu on a panel with inputs, the dashboard otherwise
+3. Listen on `/run/cyberhudd/console.sock` for remote commands
 
-**Expected output:**
+**Expected output** (abridged; each line also carries a timestamp and the `[cyberhudd]` prefix):
 
 ```
-[cyberhudd] STEMMA QT / QWIIC scanner started (buses: /dev/i2c-1, interval: 2s)
-[cyberhudd] GPIO manager started
-[cyberhudd] console socket: /run/cyberhudd/console.sock
-[cyberhudd] using panel: waveshare-1.3hat (ST7789, 240x240, input enabled)
-[cyberhudd] display initialized and ready
+CYBERHUD DAEMON STARTING
+  Panel:       waveshare-1.3hat (st7789, 240x240)
+  Input:       enabled
+STEMMA QT / QWIIC scanner configured (buses: /dev/i2c-1, interval: 2s)
+GPIO manager started
+DISPLAY INITIALIZED (region system)
+  Input:       active (interactive mode)
+console socket: /run/cyberhudd/console.sock
 ```
 
 ### Using a Different Display
@@ -132,55 +133,22 @@ sudo ./cyberhudd -config /etc/cyberhudd.json
 
 ### What You'll See on Boot
 
-When CyberHUD starts with a display:
-1. Display shows boot progress (`Booting...` / `Boot Complete`)
-2. Automatically switches to **passive status dashboard** (if no buttons) or **interactive menu** (if buttons present)
+When CyberHUD starts with a display, the first screen shows boot progress and then moves to the **dashboard**. Any other screen starts in the panel's default mode: the **dashboard** if the panel has no inputs, or the **menu** if it has buttons or a joystick.
 
-#### Dashboard Display (No Buttons)
-```
-▌CYBERHUD ONLINE
+#### Dashboard (No Inputs)
 
-Host: my-rpi4
-IP: 192.168.1.100
+The dashboard is a glanceable liveness panel: hostname, uptime, IP address, WiFi, build version and a health verdict, as many rows as the panel has room for. It suits **wall-mounted displays** and **always-on status panels**.
 
-GPIO: ready
-GPIO PINS: 27 available
+#### Menu (With Buttons/Joystick)
 
-Optional accessory devices:
-  0x76 BME280 Temperature/Pressure...
-
-USAGE:
-  cyberhudctl status       [check status]
-  cyberhudctl gpio status  [GPIO state]
-  cyberhudctl stemma status[I2C devices]
-```
-
-The dashboard shows:
-- **System status** – Welcoming "CYBERHUD ONLINE" message
-- **Network info** – Hostname and IP address (for SSH access)
-- **Hardware summary** – GPIO status first, plus any optional accessories you connected
-- **Usage hints** – Common CLI commands to try
-
-Perfect for **wall-mounted displays** or **always-on status dashboards**.
-
-#### Interactive Menu (With Buttons/Joystick)
-```
-         CYBERHUD
-    ┌─────────────────┐
-    │ Dashboard       │
-    │►GPIO Pins       │  ← Cursor here
-    │ STEMMA Devices  │
-    │ System Info     │
-    │ Pin Planner     │
-    └─────────────────┘
-```
+The menu lists the modes you can open: STEMMA QT / QWIIC, GPIO Pins, GPIO Control, USB Bench, Serial Monitor and System. Bind inputs to its next item, previous item and select actions to move the cursor and open the highlighted entry.
 
 ### On-Display Control (if buttons/joystick present)
 
 Each mode advertises actions, and you bind your panel's inputs to them. Until you do:
 
 - **Joystick up / down** – Previous / next mode
-- **Other inputs** – The current mode's actions, in order (for the menu: next item, previous item)
+- **Other inputs** – The current mode's actions, in order (for the menu: select, next item, previous item)
 
 List and change bindings with `cyberhudctl input bindings` and `cyberhudctl input bind`. See [Input Bindings](ghpages/docs/configuration/input-bindings.md).
 
@@ -244,10 +212,10 @@ sudo ./cyberhudd -panel waveshare-2.2
 Perfect for always-on status display with minimal power draw.
 
 ```sh
-sudo ./cyberhudd -panel adafruit-2.13-ssd1680-landscape
+sudo ./cyberhudd -panel adafruit-2.13-ssd1680
 ```
 
-See [Adafruit 2.13-inch panel README](hardware/panels/adafruit_2_13_ssd1680_landscape/README.md) for GPIO wiring notes.
+See [Adafruit 2.13-inch panel README](hardware/panels/adafruit_2_13_ssd1680/README.md) for GPIO wiring notes.
 
 ### Setup D: Multi-Display (Waveshare Triple-Screen)
 
@@ -327,7 +295,7 @@ sudo systemctl restart cyberhudd.service
 
 ### "Display failed to initialize"
 
-**Problem:** Daemon logs `panel init failed: ...` and tries fallbacks.
+**Problem:** Daemon logs `display: initialisation failed: ...` and exits.
 
 **Solution:**
 

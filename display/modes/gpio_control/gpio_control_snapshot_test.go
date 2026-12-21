@@ -25,7 +25,7 @@ func (m *mockSnapshotter) Snapshot() []gpiomgr.PinState {
 
 // testGpioPins returns a deterministic set of 8 GPIO pins for snapshot rendering.
 // Includes: 3 ModeOutput+HIGH, 2 ModeOutput+LOW, 3 ModeInput — satisfying
-// Requirement 6.2 (≥2 output HIGH, ≥2 output LOW, ≥1 input).
+// at least 2 output HIGH, 2 output LOW and 1 input.
 func testGpioPins() []gpiomgr.PinState {
 	return []gpiomgr.PinState{
 		{Number: 4, Name: "GPIO4", Mode: gpiomgr.ModeOutput, Level: true},

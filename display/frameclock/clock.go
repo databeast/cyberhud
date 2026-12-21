@@ -31,8 +31,8 @@ func (s Speed) Valid() bool { return s >= 0 }
 //
 // Now does not read the time source. It returns the instant sampled by the
 // most recent BeginFrame, which the region renderer calls once at the start of
-// every render pass. Everything a mode computes during a frame (cache key,
-// view, sprites) therefore agrees on a single instant.
+// every render pass. Everything a mode computes during a frame (view,
+// sprites) therefore agrees on a single instant.
 //
 // # Speed changes are continuous
 //

@@ -67,18 +67,6 @@ Switch to the LED grid view:
 cyberhudctl display config 0 substyle=grid
 ```
 
-Set a specific font:
-
-```sh
-cyberhudctl display config 0 font=ascii-4x6
-```
-
-Combine options:
-
-```sh
-cyberhudctl display config 0 substyle=grid font=auto
-```
-
 Query all current settings:
 
 ```sh
@@ -89,12 +77,7 @@ This returns all key=value pairs reflecting the active configuration.
 
 ## Font Selection
 
-The `font` option controls which bitmap font is used for text rendering:
-
-- **auto** (default) — the mode picks the largest font that fits the panel height while maintaining at least 4 visible rows. This adapts automatically to different panel resolutions.
-- **Specific font ID** — any registered font identifier (e.g., `ascii-4x6`, `ascii-5x7`). If the ID isn't recognized, the mode silently falls back to automatic selection.
-
-Font selection affects the list and compact styles. The grid style uses LED indicators exclusively and is not affected by font choice.
+The list and compact styles pick the largest font tier that fits the panel; the grid style draws LED indicators only. There is no option to choose a font.
 
 ## Grid Style Details
 
@@ -120,16 +103,7 @@ Moving the selection is linear in all styles, including the grid, where it steps
 
 ## Panel Compatibility
 
-GPIO Control needs bound inputs for pin selection and toggling. Panels without input support cannot use this mode — use the read-only [GPIO](gpio.md) mode instead. On monochrome panels, the selection cursor and pin states are rendered using inverse video or underline rather than color highlights.
-
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Supported — requires input controls. Pin list with inverse-video cursor selection |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Supported — requires input controls. Static pin list, refreshes on navigation or toggle |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Supported — requires input controls. Grayscale cursor highlight with smooth navigation |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static pin list, refreshes on navigation or toggle |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Supported — requires input controls. Color-coded pin states with highlighted cursor |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static color pin list, refreshes on interaction |
+GPIO Control needs bound inputs for pin selection and toggling. Panels without input support cannot use this mode — use the read-only [GPIO](gpio.md) mode instead. The selected row is drawn as a filled highlight bar with contrasting text on every capability class. Output pins and input pins use different colors on color panels, and output pins carry an LED indicator where the style draws one. The view changes only when you move the cursor, toggle a pin, or a pin changes state.
 
 For a read-only view that works on all panels, see [GPIO](gpio.md).
 

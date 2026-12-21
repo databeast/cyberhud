@@ -31,8 +31,8 @@ import (
 //   - ModeValidator: an optional validation function that returns true when a
 //     mode ID is recognized. When non-nil, it is assigned via
 //     [RegionManager.SetModeValidator] for use during SetMode calls.
-//     This field remains exported because cmd/cyberhudd sets it directly
-//     when building PanelActivationConfig (see display_runtime.go and tests).
+//     The daemon (internal/cyberhudd/display_runtime.go) sets it when
+//     building PanelActivationConfig.
 //   - Events: a receive-only channel of hardware input events forwarded to the
 //     RenderLoop's input dispatcher on each tick.
 type PanelActivationConfig struct {

@@ -45,42 +45,6 @@ func TestSanitizeTarget(t *testing.T) {
 	}
 }
 
-func TestSignatureReflectsState(t *testing.T) {
-	systemd.ResetStateForTest()
-	systemd.SetProbesForTest(
-		func() string { return "multi-user.target" },
-		sequence([]string{"basic.target", "network.target"}),
-		func() bool { return false },
-		func() (int, int) { return 1, 5 },
-	)
-	s1 := systemd.Signature()
-	s2 := systemd.Signature()
-	if s1 == s2 {
-		t.Fatalf("Signature should change across loading transition, got %q", s1)
-	}
-}
-
-func TestSignatureIncludesPolicyFingerprint(t *testing.T) {
-	systemd.ResetStateForTest()
-	systemd.SetProbesForTest(
-		func() string { return "multi-user.target" },
-		func() string { return "basic.target" },
-		func() bool { return false },
-		func() (int, int) { return 2, 8 },
-	)
-
-	systemd.SetPolicy(systemd.Policy{ColorAccent: "amber"})
-	s1 := systemd.Signature()
-
-	systemd.SetPolicy(systemd.Policy{ColorAccent: "red"})
-	s2 := systemd.Signature()
-	systemd.SetPolicy(systemd.DefaultPolicy())
-
-	if s1 == s2 {
-		t.Fatalf("Signature should differ when the accent changes: %q vs %q", s1, s2)
-	}
-}
-
 // command runs the systemd console verb the way the console does.
 func command(t *testing.T, args ...string) string {
 	t.Helper()
@@ -333,20 +297,5 @@ func TestBuildViewIsDeterministic(t *testing.T) {
 	b := systemd.BuildView(hints)
 	if !reflect.DeepEqual(a.Text, b.Text) {
 		t.Fatal("two builds of the same state laid out differently")
-	}
-}
-
-func sequence(values []string) func() string {
-	idx := 0
-	return func() string {
-		if len(values) == 0 {
-			return ""
-		}
-		if idx >= len(values) {
-			return values[len(values)-1]
-		}
-		v := values[idx]
-		idx++
-		return v
 	}
 }

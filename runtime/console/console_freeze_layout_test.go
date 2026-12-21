@@ -159,7 +159,7 @@ func TestConsoleServer_FreezeAllSavesRegionModes(t *testing.T) {
 
 func TestConsoleServer_FreezeUsage(t *testing.T) {
 	sock := newFreezeLayoutServer(t, filepath.Join(t.TempDir(), "c.json"))
-	if lines := sendAndDrain(t, sock, "freeze layout extra"); len(lines) != 1 || lines[0] != "ERR usage: freeze [policy|layout|orientation|all]" {
+	if lines := sendAndDrain(t, sock, "freeze layout extra"); len(lines) != 1 || lines[0] != "ERR usage: freeze [policy|layout|orientation|bindings|all]" {
 		t.Errorf("got %q", lines)
 	}
 }

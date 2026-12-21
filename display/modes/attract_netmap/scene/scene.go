@@ -9,7 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// NetMap is a network of nodes with a route being traced hop by hop across it
+// Scene is the netmap scene, a network of nodes with a route being traced hop by hop across it
 // and packets crawling the links, ending on the target node going critical.
 var Scene = kit.Scene{
 	ID: "netmap",

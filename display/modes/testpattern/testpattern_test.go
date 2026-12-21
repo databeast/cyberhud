@@ -882,10 +882,9 @@ func TestProperty8_HintSummaryInsetFromCorners(t *testing.T) {
 	})
 }
 
-// TestProperty9_DeterministicOutputAndStaticFlag tests that for any valid TextHints,
-// calling BuildView twice with the same TextHints produces byte-identical image output,
-// the same RenderCacheKey string, and State.Static == true.
-func TestProperty9_DeterministicOutputAndStaticFlag(t *testing.T) {
+// TestProperty9_DeterministicOutput tests that for any valid TextHints,
+// calling BuildView twice with the same TextHints produces byte-identical image output.
+func TestProperty9_DeterministicOutput(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		hints := validTextHints(t)
 
@@ -895,36 +894,6 @@ func TestProperty9_DeterministicOutputAndStaticFlag(t *testing.T) {
 		// Images must be byte-identical.
 		if !bytes.Equal(view1.Image.Pix, view2.Image.Pix) {
 			t.Fatal("BuildView produced different image bytes for same hints")
-		}
-
-		// RenderCacheKey must be identical.
-		sig1 := RenderCacheKey(hints)
-		sig2 := RenderCacheKey(hints)
-		if sig1 != sig2 {
-			t.Fatalf("RenderCacheKey differs: %q vs %q", sig1, sig2)
-		}
-	})
-}
-
-// TestProperty10_DiscriminatingRenderCacheKey tests that for any two TextHints
-// differing in PixelWidth or PixelHeight, RenderCacheKey returns different
-// values. (The glyph metrics come from the catalog, which follows the size.)
-func TestProperty10_DiscriminatingRenderCacheKey(t *testing.T) {
-	rapid.Check(t, func(t *rapid.T) {
-		hints1 := validTextHints(t)
-
-		hints2 := hints1
-		if rapid.Bool().Draw(t, "modifyWidth") {
-			hints2.PixelWidth = hints1.PixelWidth + rapid.IntRange(1, 100).Draw(t, "delta")
-		} else {
-			hints2.PixelHeight = hints1.PixelHeight + rapid.IntRange(1, 100).Draw(t, "delta")
-		}
-
-		sig1 := RenderCacheKey(hints1)
-		sig2 := RenderCacheKey(hints2)
-		if sig1 == sig2 {
-			t.Fatalf("RenderCacheKey should differ for different hints:\n  hints1=%+v → %q\n  hints2=%+v → %q",
-				hints1, sig1, hints2, sig2)
 		}
 	})
 }

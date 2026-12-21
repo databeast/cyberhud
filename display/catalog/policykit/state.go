@@ -25,7 +25,7 @@ type Spec[P any] struct {
 	OnChange func(prev, next P)
 	// Validate, when set, rejects a console command whose result breaks a
 	// rule that spans keys; its text is the ERR reason. Set does not call it:
-	// Normalize must repair such a policy, because Set cannot fail (D20).
+	// Normalize must repair such a policy, because Set cannot fail.
 	Validate func(P) string
 	// PostApply, when set, adds lines to a successful command's response
 	// (fitness notes). p is the policy after the command.

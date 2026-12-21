@@ -234,8 +234,9 @@ func (d *SSD1681TriColor) packFrames(src draw.Image) (black []byte, red []byte) 
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
 			r, g, bl, _ := src.At(x, y).RGBA()
-			isRed := isRedPixel(r, g, bl)
-			isBlack := !isRed && driver.Luminance(r, g, bl) < driver.MonoThreshold
+			ink := driver.ClassifyTriColor(r, g, bl)
+			isRed := ink == driver.InkRed
+			isBlack := ink == driver.InkBlack
 
 			lx := x - b.Min.X
 			ly := y - b.Min.Y
@@ -330,13 +331,6 @@ func (d *SSD1681TriColor) data(buf []byte) error {
 		buf = buf[n:]
 	}
 	return nil
-}
-
-// isRedPixel reports whether the red channel clearly dominates green and blue,
-// matching the uc8179 tri-color convention. Inputs are 16-bit channel values as
-// returned by color.RGBA().
-func isRedPixel(r, g, b uint32) bool {
-	return r > 0x8000 && g < 0x4000 && b < 0x4000
 }
 
 // ssd1681RAMLayout normalises the configured dimensions to the controller's

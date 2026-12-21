@@ -9,40 +9,30 @@
 //     resolution-specific styles; style.ResolveStyle picks the one that fits
 //     each region. The snapshot carries the colors the policy resolves to, so
 //     styles never read the policy.
-//  2. LayoutBridge: each resolution style constructs a layout.NewLayoutBridge
-//     to compute the content area, border inset, and available pixel dimensions
-//     for consistent sprite placement across all panel geometries.
-//  3. Compositor: widgets.NewCompositor assembles LED indicators, text labels,
-//     and sparkline sprites into a unified sprite list, applying per-widget
-//     suppression rules based on panel capabilities.
-//  4. SuppressOnSlow: mono-slow styles configure the Compositor with
-//     widgets.SuppressOnSlow to exclude non-static-safe widgets (sparklines)
-//     from rendered output, preserving static-friendly display on e-paper.
-//  5. TierCatalog: tier catalog metrics (via hints.Catalog) provide layout
-//     dimensions (GlyphAdvance, RowHeight) for adaptive rendering, with the
-//     registry wrapper handling font resolution through tier declarations.
-//  6. PersistentWidgets: package-level LED and sparkline widget instances
-//     reconfigured each frame rather than reallocated, reducing GC pressure
-//     on memory-constrained hardware.
-//  7. FGColor: configurable foreground color theming via sharedcolor.ResolveAccent
-//     and sharedcolor.Dim, applied to HIGH/LOW pin state foreground colors
-//     across color and grayscale-fast display categories.
+//  2. Layout: each style takes its layout calculator from ctx.Layout to get the
+//     content area and available pixel dimensions for consistent sprite
+//     placement across all panel geometries.
+//  3. Compositor: widgets.NewCompositor assembles the LED indicator and text
+//     label sprites into one sprite list, applying per-widget suppression
+//     rules based on panel capabilities.
+//  4. SuppressOnSlow: on slow panels the compositor is configured with
+//     widgets.SuppressOnSlow, which drops the LED dots. The text label on each
+//     row already carries the full identity and state.
+//  5. Metrics: the label face's own metrics (face.Metrics()) are used to clip
+//     and place each row, so layout and drawing agree on one font.
+//  6. Colors: the policy's fgcolor accent and its dimmed form (sharedcolor.Dim)
+//     arrive in the snapshot and color the lit and unlit rows.
 //
-// Developers building new display modes can use this package alongside the
-// clock mode as a structural template for framework integration.
+// For the structure a new display mode should follow, see display/modes/systemd,
+// the canonical example.
 //
 // # User Experience
 //
-// Promise (what the mode delivers):
+// Promise (verbatim from the catalog registration in cmd.go):
 //
 //	Title:   "GPIO"
-//	Pitch:   "Your headless machine's GPIO, alive at a glance — every active bus
-//	          and driven pin, nothing dead, and the moment one changes you see it."
-//
-// Note: the catalog Summary in cmd.go still reads "GPIO pin state list on the
-// main display or compact GPIO counters on secondary displays." That predates
-// this redesign and should be updated to match the liveness framing; the drift
-// is a known follow-up, not the mode's actual behavior.
+//	Summary: "What the GPIO header is doing: driven and read pins with their
+//	          levels, and which buses are up."
 //
 // Class: informational
 //
@@ -82,7 +72,7 @@
 //     There is deliberately no animation, flash, or motion; the screen simply
 //     reflects current truth every refresh and the viewer's memory supplies the
 //     delta.
-//   - On slow panels the indicator dots are dropped (not static-safe); the text row
+//   - On slow panels the indicator dots are dropped; the text row
 //     carries the full identity+state, so this loses nothing.
 //   - Color-coding (accent for live/HIGH, dimmed for LOW) is policy- and
 //     capability-driven; a mono panel showing no color is expected.
@@ -96,6 +86,6 @@
 // Per-resolution notes:
 //   - Roomy panels: full rows (dot + "17 OUT HI" / "SPI0 up"), distributed down
 //     the panel.
-//   - Narrow/portrait and tiny panels: same per-function rows, truncated text
+//   - Narrow/portrait and tiny panels: same per-function rows, clipped text
 //     and fewer rows; identity is preserved, never replaced by a tally.
 package gpio

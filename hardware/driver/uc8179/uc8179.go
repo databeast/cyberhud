@@ -120,37 +120,11 @@ func (d *UC8179) TextHints() textlayout.TextHints {
 }
 
 // DrawImage converts pixels to B/W and red channel data for the tri-color panel.
-// Black/white is determined by luminance threshold. Red channel is extracted when
-// the red component dominates green and blue.
+// Pixels are classified by driver.ClassifyTriColor: bright non-warm pixels become
+// black ink on the white paper, warm pixels go to the red plane, and the dark
+// background stays paper.
 func (d *UC8179) DrawImage(src draw.Image) error {
-	w := d.cfg.Width
-	h := d.cfg.Height
-	lineBytes := (w + 7) / 8
-	bwBuf := make([]byte, lineBytes*h)
-	redBuf := make([]byte, lineBytes*h)
-
-	// Initialize B/W buffer to white (1=white, 0=black).
-	for i := range bwBuf {
-		bwBuf[i] = 0xFF
-	}
-
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			r, g, b, _ := src.At(x, y).RGBA()
-			idx := y*lineBytes + x/8
-			bit := uint(7 - (x % 8))
-
-			isRed := isRedPixel(r, g, b)
-			isBlack := !isRed && driver.Luminance(r, g, b) < driver.MonoThreshold
-
-			if isBlack {
-				bwBuf[idx] &^= 1 << bit // set black
-			}
-			if isRed {
-				redBuf[idx] |= 1 << bit // set red
-			}
-		}
-	}
+	bwBuf, redBuf := d.packFrames(src)
 
 	// Write B/W data.
 	if err := d.cmd(cmdDataStartTx1); err != nil {
@@ -173,6 +147,42 @@ func (d *UC8179) DrawImage(src draw.Image) error {
 		return err
 	}
 	return d.waitBusy()
+}
+
+// packFrames classifies the source image into the two 1-bpp planes the
+// controller takes. In the B/W plane (command 0x10) a set bit is white and a
+// cleared bit is black. In the red plane (command 0x13) a set bit is red. This
+// matches Waveshare's reference driver for UC8179 B/W/R panels.
+func (d *UC8179) packFrames(src draw.Image) (bwBuf []byte, redBuf []byte) {
+	w := d.cfg.Width
+	h := d.cfg.Height
+	lineBytes := (w + 7) / 8
+	bwBuf = make([]byte, lineBytes*h)
+	redBuf = make([]byte, lineBytes*h)
+
+	// Initialize B/W buffer to white (1=white, 0=black).
+	for i := range bwBuf {
+		bwBuf[i] = 0xFF
+	}
+
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			r, g, b, _ := src.At(x, y).RGBA()
+			idx := y*lineBytes + x/8
+			bit := uint(7 - (x % 8))
+
+			ink := driver.ClassifyTriColor(r, g, b)
+			isRed := ink == driver.InkRed
+
+			if ink == driver.InkBlack {
+				bwBuf[idx] &^= 1 << bit // set black
+			}
+			if isRed {
+				redBuf[idx] |= 1 << bit // set red
+			}
+		}
+	}
+	return bwBuf, redBuf
 }
 
 func (d *UC8179) init() error {
@@ -276,9 +286,4 @@ func (d *UC8179) data(buf []byte) error {
 		buf = buf[n:]
 	}
 	return nil
-}
-
-// isRedPixel returns true when the red channel significantly dominates.
-func isRedPixel(r, g, b uint32) bool {
-	return r > 0x8000 && g < 0x4000 && b < 0x4000
 }

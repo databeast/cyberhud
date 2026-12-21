@@ -878,7 +878,7 @@ func TestInitDisplayTargets_I2CPathVirtualScreens(t *testing.T) {
 	}
 }
 
-// Ensure the error format for bus failure matches requirement 5.4 (includes bus identifier and reason).
+// Ensure the error format for bus failure includes the bus identifier and the reason.
 func TestInitI2CDisplayTarget_BusOpenError_Format(t *testing.T) {
 	_, _, _, err := initI2CDisplayTarget("/dev/i2c-99", "is31fl3731", driver.DriverConfig{})
 	if err == nil {
@@ -1060,7 +1060,7 @@ func TestBuildPositions_FallbackNameForUnnamedVirtual(t *testing.T) {
 	}
 }
 
-// --- Integration tests for daemon wiring (task 6.3) ---
+// --- Integration tests for daemon wiring ---
 // These tests verify the ActivatePanel integration from the daemon's perspective,
 // including buildPositions feeding into ActivatePanel, default layout generation,
 // and noinput handling.
@@ -1203,7 +1203,7 @@ func TestDaemonWiring_SinglePanelNoLayout_Region0FullBounds(t *testing.T) {
 		t.Errorf("Region 0 mode=%q, want %q", r.CurrentMode(), "clock")
 	}
 
-	// Verify input focus is enabled (requirement 8.2).
+	// Verify input focus is enabled.
 	if !r.HasInputFocus() {
 		t.Error("Region 0 should have input focus when InputEnabled is true")
 	}
@@ -1289,7 +1289,7 @@ func TestDaemonWiring_NoInputFlag_NilEventsAndDisabled(t *testing.T) {
 	}
 }
 
-// --- Diagnostic log output tests (Task 4.4) ---
+// --- Diagnostic log output tests ---
 
 // captureLog redirects log output to a buffer for the duration of fn,
 // restoring the original log output afterwards.

@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-// tailReader manages the lifecycle of a background goroutine that tails a
+// TailReader manages the lifecycle of a background goroutine that tails a
 // configured data source (file, named pipe, or Unix domain socket) and pushes
-// ingested bytes into a lineBuffer. It uses context-based cancellation for
+// ingested bytes into a LineBuffer. It uses context-based cancellation for
 // clean shutdown.
 type TailReader struct {
 	mu     sync.Mutex

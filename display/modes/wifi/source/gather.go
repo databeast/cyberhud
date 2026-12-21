@@ -24,15 +24,10 @@ func (g *Gatherer) GatherWifiState() WifiData {
 
 	signalDBm, linkSpeedMbps, signalUnavailable := g.signalInfo(l)
 	freqGHz := float64(l.Frequency) / 1000.0
-	linkQuality := 0
-	if !signalUnavailable {
-		linkQuality = signalToQuality(signalDBm)
-	}
 	return WifiData{
 		SSID:              truncateSSID(string(l.SSID)),
 		SignalStrength:    clampSignal(signalDBm),
 		SignalUnavailable: signalUnavailable,
-		LinkQuality:       linkQuality,
 		IPAddress:         host.InterfaceIPv4(l.Interface),
 		Frequency:         freqGHz,
 		Channel:           frequencyToChannel(freqGHz),
@@ -42,20 +37,8 @@ func (g *Gatherer) GatherWifiState() WifiData {
 	}
 }
 
-// signalToQuality converts a dBm value to a link quality percentage (0–100)
-// using the same linear mapping as the old /proc/net/wireless approach:
-// -110 dBm → 0%, -40 dBm → 100%, linearly interpolated and clamped.
-func signalToQuality(dBm int) int {
-	if dBm <= -110 {
-		return 0
-	}
-	if dBm >= -40 {
-		return 100
-	}
-	return (dBm + 110) * 100 / 70
-}
-
-// truncateSSID ensures the SSID does not exceed 32 characters.
+// truncateSSID cuts the SSID to 32 bytes, the 802.11 limit. It cuts by byte, so
+// a longer multibyte name could end mid-rune.
 func truncateSSID(ssid string) string {
 	if len(ssid) > 32 {
 		return ssid[:32]

@@ -15,7 +15,7 @@ type stripSet struct {
 	strips      []*marquee.Strip // One per directive; nil for non-scrolling lines
 	panelWidth  int              // hints.PixelWidth when strips were created (for invalidation)
 	pixelHeight int              // hints.PixelHeight when strips were created
-	lastTickAt  time.Time        // Wall-clock time of last Tick invocation
+	lastTickAt  time.Time        // Frame instant (region clock) of the last tick
 }
 
 // ensureStrips creates or recreates Strip instances if needed.

@@ -35,7 +35,7 @@ const maxTickElapsed = 80 * time.Millisecond
 // It owns the previous frame's instant (lastTick) and the surface classification
 // from the previous pass (lastSurface); both are mode state, not layout. The
 // embedded PanelHints and RegionClock supply this instance's own Region hints
-// and animation clock, injected by Region.SetMode before Activate.
+// and animation clock, taken from the Env at construction.
 type instance struct {
 	displaymodes.PanelHints
 	displaymodes.RegionClock

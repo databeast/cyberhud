@@ -7,7 +7,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 )
 
-// computeOffsetY determines the vertical centering offset for ticker content.
+// ComputeOffsetY determines the vertical centering offset for ticker content.
 // Returns 0 when centering should not be applied:
 //   - Auto-scroll active and content overflows available rows
 //   - Horizontal direction with marquee strips active

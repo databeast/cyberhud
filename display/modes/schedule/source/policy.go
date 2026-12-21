@@ -28,8 +28,7 @@ type Policy struct {
 	Source       string        // http(s) URL or local path to an .ics file; empty disables fetching
 	Refresh      time.Duration // between calendar re-fetches, at least MinRefresh
 	TimeFormat   TimeFormat
-	ShowUpcoming bool   // Show the next upcoming event beneath the active one
-	Font         string // "auto" or a specific font ID
+	ShowUpcoming bool // Show the next upcoming event beneath the active one
 }
 
 const (
@@ -44,7 +43,6 @@ func DefaultPolicy() Policy {
 		Refresh:      DefaultRefresh,
 		TimeFormat:   Time24h,
 		ShowUpcoming: true,
-		Font:         "auto",
 	}
 }
 
@@ -89,6 +87,4 @@ var Keys = []policykit.Key[Policy]{
 		"Event time display format."),
 	policykit.Field("show_upcoming", policykit.Bool(), func(p *Policy) *bool { return &p.ShowUpcoming },
 		"Show the next upcoming event beneath the active one."),
-	policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
-		"Font selection (auto or a registered font ID)."),
 }

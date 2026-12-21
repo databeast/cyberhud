@@ -25,7 +25,9 @@ var (
 	GrayscaleFast16x8Style = matrixStyle(16, 8, style.GrayscaleFast)
 )
 
-// A matrix has room for only one glyph; show the latest printable character.
+// buildMatrix is the style of the LED matrices. A matrix has room for only one
+// glyph, so it shows the latest printable character of the output, or a single
+// status pixel while there is none.
 func buildMatrix(snap source.Snapshot, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
 	vd := style.ViewData{}
 	bridge := ctx.Layout(0)

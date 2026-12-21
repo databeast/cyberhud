@@ -18,7 +18,7 @@ import (
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 )
 
-// BuildColors returns a Colors slice with one entry per Items row.
+// BuildColors returns a Colors slice with one entry per text row.
 // Output-mode pins get ColorOutput, input-mode pins get ColorInput.
 // If pins is empty, returns a single-entry Colors slice for the placeholder.
 func BuildColors(pins []gpiomgr.PinState) []color.Color {
@@ -173,7 +173,7 @@ func BuildGridView(pins []gpiomgr.PinState, hints textlayout.TextHints, cursor i
 }
 
 // buildControlTextLabelSprites renders each pin row as a TextLabel sprite for list style.
-// Returns nil if any textlabel widget returns nil (triggering fallback to Items).
+// Returns nil if any textlabel widget returns nil (triggering fallback to text rows).
 // Returns an empty non-nil slice if there are no rows to render.
 // Uses the Compositor pattern for widget orchestration.
 func buildControlTextLabelSprites(pins []gpiomgr.PinState, items []string, bridge layout.LayoutCalculator, m layout.Metrics, face font.Face, colors []color.Color, maxRows int) []widgets.Sprite {

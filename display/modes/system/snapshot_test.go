@@ -15,7 +15,7 @@ func TestSnapshotsPNG(t *testing.T) {
 		Styles: snapshot.FromStyles(system.SystemRegistryEnumerate()),
 		Reset:  func() { system.SetPolicy(system.DefaultPolicy()) },
 		Prepare: func(s snapshot.StyleInfo) func() {
-			return func() { system.SetPolicy(system.Policy{Substyle: s.Substyle, Font: "auto"}) }
+			return func() { system.SetPolicy(system.Policy{Substyle: s.Substyle}) }
 		},
 	})
 }
@@ -25,7 +25,7 @@ func TestSnapshotsPNG(t *testing.T) {
 func TestSystemSubstylePins(t *testing.T) {
 	t.Cleanup(func() { system.SetPolicy(system.DefaultPolicy()) })
 	snapshot.AssertPins(t, snapshot.FromStyles(system.SystemRegistryEnumerate()), func(h textlayout.TextHints, sub string) string {
-		system.SetPolicy(system.Policy{Substyle: sub, Font: "auto"})
+		system.SetPolicy(system.Policy{Substyle: sub})
 		return system.BuildView(h, nil).StyleReport.Name
 	})
 }

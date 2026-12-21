@@ -19,7 +19,7 @@
       "fgcolor": "cyan",
       "seconds_bar": "horizontal",
       "show_daybar": true,
-      "show_border": true,
+      "border": true,
       "border_color": "auto"
     },
     "attract_matrix": {

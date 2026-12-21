@@ -32,7 +32,7 @@ On non-Linux hosts the mode reports no filesystems and renders a placeholder.
 
 Each style targets a specific panel form factor (resolution and display capability) and comes in three forms:
 
-- **`<capability>-<WxH>`** — the plain style, used when no sub-style is set. It shows the focus view on panels narrower than 96 or shorter than 48 pixels, and the bars view everywhere else.
+- **`<capability>-<WxH>`** — the plain style, used when no sub-style is set. Each resolution declares which view its plain style shows: the focus view on the smallest panels (the LED matrices, 128×32, 32×128, 64×128 and 80×160) and the bars view on the others.
 - **`<capability>-<WxH>-bars`** (`substyle=bars`) — the multi-mount view: each volume's name, usage percentage and usage bar, on one line per volume where the panel is wide enough and two lines per volume where it is not.
 - **`<capability>-<WxH>-focus`** (`substyle=focus`) — a single-volume view of the mount chosen with `focus_mount`: its read and write rates, each with a graph of the last minute, then its usage percentage and bar, and its free and total space.
 
@@ -1757,7 +1757,7 @@ cyberhudctl display storage
 This returns all key=value pairs reflecting the active configuration, for example:
 
 ```
-OK storage substyle= font=auto refresh_ms=5000 unit=auto show_all=false focus_mount=
+OK storage substyle= refresh_ms=5000 unit=auto show_all=false focus_mount=
 ```
 
 ## Capacity Units
@@ -1776,14 +1776,11 @@ Values below 10 of a given magnitude show one decimal place (`4.0G`); larger val
 
 The storage mode works on all panels regardless of input controls. It does not require buttons, joystick, or any specific resolution — the selected style adapts its rendering to fit the available display area. On monochrome and grayscale panels, usage is conveyed by bar fill level rather than color. On slow-refresh panels, the view is a static frame that updates at the configured refresh interval rather than animating.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — mountpoint, usage summary, and bar fill in white, periodic refresh |
-| MonoSlow | Slow-refresh monochrome (122×250, 128×296, 200×200, 240×240, 480×320, 800×480) | Fully supported — static usage frame, updates at configured refresh_ms interval |
-| GrayscaleFast | Fast-refresh grayscale (128×128, 160×128, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale usage rendering with fill-level bars |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 128×296, 200×200, 240×240, 400×300, 800×480) | Fully supported — static grayscale usage frame, updates at refresh interval |
-| ColorFast | Fast-refresh color TFT (128×128, 135×240, 160×128, 240×240, 240×320, 320×240, 480×320, 800×480) | Fully supported — green→amber→red usage heat ramp with colored bars |
-| ColorSlow | Slow-refresh color (122×250, 128×296, 200×200, 240×240, 400×300, 800×480) | Fully supported — static color usage frame, updates at refresh interval |
+| Capability | Behavior |
+|---|---|
+| Mono and grayscale | Name, percentage and bar in the native foreground; the bar's fill carries the magnitude. |
+| Color | Plain below 85% full, amber from 85%, ramping to red at 95%. |
+| Slow | The same layouts; the view changes at the `refresh_ms` interval when usage changes. |
 
 ## Actions
 

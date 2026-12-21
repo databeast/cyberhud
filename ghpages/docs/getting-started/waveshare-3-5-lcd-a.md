@@ -56,7 +56,7 @@ sudo journalctl -u cyberhudd.service -n 50
 | Display is white/blank but backlight is on | DC or RST pin not accessible, or wrong panel name | Verify GPIO24 and GPIO25 are not claimed by another overlay; check panel name spelling |
 | Colors appear inverted (BGR vs RGB) | MADCTL mismatch for your board revision | Override MADCTL in JSON config to adjust color order bit |
 | Image is rotated or mirrored | Orientation differs across board revisions | Override MADCTL in JSON config to flip the row/column exchange and mirror bits |
-| Image is offset or clipped at edges | X/Y offset mismatch for your panel batch | Override `xOffset` and `yOffset` in JSON config |
+| Image is offset or clipped at edges | X/Y offset mismatch for your panel batch | Override `display.x_offset` and `display.y_offset` in JSON config |
 
 ## Related Pages
 

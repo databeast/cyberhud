@@ -225,12 +225,9 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 
 	// Build the frame.
 	//
-	// This used to be followed by a conditional second BuildView call, guarded on
-	// the renderer's own row budget differing from the item count, with the stated
-	// intent of "re-requesting with the correct maxVisible". It was vestigial: the
-	// ModeInstance.BuildView signature takes no arguments, so the mode has no way to
-	// observe a row budget and the second call could only return the same view as
-	// the first. The row budget now travels the other way, from the style to the
+	// BuildView is called once per frame. It takes no arguments, so a mode cannot
+	// observe a renderer row budget and a second call could only return the same
+	// view. The row budget travels the other way, from the style to the
 	// renderer, as ViewData.VisibleCount.
 	v := inst.BuildView()
 
@@ -250,12 +247,11 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 
 	// Establish the baseline face before drawing, then let per-row IDs override it.
 	//
-	// This pairs with region.applyBaselineGlyphMetrics, which reports the same
-	// catalog entry's metrics as hints.GlyphAdvance/RowHeight. A mode that measures
-	// with those hints and emits no per-row font IDs must be drawn with the face
-	// those metrics describe, or it measures with one font and is drawn with another.
-	// Without this the surface would keep font.Default() (spleen-5x8) regardless of
-	// what the region advertised.
+	// The baseline face is the catalog's normal tier (TextHints.Baseline). A mode
+	// that measures with the baseline metrics and emits no per-row font IDs must be
+	// drawn with the face those metrics describe, or it measures with one font and
+	// is drawn with another. Without this the surface would keep font.Default()
+	// (spleen-5x8) regardless of what the catalog selected.
 	rr.setBaselineFont(surf, r.TextHints())
 
 	if len(rv.FontIDs) > 0 {
@@ -265,12 +261,11 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 	// Construct a LayoutCalculator for content positioning from the Region's
 	// TextHints, using the same padding the style laid out against.
 	//
-	// The padding must match. This previously hardcoded PaddingPct: 0 while styles
-	// obtain their calculator from StyleContext.Layout(pct) with a padding of their
-	// choosing. Any style passing a non-zero padding centred its rows against a
-	// narrower content width than the renderer then drew into, so its text sat off
-	// centre by the inset. Clock happens to pass 0, which is why the disagreement
-	// went unnoticed; TextBlock.PaddingPct now carries the value so it cannot.
+	// The padding must match. Styles obtain their calculator from
+	// StyleContext.Layout(pct) with a padding of their choosing. A renderer
+	// bridge with a different padding would draw into a different content width
+	// than the style centred its rows against, so the text would sit off centre
+	// by the inset. TextBlock.PaddingPct carries the style's value here.
 	bridge := layout.NewLayoutBridge(r.TextHints(), layout.BridgeConfig{
 		PaddingPct: rv.PaddingPct,
 	})
@@ -285,10 +280,10 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 	// Compositing depth. The text/cell plane is the fixed datum, drawn at depth 0.
 	// Sprites are drawn in ascending Z order around it: anything with Z < 0 sinks
 	// beneath the text (a full-panel gradient or backdrop), everything else (the
-	// default Z: 0 included) draws on top of it. Splitting the sprite list here —
-	// rather than the former unconditional "text, then all sprites" — is what lets
-	// a style put a backdrop behind text with a single Z: -1, instead of silently
-	// burying the text under an opaque full-panel sprite.
+	// default Z: 0 included) draws on top of it. Splitting the sprite list here,
+	// instead of drawing the text and then every sprite, is what lets a style put
+	// a backdrop behind text with a single Z: -1 rather than silently burying the
+	// text under an opaque full-panel sprite.
 	below, above := splitSpritesByDepth(v.Sprites)
 
 	// Below-text sprites first, so the text plane lands on top of them.
@@ -308,7 +303,7 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 
 	// Sprites are positioned in absolute panel coordinates by the style, not relative
 	// to the text content area. That is deliberate — sprite placement is intentionally
-	// freeform, and widgets frequently want to sit outside the text insets (the clock's
+	// freeform, and widgets frequently want to sit outside the text insets (the framework's
 	// border frame hugs the panel edge). Do not route Sprite bounds through the
 	// LayoutCalculator.
 	//
@@ -328,7 +323,7 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 // long for the region), the smallest face is chosen so that truncation clips
 // as few characters as possible.
 //
-// No-op when any row names its font, when v.Items is empty, when the catalog
+// No-op when any row names its font, when v has no rows, when the catalog
 // has no pixel width, or when contentWidth is zero or negative.
 func resolveTextFitFonts(v *rowView, catalog tiercatalog.Catalog, contentWidth int) {
 	if len(v.FontIDs) > 0 {
@@ -379,20 +374,6 @@ func resolveTextFitFonts(v *rowView, catalog tiercatalog.Catalog, contentWidth i
 	v.FontIDs = fontIDs
 }
 
-// tierFallbackLogged deduplicates font-fallback warnings. Without this, a
-// misconfigured tier would emit one log line per row per frame, which on a fast
-// panel is tens of thousands of lines a minute and would bury everything else.
-var tierFallbackLogged sync.Map
-
-func logTierFallbackOnce(reason string) {
-	if reason == "" {
-		return
-	}
-	if _, seen := tierFallbackLogged.LoadOrStore(reason, struct{}{}); !seen {
-		log.Printf("region-renderer: %s", reason)
-	}
-}
-
 // setBaselineFont points the surface at the face whose metrics the region advertises
 // as its baseline glyph metrics.
 //
@@ -408,22 +389,14 @@ func (rr *RegionRenderer) setBaselineFont(surf *surface.Surface, hints textlayou
 	}
 }
 
-// setFont switches the surface to the given font ID, reporting a failure once.
-//
-// Surface.SetFontID returns whether the ID was registered, and every call site
-// used to discard it with `_ =`. A silent failure leaves the previous face in
-// place, so the row is measured with metrics from one font and drawn with another
-// — which is exactly the mis-positioning that made this system's text land in the
-// wrong place, arriving with no diagnostic at all. Font IDs now originate from the
-// region's catalog so they should always resolve; this reports it if that
-// assumption ever stops holding.
+// setFont switches the surface to the given font ID. An unregistered ID falls
+// back to the default face, and Surface.SetFontID logs it once. Font IDs
+// originate from the region's catalog so they should always resolve.
 func (rr *RegionRenderer) setFont(surf *surface.Surface, id string) {
 	if id == "" {
 		return
 	}
-	if !surf.SetFontID(id) {
-		logTierFallbackOnce("font ID " + id + " is not registered; surface kept its previous face")
-	}
+	surf.SetFontID(id)
 }
 
 // --- layout helpers ---
@@ -433,8 +406,8 @@ func (rr *RegionRenderer) setFont(surf *surface.Surface, id string) {
 //
 // Callers should prefer the style's own per-row heights via staticRowHeight. This
 // is order-dependent by nature: the "current" face is whichever row was drawn last,
-// including the last row of the previous frame. It survives only for views that
-// predate the layout contract and supply no RowHeights.
+// including the last row of the previous frame. It is used only for views that
+// supply no RowHeights.
 func (rr *RegionRenderer) rowHeight(surf *surface.Surface) int {
 	if rh := surf.FontMetrics().RowHeight; rh > 0 {
 		return rh
@@ -464,12 +437,10 @@ func (rr *RegionRenderer) maxVisible(surf *surface.Surface) int {
 // behaviour differs: rows are windowed from TopRow and the row at Cursor is drawn
 // highlighted.
 //
-// Until this was unified, renderItems ignored LineOffsets, RowHeights, Spacing,
-// VisibleCount and OffsetY entirely and positioned every row with one global row
-// height. That was not merely latent: the wifi 240x240 and usb styles emit
-// Static:false together with mixed tiers, their own computed offsets and their own
-// visible count, so every one of those values was being discarded and those views
-// rendered left-aligned with overlapping or gapped rows.
+// Those values matter for list views too: a style may mix tiers and supply its
+// own per-row offsets and visible count. Positioning every row with one global
+// row height would render such a view left-aligned with overlapping or gapped
+// rows.
 //
 // OffsetY is treated as it is in the static path: the block's top, measured from
 // the content origin. For a list that scrolls, a style will normally leave it zero.
@@ -634,8 +605,8 @@ func (rr *RegionRenderer) staticRowHeight(v rowView, i int, m font.Metrics) int 
 // 480x800 view, for instance, the rows are 66, 34 and 34 pixels tall.
 //
 // The fallback also measures against whatever face the surface currently holds,
-// which is the previous frame's last row, making it order-dependent. It is retained
-// only for views that predate VisibleCount and still emit zero.
+// which is the previous frame's last row, making it order-dependent. It applies
+// only to a view that emits a zero VisibleCount.
 func (rr *RegionRenderer) staticVisibleCount(surf *surface.Surface, v rowView) int {
 	if v.VisibleCount > 0 {
 		return v.VisibleCount
@@ -650,7 +621,7 @@ func (rr *RegionRenderer) staticVisibleCount(surf *surface.Surface, v rowView) i
 //
 // The returned slices are copies; the input is not mutated. The common case —
 // every sprite at the default Z: 0 — yields an empty below slice and an above
-// slice in the original order, so no existing style changes output.
+// slice in the original order.
 func splitSpritesByDepth(sprites []widgets.Sprite) (below, above []widgets.Sprite) {
 	for _, sp := range sprites {
 		if sp.Z < 0 {
@@ -686,7 +657,8 @@ func textOnBg(bg color.Color, capability panelcap.Capability) color.Color {
 		return colText
 	}
 	r, g, b, _ := bg.RGBA()
-	// Weighted-luma threshold must match the SH1106 driver's luminanceOn().
+	// Weighted-luma threshold must match driver.MonoThreshold, which the 1-bit
+	// drivers use.
 	luma := (299*r + 587*g + 114*b) / 1000
 	if luma > 0x3000 {
 		return colBlack // dark pixels readable on bright/white background

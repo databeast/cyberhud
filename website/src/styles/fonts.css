@@ -10,14 +10,14 @@
      Inter 400: ~23KB
      Inter 500: ~24KB
      Inter 700: ~24KB
-     Total: ~113KB — well within the 2MB performance budget (Req 7.4)
+     Total: ~113KB — well within the 2MB performance budget
 
    These fonts are referenced in tokens.css:
      --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
      --font-body: 'Inter', system-ui, sans-serif;
    ========================================================================== */
 
-/* JetBrains Mono — headings and code (Req 5.3: monospace/terminal-style fonts) */
+/* JetBrains Mono — headings and code (monospace, terminal-style) */
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/700.css';
 

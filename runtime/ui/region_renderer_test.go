@@ -39,7 +39,7 @@ func testBridge(bounds image.Rectangle) layout.LayoutCalculator {
 	return layout.NewLayoutBridge(hints, layout.BridgeConfig{})
 }
 
-// --- Tests: Sprite Rendering (Requirement 1.5) ---
+// --- Tests: Sprite Rendering ---
 
 func TestRegionRenderer_SpriteAtPosition(t *testing.T) {
 	// Test sprite rendering at a declared position (no Bounds).
@@ -139,7 +139,7 @@ func TestRegionRenderer_SpriteNilImageSkipped(t *testing.T) {
 	}
 }
 
-// --- Tests: Monochrome Inversion (Requirement 1.4) ---
+// --- Tests: Monochrome Inversion ---
 
 // monoCap is a 1-bit panel's capability; colorCap is a colour panel's.
 const (
@@ -212,7 +212,7 @@ func TestRegionRenderer_MonochromeInversion_ThresholdBoundary(t *testing.T) {
 	}
 }
 
-// --- Tests: Fallback View for Unknown Mode (Requirement 1.6) ---
+// --- Tests: Fallback View for Unknown Mode ---
 
 func TestRegionRenderer_FallbackView_UnknownMode(t *testing.T) {
 	// When no ModeInstance is active, RegionRenderer skips the region
@@ -256,7 +256,7 @@ func TestRegionRenderer_NilSurface_NoError(t *testing.T) {
 	}
 }
 
-// --- Tests: Sprite Rendering Clipping (Requirement 1.5) ---
+// --- Tests: Sprite Rendering Clipping ---
 
 func TestRegionRenderer_SpriteOutOfBounds_Clipped(t *testing.T) {
 	// A sprite partially outside the surface bounds should be clipped.
@@ -294,7 +294,7 @@ func TestRegionRenderer_SpriteOutOfBounds_Clipped(t *testing.T) {
 	}
 }
 
-// --- Tests: Reserved sprite depths (Requirement 11.5) ---
+// --- Tests: Reserved sprite depths ---
 
 // reservedSpritesInstance is a mode whose view carries one sprite at each
 // depth the framework reserves for its decorations, plus the decorations.
@@ -396,7 +396,7 @@ func TestRegionRenderer_ReservedDepthSpritesDroppedAndLoggedOnce(t *testing.T) {
 	}
 }
 
-// --- Tests: No Mode-Name Literals in Renderer (Requirement 3.2) ---
+// --- Tests: No Mode-Name Literals in Renderer ---
 
 func TestRendererNoModeNameLiterals(t *testing.T) {
 	content, err := os.ReadFile("region_renderer.go")
@@ -424,7 +424,7 @@ func TestRendererNoModeNameLiterals(t *testing.T) {
 		// Check for quoted string literals like "stemma" or "gpio".
 		literal := `"` + name + `"`
 		if strings.Contains(stripped, literal) {
-			t.Errorf("region_renderer.go contains mode-name literal %s — renderer must be mode-identity-free (Requirement 3.2)", literal)
+			t.Errorf("region_renderer.go contains mode-name literal %s — renderer must be mode-identity-free", literal)
 		}
 	}
 }

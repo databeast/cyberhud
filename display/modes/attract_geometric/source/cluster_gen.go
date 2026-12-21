@@ -141,7 +141,7 @@ func generateCluster(rng *rand.Rand, cxPct, cyPct, spawn float64) ClusterConfig 
 	}
 }
 
-// initializeClusters generates grid-distributed clusters for the given panel.
+// InitializeClusters generates grid-distributed clusters for the given panel.
 func InitializeClusters(w, h int, baseCount int, rng *rand.Rand) []ClusterConfig {
 	clusterCount := baseCount
 	if clusterCount < 5 {

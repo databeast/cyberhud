@@ -16,7 +16,7 @@ import (
 // status icons, counts); the style then only places it. getIcon resolves icon
 // names to images (typically icons.Get). The warnings parameter carries
 // hardware pin notices; when non-empty the first warning is prepended to the
-// Items with a "WARN: " prefix.
+// rows with a "WARN: " prefix.
 //
 // Dispatch is performed through the stemmaRegistry: lookup the active style
 // by name, fall back to fitness if unregistered, and invoke Build.

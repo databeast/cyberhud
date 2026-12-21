@@ -6,14 +6,14 @@ package styles
 // LED, a port/baud header, a connection-state line, and the ANSI-colored output
 // lines. There is exactly one look; it adapts to the panel rather than splitting
 // into separate named styles. Every per-resolution style is a thin `def`
-// declaration (name + surface requirements + a Params flag) generated in
-// generate.go from the constructors in constructors.go; the look itself lives in
-// the shared engine in engine.go.
+// declaration (name + surface requirements + a Params flag) built by the
+// per-capability constructors in decl.go; the look itself lives in the shared
+// engine in engine.go.
 //
 // The Params flag selects which engine variant renders:
 //   - Fast  → the live instrument panel (animated LED, throughput sparkline) for
 //     OLED/TFT/LED-matrix panels.
-//   - zero  → the e-paper-safe panel (static, no animated widgets) for slow
+//   - zero  → the static panel (no animated widgets) for slow
 //     refresh displays.
 //   - Color → the Fast variant with the accent palette engaged.
 //
@@ -30,7 +30,7 @@ import (
 // Params holds the hand-tweakable knobs for a single serial style.
 type Params struct {
 	// Fast selects the live instrument panel (animated LED + throughput
-	// sparkline). Zero value selects the e-paper-safe static panel.
+	// sparkline). Zero value selects the static slow-panel layout.
 	Fast bool
 
 	// Color engages the accent palette on the Fast panel.

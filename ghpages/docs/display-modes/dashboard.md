@@ -18,7 +18,7 @@ cyberhudctl display set 0 dashboard
 
 ## How It Works
 
-The dashboard mode queries live system state and renders a multi-row text summary showing hostname, uptime, primary IP address, Wi-Fi SSID, and the CyberHUD build version — all arranged as left-aligned text rows stacked vertically. The display redraws every 1 second (the default render-loop tick) and only flushes to the panel when the underlying data changes, as detected by a composite cache key of all displayed fields.
+The dashboard mode queries live system state and renders a glanceable summary showing hostname, uptime, primary IP address, Wi-Fi SSID, the CyberHUD build version and an overall health verdict, laid out for the panel size. On panels too small for everything, identity and health are kept and the lower rows (version, then Wi-Fi) are dropped first. The display redraws every 1 second (the default render-loop tick) and the panel is only updated when the rendered frame changes. The dashboard does not show the panel name.
 
 Data is sourced from OS APIs at each render cycle: the hostname from the kernel, uptime from `/proc/uptime` (Linux) or equivalent, the first non-loopback IPv4 address from the network interface list, and the connected Wi-Fi SSID from wireless subsystem queries. When a data source is unavailable the mode substitutes placeholder text — "(no network)" for IP, "(no wifi)" for SSID, and "dev" for version — ensuring the layout always has content to display.
 
@@ -67,14 +67,7 @@ cyberhudctl display dashboard color_accent=green
 
 The dashboard is the default mode for panels without input controls. It works on all panel resolutions — no input pins are required. On narrow panels (pixel width below 128), the compact style is automatically selected to ensure content fits without truncation. Color information is discarded on monochrome panels, rendering all dashboard widgets in the native foreground color.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Fully supported — compact text layout with periodic refresh, white-on-black rendering |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Fully supported — static dashboard frame, updates only on data change to minimize redraws |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — grayscale widget rendering with periodic refresh |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static grayscale layout, updates on data change |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Fully supported — full color widgets with status-mapped colors and periodic refresh |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Fully supported — static color layout, updates on data change |
+Color panels tint the health verdict and the uptime by status and use the `color_accent` color. Mono and grayscale panels draw white, and the verdict is carried by its wording or glyph. Slow panels change only when the data does.
 
 ## Related Pages
 

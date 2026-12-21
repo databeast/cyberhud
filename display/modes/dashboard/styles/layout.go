@@ -14,9 +14,8 @@ func compactLandscapeLayout(data source.View, ctx style.StyleContext) (view styl
 
 	white := color.RGBA{255, 255, 255, 255}
 
-	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
-	// fields in order (IP, WiFi, Version, ActivePanelName). Omit from the
-	// bottom until rows fit.
+	// Hostname and uptime first, then IP, WiFi and version in that order; rows
+	// that do not fit are omitted from the bottom.
 	allItems := []string{
 		data.Hostname,
 		data.Uptime,
@@ -41,7 +40,7 @@ func compactLandscapeLayout(data source.View, ctx style.StyleContext) (view styl
 		tiers[i] = tiercatalog.TierNormal
 	}
 
-	// Truncate text per row.
+	// Clip each row to the width.
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range allItems {
@@ -63,9 +62,8 @@ func compactPorttraitLayout(data source.View, ctx style.StyleContext) (view styl
 	layout := ctx.Layout(0)
 	white := color.RGBA{255, 255, 255, 255}
 
-	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
-	// fields in order (IP, WiFi, Version, ActivePanelName). Omit from the
-	// bottom until rows fit.
+	// Hostname and uptime first, then IP, WiFi and version in that order; rows
+	// that do not fit are omitted from the bottom.
 	allItems := []string{
 		data.Hostname,
 		data.Uptime,
@@ -90,7 +88,7 @@ func compactPorttraitLayout(data source.View, ctx style.StyleContext) (view styl
 		tiers[i] = tiercatalog.TierNormal
 	}
 
-	// Truncate text per row.
+	// Clip each row to the width.
 	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
 	if maxChars > 0 {
 		for i, item := range allItems {
@@ -108,13 +106,11 @@ func compactPorttraitLayout(data source.View, ctx style.StyleContext) (view styl
 	return view
 }
 
-// The four skeleton builders below are the Build implementations the core.go
-// switch dispatches to per capability. They are thin wrappers over buildAdaptive
-// (see adaptive.go): mono and grayscale render without explicit colors; color
-// and color-fast colorize the health row by severity. The size- and
-// priority-aware layout logic lives in buildAdaptive so all six capability
-// classes share one real layout instead of four near-identical copies that each
-// emitted the struct's five fields in declaration order.
+// The four builders below are what the core.go switch dispatches to per
+// capability. They are thin wrappers over buildAdaptive (see adaptive.go): mono
+// and grayscale render without explicit colors; color and color-fast colorize
+// the health row by severity. The size- and priority-aware layout logic lives
+// in buildAdaptive, shared by all six capability classes.
 
 func buildMonoSkeleton(data source.DashboardContent, ctx style.StyleContext) style.ViewData {
 	return buildAdaptive(data, ctx, false)

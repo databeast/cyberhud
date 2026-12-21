@@ -6,42 +6,25 @@ import font "github.com/databeast/cyberhud/display/surface/fonts"
 //
 // # Why this file exists
 //
-// Before these accessors, every style that wanted tier-based metrics wrote this:
-//
-//	entry, ok := catalog.Get(tier)
-//	if !ok {
-//	    entry = tiercatalog.Entry{
-//	        GlyphAdvance: hints.GlyphAdvance,
-//	        RowHeight:    hints.RowHeight,
-//	    }
-//	}
-//
-// That block was duplicated in clock (twice), serial, zmq and pager. It has two
-// serious problems:
-//
-//  1. The fallback substitutes textlayout.GlyphAdvance / textlayout.RowHeight
-//     (6 and 10), which correspond to NO registered font. The style then performs
-//     all of its centering and row-fitting arithmetic against metrics that the
-//     renderer will never draw with, so text lands in the wrong place. This is
-//     precisely the failure that made 32px-dimension panels render a few pixels
-//     of text jammed into a corner: the catalog build failed, every Get returned
-//     false, and every style silently laid out for a font that does not exist.
-//
-//  2. It is opt-in boilerplate. A style author who forgets it gets a zero Entry
-//     (GlyphAdvance 0, RowHeight 0) and divides or positions by zero.
+// [Catalog.Get] returns (Entry, bool). A style that answers a missing tier by
+// substituting hand-picked metrics performs all of its centering and
+// row-fitting arithmetic against a font the renderer never draws with, so text
+// lands in the wrong place. A failed catalog build (a very small region, say)
+// makes every Get return false, so such a style would lay out for a font that
+// does not exist. Handling the missing tier is also opt-in boilerplate: a style
+// author who forgets it gets a zero Entry (GlyphAdvance 0, RowHeight 0) and
+// divides or positions by zero.
 //
 // [Catalog.Entry] removes both problems by guaranteeing a usable Entry for any
 // tier, on any catalog, including the zero Catalog. Every fallback level resolves
 // to a REAL registered font, so a style's arithmetic always matches what the
 // renderer can actually draw.
 //
-// # Migration note for future agents
+// # Get versus Entry
 //
-// [Catalog.Get] is retained unchanged. Its (Entry, bool) signature is asserted by
-// a large body of tests in this package that encode the "tier absent" contract,
-// and callers outside the display pipeline may still want to distinguish
-// "populated" from "substituted". Prefer [Catalog.Entry] in styles and renderers;
-// use Get only when the absence itself is meaningful.
+// Prefer [Catalog.Entry] in styles and renderers. [Catalog.Get] has the
+// (Entry, bool) signature that lets a caller distinguish "populated" from
+// "substituted"; use it only when the absence of a tier is itself meaningful.
 
 // Entry returns the metrics for tier, always yielding a usable value.
 //
@@ -62,8 +45,8 @@ import font "github.com/databeast/cyberhud/display/surface/fonts"
 //     Returned solely so callers never divide by zero.
 //
 // The returned Entry's FontID identifies the face whose metrics it carries.
-// Renderers should draw with exactly that face; see resolveTierFonts in
-// runtime/ui. Any divergence between the face used for layout and the face used
+// Renderers should draw with exactly that face; see rowsOf in
+// runtime/ui/rows.go. Any divergence between the face used for layout and the face used
 // for drawing reintroduces the mis-positioning class of bug described above.
 func (c Catalog) Entry(tier Tier) Entry {
 	if e, ok := c.entries[tier]; ok && e.usable() {

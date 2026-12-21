@@ -35,16 +35,15 @@
 //     display/surface/texteffect (decrypt, fade, progress). The result is
 //     written into Snapshot.Frame: final strings, fades and sweep progress.
 //   - render.go and instance.go own the mode lifecycle: poll, animate,
-//     resolve the style, build, and fingerprint the visible frame for the
-//     render cache key. The instance embeds displaymodes.RegionClock, so it
+//     resolve the style and build. The instance embeds displaymodes.RegionClock, so it
 //     never reads the wall clock, and registers a 33ms tick rate.
 //   - styles/ owns placement only. A style receives a fully resolved frame
 //     and decides where things go and how big they are. It never reads a
 //     clock and never decides what the data means.
-//   - cmd.go, policy.go and instance.go wire the policy into the catalog, the
-//     console command (cmdutil.CmdHandler), and policy persistence (a
-//     registered snapshotter), so `display systemd key=value` works and is
-//     saved by `freeze policy`.
+//   - policy.go and instance.go declare the policy with policykit, which builds
+//     the console command and policy persistence, and register the catalog
+//     entry, so `display systemd key=value` works and is saved by
+//     `freeze policy`.
 //
 // # Styles: one engine, one def and one function per panel
 //
@@ -61,8 +60,9 @@
 // can be changed alone in three ways: tune its Params (Form, MaxTier,
 // NoChrome, Decor), add its own calls after the engine, or
 // ignore the engine and lay itself out from scratch. styles/core.go defines
-// Params and the def type. registry.go registers every def, and styles.go checks every registered
-// name against the <capability>-<W>x<H> pattern at startup.
+// Params and the def type. registry.go (in the mode package) registers every
+// def, and display/style/registry_audit.go checks every registered name
+// against the <capability>-<speed>-<W>x<H> pattern at startup.
 //
 // # Shared building blocks
 //
@@ -71,9 +71,10 @@
 //
 //   - display/surface/texteffect: Decrypt, Typewriter, Fade with an
 //     ordered-dither Dissolve for 1-bit panels and a Blend otherwise, and
-//     Progress helpers. Row text carries fades through ViewData.Fades.
+//     Progress helpers. A row carries its fade in Row.Fade.
 //   - display/wallpaper: the moving floor beneath the ladder is the
-//     framework's wallpaper (grid-shimmer, the mode's default), built on
+//     framework's wallpaper (grid-shimmer, the mode's default; plain grid on mono
+//     panels, none on panels under 48 pixels), built on
 //     display/widgets/backdrop.
 //   - display/widgets/greeble: Brackets and Pips.
 //   - display/widgets/sweep: Scanline, a one-shot pass over an area.
@@ -83,7 +84,7 @@
 //
 // Panel capability decides behavior, never the style name alone:
 //
-//   - Fast panels animate; slow (e-paper) panels get the settled frame: no
+//   - Fast panels animate; slow panels get the settled frame: no
 //     scramble, no fades, no ticking counter, a still wallpaper.
 //   - 1-bit panels draw everything white, because an accent color may land
 //     either side of the on threshold. State is carried by the markers
@@ -112,8 +113,8 @@
 //
 // Promise (verbatim from catalog registration in instance.go):
 //
-//	Name:        "Systemd Boot"
-//	Description: "Boot progress and target transition diagnostics."
+//	Title:   "Systemd Boot"
+//	Summary: "Boot progress and target transition diagnostics."
 //
 // Class: informational, with decorative flourish. The ladder and footer are
 // information and must be readable; the backdrop, brackets and sweeps are
@@ -137,7 +138,7 @@
 //   - Labels briefly show scrambled ASCII while they resolve.
 //   - Small panels use short labels (fs, init, basic, net, multi) or a focus
 //     form with pips; tiny LED panels show pips only.
-//   - E-paper panels show a still frame with no counter during boot.
+//   - Slow panels show a still frame with no counter during boot.
 //
 // Not verifiable from a single still frame:
 //   - The entrance fade and decrypt, the active-stage blink, the scanline

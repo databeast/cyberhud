@@ -12,12 +12,12 @@ If your display doesn't initialize or shows nothing:
     ls /dev/spidev*
     ```
 
-    If no devices appear, enable SPI via `raspi-config` or by adding `dtparam=spi=on` to `/boot/config.txt`.
+    If no devices appear, enable SPI via `raspi-config` or by adding `dtparam=spi=on` to `/boot/firmware/config.txt` (`/boot/config.txt` on older releases).
 
-2. Confirm you're using the correct panel name:
+2. Confirm you're using the correct panel name. The daemon prints the names it supports:
 
     ```sh
-    cyberhudctl display modes
+    cyberhudd -list-panels
     ```
 
 3. Check the daemon logs for initialization errors:

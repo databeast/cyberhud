@@ -92,7 +92,7 @@ type ScreenPlan struct {
 // PlanRegions computes, once, the startup mode plan for every screen of a
 // panel: the modes the panel does not exclude, the default the standard
 // policy picks for them, and the boot policy's override (nil for none),
-// which is put first and made the default (Req 27.1 to 27.3). It is exported
+// which is put first and made the default. It is exported
 // for the panel baseline.
 func PlanRegions(def panels.Definition, input bool, boot catalog.BootPolicy) []ScreenPlan {
 	type screen struct {

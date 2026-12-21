@@ -21,8 +21,8 @@
 //
 // Promise (verbatim from the catalog registration in policy.go):
 //
-//	Name:        "Pop Squares"
-//	Description: "A calm grid of color cells that gently pulse and fade — a supercomputer idling."
+//	Title:   "Pop Squares"
+//	Summary: "A calm grid of color cells that gently pulse and fade — a supercomputer idling."
 //
 // Class: attract/decorative
 //

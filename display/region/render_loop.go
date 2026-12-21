@@ -82,8 +82,9 @@ func WithTickRateResolver(resolver TickRateResolver) RenderLoopOption {
 }
 
 // RenderLoop coordinates per-frame rendering across all Regions and flushing
-// to Physical Screens. It runs at a fixed tick interval (default 1000ms).
-// When a TickRateResolver is configured, it uses per-region deadline scheduling.
+// to Physical Screens. Without a TickRateResolver it renders every region on one
+// global 1000ms tick. When a TickRateResolver is configured, it uses
+// per-region deadline scheduling.
 type RenderLoop struct {
 	rm               *RegionManager
 	fp               *FlushPath
@@ -165,8 +166,8 @@ func (rl *RenderLoop) applyPending() (bool, []*Region) {
 //
 //   - [WithRenderer] — required for rendering to occur
 //   - [WithInputDispatcher] — required for input event delivery
-//   - [WithTickInterval] — overrides the default 1000ms tick
-//   - [WithTickRateResolver] — enables per-region deadline scheduling
+//   - [WithTickRateResolver] — enables per-region deadline scheduling; without
+//     it, every region renders on one global 1000ms tick
 //
 // Parameters:
 //   - rm: the [RegionManager] whose allocated regions are rendered each frame
@@ -191,7 +192,7 @@ func NewRenderLoop(rm *RegionManager, fp *FlushPath, events <-chan input.Gesture
 
 // Stop signals the render loop to terminate. The currently executing frame
 // completes, and then [RenderLoop.Run] returns. Stop may be called from any
-// goroutine, any number of times (Req 31.4).
+// goroutine, any number of times.
 func (rl *RenderLoop) Stop() {
 	rl.stopOnce.Do(func() { close(rl.stopCh) })
 }
@@ -200,7 +201,7 @@ func (rl *RenderLoop) Stop() {
 // construction. This is the primary way to configure the loop when
 // [ActivatePanel] returns a pre-built RenderLoop that still needs a renderer
 // and dispatcher wired in. The accepted options are [WithRenderer],
-// [WithInputDispatcher], [WithTickInterval], and [WithTickRateResolver].
+// [WithInputDispatcher], and [WithTickRateResolver].
 //
 // Apply must be called before [RenderLoop.Run]; applying options while the loop
 // is running is not safe for concurrent use.
@@ -257,7 +258,7 @@ func (rl *RenderLoop) applyPendingLayouts() bool {
 func (rl *RenderLoop) Run() {
 	// Step 0: Take ownership of the regions. From here on, mode changes made
 	// through the RegionManager from other goroutines are queued and applied
-	// on this goroutine (see RegionManager.SetMode), so nothing swaps a
+	// on this goroutine (see RegionManager.Switch), so nothing swaps a
 	// region's instance or clears its surface while it is being rendered.
 	rl.rm.acquireForLoop()
 	defer rl.rm.releaseFromLoop()
@@ -319,7 +320,8 @@ func (rl *RenderLoop) Run() {
 	rl.runGlobalTicker()
 }
 
-// runGlobalTicker is the legacy loop using a single global ticker interval.
+// runGlobalTicker is the fallback loop used when no TickRateResolver is set:
+// every region renders on one shared ticker at the loop's tick interval.
 func (rl *RenderLoop) runGlobalTicker() {
 	ticker := time.NewTicker(rl.tick)
 	defer ticker.Stop()
@@ -339,7 +341,7 @@ func (rl *RenderLoop) runGlobalTicker() {
 			rl.processInput()
 		case ev, ok := <-rl.events:
 			// Input wakes the loop: the focused region shows the press now,
-			// not at the next tick (Req 35). An action that resumed a paused
+			// not at the next tick. An action that resumed a paused
 			// loop shows every region.
 			wasPaused := rl.paused
 			if r := rl.dispatchInput(rl.receiveInput(ev, ok)); r != nil {
@@ -402,7 +404,7 @@ func (rl *RenderLoop) runPerRegion() {
 				// next deadline (which may be seconds away).
 			case ev, ok := <-rl.events:
 				// Input wakes the loop too, and the focused region renders
-				// this pass rather than at its deadline (Req 35).
+				// this pass rather than at its deadline.
 				pressed = rl.dispatchInput(rl.receiveInput(ev, ok))
 			case <-fire:
 			}

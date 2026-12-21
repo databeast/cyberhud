@@ -14,6 +14,5 @@ type Snapshot struct {
 	Lines         []string
 	LineColors    [][]ColorSegment // Per-line ANSI color segments
 	Throughput    [32]int          // Bytes-per-second sliding window (oldest first)
-	ScrollOffset  int              // Current scroll position
 	UpdatedAt     time.Time
 }

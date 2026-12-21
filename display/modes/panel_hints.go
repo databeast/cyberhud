@@ -22,7 +22,7 @@ import (
 //	}
 //
 // Hints are per-region data, so they are per-instance state: two regions
-// running the same mode each hold their own (Req 8). There is no process-wide
+// running the same mode each hold their own. There is no process-wide
 // fallback.
 type PanelHints struct {
 	hints textlayout.TextHints

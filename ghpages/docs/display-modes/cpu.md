@@ -40,7 +40,7 @@ With a sub-style set, each region draws the style of that sub-style that best fi
 Configure options via the CLI:
 
 ```sh
-cyberhudctl display cpu substyle=<value> font=<value>
+cyberhudctl display cpu substyle=<value>
 ```
 
 ## CLI Examples
@@ -55,12 +55,6 @@ Show overall load as a single gauge:
 
 ```sh
 cyberhudctl display cpu substyle=combined-gauge
-```
-
-Use a specific font for the core labels:
-
-```sh
-cyberhudctl display cpu font=ascii-5x7
 ```
 
 Query current cpu mode settings:

@@ -16,10 +16,12 @@ func init() {
 }
 
 // instance implements modeapi.ModeInstance for the menu mode. It owns
-// the selection, which its next and previous entry actions move.
+// the selection, which its next and previous entry actions move and its
+// select action turns into a switch request.
 type instance struct {
 	displaymodes.PanelHints
 	cursor, topRow int
+	pending        modeapi.ModeID // destination chosen by the select action
 }
 
 func newInstance(env modeapi.Env) modeapi.ModeInstance {

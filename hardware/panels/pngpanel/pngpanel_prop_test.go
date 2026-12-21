@@ -448,8 +448,9 @@ func TestProperty_GrayscaleLuminance(t *testing.T) {
 		g := uint8(rapid.IntRange(0, 255).Draw(t, "g"))
 		b := uint8(rapid.IntRange(0, 255).Draw(t, "b"))
 
-		// Expected grayscale value via standard luminance formula (truncated to uint8).
-		expected := uint8(0.299*float64(r) + 0.587*float64(g) + 0.114*float64(b))
+		// Expected grayscale value via the BT.601 integer weights (299, 587,
+		// 114)/1000. Float weights round (1,1,1) down to 0.
+		expected := uint8((299*int(r) + 587*int(g) + 114*int(b)) / 1000)
 
 		dir, err := os.MkdirTemp("", "pngpanel-test-*")
 		if err != nil {

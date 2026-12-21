@@ -10,7 +10,7 @@ import (
 
 // Template style declarations for 800x480 panels.
 
-// MonoSlow800x480Style targets a 1-bit e-paper panel with slow refresh, 800x480.
+// MonoSlow800x480Style targets a 1-bit slow panel, 800x480.
 var MonoSlow800x480Style = def{
 	id: style.ID{Cap: style.MonoSlow, W: 800, H: 480},
 	p:  Params{BuildFn: buildMonoSlow800x480},

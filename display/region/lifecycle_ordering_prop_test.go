@@ -199,7 +199,7 @@ func TestProperty6_LifecycleOrdering_ActivateBeforeBuildView(t *testing.T) {
 		// NOTE: The implementation actually activates the NEW instance first,
 		// then deactivates the old one. So the ordering is:
 		//   new.Activate < old.Deactivate
-		// This is by design (see task 4.2 CRITICAL note). We verify that
+		// This is by design. We verify that
 		// Deactivate on old happens before the NEXT Activate after the new one.
 		activateEvents := []lifecycleEvent{}
 		for _, ev := range eventLog {

@@ -88,8 +88,8 @@ func SetFeed(directives []LineDirective) {
 	discardStrips()
 }
 
-// SetText replaces the ticker feed with externally supplied text lines.
-// This is a backward-compatible wrapper that converts []string to []LineDirective.
+// SetText replaces the ticker feed with plain text lines. Blank lines are
+// dropped, and each remaining line becomes a LineDirective with no directives.
 func SetText(lines []string) {
 	directives := make([]LineDirective, 0, len(lines))
 	for _, line := range lines {
@@ -102,7 +102,7 @@ func SetText(lines []string) {
 	SetFeed(directives)
 }
 
-// Snapshot returns the current ticker feed lines as []string for backward compatibility.
+// Snapshot returns the text of each line in the current ticker feed.
 func Snapshot() []string {
 	feedState.RLock()
 	defer feedState.RUnlock()
@@ -213,7 +213,6 @@ func RenderStripSprites() []widgets.Sprite {
 func FormatLines(lines []string, hints textlayout.TextHints, policy Policy, leftPad, rightPad int) []string {
 	out := make([]string, len(lines))
 	// Characters of the body face across the width between the paddings.
-	// (MaxCharsPerRow, which this replaced, subtracted leftPad+rightPad twice.)
 	maxChars := 0
 	if adv := hints.Baseline().GlyphAdvance; adv > 0 {
 		maxChars = max(0, hints.PixelWidth-leftPad-rightPad) / adv

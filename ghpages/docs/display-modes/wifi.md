@@ -1,6 +1,6 @@
 # WiFi
 
-The wifi display mode shows real-time wireless network connection status including signal strength, SSID, IP address, channel, frequency, and link speed. It reads interface state via NL80211 (netlink) on Linux and presents connection details through a visually rich layout with a WiFi icon sprite, color-coded signal bars, and a link quality progress bar.
+The wifi display mode shows real-time wireless network connection status including signal strength, SSID, IP address, channel, frequency, and link speed. It reads interface state via NL80211 (netlink) on Linux. Fast panels draw a signal gauge as the focal point, with the SSID and IP address inside it; slow panels draw a segmented signal bar instead.
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
@@ -18,13 +18,19 @@ cyberhudctl display set 0 wifi
 
 ## How It Works
 
-The WiFi mode queries the system's wireless interface via NL80211 netlink on each render cycle and displays connection details as a multi-row layout with graphical indicators. The display renders a WiFi icon sprite, signal strength bars (color-coded by quality level), a horizontal link quality progress bar, and detail rows showing SSID, frequency band, channel number, IP address, and interface name. Each render produces a data-signature fingerprint incorporating connection state, signal metrics, and all policy fields so the display runtime skips unnecessary re-renders when nothing has changed.
+The WiFi mode queries the system's wireless interface via NL80211 netlink on each render cycle. Signal strength is the focal point:
+
+- **Fast panels** draw a 270° arc gauge filled by the signal strength and colored by quality, with a one-word quality readout (STRONG, GOOD, FAIR or WEAK) in its center. The SSID, with a small WiFi icon, and the IP address sit below the readout inside the gauge. A panel too small for the gauge (under about 56 pixels in either direction) gets a horizontal signal bar with the SSID and IP address instead, and a narrow tall panel such as 32×128 gets a vertical bar.
+- **Slow panels** draw the same content with a segmented bar in place of the gauge, so the level is carried by the fill and not by shading.
+- **Detail line** — channel, frequency, interface name and link speed form an optional line, shown only for the `show_*` options you turn on. IP address is always shown when available.
+
+A frame identical to the one already on the panel is not sent to the hardware again, so a steady connection causes no panel updates.
 
 If station information fails or is empty, the mode uses the associated BSS's cached signal for the rest of that activation and does not request station information again until WiFi mode is reactivated. The cached reading may be stale, and link speed is unavailable while using it. If the BSS has no usable signal reading, signal is shown as unavailable.
 
-When no wireless interface is detected the mode displays "WiFi N/A", and when the interface exists but is not associated it shows "No Network" — both states render gracefully without errors. The signal strength is represented in one of three formats controlled by the `signal_display` option: vertical bars (0–4 levels mapped from dBm thresholds), a percentage (linear interpolation from -100 dBm to -30 dBm), or raw dBm value. In `bars` mode the signal-bars sprite stands on its own; in `percentage` and `dbm` modes a numeric label accompanies it so the exact value is readable. On color panels, signal bars use quality-mapped colors: the accent foreground color for strong signals (3–4 bars), amber for moderate (2 bars), and red for weak (0–1 bars).
+When no wireless interface is detected the mode displays "WiFi N/A", and when the interface exists but is not associated it shows "No Network" — both states render gracefully without errors. The `signal_display` option sets what the gauge readout says: in `bars` mode (the default) a quality word mapped from five dBm bands (0–4 bars), in `percentage` mode a percentage (linear from -100 dBm to -30 dBm), and in `dbm` mode the raw dBm value. On color panels the gauge or bar uses quality-mapped colors: the accent foreground color for strong signals (3–4 bars), amber for moderate (2 bars), and red for weak (0–1 bars).
 
-The `show_frequency`, `show_channel`, and `show_interface` options add or remove their respective detail rows across every panel. When both frequency and channel are shown they are consolidated onto a single row (for example `Ch 36 (5.2GHz)`) so a height-constrained panel spends one row on radio information rather than two. IP address and link speed are always shown when available.
+The `show_frequency`, `show_channel`, and `show_interface` options add or remove their parts of the detail line, and all three default to off. When both frequency and channel are shown they are consolidated into one fragment (for example `Ch 36 (5.2GHz)`) so the line stays short. Link speed joins the line whenever at least one of the three is on. IP address is always shown when available.
 
 The mode supports multiple resolution-specific styles organized by panel capability class (MonoSlow, MonoFast, GrayscaleSlow, GrayscaleFast, ColorSlow, ColorFast) with automatic style selection based on panel hints; there is no sub-style to choose.
 
@@ -66,40 +72,18 @@ cyberhudctl display wifi
 
 ## Panel Compatibility
 
-The WiFi mode is fully supported across all six panel capability classes through resolution-specific style variants that adapt the layout to each display type. All 17 resolution families are available for every capability tier.
-
-### Resolution Families
-
-| Resolution | Portrait Variant | Styles |
-|-----------|-----------------|--------|
-| 128×32 | 32×128 | 12 |
-| 128×64 | — | 6 |
-| 128×128 | — | 6 |
-| 160×80 | 80×160 | 12 |
-| 160×128 | 128×160 | 12 |
-| 200×200 | — | 6 |
-| 212×104 | — | 6 |
-| 240×135 | 135×240 | 12 |
-| 240×240 | — | 6 |
-| 250×122 | — | 6 |
-| 264×176 | — | 6 |
-| 296×128 | 128×296 | 12 |
-| 320×240 | 240×320 | 12 |
-| 400×300 | — | 6 |
-| 480×320 | 320×480 | 12 |
-| 800×480 | 480×800 | 12 |
-| 800×600 | — | 6 |
+The WiFi mode has styles for all six panel capability classes at the common panel sizes, from 128×32 to 800×600 in landscape and portrait, plus the 15×7, 16×8 and 13×9 LED matrices. A panel with no style of its own gets the closest one by fitness scoring.
 
 ### Capability Tiers
 
 | Capability | Description | Behavior |
 |------------|-------------|----------|
-| MonoSlow | Monochrome e-paper displays with slow refresh | Fully supported. Static text-only layout with border frame optimized for infrequent refresh. Available at all 17 resolutions. |
-| MonoFast | Monochrome OLED displays with fast refresh | Fully supported. Renders WiFi icon, signal bars, and text rows in white. Available at all 17 resolutions. |
-| GrayscaleSlow | Grayscale e-paper with slow refresh | Fully supported. Static layout with grayscale shading optimized for slow refresh panels. Available at all 17 resolutions. |
-| GrayscaleFast | Grayscale LED matrix or fast grayscale displays | Fully supported. Uses grayscale shading for signal indicators with icon and progress bar. Available at all 17 resolutions. |
-| ColorSlow | Color e-paper with slow refresh | Fully supported. Color layout with accent colors adapted for infrequent refresh. Available at all 17 resolutions. |
-| ColorFast | Color TFT displays with fast refresh | Fully supported. Full color rendering with quality-mapped signal bar colors and configurable foreground accent. Available at all 17 resolutions. |
+| MonoSlow | Monochrome e-paper displays with slow refresh | Static layout with a segmented signal bar and a sharp border frame, drawn in white. |
+| MonoFast | Monochrome OLED displays with fast refresh | Signal gauge, SSID and IP address in white. |
+| GrayscaleSlow | Grayscale e-paper with slow refresh | The static segmented-bar layout. |
+| GrayscaleFast | Grayscale LED matrix or fast grayscale displays | Signal gauge with grayscale shading. |
+| ColorSlow | Color e-paper with slow refresh | The static segmented-bar layout, with the accent color and quality colors. |
+| ColorFast | Color TFT displays with fast refresh | Full color gauge with quality-mapped colors and configurable foreground accent. |
 
 The mode advertises no actions and needs no input hardware. It reads WiFi status every frame.
 

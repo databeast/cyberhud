@@ -49,7 +49,7 @@ cyberhudctl display config 0 speed=3.0 blob_scale=2.0
 
 ### Slow Refresh Behavior
 
-On slow-refresh panels the plasma mode draws a single plasma frame at time=0 and holds it. The RenderCacheKey stays stable after that frame, so the panel is not repainted until the policy changes.
+On slow-refresh panels the plasma mode draws a single plasma frame at time=0 and holds it. The frame stays identical after that, so the panel is not repainted until the policy changes.
 
 ## Related Pages
 

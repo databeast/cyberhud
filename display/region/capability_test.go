@@ -10,7 +10,7 @@ import (
 
 // A region spanning several screens draws for the least capable of them, and a
 // region on one screen with no hint provider takes that screen's capability
-// (Requirements 1.6 and 1.10).
+//.
 func TestRegionCapabilityFromScreens(t *testing.T) {
 	left := ScreenPosition{Index: 0, Name: "left", Bounds: image.Rect(0, 0, 100, 50), Capability: panelcap.ColorFast}
 	right := ScreenPosition{Index: 1, Name: "right", Bounds: image.Rect(100, 0, 200, 50), Capability: panelcap.GrayscaleSlow}

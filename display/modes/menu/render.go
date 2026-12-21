@@ -7,7 +7,9 @@ import (
 )
 
 // BuildView returns the menu mode view data using registry-based style
-// dispatch, with the selection on the first entry.
+// dispatch, with the selection on the first entry. Only tests call it, and
+// borderBuilder is ignored (the border frame comes from the style's
+// decorations).
 func BuildView(hints textlayout.TextHints, borderBuilder BorderBuilder) style.ViewData {
 	return buildView(hints, 0, 0)
 }

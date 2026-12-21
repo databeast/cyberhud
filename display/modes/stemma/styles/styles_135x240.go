@@ -14,7 +14,7 @@ var MonoSlow135x240Style = def{
 }
 
 // buildMonoSlow135x240 builds the mono-slow-135x240 style, 135x240, for
-// a 1-bit e-paper panel with slow refresh: the device list: one row per device with its status icon.
+// a 1-bit slow panel: the device list: one row per device with its status icon.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -32,7 +32,7 @@ var GrayscaleSlow135x240Style = def{
 }
 
 // buildGrayscaleSlow135x240 builds the grayscale-slow-135x240 style, 135x240, for
-// a grayscale e-paper panel with slow refresh: the device list: one row per device with its status icon.
+// a grayscale slow panel: the device list: one row per device with its status icon.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -68,7 +68,7 @@ var ColorSlow135x240Style = def{
 }
 
 // buildColorSlow135x240 builds the color-slow-135x240 style, 135x240, for
-// a color e-paper panel with slow refresh: the device list: one row per device with its status icon.
+// a color slow panel: the device list: one row per device with its status icon.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the

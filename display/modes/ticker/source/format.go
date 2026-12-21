@@ -6,19 +6,22 @@ import (
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
+	"github.com/databeast/cyberhud/display/surface/tierselect"
 )
 
 // FormatDirective applies rendering constraints to a single LineDirective
 // given panel hints and the global policy as fallback. Font resolution uses
 // hints.Face for catalog-validated font resolution.
 //
-// Font resolution chain (tier-based):
+// A directive with scaling "fit" skips the chain: it takes the largest of the
+// spleen full, large, normal and small tiers that fits the whole text across
+// the width, or the smallest. Otherwise the font resolution chain (tier-based):
 //   - directive font → validate against catalog via hints.Face
 //   - policy font → validate against catalog via hints.Face
 //   - auto → use the resolved ticker font tier for this panel
 //
-// Named fonts in directives are validated: if the named font violates catalog
-// constraints, resolution falls back to the mode's default tier.
+// A named font is a font family. A family that is not registered falls back
+// to spleen at the same tier, and the line carries a warning.
 func FormatDirective(d LineDirective, hints textlayout.TextHints, policy Policy, borderInset int) FormattedLine {
 	// Step 1: Resolve effective scaling.
 	scaling := d.Scaling
@@ -88,19 +91,17 @@ func resolveDirectiveFont(d LineDirective, policy Policy, hints textlayout.TextH
 		return face, tier, ""
 	}
 
-	// Named font: validate against catalog constraints via hints.Face.
-	// hints.Face only returns catalog-validated faces. We attempt to
-	// find the named font in the catalog by trying to resolve it as a family
-	// preference. If the named font family is recognized, use it; otherwise
-	// fall back to the default tier.
-	face := hints.Face(fontID, tier)
-	if face != nil && face.ID() != "" {
-		// Validate: the face must satisfy width constraints (hints.Face guarantees this).
-		return face, tier, ""
+	// A named font is a family (spleen, terminus, cozette ...). hints.Face
+	// returns a catalog-validated face of that family for the tier, so the
+	// face satisfies the panel's width constraints.
+	if tierselect.KnownFamily(fontID) {
+		if face := hints.Face(fontID, tier); face != nil && face.ID() != "" {
+			return face, tier, ""
+		}
 	}
 
-	// Unrecognized font family: fall back to default tier resolution.
-	face = ResolveFace(hints, "spleen", tier)
+	// Unrecognized font family: fall back to the default family at this tier.
+	face := ResolveFace(hints, "spleen", tier)
 	return face, tier, "unrecognized font " + fontID
 }
 
@@ -170,7 +171,7 @@ func PartitionScroll(directives []LineDirective, hints textlayout.TextHints, pol
 
 // formatNonScrollingLines returns FormattedLine entries only for lines that
 // do not scroll (pinned or text fits within usable width). Scrolling lines
-// are omitted entirely (they exist as Sprites, not Items).
+// are omitted entirely (they exist as Sprites, not text rows).
 func formatNonScrollingLines(directives []LineDirective, hints textlayout.TextHints, policy Policy, borderInset int) []FormattedLine {
 	usableWidth := hints.PixelWidth - 2*borderInset
 	fontTier := ResolveFontTier(policy, hints)

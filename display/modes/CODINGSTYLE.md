@@ -39,9 +39,9 @@ From `display/modes/systemd/styles`:
 // core.go
 type Params struct {
 	// Knobs that tune the shared engine for one panel.
-	Form       Form
-	MaxTier    tiercatalog.Tier
-	NoBackdrop bool
+	Form     Form
+	MaxTier  tiercatalog.Tier
+	NoChrome bool
 
 	// The style's own build function and entry point.
 	BuildFn func(v source.View, ctx style.StyleContext, d def) style.ViewData
@@ -55,7 +55,7 @@ type def struct {
 // styles_240x240.go: one file per resolution, one declaration and one
 // function per panel at that size. The name, color-fast-240x240, comes from
 // the id.
-var ColorStyle240x240 = def{
+var ColorFast240x240Style = def{
 	id: style.ID{Cap: style.ColorFast, W: 240, H: 240},
 	p:  Params{BuildFn: buildColorFast240x240},
 }
@@ -118,7 +118,9 @@ These rules are enforced by `buildtools/doccheck/mode_layout_test.go`.
   (a single-scene attract mode adds each def to its `styles.Set` instead, and
   registers `styles.Set.Ordered()`). The registry checks every name at
   startup, so a mode carries no name check of its own
-- `cmd.go` (mode package): the mode's command file, when it has one
+- `cmd.go` (mode package): only for commands `policykit` cannot derive (for
+  example qrcode's `add` and `remove`), or a catalog registration kept apart
+  from the instance
 - No style code under `tests/`: tests live beside the code or in `tests/`,
   styles only in `styles/`
 
@@ -181,13 +183,13 @@ style.RegisterAliases("panel-name", map[string]string{
 Decide behavior from the panel's capability (`ctx.Cap()`), not from the style
 name:
 
-- **Slow panels** (MonoSlow, GrayscaleSlow, ColorSlow; e-paper): draw a
+- **Slow panels** (MonoSlow, GrayscaleSlow, ColorSlow): draw a
   settled frame. No animation, no ticking counters. Pass the zero time to
   time-driven widgets (`ctx.Cap().Fast()` is false).
 - **1-bit panels** (MonoSlow, MonoFast): mid-gray vanishes and an accent color
   may fall either side of the on threshold. Draw in white, carry state with
   shapes and markers, and fade with the ordered-dither dissolve
-  (`ctx.Cap().FadeStyle()`).
+  (`texteffect.FadeStyleFor(ctx.Cap())`).
 - **Grayscale panels**: gray levels are available; use them for secondary
   text.
 - **Color panels**: full color and decoration.

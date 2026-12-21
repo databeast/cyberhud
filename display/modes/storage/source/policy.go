@@ -11,7 +11,6 @@ import (
 // Policy captures all runtime-configurable parameters for the storage mode.
 type Policy struct {
 	Substyle string           // "" (automatic) or one of the registry's sub-styles: "bars", "focus"
-	Font     string           // "auto" or a registered font ID
 	Refresh  time.Duration    // sampling interval, MinRefresh..MaxRefresh
 	Unit     textfmt.ByteUnit // capacity unit style
 	ShowAll  bool             // include pseudo/overlay filesystems (tmpfs, overlay, ...)
@@ -32,7 +31,6 @@ const (
 func DefaultPolicy() Policy {
 	return Policy{
 		Substyle: "",
-		Font:     "auto",
 		Refresh:  DefaultRefresh,
 		Unit:     textfmt.ByteUnitAuto,
 		ShowAll:  false,
@@ -78,8 +76,6 @@ func focusMountCodec() policykit.Codec[string] {
 // SourceKeys are the keys after substyle, which the mode declares from its
 // registry.
 var SourceKeys = []policykit.Key[Policy]{
-	policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
-		"Font selection (auto or a registered font ID)."),
 	policykit.Field("refresh_ms", refreshCodec(), func(p *Policy) *time.Duration { return &p.Refresh },
 		"Sampling interval in milliseconds.", policykit.UsageHint("ms")),
 	policykit.Field("unit", Units, func(p *Policy) *textfmt.ByteUnit { return &p.Unit }, "Capacity unit style."),

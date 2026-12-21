@@ -14,7 +14,7 @@ var MonoSlow128x64Style = def{
 }
 
 // buildMonoSlow128x64 builds the mono-slow-128x64 style, 128x64, for
-// a 1-bit e-paper panel with slow refresh: the device list: one row per device with its status icon.
+// a 1-bit slow panel: the device list: one row per device with its status icon.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -32,7 +32,7 @@ var MonoSlow128x64CompactStyle = def{
 }
 
 // buildMonoSlow128x64Compact builds the mono-slow-128x64-compact style, 128x64, for
-// a 1-bit e-paper panel with slow refresh: the compact variant: one line counting the devices that answered.
+// a 1-bit slow panel: the compact variant: one line counting the devices that answered.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -86,7 +86,7 @@ var GrayscaleSlow128x64Style = def{
 }
 
 // buildGrayscaleSlow128x64 builds the grayscale-slow-128x64 style, 128x64, for
-// a grayscale e-paper panel with slow refresh: the device list: one row per device with its status icon.
+// a grayscale slow panel: the device list: one row per device with its status icon.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -104,7 +104,7 @@ var GrayscaleSlow128x64CompactStyle = def{
 }
 
 // buildGrayscaleSlow128x64Compact builds the grayscale-slow-128x64-compact style, 128x64, for
-// a grayscale e-paper panel with slow refresh: the compact variant: one line counting the devices that answered.
+// a grayscale slow panel: the compact variant: one line counting the devices that answered.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -122,7 +122,7 @@ var ColorSlow128x64Style = def{
 }
 
 // buildColorSlow128x64 builds the color-slow-128x64 style, 128x64, for
-// a color e-paper panel with slow refresh: the device list: one row per device with its status icon.
+// a color slow panel: the device list: one row per device with its status icon.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -140,7 +140,7 @@ var ColorSlow128x64CompactStyle = def{
 }
 
 // buildColorSlow128x64Compact builds the color-slow-128x64-compact style, 128x64, for
-// a color e-paper panel with slow refresh: the compact variant: one line counting the devices that answered.
+// a color slow panel: the compact variant: one line counting the devices that answered.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the

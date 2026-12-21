@@ -42,12 +42,13 @@
 //
 //   - The code is always black modules on a white quiet zone, on every panel,
 //     because that is what a phone scanner reads.
-//   - Slow (e-paper) panels never change code faster than
+//   - Slow panels never change code faster than
 //     source.SlowPanelDwell, whatever the dwell option says.
 //
 // # Policy
 //
-// style picks a style by name. dwell_ms is how long each code stays up.
+// The style is chosen by fitness; the mode has no style option. dwell_ms is how
+// long each code stays up.
 // ec_level is the QR error-correction level. The code list is part of the
 // policy and persists with `freeze policy`, but it is not an option: it is
 // edited with `qrcode add|remove|clear`.
@@ -56,8 +57,8 @@
 //
 // Promise (verbatim from catalog registration in instance.go):
 //
-//	Name:        "QR Code"
-//	Description: "Labelled QR codes for WiFi, links, contacts and this device, cycled in turn."
+//	Title:   "QR Code"
+//	Summary: "Labelled QR codes for WiFi, links, contacts and this device, cycled in turn."
 //
 // Class: informational. The code must scan; the label says what it is.
 //

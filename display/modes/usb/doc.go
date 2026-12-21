@@ -2,53 +2,51 @@
 // the most recently connected USB device, for bench work where you plug a device
 // in and want the panel to tell you immediately what it is. It reads device
 // identity from the Linux sysfs tree (/sys/bus/usb/devices), prefers instant
-// netlink-driven change notification with a polling fallback, and presents the
+// change notification from a filesystem watch (fsnotify) with a polling
+// fallback, and presents the
 // device's name, VID:PID, bus/device numbers, serial, and connection status.
 //
 // Architecture:
 //
-//   - Catalog registration: mode and command definitions registered via init()
-//     with typed option metadata (poll_ms, hold_unplugged_ms, hide_root_hubs,
-//     style), summaries, defaults, and allowed-value lists. The style option's
-//     allowed values are the live registry style-name list.
+//   - Catalog registration: the mode and its options (poll_ms,
+//     hold_unplugged_ms, hide_root_hubs, substyle) are registered via init()
+//     with typed option metadata, summaries, defaults, and allowed-value lists.
+//     The substyle option's allowed values come from the style registry.
 //   - Source layer (source/): sysfs scanning (detector.go) that ranks devices by
 //     directory mtime so the newest connection sorts first, device-class
 //     classification from bDeviceClass / bInterfaceClass into human labels
-//     (Hub/Storage/HID/Audio/…), root-hub filtering, an instant netlink monitor
-//     (watcher.go) with a polling fallback, and the Snapshot/Transition state
+//     (Hub/Storage/HID/Audio/…), root-hub filtering, an instant fsnotify
+//     monitor of the sysfs tree (watcher.go) with a polling fallback, and the Snapshot/Transition state
 //     machine (data.go) that tracks the current bench device and its connected
 //     flag.
-//   - Monitor state: a process-global monitor (usb.go) that debounces scans to
-//     the poll interval, drains instant-notification events to force a rescan,
-//     and applies the hold-unplugged policy so a just-removed device can linger
-//     on screen for a configured window.
-//   - Policy definition and normalization: a Policy struct (poll_ms,
-//     hold_unplugged_ms, hide_root_hubs, style) with normalization that floors
-//     the poll interval, clamps negative holds, and resolves the style name
-//     against the registry (empty means auto-detect via fitness).
-//   - Interface-based style dispatch: a style.NewRegistry[Snapshot]
-//     holding one skeleton style plus one "-minimal" variant per
-//     resolution × capability (mono/grayscale/color × slow/fast). An init()
-//     guard enforces that every registered style name matches the expected
-//     <capability><WxH>[-variant] pattern.
-//   - Adaptive layout (styles/core.go): skeleton styles share adaptiveBuild,
-//     which routes by panel pixel size to buildFull (w≥240 && h≥240),
-//     buildCompact (w≥128), or buildMinimalLayout (w<128). The "-minimal"
-//     variants pin buildMinimal regardless of size.
-//   - Panel hints and fitness evaluation: per-instance panel hints injected by
-//     the hosting Region (instance.go) with a modehints fallback for tests and
-//     tooling, plus a PostApply hook that generates fitness notes when the
-//     active style changes.
-//   - Action handler: a Handler implementing action.Handler (Primary navigates
-//     to the dashboard).
+//   - Monitor state: a process-global monitor (monitor.go) that debounces scans
+//     to the poll interval, drains instant-notification events to force a
+//     rescan, and applies the hold-unplugged policy so a just-removed device can
+//     linger on screen for a configured window.
+//   - Policy and command handling: policykit builds the "usb" command handler,
+//     per-key validation and normalization from the keys in policy.go (poll_ms
+//     is floored at 100 ms). Any policy change forces a rescan. An empty
+//     substyle means the style is chosen by fitness.
+//   - Style dispatch: a style.NewRegistry[Snapshot] holds one plain style plus
+//     one "-minimal" variant per resolution × capability (mono/grayscale/color ×
+//     slow/fast). Registration validates each style name against the
+//     <capability>-<speed>-<WxH>[-variant] pattern. The styles read no policy.
+//   - Layout (styles/core.go): each plain style carries a build function that
+//     suits its size: buildFullStyle (the hero layout in styles/hero.go) from
+//     240×240, buildCompactStyle from 128 wide, and buildMinimal below that. The
+//     "-minimal" variants use buildMinimal regardless of size.
+//   - Panel hints: the instance embeds PanelHints, filled from the region's Env
+//     at construction.
+//   - Actions: the instance advertises policykit.NextStyle and handles it in
+//     Invoke, which cycles the sub-style.
 //
 // # User Experience
 //
-// Promise (verbatim from catalog registration in usb.go init):
+// Promise (verbatim from the catalog registration in policy.go):
 //
-//	Name:        "USB Bench"
-//	Description: "Highlights the most recently connected USB device for bench
-//	             identification."
+//	Title:   "USB Bench"
+//	Summary: "Highlights the most recently connected USB device for bench
+//	         identification."
 //
 // Class: informational
 //
@@ -102,7 +100,7 @@
 //
 // Not verifiable from a single still frame:
 //   - That the panel updates "immediately" on a plug/unplug event — the instant
-//     netlink monitor, the polling fallback cadence, and the hold-unplugged
+//     filesystem monitor, the polling fallback cadence, and the hold-unplugged
 //     linger window are all time-behaviors a still frame cannot show.
 //   - That the most RECENTLY connected device is the one shown (mtime ranking);
 //     a still frame shows one device, not the selection among several.

@@ -121,7 +121,7 @@ Read the mode's `# User Experience` section in
 `display/modes/<mode>/doc.go` (Promise + Class). Weight the appeal verdict by
 what the pitch sold:
 
-- **Attract / decorative modes** (attract_hacking, attract_bokeh, attract_plasma,
+- **Attract / decorative modes** (attract_terminal, attract_bokeh, attract_plasma,
   attract_matrix, ticker, ...): **wow-factor IS the product.** Cool is the
   whole job. A legible-but-boring screensaver is FAILING. Judge appeal hard.
   The chaos / motion / mood is the point; a single still frame cannot judge
@@ -149,7 +149,7 @@ the panel's expressive range is EXPECTED, not optional. Check for, and dock
 points when absent:
 
 - **Color panel showing zero colors** → call it out hard. Not "clean but
-  generic" — "this is a color display rendering like e-paper; the color is doing
+  generic" — "this is a color display rendering like a slow panel; the color is doing
   no work." Color left entirely on the table on a color-capable panel is a
   defect of desirability.
 - **Large / high-resolution panel with no icons, no accent, no vibrancy, acres

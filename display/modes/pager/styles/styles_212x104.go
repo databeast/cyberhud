@@ -14,7 +14,7 @@ var MonoSlow212x104Style = def{
 }
 
 // buildMonoSlow212x104 builds the mono-slow-212x104 style for
-// a 1-bit e-paper panel with slow refresh: page transitions on the sprite plane.
+// a 1-bit slow panel: page transitions on the sprite plane.
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
@@ -31,7 +31,7 @@ var GrayscaleSlow212x104Style = def{
 }
 
 // buildGrayscaleSlow212x104 builds the grayscale-slow-212x104 style for
-// a grayscale e-paper panel with slow refresh: page transitions on the sprite plane.
+// a grayscale slow panel: page transitions on the sprite plane.
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.
@@ -48,7 +48,7 @@ var ColorSlow212x104Style = def{
 }
 
 // buildColorSlow212x104 builds the color-slow-212x104 style for
-// a color e-paper panel with slow refresh: page transitions on the sprite plane.
+// a color slow panel: page transitions on the sprite plane.
 //
 // It runs the shared placement (coreBuild) and returns the result. Add calls
 // after it to change this panel alone, or replace it with custom layout code.

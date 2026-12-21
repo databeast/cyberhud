@@ -8,7 +8,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// FlyThrough is a flight down a wireframe tunnel of rings, punching through a
+// Scene is the flythrough scene, a flight down a wireframe tunnel of rings, punching through a
 // firewall gate every few rings, ending in a burst of light at the core.
 var Scene = kit.Scene{
 	ID: "flythrough",

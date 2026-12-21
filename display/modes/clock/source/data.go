@@ -2,11 +2,10 @@ package source
 
 import "time"
 
-// ClockData is the mode-specific data consumed by style Build methods.
-// Contains pre-formatted time, date, and weekday strings plus the active
-// Policy fields needed for rendering decisions (widget flags, accent color).
-// Now carries the raw time.Time so styles can pass it to appendClockWidgets
-// for second-precision widget updates (LED blink, progress bar, sparkline).
+// ClockData is the clock reading: the formatted time, date and weekday
+// strings, and the raw time, which styles pass to appendClockWidgets for
+// second-precision widget updates (LED blink, progress bar, sparkline). View
+// embeds it and adds the policy's switches and colors.
 type ClockData struct {
 	Time    string    // Formatted time string (e.g., "14:30:05" or "2:30 PM")
 	Date    string    // Formatted date string (e.g., "2024-01-15") or "" when DateFormat="none"

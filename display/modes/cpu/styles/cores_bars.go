@@ -32,9 +32,9 @@ const barOnlyMinPitch = 3
 //
 // The view is rendered entirely in the pixel-anchored sprite plane: each
 // core's label is a textlabel sprite and its bar a progressbar sprite, both
-// positioned by the same per-row pixel arithmetic. Items stays empty so the
+// positioned by the same per-row pixel arithmetic. Text.Rows stays empty so the
 // renderer's row text layout is never engaged; mixing row-flowed text with
-// absolute-pixel sprites is what made earlier attempts desync and clump.
+// absolute-pixel sprites makes the two planes desync and clump.
 func coresBarsBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
 	sample := snap.Cores
 	if sample == nil {

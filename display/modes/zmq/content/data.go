@@ -3,9 +3,8 @@ package content
 // ZMQData is the mode-specific snapshot consumed by style Build methods.
 //
 // It carries the current message buffer (Lines, newest last) plus the stream
-// identity derived from the active policy, so styles can render a meaningful
-// header (which endpoint/socket/topic the panel is monitoring) without reaching
-// back into package state themselves.
+// identity from the active policy. The styles draw no header; they read only
+// Endpoint, to tell an unconfigured mode from one waiting for messages.
 type ZMQData struct {
 	// Lines is the message buffer snapshot, oldest first and newest last.
 	Lines []string

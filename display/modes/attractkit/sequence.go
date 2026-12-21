@@ -12,7 +12,7 @@ import (
 // Animator is built from them, and so is any show whose runs are its own
 // (attract_slogans shows one slogan a run).
 
-// SlowDwell is the shortest a slow (e-paper) panel holds a run's still: every
+// SlowDwell is the shortest a slow panel holds a run's still: every
 // change costs it a full refresh.
 const SlowDwell = 30 * time.Second
 

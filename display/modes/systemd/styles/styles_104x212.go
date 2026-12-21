@@ -13,7 +13,7 @@ var MonoSlow104x212Style = def{
 }
 
 // buildMonoSlow104x212 builds the mono-slow-104x212 style, 104x212, for
-// a 1-bit e-paper panel with slow refresh: the settled frame, white-only, no animation.
+// a 1-bit slow panel: the settled frame, white-only, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -47,7 +47,7 @@ var GrayscaleSlow104x212Style = def{
 }
 
 // buildGrayscaleSlow104x212 builds the grayscale-slow-104x212 style, 104x212, for
-// a grayscale e-paper panel with slow refresh: the settled frame, no animation.
+// a grayscale slow panel: the settled frame, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -81,7 +81,7 @@ var ColorSlow104x212Style = def{
 }
 
 // buildColorSlow104x212 builds the color-slow-104x212 style, 104x212, for
-// a color e-paper panel with slow refresh: the settled frame, no animation.
+// a color slow panel: the settled frame, no animation.
 //
 // It runs the shared engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the

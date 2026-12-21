@@ -9,7 +9,7 @@ import (
 	"github.com/databeast/cyberhud/buildtools/docsnap/internal/gallery"
 )
 
-// TestEmptyDirectoryPreservesGalleryMarkers verifies Requirement 5.5:
+// TestEmptyDirectoryPreservesGalleryMarkers verifies that:
 // IF the img/thermal/ directory exists but is empty, THEN the gallery tool
 // SHALL inject empty gallery markers to maintain consistent document structure.
 //

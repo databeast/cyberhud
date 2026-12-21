@@ -61,12 +61,11 @@ func buildGrayscaleFast128x128(data source.View, ctx style.StyleContext, d style
 		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
 	}
 
-	// Declare a uniform TierNormal per row. Without this, resolveTierFonts
-	// (region_renderer.go) leaves Tiers/FontIDs empty and the renderer's
-	// resolveTextFitFonts fallback picks the largest font that independently
-	// fits each row's own text — a different face per row than the single
-	// glyphAdvance used above for CenterX, so rows drift off-centre and can
-	// clip past the panel edge.
+	// Declare a uniform TierNormal per row. Without it the rows carry no font,
+	// and the renderer's resolveTextFitFonts fallback picks the largest font
+	// that independently fits each row's own text — a different face per row
+	// than the single glyph advance used above for CenterX, so rows drift
+	// off-centre and can clip past the panel edge.
 	tiers := uniformTiers(len(items))
 
 	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets)}}
@@ -190,8 +189,8 @@ func buildColorStyle160x128(data source.View, ctx style.StyleContext, d styleDef
 	white := color.RGBA{255, 255, 255, 255}
 
 	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
-	// fields in order (IP, WiFi, Version, ActivePanelName). Omit from the
-	// bottom until rows fit.
+	// fields in order (IP, WiFi, Version). Omit from the bottom until rows
+	// fit.
 	allItems := []string{
 		data.Hostname,
 		data.Uptime,
@@ -259,8 +258,8 @@ func buildColorStyle160x80(data source.View, ctx style.StyleContext, d styleDef)
 	white := color.RGBA{255, 255, 255, 255}
 
 	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
-	// fields in order (IP, WiFi, Version, ActivePanelName). Omit from the
-	// bottom until rows fit.
+	// fields in order (IP, WiFi, Version). Omit from the bottom until rows
+	// fit.
 	allItems := []string{
 		data.Hostname,
 		data.Uptime,
@@ -454,14 +453,16 @@ func buildColorStyle320x240(data source.View, ctx style.StyleContext, d styleDef
 func buildMonoSlow800x480Style(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
 	layout := ctx.Layout(0)
 
-	// Step 2 (Border): this style's Params.Decor default; the framework draws it.
+	// The border, when this style has one, is its Params.Decor default; the
+	// framework draws it, so this style adds no sprites of its own.
 	var sprites []widgets.Sprite
 
-	// Step 4 (Tier resolution): query catalog for per-tier metrics.
+	// Per-tier metrics from the catalog.
 	hugeEntry := ctx.Entry(tiercatalog.TierHuge)
 	largeEntry := ctx.Entry(tiercatalog.TierLarge)
 
-	// Step 5 (Row assembly): define row groups with tier metadata.
+	// The rows, each with its tier. Only the primary group exists; the
+	// secondary-group handling below never has anything to add.
 	type rowSpec struct {
 		text  string
 		tier  tiercatalog.Tier
@@ -480,7 +481,7 @@ func buildMonoSlow800x480Style(data source.View, ctx style.StyleContext, d style
 		groupGap = 8
 	}
 
-	// Step 6 (Adaptive fitting): determine visible rows.
+	// Adaptive fitting: determine visible rows.
 	visibleRows := append([]rowSpec(nil), primary...)
 	includeSecondary := true
 
@@ -510,7 +511,7 @@ func buildMonoSlow800x480Style(data source.View, ctx style.StyleContext, d style
 		}
 	}
 
-	// Step 7 (Clipping): each row hard-clipped to the width in its own tier's
+	// Clipping: each row hard-clipped to the width in its own tier's
 	// face, with no ellipsis (the bitmap fonts have no U+2026 glyph).
 	for i := range visibleRows {
 		if m := ctx.Metrics(visibleRows[i].tier); m.Usable() {
@@ -518,7 +519,7 @@ func buildMonoSlow800x480Style(data source.View, ctx style.StyleContext, d style
 		}
 	}
 
-	// Step 8 (Centering): horizontal per-tier centering.
+	// Horizontal per-tier centering.
 	offsets := make([]style.TTYX, len(visibleRows))
 	for i, r := range visibleRows {
 		offsets[i] = layout.CenterX(len([]rune(r.text)), ctx.Metrics(r.tier))
@@ -546,7 +547,7 @@ func buildMonoSlow800x480Style(data source.View, ctx style.StyleContext, d style
 
 	offsetY := layout.CenterY(blockHeight)
 
-	// Build Items and Tiers from visible rows.
+	// Build row texts and Tiers from visible rows.
 	items := make([]string, len(visibleRows))
 	tiers := make([]tiercatalog.Tier, len(visibleRows))
 	for i, r := range visibleRows {

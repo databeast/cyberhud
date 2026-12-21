@@ -50,11 +50,13 @@ func query(f Fetcher, cmd string) (consoleproto.Response, bool) {
 	return resp, err == nil && resp.OK
 }
 
-// FetchState implements Fetcher for the live daemon Client. It issues the three
-// read commands and assembles them into a single State. "display status" is the
+// FetchState implements Fetcher for the live daemon Client. It issues the read
+// commands and assembles them into a single State. "display status" is the
 // authoritative region list; "display modes" enriches mode metadata; "display
-// geometry" provides placement. Geometry/modes failures degrade gracefully (the
-// page still renders a region list) but a status failure is fatal.
+// geometry" provides placement; "display policy", "display screens", "display
+// presets", the input commands and "input actions" fill in the rest. Every
+// failure but one degrades gracefully (the page still renders a region list);
+// a "display status" failure is fatal.
 func (c *Client) FetchState() (*State, error) {
 	status, err := c.Send("display status")
 	if err != nil {

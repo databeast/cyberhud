@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/panelcap"
@@ -100,43 +99,6 @@ func TestFitnessNotesCountsEveryUnmetRequirement(t *testing.T) {
 	reqs := style.SurfaceRequirements{MinWidth: 200, MinHeight: 100, Capability: style.ColorFast, MinPPI: 200, MinRows: 100000}
 	if got := notesFor(reqs, hints); len(got) != 5 {
 		t.Fatalf("%d notes %q, want 5 (width, height, capability, PPI, rows)", len(got), got)
-	}
-}
-
-func TestFitnessPostApplyOnlyReactsToAStyleChange(t *testing.T) {
-	picky := fakeStyle{id: style.ID{Named: "picky"}, eval: true, reqs: style.SurfaceRequirements{MinWidth: 500}}
-	r := newReg(picky)
-	narrow := textlayout.TextHints{PixelWidth: 100, PixelHeight: 100}
-	wide := textlayout.TextHints{PixelWidth: 800, PixelHeight: 100}
-
-	// ok=false is a command that reaches no region: no hints to check against.
-	hook := func(h textlayout.TextHints, ok bool, name string) func([]string) []string {
-		post := r.FitnessPostApply(func() string { return name })
-		var ctx catalog.CommandContext
-		if ok {
-			ctx.Hints = []textlayout.TextHints{h}
-		}
-		return func(keys []string) []string { return post(keys, ctx) }
-	}
-
-	if got := hook(narrow, true, "picky")([]string{"speed", "direction"}); got != nil {
-		t.Errorf("unrelated keys produced notes %q", got)
-	}
-	if got := hook(narrow, true, "picky")(nil); got != nil {
-		t.Errorf("no keys produced notes %q", got)
-	}
-	got := hook(narrow, true, " PICKY ")([]string{"speed", "style"})
-	if len(got) != 1 || !strings.Contains(got[0], "minimum width 500") {
-		t.Errorf("style change on a narrow panel gave %q", got)
-	}
-	if got := hook(wide, true, "picky")([]string{"style"}); len(got) != 0 {
-		t.Errorf("a style that fits produced notes %q", got)
-	}
-	if got := hook(narrow, false, "picky")([]string{"style"}); got != nil {
-		t.Errorf("no panel hints available produced notes %q", got)
-	}
-	if got := hook(narrow, true, "missing")([]string{"style"}); got != nil {
-		t.Errorf("an unknown style produced notes %q", got)
 	}
 }
 

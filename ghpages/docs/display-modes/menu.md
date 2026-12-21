@@ -1,6 +1,6 @@
 # Menu
 
-The on-display menu: a list of the top-level screens with a selection you move with bound inputs. This is the default mode for panels with input controls.
+The on-display menu: a list of the top-level screens with a selection you move with bound inputs and open with the select action.
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
@@ -18,7 +18,7 @@ cyberhudctl display set 0 menu
 
 ## How It Works
 
-The menu mode renders a vertical list of selectable text entries — one per available top-level screen — with a cursor highlight on the currently selected row. The list items are fixed strings sourced from an internal registry of navigation destinations (STEMMA QT / QWIIC, GPIO Pins, GPIO Control, USB Bench, Serial Monitor, System), and the display is static between input events, redrawing only when the user moves the cursor or selects an entry. When the mode activates, it always starts with the cursor on the first entry and the list scrolled to the top.
+The menu mode renders a vertical list of selectable text entries — one per available top-level screen — with a cursor highlight on the currently selected row. The list items are fixed strings sourced from an internal registry of navigation destinations (STEMMA QT / QWIIC, GPIO Pins, GPIO Control, USB Bench, Serial Monitor, System), and the display is static between input events, redrawing only when the user moves the cursor. When the mode activates, it always starts with the cursor on the first entry and the list scrolled to the top.
 
 The display redraws when an action moves the selection. There is no periodic refresh: the menu holds its rendered state until input changes it.
 
@@ -28,9 +28,6 @@ The `substyle` option picks the visual frame presentation. Empty (the default) p
 
 - **framed** — renders the menu list inside an 8-pixel decorative tile border that covers the full panel bounds. Content is inset from the border, providing visual separation and a polished look. Requires a region at least 36 pixels wide.
 - **plain** — renders the menu list with no border or decoration, maximizing the content area. Text rows fill the full panel width with zero padding. Works on panels of any size including the smallest OLEDs.
-
-!!! note
-    The menu is the default mode for panels with input controls. Panels without input skip the menu and default to `dashboard` instead.
 
 ## Options
 
@@ -77,33 +74,25 @@ The menu advertises these actions, in order. Bind them to your panel's inputs as
 
 | Action | Action ID | Effect |
 |--------|-----------|--------|
+| Select | `select` | Switch the region to the selected entry's mode |
 | Next item | `next_row` | Move the selection down |
 | Previous item | `prev_row` | Move the selection up |
 | Next style | `next_style` | Switch to the next sub-style |
 
-Opening the selected entry is not yet available as an action. To reach a mode directly, bind `global:switch:<mode>`.
+Select opens the mode the highlighted entry names: STEMMA QT / QWIIC, GPIO Pins, GPIO Control, USB Bench, Serial Monitor or System. The switch is subject to the region's allowed-mode rules, and a refused switch is logged.
 
 ## Panel Compatibility
 
-The menu needs bound inputs to move its selection. Panels without input pins default to the dashboard instead. On monochrome panels, the selection highlight uses inverse video. The menu adapts its item count and font size to the available panel height.
+The menu needs bound inputs to move its selection. The selected row is drawn as a filled highlight bar with contrasting text, on every capability class. The menu has no icons or animated scrolling: the list moves a row at a time, and the item count and font size follow the available panel height. Slow panels redraw only when the selection moves.
 
-| Capability | Description | Behavior |
-|---|---|---|
-| MonoFast | Fast-refresh monochrome OLED (128×32, 128×64, 128×128) | Supported — requires input controls. Inverse-video selection cursor, compact item list |
-| MonoSlow | Slow-refresh monochrome (122×250, 176×264, 200×200, 296×128, 400×300, 480×800, 800×480) | Supported — requires input controls. Static menu list, refreshes on navigation input |
-| GrayscaleFast | Fast-refresh grayscale (160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Supported — requires input controls. Grayscale highlight bar with smooth scrolling |
-| GrayscaleSlow | Slow-refresh grayscale (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static menu, refreshes on navigation input |
-| ColorFast | Fast-refresh color TFT (128×128, 160×80, 240×135, 240×240, 320×240, 480×320, 800×480) | Supported — requires input controls. Color highlight bar with icons and smooth scrolling |
-| ColorSlow | Slow-refresh color (122×250, 176×264, 200×200, 400×300, 800×480) | Supported — requires input controls. Static color menu, refreshes on navigation input |
-
-This is the default mode for panels that have input. When a panel has input enabled and no explicit default mode is configured, the system selects `menu` automatically.
+The menu is the default mode of a region on a panel with input, unless the panel names another default. The first screen is the exception: it starts on the boot screen (`systemd`), which hands over to the dashboard once boot finishes. Reach the menu from there with `cyberhudctl display set <region> menu` or an input binding such as `global:switch:menu`.
 
 ## Related Pages
 
 - [Display Modes](index.md) — overview of all available modes
 - [Getting Started: CLI Usage](../getting-started/cli.md) — introduction to `cyberhudctl` commands
 - [Configuration](../configuration/index.md) — persistent configuration options
-- [Dashboard](dashboard.md) — default mode for panels without input controls
+- [Dashboard](dashboard.md) — the screen the boot screen hands over to
 
 
 <!-- snapshot-gallery:start -->

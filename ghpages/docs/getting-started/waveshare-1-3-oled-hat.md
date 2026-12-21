@@ -81,7 +81,6 @@ sudo journalctl -u cyberhudd.service -n 50
 | Display is completely dark | DC or RST pin not accessible, or wrong panel name | Verify GPIO24 and GPIO25 are not claimed by another overlay; check panel name spelling |
 | Display shows garbled pixels | Column offset mismatch | The panel definition includes a 2-pixel column offset for the SH1106; ensure you are using the latest build |
 | Partial image or shifted content | SH1106 has 132-column RAM but 128-column display | This is handled automatically; update to the latest release if you see misalignment |
-| Joystick directions seem swapped | Using an older build with the pin mapping bug | Update to the latest cyberhud release which corrects JoyUp/JoyDown assignments |
 
 ## Related Pages
 

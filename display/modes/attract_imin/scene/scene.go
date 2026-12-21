@@ -7,7 +7,7 @@ import (
 	kit "github.com/databeast/cyberhud/display/modes/attractkit"
 )
 
-// ImIn is the movie montage: a wall of editor windows all typing at once,
+// Scene is the imin scene, the movie montage: a wall of editor windows all typing at once,
 // focus jumping between them, until everything stops and one line is left
 // on screen.
 var Scene = kit.Scene{

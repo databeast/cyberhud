@@ -216,7 +216,8 @@ func (fp *FlushPath) setOrientation(screen string, o driver.Orientation) error {
 // Flush extracts each screen's sub-rectangle from the VirtualDisplay framebuffer,
 // fills uncovered pixels with opaque black, translates to zero-origin, and calls
 // DrawImage on the screen's DrawTarget. Processing continues on error so that a
-// single failing screen does not block the others. All errors encountered are
+// single failing screen does not block the others. A screen whose pixels are
+// identical to the ones it was last sent is skipped. All errors encountered are
 // combined via [errors.Join] and returned as a single error (nil when all screens
 // succeed).
 //

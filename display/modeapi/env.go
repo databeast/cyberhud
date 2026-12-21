@@ -6,7 +6,7 @@ import (
 )
 
 // Env is what a region gives a mode it constructs: the region's own name,
-// text hints and animation clock (Req 8.1). Two regions running the same mode
+// text hints and animation clock. Two regions running the same mode
 // each construct their own instance with their own Env.
 type Env struct {
 	Region string

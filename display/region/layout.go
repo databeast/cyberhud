@@ -135,7 +135,9 @@ func generateMultiScreenLayout(vd *VirtualDisplay, config PanelActivationConfig)
 	return RegionLayout{Specs: specs}, nil
 }
 
-// resolveDefaultMode resolves the default mode for a single-screen panel.
+// resolveDefaultMode resolves the default mode for a single-screen panel. The
+// first screen does not start in it: it boots in the systemd mode, which hands
+// over to the dashboard (see systemd.Next).
 // Resolution order:
 //  1. config.DefaultMode if non-empty AND in config.AvailModes → use it
 //  2. If config.InputEnabled AND "menu" is in config.AvailModes → use "menu"

@@ -66,14 +66,14 @@ func (d *RegionInputDispatcher) Dispatch(r *region.Region, g input.Gesture, lc r
 		d.global(r, t.Action, lc)
 	case inputbindings.Mode:
 		if r.CurrentMode() == t.ModeID {
-			invoke(r, t.Action)
+			invoke(r, t.Action, lc)
 		}
 	case inputbindings.Active:
-		invoke(r, t.Action)
+		invoke(r, t.Action, lc)
 	case inputbindings.Slot:
 		acts := catalog.Actions(r.CurrentMode())
 		if t.Index < len(acts) {
-			invoke(r, acts[t.Index].ID)
+			invoke(r, acts[t.Index].ID, lc)
 		}
 	}
 }
@@ -102,7 +102,9 @@ func (d *RegionInputDispatcher) global(r *region.Region, id action.ID, lc region
 }
 
 // invoke calls the action id on r's active mode, if the mode advertises it.
-func invoke(r *region.Region, id action.ID) {
+// A mode that implements modeapi.SwitchRequester may ask for the region to
+// change mode in response; the switch runs on lc.
+func invoke(r *region.Region, id action.ID, lc region.LoopControl) {
 	inst := r.Instance()
 	if inst == nil {
 		return
@@ -115,6 +117,15 @@ func invoke(r *region.Region, id action.ID) {
 		return
 	}
 	actor.Invoke(id)
+	req, ok := inst.(modeapi.SwitchRequester)
+	if !ok || lc == nil {
+		return
+	}
+	if mode, ok := req.TakeSwitch(); ok {
+		if err := lc.SwitchOnLoop(r, mode, modeapi.CauseInput); err != nil {
+			log.Printf("input: %s on region %q failed: %v", id, r.Name(), err)
+		}
+	}
 }
 
 // Ensure RegionInputDispatcher satisfies region.InputDispatcher at compile time.

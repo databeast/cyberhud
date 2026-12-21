@@ -61,12 +61,13 @@ The `accent` option controls the color used for glow layers, border tinting, and
 
 - **cyan** (default) — bright cyan
 - **green** — soft green
+- **emerald** — dark emerald
 - **amber** — warm amber
 - **red** — vivid red
 - **white** — plain white
-- **none** — renders without accent coloring
+- **none** — plain white, with no accent tint
 
-On monochrome and grayscale panels the accent setting is ignored. Unrecognized accent values silently fall back to `cyan`.
+On monochrome and grayscale panels the accent setting is ignored. A value outside this list is rejected when you set it. A stored value that is no longer valid draws as white.
 
 ## CLI Examples
 
@@ -155,7 +156,7 @@ cyberhudctl display ticker font_tier=huge
 # ERR font_tier: must be one of [auto, small, normal, large, fullsize]
 
 cyberhudctl display ticker accent=purple
-# ERR accent: must be one of [amber, cyan, green, red, white]
+# ERR accent: must be one of [amber, cyan, emerald, green, none, red, white]
 ```
 
 ## JSON Feed Format
@@ -174,7 +175,7 @@ Each element in the JSON array is a **Line Directive** object:
 | Field | Type | Required | Allowed Values | Default |
 |-------|------|----------|----------------|---------|
 | `text` | string | yes | any non-empty string | — |
-| `font` | string | no | registered font ID or `"auto"` | Global Policy font |
+| `font` | string | no | font family (`spleen`, `terminus`, `cozette`) or `"auto"` | Global Policy font |
 | `line_mode` | string | no | `"truncate"`, `"clip"` | Global Policy line_mode |
 | `scaling` | string | no | `"fixed"`, `"fit"` | `"fixed"` |
 | `scroll` | string | no | `"normal"`, `"pinned"` | `"normal"` |
@@ -182,7 +183,7 @@ Each element in the JSON array is a **Line Directive** object:
 Field details:
 
 - **`text`** — the display content for this line. Required and must be non-empty.
-- **`font`** — selects a specific bitmap font by its registry ID. Use `"auto"` to let the adaptive font selection algorithm choose based on panel dimensions. When omitted, the font configured in the global ticker policy is used.
+- **`font`** — selects a bitmap font family (the size still comes from the font tier). `"auto"` uses spleen. When omitted, the font configured in the global ticker policy is used.
 - **`line_mode`** — controls overflow behavior. `"truncate"` appends an ellipsis when text exceeds panel width. `"clip"` cuts off without any indicator. Inherits from the global policy when omitted.
 - **`scaling`** — `"fixed"` renders at the specified font size. `"fit"` ignores the font directive and selects the largest available font where the full text fits within panel width. If no font fits, the smallest font is used with truncation applied.
 - **`scroll`** — `"normal"` lines participate in auto-scroll advancement. `"pinned"` lines stay at their declared position and never scroll. If all lines are pinned, auto-scroll is disabled entirely.
@@ -202,15 +203,15 @@ All optional fields inherit from the global ticker policy.
 **Mixed fonts — headline with detail lines:**
 
 ```sh
-cyberhudctl display ticker set '[{"text":"ALERT","font":"mono-16px"},{"text":"CPU: 72°C","font":"ascii-5x7"},{"text":"MEM: 2.1G/4G","font":"ascii-5x7"}]'
+cyberhudctl display ticker set '[{"text":"ALERT","font":"terminus"},{"text":"CPU: 72°C","font":"spleen"},{"text":"MEM: 2.1G/4G","font":"spleen"}]'
 ```
 
-The first line renders in a large font while subsequent lines use a smaller font.
+The first line renders in the terminus family and the others in spleen, each at the size the font tier gives.
 
 **Pinned header with scrolling content:**
 
 ```sh
-cyberhudctl display ticker set '[{"text":"SYSTEM STATUS","font":"mono-16px","scroll":"pinned"},{"text":"CPU: 45°C"},{"text":"MEM: 2.1G/4G"},{"text":"NET: 12Mbps"},{"text":"DISK: 82%"}]'
+cyberhudctl display ticker set '[{"text":"SYSTEM STATUS","font":"terminus","scroll":"pinned"},{"text":"CPU: 45°C"},{"text":"MEM: 2.1G/4G"},{"text":"NET: 12Mbps"},{"text":"DISK: 82%"}]'
 ```
 
 The header remains fixed at the top while the detail lines rotate through the remaining display rows as auto-scroll advances.
@@ -244,14 +245,14 @@ Per-line directives override the global policy on a field-by-field basis:
 You can set the global policy as a baseline and override individual fields per line:
 
 ```sh
-# Set a default font for all lines
-cyberhudctl display ticker font=ascii-5x7
+# Set a default font family for all lines
+cyberhudctl display ticker font=spleen
 
-# Override font only for the first line
-cyberhudctl display ticker set '[{"text":"TITLE","font":"mono-16px"},{"text":"detail line 1"},{"text":"detail line 2"}]'
+# Override the family only for the first line
+cyberhudctl display ticker set '[{"text":"TITLE","font":"terminus"},{"text":"detail line 1"},{"text":"detail line 2"}]'
 ```
 
-In this example, "TITLE" renders in `mono-16px` while the other lines inherit `ascii-5x7` from the policy.
+In this example, "TITLE" renders in `terminus` while the other lines inherit `spleen` from the policy.
 
 ### Retrieving the Feed Buffer
 
@@ -268,7 +269,7 @@ OK
 [
   {
     "text": "SYSTEM STATUS",
-    "font": "mono-16px",
+    "font": "terminus",
     "scroll": "pinned"
   },
   {
@@ -326,9 +327,8 @@ Both effects use the `accent` policy field to determine their color palette.
 On slow-refresh panels (MonoSlow, GrayscaleSlow, ColorSlow), the ticker automatically switches to a static rendering path:
 
 - **No animation** — `auto_scroll_ms` is forced to 0 regardless of configured value. Content does not scroll.
-- **Static flag** — the output is marked with `Static=true`, signaling the renderer to avoid frame-rate-driven refreshes.
 - **Vertical centering** — content is always vertically centered within the panel using `CenterBlockY` computation.
-- **Content-change refresh** — when the feed content changes (new `ticker set` command), the ticker produces a new static frame with an updated cache key, triggering a single panel refresh.
+- **Content-change refresh** — when the feed content changes (new `ticker set` command), the ticker produces a new static frame, triggering a single panel refresh.
 
 This approach prevents flicker from unnecessary redraws on slow panels while still displaying updated content when it arrives.
 

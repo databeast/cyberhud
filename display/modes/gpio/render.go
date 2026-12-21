@@ -16,8 +16,7 @@ import (
 // Dispatch flow: style.ResolveStyle picks the style that fits the region
 // (panel alias, then fitness) → Build(snapshot, ctx). source.SnapshotOf
 // resolves the policy's colors into the snapshot, so styles never read it.
-//
-// Framework pattern demonstrated: Registry-based dispatch with accent color integration.
+
 func BuildView(pins []gpiomgr.PinState, hints textlayout.TextHints, warnings []string) style.ViewData {
 	if len(pins) == 0 {
 		msg := "GPIO unavailable"

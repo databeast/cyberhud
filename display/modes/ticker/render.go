@@ -9,8 +9,8 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// BuildView returns the ticker mode view data with border frame sprites and per-line font selection.
-// Font resolution is handled entirely through the tier catalog via hints.Face.
+// BuildView returns the ticker mode view data: the feed placed by the style
+// that fits the panel, with the horizontal marquee strips as sprites.
 // now is the frame instant from the hosting region's clock.
 func BuildView(hints textlayout.TextHints, now time.Time) style.ViewData {
 	// Registry-based dispatch: configured → alias → fitness.

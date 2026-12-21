@@ -59,7 +59,7 @@ func TestLoadConfigLayout(t *testing.T) {
 }
 
 // Unknown keys are reported with their path; free-form maps are not walked
-// (Req 34.5).
+//.
 func TestUnknownConfigKeys(t *testing.T) {
 	data := []byte(`{"socket": "/s", "sokcet": 1, "display": {"panel": "x", "orientaton": "flip",
 		"layout": {"main": []}}, "policies": {"anything": {"goes": 1}}}`)
@@ -69,7 +69,7 @@ func TestUnknownConfigKeys(t *testing.T) {
 	}
 }
 
-// Every ResolvedConfig display setting reaches the dump (Req 34.2): a config
+// Every ResolvedConfig display setting reaches the dump: a config
 // with each one set, resolved and dumped, loads back to the same settings.
 func TestDumpRoundTripsEverySetting(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "c.json")

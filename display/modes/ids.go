@@ -2,7 +2,7 @@ package displaymodes
 
 import "github.com/databeast/cyberhud/display/modeapi"
 
-// The modes the runtime names directly (Req 37.1). Every other mode is only
+// The modes the runtime names directly. Every other mode is only
 // known through the registry.
 const (
 	// Systemd is the boot and shutdown screen.

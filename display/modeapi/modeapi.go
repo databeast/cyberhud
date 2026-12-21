@@ -1,8 +1,8 @@
 // Package modeapi is the contract between display modes and the code that
 // hosts them: the mode instance interface, mode identifiers, and the Actor
-// interface through which a mode's advertised actions are invoked. The region, the mode registry and the runtime all import it,
-// and it imports none of them, so none of them has to import another to talk
-// about a mode.
+// interface through which a mode's advertised actions are invoked. The
+// region, the mode registry and the runtime all import it, and it imports
+// none of them, so none of them has to import another to talk about a mode.
 package modeapi
 
 import (

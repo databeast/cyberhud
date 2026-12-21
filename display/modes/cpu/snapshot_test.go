@@ -13,7 +13,7 @@ import (
 func TestCPUSubstylePins(t *testing.T) {
 	t.Cleanup(func() { cpu.SetPolicy(cpu.DefaultPolicy()) })
 	snapshot.AssertPins(t, snapshot.FromStyles(cpu.RegistryEnumerate()), func(h textlayout.TextHints, sub string) string {
-		cpu.SetPolicy(cpu.Policy{Substyle: sub, Font: "auto"})
+		cpu.SetPolicy(cpu.Policy{Substyle: sub})
 		return cpu.BuildView(h).StyleReport.Name
 	})
 }
@@ -33,14 +33,14 @@ func snapshotMode() snapshot.Mode {
 		Reset:  func() { cpu.SetPolicy(cpu.DefaultPolicy()) },
 		Prepare: func(s snapshot.StyleInfo) func() {
 			return func() {
-				cpu.SetPolicy(cpu.Policy{Substyle: s.Substyle, Font: "auto"})
+				cpu.SetPolicy(cpu.Policy{Substyle: s.Substyle})
 				cpu.SetSamplerForTest(cpu.NewFakeSampler())
 			}
 		},
 		GIFs: []snapshot.GIFSpec{{Style: "color-fast-240x240", Options: []snapshot.SnapshotOption{
 			snapshot.WithFrameCount(framesPerReading * cpu.StoryReadings),
 			snapshot.WithPreRender(func() {
-				cpu.SetPolicy(cpu.Policy{Substyle: "", Font: "auto"})
+				cpu.SetPolicy(cpu.Policy{})
 				cpu.SetSamplerForTest(cpu.NewStorySampler()) // reading 0
 			}),
 			snapshot.WithBeforeFrame(func(frame int) {

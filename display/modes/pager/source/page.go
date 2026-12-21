@@ -6,7 +6,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// pagePhase represents the current state of a page transition.
+// PagePhase represents the current state of a page transition.
 type PagePhase int
 
 const (
@@ -20,7 +20,7 @@ const (
 	PhaseFadeIn
 )
 
-// pageState tracks the state of page transitions for slow-display rendering.
+// PageState tracks the state of page transitions for slow-display rendering.
 type PageState struct {
 	currentPage []string        // lines currently displayed
 	nextPage    []string        // lines queued for next transition
@@ -32,7 +32,7 @@ type PageState struct {
 	nextLine    uint64          // absolute position of the first unread line
 }
 
-// newPageState creates a pageState with the given cadence.
+// NewPageState creates a PageState with the given cadence.
 func NewPageState(visibleRows int, perLineTime time.Duration) *PageState {
 	return &PageState{
 		currentPage: []string{},
@@ -52,7 +52,7 @@ func computePageCadence(visibleRows int, perLineTime time.Duration) time.Duratio
 	return max(time.Duration(visibleRows)*perLineTime, minCadence)
 }
 
-// tick advances the page state by the given delta duration. It handles
+// Tick advances the page state by the given delta duration. It handles
 // phase transitions and timing logic for page cadence, fade-out, and fade-in.
 //
 // Parameters:

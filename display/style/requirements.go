@@ -1,5 +1,7 @@
 package style
 
+// SurfaceRequirements is what a style needs from a panel, checked by
+// EvaluateFit. A zero field is unconstrained.
 type SurfaceRequirements struct {
 	MinWidth        int // Minimum pixel width for correct rendering (0 = unconstrained)
 	MinHeight       int // Minimum pixel height for correct rendering (0 = unconstrained)

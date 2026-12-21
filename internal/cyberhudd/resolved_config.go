@@ -14,8 +14,8 @@ import (
 )
 
 // ResolvedConfig is the daemon's effective configuration: the command-line
-// flags, with the config file filling in every flag that was not given (Req
-// 34.1). The merge, "config dump" and the panel overrides all come from it.
+// flags, with the config file filling in every flag that was not given.
+// The merge, "config dump" and the panel overrides all come from it.
 type ResolvedConfig struct {
 	Socket   string
 	I2C      string // comma-separated bus paths
@@ -224,7 +224,7 @@ func (c ResolvedConfig) PanelOverrides() panels.Overrides {
 }
 
 // Dump returns every effective setting as indented JSON in the config file's
-// own format, so a dump can be saved as a config file (Req 34.2). Settings at
+// own format, so a dump can be saved as a config file. Settings at
 // their "use the panel default" value are left out, as a config file would,
 // and so are the mode policies ("policy dump" has the live ones).
 func (c ResolvedConfig) Dump() string {

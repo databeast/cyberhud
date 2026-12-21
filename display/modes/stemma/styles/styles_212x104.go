@@ -14,7 +14,7 @@ var GrayscaleSlow212x104Style = def{
 }
 
 // buildGrayscaleSlow212x104 builds the grayscale-slow-212x104 style, 212x104, for
-// a grayscale e-paper panel with slow refresh: the device list: one row per device with its status icon.
+// a grayscale slow panel: the device list: one row per device with its status icon.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the
@@ -32,7 +32,7 @@ var ColorSlow212x104Style = def{
 }
 
 // buildColorSlow212x104 builds the color-slow-212x104 style, 212x104, for
-// a color e-paper panel with slow refresh: the device list: one row per device with its status icon.
+// a color slow panel: the device list: one row per device with its status icon.
 //
 // It runs the layout engine with this style's Params and returns the result.
 // Add calls after the engine to change this panel alone, or replace the

@@ -29,7 +29,7 @@ const (
 	glowBreathe = 3200 * time.Millisecond
 )
 
-// slowDwell is the shortest a slow (e-paper) panel holds a slogan.
+// slowDwell is the shortest a slow panel holds a slogan.
 const slowDwell = kit.SlowDwell
 
 // entrance is how a slogan arrives.
@@ -130,7 +130,7 @@ type frameOpts struct {
 }
 
 // frame resolves the show at now. It is idempotent for a given instant, so
-// the cache key and BuildView can both call it in one frame. A zero now (no
+// BuildView can call it more than once in a frame. A zero now (no
 // frame instant) is the settled first slogan and records nothing.
 func (a *animator) frame(now time.Time, o frameOpts) source.Frame {
 	list := o.Slogans

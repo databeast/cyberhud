@@ -15,15 +15,22 @@
 //	gpio set <n> <0|1>                      – drive GPIO pin n to level 0 or 1
 //	gpio in <n>                             – configure pin n as input and read its level
 //	stemma status                           – list all detected STEMMA QT / QWIIC devices
-//	display status                          – list regions with current mode
+//	display status (or list)                – list regions with current mode
+//	display regions                         – list regions with their mode and allowed modes
+//	display geometry                        – virtual display size and each region's rectangle
+//	display screens                         – list physical screens, their sizes and orientation
+//	display presets                         – list the layout presets
 //	display modes                           – list available modes per region
+//	display layout <screen> <preset>        – lay a screen out with a preset
 //	display set <region> <mode> [key=value ...] – set region mode with optional config
 //	display config <region> [key=value ...]  – query or configure the active mode
 //	display orientation <screen|region> <o>  – orient a screen or turn one region (normal|cw|flip|ccw)
 //	display next <region>                    – switch region to next mode
 //	display prev <region>                    – switch region to previous mode
+//	display policy <mode|region>            – show a mode's policy as JSON
 //	display <mode> [args...]                – mode-specific data commands (ticker, image, etc.)
 //	config dump                             – dump runtime configuration as JSON
+//	policy dump                             – dump every mode's saved policy as JSON
 //	input list                              – the running panel's inputs (JSON)
 //	input actions                           – every bindable target: global, slots, mode actions (JSON)
 //	input bindings                          – the live bindings (JSON)
@@ -155,7 +162,7 @@ type Server struct {
 	stopOnce      sync.Once
 
 	// connMu guards conns and stopping. Stop closes every open connection so
-	// an idle client cannot hold it up (Req 31.2).
+	// an idle client cannot hold it up.
 	connMu   sync.Mutex
 	conns    map[net.Conn]struct{}
 	stopping bool
@@ -308,7 +315,7 @@ func (s *Server) serve(conn net.Conn) {
 		}
 		resp := s.dispatch(line)
 		fmt.Fprintf(conn, "%s\n", resp)
-		// quit and exit end the session: the client then reads EOF (Req 31.5).
+		// quit and exit end the session: the client then reads EOF.
 		if verb, _ := consoleproto.ParseVerb(strings.Fields(line)[0]); verb == consoleproto.Quit || verb == consoleproto.Exit {
 			return
 		}
@@ -789,7 +796,7 @@ func (s *Server) handleDisplay(args []string) string {
 }
 
 // parseRegion resolves a region argument once, to a reference that stays
-// bound to that region (Req 37.3). The string is an ERR response.
+// bound to that region. The string is an ERR response.
 func (s *Server) parseRegion(arg string) (region.RegionRef, string) {
 	ref, err := s.display.ParseRef(arg)
 	if err != nil {

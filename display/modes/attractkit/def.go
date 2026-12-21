@@ -17,8 +17,8 @@ import (
 // editing one panel's look touches that pair in one file and nothing else.
 //
 // Each build function calls the engine first (StageBuild, which runs Stage on
-// the mode's scene; a mode whose knobs or panel shape its scene has its own
-// stageBuild) and returns its view; anything after that call is this panel's
+// the mode's scene; a mode whose scene depends on its knobs or on the panel's
+// shape has its own stageBuild) and returns its view; anything after that call is this panel's
 // own. For example, to add something to a big panel:
 //
 //	func buildColorFast800x480(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {

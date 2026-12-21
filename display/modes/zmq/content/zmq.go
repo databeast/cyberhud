@@ -1,6 +1,7 @@
-// Package zmq implements the ZMQ display mode for cyberHUD.
-// It connects to a ZeroMQ socket (SUB or PULL) and renders incoming
-// messages on TFT panels, supporting optional JSON field filtering.
+// Package content is the data side of the ZMQ display mode: the policy, the
+// receiver that connects to a ZeroMQ socket (SUB or PULL), and the buffer of
+// incoming messages, with optional JSON field filtering. The parent package
+// zmq draws them.
 package content
 
 import (
@@ -27,7 +28,6 @@ type Policy struct {
 	SocketType SocketType // SocketSub or SocketPull
 	Topic      string     // SUB topic filter (ignored for PULL)
 	MaxLines   int        // Ring buffer capacity [1, 1000]
-	Font       string     // Font ID or "auto"
 	JSONFields string     // Comma-separated field names for JSON extraction
 }
 
@@ -38,7 +38,6 @@ func DefaultPolicy() Policy {
 		SocketType: SocketSub,
 		Topic:      "",
 		MaxLines:   24,
-		Font:       "auto",
 		JSONFields: "",
 	}
 }
@@ -77,8 +76,6 @@ var Keys = []policykit.Key[Policy]{
 		"Ring buffer capacity (message lines to retain)."),
 	policykit.Field("json_fields", text("fields", 0), func(p *Policy) *string { return &p.JSONFields },
 		"Comma-separated JSON field names to extract and display."),
-	policykit.Field("font", policykit.Font(), func(p *Policy) *string { return &p.Font },
-		"Font selection (auto or a registered font ID)."),
 }
 
 // policyState holds the receiver's copy of the policy. The mode owns the

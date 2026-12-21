@@ -82,7 +82,7 @@ type plan struct {
 }
 
 // ladderBuild is the adaptive engine every systemd style drives. It places the
-// resolved boot-ladder frame (snap.Frame): every string, fade and progress
+// resolved boot-ladder frame (v.Frame): every string, fade and progress
 // arrives settled from the mode's animator, and this only chooses a form,
 // sizes, positions and colors.
 //
@@ -145,7 +145,7 @@ func solve(ctx style.StyleContext, bridge layout.LayoutCalculator, f source.Fram
 	if ceiling == "" {
 		ceiling = tiercatalog.TierHuge
 	}
-	tiers := tiersDown(ctx, ceiling)
+	tiers := modekit.TiersDown(ctx, ceiling)
 	for _, form := range formsFrom(p.Form) {
 		sets := []labelSet{setFull, setShort}
 		if form == FormFocus {
@@ -175,31 +175,7 @@ func solve(ctx style.StyleContext, bridge layout.LayoutCalculator, f source.Fram
 	return plan{}, false
 }
 
-// tiersDown is the catalog's tiers from ceiling down to the smallest, one per
-// distinct font so the same face is never measured twice.
-func tiersDown(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.Tier {
-	all := ctx.FontCatalog().Tiers()
-	ceil := ceiling
-	var out []tiercatalog.Tier
-	seen := map[string]bool{}
-	started := false
-	for i := len(all) - 1; i >= 0; i-- {
-		t := all[i]
-		if t == ceil {
-			started = true
-		}
-		if !started {
-			continue
-		}
-		id := ctx.Entry(t).FontID
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
-		out = append(out, t)
-	}
-	return out
-}
+
 
 // compose lists the rows of a form.
 func compose(form Form, f source.Frame) []planRow {

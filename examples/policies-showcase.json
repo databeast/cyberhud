@@ -20,7 +20,7 @@
       "show_led": true,
       "seconds_bar": "horizontal",
       "show_daybar": true,
-      "show_border": true,
+      "border": true,
       "border_color": "cyan"
     },
     "ticker": {

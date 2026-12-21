@@ -7,11 +7,9 @@ import "github.com/databeast/cyberhud/display/surface/tiercatalog"
 // # Why these live here
 //
 // "Pick a font tier based on how tall the region is" is a decision every tiered
-// display mode has to make, and it is not mode-specific. The clock mode grew its
-// own copy as selectTier in display/modes/clock/styles/layouts.go, with a ladder of
-// height thresholds. Any second mode wanting the same behaviour would have
-// reinvented it, and the two copies would drift — which is exactly how the display
-// system accumulated its other duplicated-layout-math bugs.
+// display mode has to make, and it is not mode-specific. Keeping it here gives
+// every mode one measured answer (the clock's selectTier delegates to it)
+// instead of a private ladder of height thresholds per mode.
 //
 // These helpers are defaults, not policy. A style that wants a specific tier still
 // sets Params.Tier (or its mode's equivalent) and overrides the heuristic entirely.
@@ -19,7 +17,7 @@ import "github.com/databeast/cyberhud/display/surface/tiercatalog"
 // the style declines to.
 
 // TierForHeight returns the largest tier of the region's catalog whose rows
-// fit minRows deep in pixelHeight (Req 14.5): entry.RowHeight*minRows <=
+// fit minRows deep in pixelHeight: entry.RowHeight*minRows <=
 // pixelHeight. A minRows below 1 counts as 1, the style that declares no
 // MinRows. It is measured against the fonts the region actually has, so there
 // are no pixel cutoffs to keep in step with the catalog.

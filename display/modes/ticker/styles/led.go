@@ -4,7 +4,8 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// Skeleton registrations for 128x64 OLED and LED matrix panels.
+// Declarations for the 128x64 grayscale panel and the LED matrices. They set
+// no Params, so they use the shared fast layout.
 
 var TickerGrayscaleFast128x64Style = def{
 	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 64},

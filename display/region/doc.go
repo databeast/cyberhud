@@ -5,7 +5,7 @@
 //
 // # Architectural Layers
 //
-// The package is organized into five layers with a top-to-bottom data flow:
+// The package is organized into four layers with a top-to-bottom data flow:
 //
 //   - VirtualDisplay: Unified RGBA framebuffer backing all physical screens on a panel.
 //   - RegionManager: Owns region lifecycle — allocation, validation, lookup, and mode routing — operating on sub-image views of the VirtualDisplay.
@@ -41,9 +41,11 @@
 // copy step. This zero-copy design means the FlushPath can read rendered pixels
 // directly from the VirtualDisplay framebuffer after regions render in place.
 //
-// # SetMode Lifecycle
+// # Mode Switch Lifecycle
 //
-// [Region.SetMode] performs a three-phase lifecycle transition with panic recovery:
+// A mode switch (through [RegionManager.Switch] or [LoopControl]) ends in an
+// internal region transition that performs a three-phase lifecycle change with
+// panic recovery:
 //
 //  1. Construct: The [ModeFactory] is called to build a new [modeapi.ModeInstance] for the
 //     requested mode. If the factory panics, the panic is recovered, the previous
@@ -52,12 +54,13 @@
 //     the panic is recovered, a cleanup Deactivate is attempted on the new instance
 //     (itself wrapped in a separate recover), the new instance is discarded, the
 //     previous mode is retained, and an error is returned.
-//  3. Deactivate old: The previous instance's Deactivate method runs in a goroutine
-//     with a 5-second timeout. If deactivation does not complete within 5 seconds,
-//     the timeout is logged and the loop continues without blocking.
+//  3. Deactivate old: The previous instance's Deactivate method runs in its own
+//     goroutine, so a slow teardown does not stall rendering. A call still running
+//     after 5 seconds is logged as slow but is not cancelled. A mode is not
+//     activated again until its earlier instance has finished deactivating.
 //
-// [Region.SetModeFactory] must be called before SetMode. If no factory is wired,
-// SetMode panics to surface the misconfiguration immediately at startup.
+// [Region.SetModeFactory] must be called before any mode switch. If no factory is
+// wired, the switch panics to surface the misconfiguration immediately at startup.
 //
 // # Per-Region Tick Scheduling
 //

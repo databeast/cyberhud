@@ -2112,7 +2112,7 @@ func TestRegion_TextHints_NewRegionFallback(t *testing.T) {
 	}
 }
 
-// --- Render error isolation tests (Task 7.1) ---
+// --- Render error isolation tests ---
 // These tests verify requirements 7.1, 7.2, 7.3, 7.5:
 // - safeRender logs region name and panic value on panic (7.1)
 // - Render errors log region name and error value (7.2)
@@ -2151,7 +2151,7 @@ func (m *orderedRenderer) getCalls() []string {
 }
 
 func TestSafeRender_PanicRecovery_RemainingRegionsContinue(t *testing.T) {
-	// Requirement 7.1, 7.3: When first region panics, remaining regions
+	// When first region panics, remaining regions
 	// continue rendering in allocation order.
 	renderer := &orderedRenderer{
 		panicOn: map[string]bool{"region_b": true},
@@ -2195,7 +2195,7 @@ func TestSafeRender_PanicRecovery_RemainingRegionsContinue(t *testing.T) {
 }
 
 func TestSafeRender_ErrorRecovery_RemainingRegionsContinue(t *testing.T) {
-	// Requirement 7.2, 7.3: When first region errors, remaining regions
+	// When first region errors, remaining regions
 	// continue rendering in allocation order.
 	renderer := &orderedRenderer{
 		errorOn: map[string]bool{"region_b": true},
@@ -2236,7 +2236,7 @@ func TestSafeRender_ErrorRecovery_RemainingRegionsContinue(t *testing.T) {
 }
 
 func TestSafeRender_SingleFlushAfterPanicAndError(t *testing.T) {
-	// Requirement 7.3: Exactly one Flush occurs after all regions are processed,
+	// Exactly one Flush occurs after all regions are processed,
 	// even when some regions panic or error.
 	renderer := &orderedRenderer{
 		panicOn: map[string]bool{"panicky": true},
@@ -2297,7 +2297,7 @@ func TestSafeRender_SingleFlushAfterPanicAndError(t *testing.T) {
 }
 
 func TestSafeRender_PerRegion_SingleFlushAfterFailures(t *testing.T) {
-	// Requirement 7.3 with per-region scheduling: after renderDueRegions completes
+	// With per-region scheduling: after renderDueRegions completes
 	// (with some regions panicking/erroring), exactly one flush() call is issued.
 	renderer := &orderedRenderer{
 		panicOn: map[string]bool{"panicky": true},
@@ -2378,7 +2378,7 @@ func TestSafeRender_PerRegion_SingleFlushAfterFailures(t *testing.T) {
 }
 
 func TestSafeRender_PerRegion_DeadlineAdvancesOnPanicAndError(t *testing.T) {
-	// Requirement 7.5: Failed region's deadline is advanced so it retries.
+	// A failed region's deadline is advanced so it retries.
 	renderer := &orderedRenderer{
 		panicOn: map[string]bool{"panicky": true},
 		errorOn: map[string]bool{"erroring": true},
@@ -2444,7 +2444,7 @@ func TestSafeRender_PerRegion_DeadlineAdvancesOnPanicAndError(t *testing.T) {
 }
 
 func TestSafeRender_PerRegion_FailedRegionRetriedNextCycle(t *testing.T) {
-	// Requirement 7.5: After a failure, the region is retried on its next
+	// After a failure, the region is retried on its next
 	// scheduled tick without manual intervention.
 	callCount := 0
 	failFirst := true

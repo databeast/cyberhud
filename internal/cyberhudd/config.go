@@ -133,8 +133,7 @@ func loadConfig(path string) (*fileConfig, error) {
 }
 
 // unknownConfigKeys returns the path of every object key in data that
-// fileConfig does not define, such as "display.orientaton", sorted (Req
-// 34.5). Free-form maps (policies, layout, per-screen orientation) are not
+// fileConfig does not define, such as "display.orientaton", sorted. Free-form maps (policies, layout, per-screen orientation) are not
 // walked into.
 func unknownConfigKeys(data []byte) []string {
 	var raw map[string]json.RawMessage

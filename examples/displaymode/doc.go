@@ -9,18 +9,17 @@
 //   - Catalog registration: mode and command definitions registered via init()
 //     with typed option metadata, summaries, defaults, and allowed-value lists
 //     (displaymode.go).
-//   - Command handling: CLI verb processing with per-key validation, atomic
-//     policy mutation, and formatted query responses via cmdutil.CmdHandler.
-//   - Policy definition and normalization: a thread-safe Policy struct with
-//     field-level normalization and fallback to safe defaults.
+//   - Policy and command handling: a Policy with per-key validation, atomic
+//     mutation, normalization with fallback to safe defaults, and formatted
+//     query responses via cmdutil.CmdHandler.
 //   - Styles see a view model, never the policy: BuildView resolves the
 //     policy into the Snapshot, and each style places it.
 //   - Sub-styles: the substyle key picks a presentation variant (the suffix
 //     after <capability>-<WxH>, such as "graphics"); each region then draws
 //     the best-fitting style of that variant, or the best-fitting style of
 //     all when the key is empty.
-//   - Action handler: a Handler implementing action.Handler for logical UI
-//     input (directional navigation and primary/secondary actions).
+//   - Actions: the actions the mode advertises and the Invoke method that
+//     handles them (see displaymode.go).
 //
 // # Styles: one def and one build function per panel
 //
@@ -63,11 +62,11 @@
 //
 // # Text and graphics together
 //
-// A ViewData is drawn through two planes: the row text plane (Items, laid out
+// A ViewData is drawn through two planes: the row text plane (Text.Rows, laid out
 // by the row solution the style returns) and the pixel sprite plane (Sprites,
 // at absolute coordinates). To put graphics beside text, either place sprites
 // in the exact bands the row solution defines (systemd's rowBands), or commit
-// the whole view to the sprite plane and leave Items empty. The graphics
+// the whole view to the sprite plane and leave Text.Rows empty. The graphics
 // example shows the second; see its file comment for why naive mixing drifts.
 //
 // # Visual effects

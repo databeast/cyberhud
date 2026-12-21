@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// validate clamps all Config fields in place per the design's clamping table.
+// validate clamps all Config fields in place to the ranges Config documents.
 // It mutates the provided Config pointer. After validate returns, all fields
 // are guaranteed to be within their valid ranges.
 func validate(cfg *Config) {

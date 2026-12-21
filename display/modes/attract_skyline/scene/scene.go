@@ -12,7 +12,7 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/backdrop"
 )
 
-// Skyline is a neon city against a synthwave horizon: two layers of towers
+// Scene is the skyline scene, a neon city against a synthwave horizon: two layers of towers
 // sliding past, lit windows, a searchlight sweeping the sky, and a link
 // resolving out of noise overhead.
 var Scene = kit.Scene{

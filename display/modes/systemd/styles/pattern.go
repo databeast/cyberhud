@@ -13,7 +13,7 @@ package styles
 // 1. Tune the shared engine through Params. Every build function runs the
 // adaptive engine, ladderBuild (ladder.go), with its def's Params. The knobs
 // are Form, MaxTier, NoChrome and Decor (see core.go). For example, to keep a
-// large e-paper panel calm and force the compact form:
+// large slow panel calm and force the compact form:
 //
 //	var MonoSlow800x480Style = def{
 //		id: style.ID{Cap: style.MonoSlow, W: 800, H: 480},

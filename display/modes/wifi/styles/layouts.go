@@ -14,25 +14,24 @@ import (
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 )
 
-// buildSlowWifi renders the signal-first WiFi layout for slow-refresh / e-paper
+// buildSlowWifi renders the signal-first WiFi layout for slow-refresh
 // panels (MonoSlow and any zero-value-Params style).
 //
-// It is the e-paper sibling of buildSignalForwardWifi: the same signal-first
+// It is the slow-panel counterpart of buildSignalForwardWifi: the same signal-first
 // design — a bold signal hero, a plain-language quality word, a quiet SSID with
 // a state-tinted icon, and a persistent IP footer — but rendered with widgets
 // that suit a 1-bit, no-refresh display. Where the fast engine draws an
 // anti-aliased 270° arc gauge, this draws a hard-edged SEGMENTED bar (crisp
-// chunks that survive 1-bit quantization and never shimmer), and the whole
-// frame is marked Static.
+// chunks that survive 1-bit quantization and never shimmer).
 //
-// Everything is composited as absolute-positioned sprites (no ViewData.Items
-// text rows). That is deliberate: it keeps the frame on a single sprite plane
-// (sidestepping the sprite-vs-text two-plane alignment bug), lets the SSID/IP
+// Everything is composited as absolute-positioned sprites (no text rows in the
+// view). That is deliberate: it keeps the frame on a single sprite plane
+// (sidestepping the sprite-vs-text two-plane alignment problem), lets the SSID/IP
 // auto-fit to the largest font that actually FITS the panel (so a long name is
 // shown at a smaller size rather than hacked off with a truncation glyph the
 // bitmap font cannot even draw), and frees the layout from counting blank rows
-// as occupied height (which previously pushed the ink into the top third and
-// abandoned the bottom half of short panels).
+// as occupied height (which would push the ink into the top third and
+// abandon the bottom half of short panels).
 func buildSlowWifi(data source.WifiData, opt source.Settings, ctx style.StyleContext, d def) style.ViewData {
 	const paddingPct = 4
 	bridge := ctx.Layout(paddingPct)
@@ -73,7 +72,7 @@ func buildSlowWifi(data source.WifiData, opt source.Settings, ctx style.StyleCon
 
 // slowStatus renders the bold disconnected / unavailable screen: a large
 // state-tinted WiFi icon over a single prominent message, vertically centered.
-// Mirrors signalForwardStatus but stays static for e-paper.
+// Mirrors signalForwardStatus but stays static for slow panels.
 func slowStatus(sprites []widgets.Sprite, bridge layout.LayoutCalculator, ctx style.StyleContext,
 	d def, msg string, msgColor color.RGBA, state source.ConnectionState, accent color.RGBA) []widgets.Sprite {
 
@@ -138,7 +137,7 @@ func slowConnected(sprites []widgets.Sprite, data source.WifiData, opt source.Se
 	// Narrow-tall panels (e.g. 32x128): a horizontal bar is starved by the tiny
 	// width while the tall axis sits empty. Render a VERTICAL segmented bar hero
 	// climbing the long axis instead — same rationale as the fast engine's
-	// signalForwardCompactVertical, with e-paper-safe segmented chunks.
+	// signalForwardCompactVertical, drawn as hard segmented chunks.
 	if chh >= cw*2 {
 		return slowConnectedVertical(sprites, data, bridge, ctx, accent, qColor, fill, dimmed)
 	}
@@ -161,7 +160,7 @@ func slowConnected(sprites []widgets.Sprite, data source.WifiData, opt source.Se
 			readout := signalForwardReadout(data, opt, barLevel)
 			sprites = placeLabel(sprites, ctx, readout, ox, y, cw, readoutH, qColor, "signal-readout")
 		}},
-		// Segmented signal bar — the e-paper-safe hero. Hard chunks carry the
+		// Segmented signal bar — the hero for slow panels. Hard chunks carry the
 		// level by fill; color (when available) reinforces quality.
 		{barH, func(y int) {
 			bar := progressbar.Render(progressbar.Config{
@@ -218,7 +217,7 @@ func slowConnected(sprites []widgets.Sprite, data source.WifiData, opt source.Se
 // 32x128). Like the fast engine's signalForwardCompactVertical, the hero is a
 // VERTICAL bar climbing the long axis, with a compact SSID above and IP below.
 // The bar is Segmented (hard chunks) rather than Linear, keeping it crisp under
-// 1-bit e-paper quantization.
+// 1-bit quantization.
 func slowConnectedVertical(sprites []widgets.Sprite, data source.WifiData, bridge layout.LayoutCalculator,
 	ctx style.StyleContext, accent, qColor color.RGBA, fill float64, dimmed color.RGBA) []widgets.Sprite {
 

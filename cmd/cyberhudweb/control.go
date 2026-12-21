@@ -8,8 +8,9 @@ import (
 	"github.com/databeast/cyberhud/internal/consoleproto"
 )
 
-// Control handlers forward mode-switch actions to the daemon as the existing
-// socket verbs (display set/next/prev). These are fire-and-confirm: a non-ERR
+// Control handlers forward the page's actions to the daemon as the existing
+// socket verbs (display set/next/prev/layout/orientation, mode option edits,
+// input bindings and the freeze commands). Most are fire-and-confirm: a non-ERR
 // reply means success; the verbose OK body is not parsed. On success or failure
 // we redirect back to "/" (POST-redirect-GET) so a browser refresh is safe and
 // the page re-renders from fresh daemon state. Failures surface via a ?notice=.

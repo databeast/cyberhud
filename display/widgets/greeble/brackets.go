@@ -4,7 +4,7 @@
 // Every greeble is a pure function of its config and a frame instant, like the
 // backdrop package. Nothing is cached and nothing reads a clock; the caller
 // passes the frame time from StyleContext.FrameTime. Passing the zero time gives
-// the settled frame, which is what a slow (e-paper) panel should draw.
+// the settled frame, which is what a slow panel should draw.
 //
 // Greebles draw full-on pixels, never a low-alpha color, so they read the same
 // on 1-bit panels as on color ones. Fainter on color panels means a darker RGB,

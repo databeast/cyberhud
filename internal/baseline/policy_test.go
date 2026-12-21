@@ -40,7 +40,7 @@ const bogusValue = "__bogus__"
 // TestPolicyGoldens records, for every mode command, the query output, the
 // published options, the usage line, the default saved policy, and the
 // response to a valid, an invalid and an unknown key=value edit. It guards the
-// policy kit migration (Requirements 38, 43, 44).
+// policy kit migration.
 func TestPolicyGoldens(t *testing.T) {
 	for _, cmd := range catalog.Commands() {
 		cmd := cmd

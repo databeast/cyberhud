@@ -15,7 +15,7 @@ Every display mode can define **policy fields** — named parameters that contro
 
 ## Mode Registration
 
-Modes register policy fields through the catalog system during `init()`. Each mode provides:
+Modes register policy fields through the catalog system during `init()`. Most modes declare their keys once with `display/catalog/policykit`, which derives everything below from that one declaration: the options metadata, the command handler and the snapshotter. Each mode ends up with:
 
 1. **A catalog `Definition`** — declares the mode's available options (key, type, default, allowed values, summary)
 2. **A `CommandDefinition`** — registers a mode-specific command verb with a handler

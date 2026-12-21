@@ -20,7 +20,6 @@ If you've ever bought a display HAT and spent an afternoon fighting Python libra
 - **Input bindings** – each panel declares its buttons and joystick; you bind their press, long press and double press to mode and global actions, or disable input for passive setups
 - **I2C scanning** – auto-detects STEMMA QT / QWIIC sensors and breakouts on I2C buses
 - **GPIO monitoring** – tracks pin state across the 40-pin header
-- **Fallback panels** – if your display doesn't init, it tries alternatives automatically
 
 ## Supported Displays
 
@@ -89,7 +88,7 @@ go build -o cyberhudd ./cmd/cyberhudd
 go build -o cyberhudctl ./cmd/cyberhudctl
 ```
 
-Requirements: Go 1.26+, SPI enabled on the Pi, user in `gpio`/`spi`/`i2c` groups.
+Requirements: Go 1.27+, SPI enabled on the Pi, user in `gpio`/`spi`/`i2c` groups.
 
 ### Debian package
 
@@ -98,7 +97,7 @@ make deb VERSION=0.8.1
 sudo apt install ./dist/cyberhud_0.8.1-1_arm64.deb
 ```
 
-The `.deb` installs both binaries, a systemd service, and a `cyberhud` system user. The install asks which panel is attached and writes `/etc/cyberhudd.json`; run `sudo dpkg-reconfigure cyberhud` to change it. See [Systemd Integration](ghpages/docs/configuration/systemd.md). The GitHub Actions workflow at `.github/workflows/deb.yml` cross-builds arm64 packages automatically on tags.
+The `.deb` installs both binaries, a systemd service, and a `cyberhud` system user. The install asks which panel is attached and writes `/etc/cyberhudd.json`; run `sudo dpkg-reconfigure cyberhud` to change it. See [Systemd Integration](ghpages/docs/configuration/systemd.md). The GitHub Actions workflow at `.github/workflows/deb.yml` builds arm64 and amd64 packages automatically on `v*` tags.
 
 ## Running
 
@@ -112,7 +111,7 @@ On startup, the display shows boot progress until `multi-user.target` is reached
 
 | Flag | Default | Description |
 |---|---|---|
-| `-panel` | none | Required panel profile, unless specified in the config file |
+| `-panel` | none | Panel profile (or `display.panel` in the config file); without one the daemon runs with no display |
 | `-config` | | JSON config file (see CONFIGURATION.md) |
 | `-nodisplay` | `false` | Headless mode — no LCD |
 | `-noinput` | `false` | Passive mode — no buttons |
@@ -120,7 +119,7 @@ On startup, the display shows boot progress until `multi-user.target` is reached
 | `-i2c` | `/dev/i2c-1` | I2C bus(es) for STEMMA QT / QWIIC scanning |
 | `-scan` | `2s` | I2C rescan interval |
 
-A panel must be specified even in headless mode, where it defines the virtual display state. All display parameters (width, height, MADCTL, offsets, GPIO pins) are overridable via flags. Run `cyberhudd -help` for the full list, or use a JSON config file.
+With `-nodisplay` and a panel, the panel still defines the virtual display state. All display parameters (width, height, MADCTL, offsets, GPIO pins) are overridable via flags. Run `cyberhudd -help` for the full list, or use a JSON config file.
 
 ## Control
 
@@ -182,7 +181,7 @@ hardware/input/            panel input declarations, pin polling, gesture recogn
 hardware/panels/           panel definitions, override resolution, pin reporting
 runtime/console/           Unix socket server (line protocol)
 runtime/inputbindings/     input bindings: targets, global actions, starting bindings
-runtime/ui/                UI loop, mode engine, input dispatch
+runtime/ui/                region renderer, input dispatch, shutdown mode sync
 ```
 
 ## Writing a Display Mode

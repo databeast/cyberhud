@@ -14,7 +14,7 @@ sudo ./cyberhudd -config /etc/cyberhudd.json
 
 ## CLI Flag vs. Config File Precedence
 
-CLI flags **always override** config file values. The daemon uses a `mergeConfig` function that only applies config file values for flags that were not explicitly set on the command line.
+CLI flags **always override** config file values. The daemon resolves its settings in `resolveConfig`, which applies a config file value only for a flag that was not explicitly set on the command line.
 
 The precedence order is:
 
@@ -22,7 +22,7 @@ The precedence order is:
 2. **Config file values** — applied only when the corresponding CLI flag is absent
 3. **Built-in defaults** — used when neither CLI nor config specifies a value, except for the required panel
 
-Specify the panel with `-panel` or `display.panel`, including in headless mode; there is no default or auto-detection.
+Specify the panel with `-panel` or `display.panel`; there is no default or auto-detection. Without a panel the daemon runs headless.
 
 ### How It Works
 
@@ -74,7 +74,8 @@ Given this config file:
 | `-display-dc` | `display.dc` | GPIO pin name |
 | `-display-rst` | `display.rst` | GPIO pin name |
 | `-display-bl` | `display.bl` | GPIO pin name or `"none"` |
-| `-display-busy` | `display.busy` | GPIO pin name (e-ink only) |
+| `-display-busy` | `display.busy` | GPIO pin name (e-paper panels only) |
+| `-display-ppi` | `display.ppi` | Pixels per inch (a value above 0) |
 | `-inputs` | `display.inputs` | Input pins by input ID: `UP=GPIO21,BUT1=GPIO5` on the command line, `{"UP": "GPIO21", "BUT1": "GPIO5"}` in the file |
 
 ## Per-Panel Minimal Configurations

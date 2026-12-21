@@ -43,7 +43,7 @@ const lingerDim = 0.5
 // fit its tier steps down, drops its "why" at the smallest tier (what comes
 // first), and clips only its name as a last resort; rows that run out of
 // room are dropped, and those are always the least severe. The view is
-// rendered entirely in the pixel sprite plane; Items stays empty.
+// rendered entirely in the pixel sprite plane; Text.Rows stays empty.
 func strainListBuild(snap source.Snapshot, ctx style.StyleContext, p Params) style.ViewData {
 	if !snap.OK {
 		return modekit.Message(ctx, "(no data)")

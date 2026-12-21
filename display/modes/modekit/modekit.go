@@ -12,7 +12,7 @@ import (
 )
 
 // AllEmptyItems reports whether items is nil, empty, or only empty strings.
-// Styles use it to decide whether to substitute placeholder content.
+// Nothing calls this copy (menu and ticker each carry their own).
 func AllEmptyItems(items []string) bool {
 	for _, item := range items {
 		if item != "" {
@@ -108,7 +108,7 @@ func MaxItemLen(items []string) int {
 
 // ClampList constrains cursor and topRow so the cursor stays within
 // [0, itemCount) and within the visible window of maxVisible rows. Used by
-// modes with scrollable lists (menu, serial, stemma, gpio, gpio-control).
+// the modes with a cursor (menu, gpio, gpio-control).
 func ClampList(cursor, topRow, maxVisible, itemCount int) (int, int) {
 	if itemCount <= 0 {
 		return 0, 0

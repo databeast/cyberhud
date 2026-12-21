@@ -94,10 +94,3 @@ func frameBlock(ctx style.StyleContext, f source.Frame) style.TextBlock {
 	}
 	return style.TextBlock{Rows: modekit.PlacedRows(ctx, texts, nil, tiers, nil), OffsetY: f.OffsetY}
 }
-
-// BorderInset returns the pixel inset for the current style.
-// After the layout-padding-refactor, border is decorative only and does not
-// affect content layout — always returns 0.
-func BorderInset() int {
-	return 0
-}

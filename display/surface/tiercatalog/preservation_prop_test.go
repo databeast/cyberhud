@@ -12,8 +12,7 @@ import (
 
 // ============================================================================
 //
-// These tests capture baseline behavior on UNFIXED code to ensure the bugfix
-// does not break existing non-font-selection behavior.
+// These tests pin the catalog's non-font-selection behavior.
 // ============================================================================
 
 // --- Helpers ---

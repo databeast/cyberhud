@@ -2121,7 +2121,7 @@ func TestProperty10_ModeChangeOnValidModeClearsAndTransitions(t *testing.T) {
 				}
 			}
 
-			// Set mode to the SAME mode (full re-initialization per Req 5.6).
+			// Set mode to the SAME mode (full re-initialization).
 			err = rm.SetMode("0", modeapi.ModeID(modeA))
 			if err != nil {
 				t.Fatalf("SetMode same mode: %v", err)

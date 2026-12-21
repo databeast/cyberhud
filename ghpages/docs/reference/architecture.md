@@ -137,7 +137,7 @@ The render path is built around `display/region`:
 2. `RegionManager` carves non-overlapping regions out of that framebuffer.
 3. `FlushPath` pushes each physical screen’s rectangle to hardware.
 4. `RenderLoop` drives per-region rendering and input dispatch.
-5. `ModeSwitch` handles runtime mode changes.
+5. `RegionManager.Switch` queues runtime mode changes, and the render loop applies them between frames.
 
 `runtime/ui` provides the `RegionRenderer` implementation that bridges an active mode instance to the drawing surface. It asks the mode for `ViewData`, resolves fonts and layout, and renders the result onto the region’s surface.
 
@@ -172,4 +172,4 @@ Display modes are self-contained packages under `display/modes/`. In practice th
 3. Optionally register mode-specific console commands.
 4. Optionally provide tick-rate or panel-hint helpers when the mode needs them.
 
-The important part is that the page no longer treats a handful of mode names as architecture. The mode packages are plug-ins; the architecture is the pipeline they plug into. See [Display Modes](../display-modes/index.md) for the mode catalog itself.
+The mode packages are plug-ins; the architecture is the pipeline they plug into. See [Display Modes](../display-modes/index.md) for the mode catalog itself.

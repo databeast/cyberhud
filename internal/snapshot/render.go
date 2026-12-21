@@ -54,10 +54,10 @@ func runPipeline(t *testing.T, cfg *snapshotConfig,
 ) {
 	t.Helper()
 
-	// 1. Create PNGPanel with configured dimensions and color mode.
+	// Create the PNGPanel with the configured dimensions and color mode.
 	panel := createPanel(t, cfg)
 
-	// 2. Build the one-region display on the panel's screen, as the daemon
+	// Build the one-region display on the panel's screen, as the daemon
 	// builds its own.
 	d := newDisplay(t, cfg, panel)
 	runRegion(t, cfg, d, panel, onPass, onFinal)
@@ -142,23 +142,23 @@ func runRegion(t *testing.T, cfg *snapshotConfig, d *ui.Display, panel *pngpanel
 	regionClock := frameclock.NewManual(FrameClockStart)
 	reg.SetClock(regionClock)
 
-	// 5. Run Reset callback (clears global state before setup).
+	// Run the Reset callback (clears global state before setup).
 	if cfg.reset != nil {
 		cfg.reset()
 	}
 
-	// 6. Switch the region to the mode through the RegionManager, as the
+	// Switch the region to the mode through the RegionManager, as the
 	// daemon's startup does. No render loop runs, so the switch applies now.
 	if _, err := d.RegionManager.Switch(reg.Name(), modeapi.ModeID(cfg.modeID), modeapi.CauseBootstrap); err != nil {
 		t.Fatalf("snapshot: switching to mode %q failed: %v", cfg.modeID, err)
 	}
 
-	// 8. Run PreRender callback (mode-specific state setup).
+	// Run the PreRender callback (mode-specific state setup).
 	if cfg.preRender != nil {
 		cfg.preRender()
 	}
 
-	// 10. Render frames, stepping the clock before each pass so time-gated
+	// Render frames, stepping the clock before each pass so time-gated
 	// animation advances through the production tick path.
 	//
 	// RegionRenderer.Render calls region.Instance().BuildView() directly.
@@ -200,13 +200,13 @@ func runRegion(t *testing.T, cfg *snapshotConfig, d *ui.Display, panel *pngpanel
 		}
 	}
 
-	// 13. Hand the final framebuffer to the caller.
+	// Hand the final framebuffer to the caller.
 	if onFinal != nil {
 		onFinal(panel, reg.Surface().FrameBuffer())
 	}
 
-	// 14. Deactivate the mode to stop any background goroutines (e.g., thermal
-	// sampling loop) that were started by Activate() during SetMode.
+	// Deactivate the mode to stop any background goroutines (e.g., thermal
+	// sampling loop) that were started by the switch.
 	if inst := reg.Instance(); inst != nil {
 		inst.Deactivate()
 	}

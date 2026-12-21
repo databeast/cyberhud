@@ -31,8 +31,9 @@ func (i *instance) Activate() {} // clock has no background work
 func (i *instance) Deactivate() {} // clock has no background work
 
 func (i *instance) BuildView() style.ViewData {
-	// Hints come from this instance, not from a global. Falls back to the legacy
-	// store only for instances built outside a Region (tooling and tests).
+	// Hints come from this instance, not from a global. An instance built with no
+	// hints (a zero-sized region, or tooling and tests that never set them) has
+	// nothing to lay out against and shows a plain error row.
 	if hints, ok := i.Hints(); ok {
 		return BuildView(wallClock(), hints)
 	}

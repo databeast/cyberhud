@@ -29,13 +29,9 @@ func init() {
 
 // Sample text constants.
 const (
-	sampleUpper     = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-	sampleLower     = "abcdefghijklmnopqrstuvwxyz"
-	sampleDigits    = "0123456789"
-	sampleSymbols   = "!@#$%^&*()-+=[]{}|;:',.<>/?"
 	colorDuration   = 2 * time.Second           // time per color phase
 	numColors       = 4                         // white, blue, green, red
-	displayDuration = colorDuration * numColors // total time per font (8s)
+	displayDuration = colorDuration * numColors // total time per tier (8s)
 )
 
 // Rendering colors.

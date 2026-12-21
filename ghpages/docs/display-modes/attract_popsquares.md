@@ -49,7 +49,7 @@ cyberhudctl display config 0 grid_scale=1.5 warmth=0.3
 
 ### Slow Refresh Behavior
 
-On slow-refresh panels the pop-squares mode draws a single frozen frame (the calm base field with a handful of cells caught mid-pulse) and holds it. The RenderCacheKey stays stable after that frame, so the panel is not repainted until the policy changes.
+On slow-refresh panels the pop-squares mode draws a single frozen frame (the calm base field with a handful of cells caught mid-pulse) and holds it. The frame stays identical after that, so the panel is not repainted until the policy changes.
 
 ## Related Pages
 

@@ -39,8 +39,7 @@ func (i *instance) Activate() {
 }
 
 // Deactivate holds nothing to release: the GPIO manager is the daemon's,
-// shared with the gpio mode, and must stay wired for the next instance
-// (clearing it here left a re-activated gpio-control with no pins).
+// shared with the gpio mode, and must stay wired for the next instance.
 func (i *instance) Deactivate() {}
 
 func (i *instance) BuildView() style.ViewData {

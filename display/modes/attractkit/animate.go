@@ -25,8 +25,7 @@ const (
 	// maxCatchUp bounds how many programs a sequencer steps through to catch
 	// up after a long pause; beyond it, it restarts at the frame instant.
 	maxCatchUp = 64
-	// FrameTick is the animation step: the tick interval modes register, and
-	// the granularity the cache key sees a moving frame at.
+	// FrameTick is the animation step: the tick interval modes register.
 	FrameTick = 33 * time.Millisecond
 )
 
@@ -118,7 +117,7 @@ type Opts struct {
 }
 
 // Frame resolves the show at now. It is idempotent for a given instant, so the
-// cache key and BuildView can both call it in one frame. A zero now (no frame
+// BuildView can call it more than once in a frame. A zero now (no frame
 // instant) is the settled still and records nothing.
 func (a *Animator) Frame(now time.Time, o Opts) Frame {
 	if o.Continuous {

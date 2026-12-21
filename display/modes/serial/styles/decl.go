@@ -18,7 +18,7 @@ func stamp(w, h int, cap style.Capability, p Params) def {
 	return def{id: style.ID{Cap: cap, W: w, H: h}, need: serialNeed, p: p}
 }
 
-// Per-capability stamps. Slow classes use the e-paper-safe static panel
+// Per-capability stamps. Slow classes use the static panel
 // (zero-value Params); fast classes use the live panel, with color panels also
 // engaging the accent palette.
 func monoSlowStyle(w, h int) def      { return stamp(w, h, style.MonoSlow, Params{}) }

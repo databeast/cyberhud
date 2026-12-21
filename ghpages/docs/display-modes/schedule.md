@@ -42,7 +42,7 @@ Schedule reads an iCalendar source and renders the single event that spans the c
 On color panels an active event is accented (amber) to read as "live now"; idle and error states stay white so the accent always means something is on.
 
 !!! note
-    Recurring events (`RRULE`) are not yet expanded — only the single start/end an event literally declares is considered, so a repeating entry currently appears for its first occurrence only. Expanding recurrences is planned for a later iteration.
+    Recurring events (`RRULE`) are not expanded. Only the single start and end an event literally declares is used, so a repeating entry shows for its first occurrence only and disappears once that one has ended.
 
 ## Styles
 

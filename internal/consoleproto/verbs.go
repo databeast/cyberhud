@@ -1,7 +1,7 @@
 // Package consoleproto is the cyberhud console protocol: the verb table,
 // region identifiers, framing, and the formatters and parsers for the
 // daemon's line-oriented text responses. The daemon, cyberhudctl, cyberhudweb
-// and doccheck all use it, so the format is defined in one place (Req 25).
+// and doccheck all use it, so the format is defined in one place.
 //
 // It imports only the standard library. External users depend on the text
 // format on the socket, not on this package.
@@ -34,7 +34,7 @@ type VerbSpec struct {
 	Usage string
 }
 
-// Verbs is every verb the daemon accepts (Req 25.6). The display verb also
+// Verbs is every verb the daemon accepts. The display verb also
 // accepts a mode ID in place of a sub-command; those come from the mode
 // registry, not from this table.
 var Verbs = []VerbSpec{

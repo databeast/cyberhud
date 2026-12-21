@@ -14,8 +14,7 @@ var gridNamePattern = regexp.MustCompile(`^(mono|grayscale|color)-(slow|fast)-([
 var capabilityPrefix = regexp.MustCompile(`^(mono|grayscale|color)-(slow|fast)-`)
 
 // registryProblem panics with a registration mistake. Registries and aliases
-// are built at init, so a mistake stops the program before it starts
-// (Requirements 12 and 43.2).
+// are built at init, so a mistake stops the program before it starts.
 func registryProblem(format string, args ...any) {
 	panic("style: " + fmt.Sprintf(format, args...))
 }

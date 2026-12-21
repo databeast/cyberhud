@@ -1,6 +1,6 @@
-// Package collector implements the core logic for the Image_Collector tool.
-// It walks source mode directories, finds PNG snapshots, and copies them
-// into the documentation source tree.
+// Package collector implements the core logic for the image collector tool.
+// It walks source mode directories, finds PNG and GIF snapshots (and gallery
+// fragments), and copies them into the documentation source tree.
 package collector
 
 import (
@@ -17,8 +17,8 @@ type Summary struct {
 	FilesCopied    int
 }
 
-// CollectAll walks srcRoot for mode subdirectories, copies .png (and .gif)
-// files from each <mode>/snapshots/ into dstRoot/<mode>/.
+// CollectAll walks srcRoot for mode subdirectories, copies the .png, .gif and
+// .md files from each <mode>/snapshots/ into dstRoot/<mode>/.
 // Returns a summary of modes processed and files copied.
 func CollectAll(srcRoot, dstRoot string) (Summary, error) {
 	var s Summary
@@ -41,7 +41,7 @@ func CollectAll(srcRoot, dstRoot string) (Summary, error) {
 		info, err := os.Stat(snapshotDir)
 		if err != nil {
 			if os.IsNotExist(err) {
-				// Requirement 1.3: skip without error.
+				// A mode with no snapshot directory is skipped without error.
 				s.ModesSkipped++
 				continue
 			}
@@ -52,32 +52,32 @@ func CollectAll(srcRoot, dstRoot string) (Summary, error) {
 			continue
 		}
 
-		// List files and filter to only lowercase .png.
+		// List the files to copy (.png, .gif, .md).
 		pngFiles, err := listPNGFiles(snapshotDir)
 		if err != nil {
 			return s, fmt.Errorf("listing snapshots for mode %q: %w", mode, err)
 		}
 
-		// Requirement 1.4: if no .png files, skip without error.
+		// If there is nothing to copy, skip without error.
 		if len(pngFiles) == 0 {
 			s.ModesSkipped++
 			continue
 		}
 
-		// Mode has .png files — process it.
+		// Mode has files to copy — process it.
 		dstDir := filepath.Join(dstRoot, mode)
 
-		// Requirement 1.5: clean destination dir before copying (remove stale files).
+		// Clean the destination dir before copying (remove stale files).
 		if err := os.RemoveAll(dstDir); err != nil {
 			return s, fmt.Errorf("cleaning destination dir %q: %w", dstDir, err)
 		}
 
-		// Requirement 1.6: create destination directory (including intermediates).
+		// Create the destination directory (including intermediates).
 		if err := os.MkdirAll(dstDir, 0o755); err != nil {
 			return s, fmt.Errorf("creating destination dir %q: %w", dstDir, err)
 		}
 
-		// Copy each .png file byte-for-byte.
+		// Copy each file byte-for-byte.
 		for _, name := range pngFiles {
 			srcPath := filepath.Join(snapshotDir, name)
 			dstPath := filepath.Join(dstDir, name)
@@ -93,8 +93,8 @@ func CollectAll(srcRoot, dstRoot string) (Summary, error) {
 	return s, nil
 }
 
-// listPNGFiles returns filenames in dir that have the exact lowercase ".png" extension
-// or ".md" extension (gallery fragments).
+// listPNGFiles returns the filenames in dir the collector copies: the exact
+// lowercase ".png", ".gif" and ".md" extensions.
 func listPNGFiles(dir string) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -107,7 +107,7 @@ func listPNGFiles(dir string) ([]string, error) {
 			continue
 		}
 		ext := filepath.Ext(e.Name())
-		// Requirement 1.7 / 5.3: only exact lowercase ".png" extension,
+		// Only the exact lowercase ".png" extension,
 		// plus ".md" for gallery fragment files and ".gif" animations
 		// (the gallery tool puts the largest one at the top of each page).
 		if ext == ".png" || ext == ".md" || ext == ".gif" {

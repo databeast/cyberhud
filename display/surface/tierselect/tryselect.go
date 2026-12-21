@@ -13,24 +13,24 @@ import (
 //
 // [Select] panics on three conditions: an unknown tier, a family with no
 // registered variants, and an exhausted fallback chain. That contract is
-// deliberate and is asserted by dedicated tests (Requirements 6.3-6.5), so it is
-// left exactly as it is. It suits build-time and configuration-time callers, where
-// a panic surfaces a programming error loudly and early.
+// deliberate and is asserted by dedicated tests. It suits build-time and
+// configuration-time callers, where a panic surfaces a programming error loudly
+// and early.
 //
-// It does not suit the render loop. RegionRenderer.Render resolves a tier for every
-// row of every frame on real hardware. Two of Select's three panic conditions are
-// not purely programmer error from the renderer's point of view:
+// It does not suit frame production (textsprite and testfonts call TrySelect
+// while building a frame). Two of Select's three panic conditions are not purely
+// programmer error there:
 //
 //   - "family has no registered variants" depends on which generated font files are
 //     compiled into the binary, which varies by build configuration.
-//   - "unknown tier" depends on the tier strings a display mode emits, which is
-//     mode-authored data flowing through ViewData.Tiers.
+//   - "unknown tier" depends on the tier a display mode passes in, which is
+//     mode-authored data.
 //
-// A mode shipping a typo'd tier string should degrade to a legible fallback and log,
-// not take down the display process mid-frame. TrySelect provides that: it never
-// panics, and it always returns a usable face when any font is registered.
+// A mode passing a bad tier should degrade to a legible fallback, not take down
+// the display process mid-frame. TrySelect provides that: it never panics, and it
+// always returns a usable face when any font is registered.
 //
-// # Guidance for future agents
+// # Which to use
 //
 // Use TrySelect anywhere inside a render or frame-production path. Use Select for
 // setup, validation and tooling, where failing loudly is the point.

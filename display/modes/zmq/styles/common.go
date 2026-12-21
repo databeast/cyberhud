@@ -24,7 +24,7 @@ type itemsConfig struct {
 	// and stays readable at a glance rather than floating as a small block in a
 	// void.
 	tier tiercatalog.Tier
-	// paddingPct is the edge inset the style lays out against (e-paper profiles
+	// paddingPct is the edge inset the style lays out against (slow panels
 	// use a small inset so content clears the bezel; OLED/TFT use 0).
 	paddingPct int
 }

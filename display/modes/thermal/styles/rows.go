@@ -13,7 +13,7 @@ import (
 // emitted with tier, and every measurement and every sprite placed beside a
 // row uses m, so the renderer draws exactly the font the style laid out with.
 //
-// Without this, a style that emits bare rows (no Tiers) and measures with
+// Without this, a style that emits bare rows (no Font) and measures with
 // ctx.DefaultMetrics() is re-fonted by the renderer to the largest face that
 // fits the width: the rows grow, overflow the panel, and land under sprites
 // that were placed for the smaller face.

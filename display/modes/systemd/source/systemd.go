@@ -77,7 +77,7 @@ type Sample struct {
 var sampler = probeSample
 
 // pollInterval bounds how often a render path re-asks systemd. Every frame of a
-// fast panel calls PollSnapshotAt (BuildView, the cache key, the handoff check),
+// fast panel calls PollSnapshotAt (BuildView, the handoff check),
 // and each real sample is several systemctl execs.
 const pollInterval = 250 * time.Millisecond
 

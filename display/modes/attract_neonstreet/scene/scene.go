@@ -9,7 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
-// NeonStreet is a rain-slicked street at night: neon signs buzzing and
+// Scene is the neonstreet scene, a rain-slicked street at night: neon signs buzzing and
 // stuttering over dark shopfronts, their light smeared across the wet road,
 // rain falling, ripples spreading, a lone figure under an umbrella.
 var Scene = kit.Scene{

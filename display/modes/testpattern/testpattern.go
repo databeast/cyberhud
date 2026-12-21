@@ -54,20 +54,8 @@ type ViewData struct {
 	Sprites []widgets.Sprite
 }
 
-// RenderCacheKey returns a deterministic string derived from the TextHints fields.
-// Same hints produce the same key; different hints produce different keys.
-func RenderCacheKey(hints textlayout.TextHints) string {
-	return fmt.Sprintf(
-		"testpattern:PW=%d,PH=%d,GW=%d,GH=%d,GA=%d,RH=%d",
-		hints.PixelWidth, hints.PixelHeight,
-		hints.Baseline().GlyphWidth, hints.Baseline().GlyphHeight,
-		hints.Baseline().GlyphAdvance, hints.Baseline().RowHeight,
-	)
-}
-
 // frameRenderable wraps a pre-rendered image as a widgets.Renderable so it can
-// be passed through the Compositor pattern. This replaces manual sprite slice
-// construction with the standard Add/Sprites flow.
+// be passed through the Compositor's Add/Sprites flow.
 type frameRenderable struct {
 	img   *image.RGBA
 	label string
@@ -112,7 +100,7 @@ func BuildView(hints textlayout.TextHints) ViewData {
 	return ViewData{Title: "TEST PATTERN", Hint: "", Image: img, Sprites: comp.Sprites()}
 }
 
-// --- Rendering sub-function stubs ---
+// --- Rendering sub-functions ---
 
 func drawBorder(img *image.RGBA, hints textlayout.TextHints) {
 	w := hints.PixelWidth

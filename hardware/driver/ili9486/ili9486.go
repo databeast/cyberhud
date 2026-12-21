@@ -144,7 +144,7 @@ func (d *Dev) TextHints() textlayout.TextHints {
 }
 
 // Draw renders src into the display window defined by r. Pixels are emitted as
-// 18-bit RGB666, three bytes per pixel (see package doc).
+// 16-bit RGB565, two bytes per pixel (see package doc).
 func (d *Dev) Draw(r image.Rectangle, src image.Image, sp image.Point) error {
 	r = r.Intersect(d.Bounds())
 	if r.Empty() {

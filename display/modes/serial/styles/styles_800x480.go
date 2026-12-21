@@ -15,7 +15,7 @@ import (
 )
 
 // Serial style declarations for 800x480 panels (large landscape). Covers both
-// slow-refresh e-paper and fast-refresh variants.
+// slow-refresh and fast-refresh variants.
 //
 // Most entries are thin stamps over the shared engine. ColorFast800x480Style is
 // the exception: it carries a bespoke Params.BuildFn (posterPanel800x480) to
@@ -65,7 +65,7 @@ func posterPanel800x480(snap source.Snapshot, opt source.Settings, ctx style.Sty
 
 	// Raw mode is a policy toggle, honoured here as everywhere: bytes only.
 	if opt.Raw {
-		return rawView(snap, ctx, bridge, false)
+		return rawView(snap, ctx, bridge)
 	}
 
 	titleEntry := ctx.Entry(tiercatalog.TierLarge)

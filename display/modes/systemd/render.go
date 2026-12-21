@@ -10,9 +10,8 @@ import (
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 )
 
-// BuildView returns the systemd mode view data by delegating to the appropriate
-// style builder based on the active policy. It has no frame instant, so it
-// renders the settled, unanimated frame.
+// BuildView returns the systemd mode view data, built by the style that fits
+// hints. It has no frame instant, so it renders the settled, unanimated frame.
 func BuildView(hints textlayout.TextHints) style.ViewData {
 	return buildViewAt(hints, time.Time{}, &animator{})
 }

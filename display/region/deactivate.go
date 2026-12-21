@@ -14,7 +14,7 @@ const deactivateWarnAfter = 5 * time.Second
 
 // modeGate tracks, per mode ID, the Deactivate calls still running, so a mode
 // is not activated again while its previous instance is still releasing
-// what it holds (a serial port, a GPIO line, a bus scanner) (Req 36.3).
+// what it holds (a serial port, a GPIO line, a bus scanner).
 type modeGate struct {
 	mu      sync.Mutex
 	pending map[string]*pendingDeactivations
@@ -58,7 +58,7 @@ func (g *modeGate) wait(mode string) {
 }
 
 // deactivate runs old.Deactivate on its own goroutine, so a slow teardown
-// does not stall rendering (Req 36.1), and returns a channel closed when it
+// does not stall rendering, and returns a channel closed when it
 // has finished. A run longer than deactivateWarnAfter is logged. Without a
 // gate (a Region outside a RegionManager) it waits for the call instead.
 func (r *Region) deactivate(old modeapi.ModeInstance, mode string) <-chan struct{} {

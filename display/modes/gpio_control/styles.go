@@ -10,7 +10,7 @@ import (
 // Registration order: MonoSlow → MonoFast → GrayscaleSlow → GrayscaleFast → ColorSlow → ColorFast.
 // The first entry (ListStyle) wins fitness ties.
 var gpioControlRegistry = style.NewRegistry[source.Data](
-	// MonoSlow — existing generic styles + per-resolution
+	// MonoSlow — the unconstrained generic styles, then per-resolution
 	styles.ListStyle,            // "list" (unconstrained, MonoSlow)
 	styles.CompactStyle,         // "compact" (unconstrained, MonoSlow)
 	styles.MonoSlow800x480Style, // "mono-slow-800x480" (bespoke BuildFn)
@@ -64,7 +64,7 @@ var gpioControlRegistry = style.NewRegistry[source.Data](
 	styles.GrayscaleFast480x320Style,
 	styles.GrayscaleFast800x480Style,
 
-	// ColorSlow — existing grid + per-resolution
+	// ColorSlow — the grid style, then per-resolution
 	styles.GridStyle, // "grid" (64x64 min, ColorSlow, bespoke BuildFn)
 	styles.ColorSlow128x32Style,
 	styles.ColorSlow128x64Style,

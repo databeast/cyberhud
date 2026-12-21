@@ -1,7 +1,6 @@
 package attractkit
 
 import (
-	"hash"
 	"image"
 	"image/color"
 	"image/draw"
@@ -148,15 +147,4 @@ func FrameTime(ctx style.StyleContext) time.Time {
 func WithStrength(c color.RGBA, k float64) color.RGBA {
 	c.A = uint8(math.Round(float64(c.A) * math.Max(0, math.Min(1, k))))
 	return c
-}
-
-// WriteTick writes the frame tick of now into h when the panel is fast, so a
-// cache key sees a moving frame at the granularity of FrameTick. A zero now or
-// a slow panel writes nothing: the frame is still.
-func WriteTick(h hash.Hash32, now time.Time, fast bool) {
-	if !fast || now.IsZero() {
-		return
-	}
-	tick := now.UnixNano() / int64(FrameTick)
-	_, _ = h.Write([]byte{byte(tick), byte(tick >> 8), byte(tick >> 16), byte(tick >> 24)})
 }
