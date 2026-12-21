@@ -49,6 +49,10 @@ jobs:
       - run: npm ci
       - run: npx vitest run
       - run: npx astro build
+      # The runner image's packages.microsoft.com apt source answers 403,
+      # which fails every apt-get update; nothing here needs it.
+      - name: Drop broken Microsoft apt source
+        run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
       - run: npx playwright install --with-deps
       - run: npx playwright test
 
