@@ -58,6 +58,7 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [thermal](thermal.md) | Thermal | Dedicated thermal monitoring with per-zone temperatures, history graphs, and threshold alerts |
 | [ticker](ticker.md) | Ticker | Multi-style externally supplied text stream with color TFT, mono OLED, grayscale, and slow-refresh panel support |
 | [usb](usb.md) | USB Bench | Highlights the most recently connected USB device for bench identification |
+| [users](users.md) | Users | Who is logged in, with where from, idle time and session length, in a form for small panels |
 | [wifi](wifi.md) | WiFi | Real-time wireless network status with signal bars, quality bar, and connection details |
 | [zmq](zmq.md) | ZMQ | Live ZeroMQ message stream with JSON field filtering |
 

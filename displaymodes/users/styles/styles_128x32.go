@@ -1,0 +1,87 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/displaymodes/users/source"
+)
+
+// Users style declarations for 128x32 panels.
+
+var MonoSlow128x32Style = def{
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 32},
+	p:  Params{BuildFn: buildMonoSlow128x32},
+}
+
+// buildMonoSlow128x32 builds the mono-slow-128x32 style: the settled list,
+// white only, no animation. It runs the shared engine; add calls after it to
+// change this panel alone, or replace it with a layout of its own.
+func buildMonoSlow128x32(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := listBuild(v, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var MonoFast128x32Style = def{
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 32},
+	p:  Params{BuildFn: buildMonoFast128x32},
+}
+
+// buildMonoFast128x32 builds the mono-fast-128x32 style: full animation,
+// white only, fades dithered. It runs the shared engine.
+func buildMonoFast128x32(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := listBuild(v, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleSlow128x32Style = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 32},
+	p:  Params{BuildFn: buildGrayscaleSlow128x32},
+}
+
+// buildGrayscaleSlow128x32 builds the grayscale-slow-128x32 style: the settled
+// list, local sessions in gray. It runs the shared engine.
+func buildGrayscaleSlow128x32(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := listBuild(v, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleFast128x32Style = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 32},
+	p:  Params{BuildFn: buildGrayscaleFast128x32},
+}
+
+// buildGrayscaleFast128x32 builds the grayscale-fast-128x32 style: full
+// animation, local sessions in gray. It runs the shared engine.
+func buildGrayscaleFast128x32(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := listBuild(v, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorSlow128x32Style = def{
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 32},
+	p:  Params{BuildFn: buildColorSlow128x32},
+}
+
+// buildColorSlow128x32 builds the color-slow-128x32 style: the settled list,
+// local sessions in gray. It runs the shared engine.
+func buildColorSlow128x32(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := listBuild(v, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorFast128x32Style = def{
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 32},
+	p:  Params{BuildFn: buildColorFast128x32},
+}
+
+// buildColorFast128x32 builds the color-fast-128x32 style: full animation,
+// logins in green and logouts in red. It runs the shared engine.
+func buildColorFast128x32(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	vd := listBuild(v, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}

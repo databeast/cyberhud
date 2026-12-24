@@ -51,7 +51,7 @@
 //
 // # Sub-style: nixie
 //
-// Every panel size and capability registers a "-nixie" variant (styles_nixie.go),
+// Every panel size and capability registers a "-nixie" variant (nixie_variants.go),
 // for example "color-fast-320x240-nixie". It draws the time in nixie tubes
 // (display/widgets/nixie), one glass tube per digit, with the date, weekday and
 // AM/PM as text below. nixieBuild (styles/nixie.go) is the one engine behind all

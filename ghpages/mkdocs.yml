@@ -138,6 +138,7 @@ nav:
               - Thermal: display-modes/thermal.md
               - WiFi: display-modes/wifi.md
               - USB: display-modes/usb.md
+              - Users: display-modes/users.md
               - VU Meter: display-modes/vumeter.md
           - Input & Control:
               - Bluetooth: display-modes/bluetooth.md

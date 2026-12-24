@@ -82,6 +82,7 @@ import (
 	_ "github.com/databeast/cyberhud/displaymodes/thermal"
 	_ "github.com/databeast/cyberhud/displaymodes/ticker"
 	_ "github.com/databeast/cyberhud/displaymodes/usb"
+	_ "github.com/databeast/cyberhud/displaymodes/users"
 	_ "github.com/databeast/cyberhud/displaymodes/vumeter"
 	_ "github.com/databeast/cyberhud/displaymodes/wifi"
 	_ "github.com/databeast/cyberhud/displaymodes/zmq"
