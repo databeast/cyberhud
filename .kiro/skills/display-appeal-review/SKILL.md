@@ -118,7 +118,7 @@ implementation.
 ## Appeal is relative to the promise
 
 Read the mode's `# User Experience` section in
-`display/modes/<mode>/doc.go` (Promise + Class). Weight the appeal verdict by
+`displaymodes/<mode>/doc.go` (Promise + Class). Weight the appeal verdict by
 what the pitch sold:
 
 - **Attract / decorative modes** (attract_terminal, attract_bokeh, attract_plasma,
@@ -267,7 +267,7 @@ data. Within that limit, prescribe freely and concretely.
   the style name.
 - Render your targets with an alternation regex, from the mode dir:
   `go test -count=1 -run 'TestThermalPNGSnapshots/(name1|name2)$' .`
-- Output: `display/modes/<mode>/snapshots/<style>_0001.png`.
+- Output: `displaymodes/<mode>/snapshots/<style>_0001.png`.
 - Gotcha: the test does `os.RemoveAll(snapshots/)` first, so a single `-run`
   wipes the others and regenerates only matches — harmless, the dirs are
   gitignored regenerable artifacts. Rebuild all with `go test .` (no filter).
@@ -280,7 +280,7 @@ structurally distinct layouts on two axes: **capability** (6 color/refresh
 classes; affects colorization not geometry, so one color + one mono/grayscale
 covers the rendering branches) and **aspect band → variant → shared build
 function** (the build function is the layout code path; a per-mode convention in
-`display/modes/<mode>/styles/`). Review one representative per distinct build
+`displaymodes/<mode>/styles/`). Review one representative per distinct build
 function, times one color + one mono, across the bands the mode declares. For a
 mode like thermal that is ~20 snapshots versus ~460 names. Recompute the bucket
 list per mode from its own `styles/` registration. When proposing a sample, say

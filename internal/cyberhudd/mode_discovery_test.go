@@ -3,9 +3,9 @@ package cyberhudd
 import (
 	"testing"
 
+	displaymodes "github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/modeapi"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
 )
 
 func TestModeDiscovery_Testicons(t *testing.T) {

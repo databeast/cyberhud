@@ -4,8 +4,7 @@ Scrolling ticker display for external data feeds. Content auto-advances through 
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/ticker/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/ticker/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -689,6 +688,18 @@ Centering is disabled when auto-scroll is active and content exceeds the availab
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

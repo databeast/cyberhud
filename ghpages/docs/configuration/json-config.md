@@ -77,6 +77,8 @@ Given this config file:
 | `-display-busy` | `display.busy` | GPIO pin name (e-paper panels only) |
 | `-display-ppi` | `display.ppi` | Pixels per inch (a value above 0) |
 | `-inputs` | `display.inputs` | Input pins by input ID: `UP=GPIO21,BUT1=GPIO5` on the command line, `{"UP": "GPIO21", "BUT1": "GPIO5"}` in the file |
+| `-keyboard` | `keyboard.enabled` | Boolean. See [Keyboard](keyboard.md) |
+| `-keyboard-grab` | `keyboard.grab_on_start` | Boolean. Start with the keyboards grabbed |
 
 ## Per-Panel Minimal Configurations
 

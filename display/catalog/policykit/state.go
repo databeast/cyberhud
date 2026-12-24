@@ -112,23 +112,36 @@ const substyleKey = "substyle"
 // handles with NextSubstyle.
 var NextStyle = action.Def{ID: "next_style", Label: "Next style"}
 
+// PrevStyle is NextStyle's reverse, handled with PrevSubstyle.
+var PrevStyle = action.Def{ID: "prev_style", Label: "Previous style"}
+
 // NextSubstyle advances the policy's "substyle" key to the next value of its
 // allowed list, wrapping from the last to the first. An automatic (empty) or
 // unknown value moves to the first. It runs through Update, so normalization
 // and OnChange apply. It reports false when the policy has no substyle key or
 // the key lists no values.
-func (s *State[P]) NextSubstyle() bool {
+func (s *State[P]) NextSubstyle() bool { return s.stepSubstyle(1) }
+
+// PrevSubstyle is NextSubstyle backwards: the previous value, wrapping from
+// the first to the last; an automatic or unknown value moves to the last.
+func (s *State[P]) PrevSubstyle() bool { return s.stepSubstyle(-1) }
+
+func (s *State[P]) stepSubstyle(step int) bool {
 	f, ok := lookup(s.fields, substyleKey)
 	if !ok || len(f.opt.Allowed) == 0 {
 		return false
 	}
 	allowed := f.opt.Allowed
+	n := len(allowed)
 	s.Update(func(p *P) {
 		next := allowed[0]
+		if step < 0 {
+			next = allowed[n-1]
+		}
 		cur := f.get(*p)
 		for i, v := range allowed {
 			if strings.EqualFold(v, cur) {
-				next = allowed[(i+1)%len(allowed)]
+				next = allowed[((i+step)%n+n)%n]
 				break
 			}
 		}

@@ -1,0 +1,24 @@
+// Lets the cyberhud service account reboot, halt and power off the host, so
+// the menu display mode's power page works. cyberhudd runs unprivileged as
+// "cyberhud" and has no login session; systemctl hands its request to logind,
+// which asks polkit. The -multiple-sessions and -ignore-inhibit variants are
+// what logind asks for when other users are logged in or something holds a
+// shutdown inhibitor; the menu's confirming press is the operator's consent.
+polkit.addRule(function(action, subject) {
+    if (subject.user !== "cyberhud") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    switch (action.id) {
+    case "org.freedesktop.login1.reboot":
+    case "org.freedesktop.login1.reboot-multiple-sessions":
+    case "org.freedesktop.login1.reboot-ignore-inhibit":
+    case "org.freedesktop.login1.halt":
+    case "org.freedesktop.login1.halt-multiple-sessions":
+    case "org.freedesktop.login1.halt-ignore-inhibit":
+    case "org.freedesktop.login1.power-off":
+    case "org.freedesktop.login1.power-off-multiple-sessions":
+    case "org.freedesktop.login1.power-off-ignore-inhibit":
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

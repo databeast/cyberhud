@@ -58,7 +58,7 @@ test.describe('Accessibility — WCAG 2.1 AA compliance', () => {
         expect(firstFocused).toContain('CyberHUD');
 
         // Tab through the navigation links
-        const expectedNavLabels = ['Features', 'Hardware', 'GitHub', 'Docs'];
+        const expectedNavLabels = ['Features', 'Hardware', 'Gallery', 'GitHub', 'Docs'];
         for (const label of expectedNavLabels) {
             await page.keyboard.press('Tab');
             const focusedText = await page.evaluate(() => {

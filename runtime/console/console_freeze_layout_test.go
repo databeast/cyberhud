@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/modeapi"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/region"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/runtime/console"

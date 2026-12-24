@@ -4,8 +4,7 @@ The storage mode shows how full the host's filesystems are, at a glance. Each mo
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/storage/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/storage/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -1694,6 +1693,18 @@ Each style automatically selects the best bitmap font for the available panel sp
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

@@ -4,8 +4,7 @@ The waveform mode renders animated oscilloscope-style waveform traces across the
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/attract_waveform/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/attract_waveform/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -413,6 +412,18 @@ On slow-refresh panels the waveform mode draws one frozen slice of the signal as
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

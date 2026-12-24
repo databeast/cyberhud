@@ -33,7 +33,7 @@ func TestPanelCoverageCompleteness(t *testing.T) {
 	}
 }
 
-// notModes are the display/modes subdirectories that are not modes: shared
+// notModes are the displaymodes subdirectories that are not modes: shared
 // code the modes build on, and the package that registers them all.
 var notModes = map[string]bool{
 	"all":        true, // registers every mode
@@ -42,16 +42,16 @@ var notModes = map[string]bool{
 	"tests":      true, // cross-mode gates
 }
 
-// TestUnclassifiedDirectoryDetection checks every display/modes subdirectory
-// holding Go source is a mode that display/modes/all registers, or one of
+// TestUnclassifiedDirectoryDetection checks every displaymodes subdirectory
+// holding Go source is a mode that displaymodes/all registers, or one of
 // notModes. A new mode left out of all.go never reaches the daemon.
 func TestUnclassifiedDirectoryDetection(t *testing.T) {
-	modesDir := filepath.Join("..", "..", "display", "modes")
+	modesDir := filepath.Join("..", "..", "displaymodes")
 	registered := allImports(t, filepath.Join(modesDir, "all", "all.go"))
 
 	entries, err := os.ReadDir(modesDir)
 	if err != nil {
-		t.Fatalf("cannot read display/modes: %v", err)
+		t.Fatalf("cannot read displaymodes: %v", err)
 	}
 	var unclassified []string
 	for _, e := range entries {
@@ -63,23 +63,23 @@ func TestUnclassifiedDirectoryDetection(t *testing.T) {
 	}
 	sort.Strings(unclassified)
 	for _, dir := range unclassified {
-		t.Errorf("display/modes/%s holds Go source but display/modes/all does not import it and it is not in notModes", dir)
+		t.Errorf("displaymodes/%s holds Go source but displaymodes/all does not import it and it is not in notModes", dir)
 	}
 	for dir := range registered {
 		if notModes[dir] {
-			t.Errorf("display/modes/all imports %s, which notModes lists as not a mode", dir)
+			t.Errorf("displaymodes/all imports %s, which notModes lists as not a mode", dir)
 		}
 	}
 }
 
-// allImports is the display/modes subdirectories the file at path imports.
+// allImports is the displaymodes subdirectories the file at path imports.
 func allImports(t *testing.T, path string) map[string]bool {
 	t.Helper()
 	f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
 	if err != nil {
 		t.Fatalf("parse %s: %v", path, err)
 	}
-	const prefix = modulePath + "display/modes/"
+	const prefix = modulePath + "displaymodes/"
 	out := map[string]bool{}
 	for _, imp := range f.Imports {
 		p, err := strconv.Unquote(imp.Path.Value)

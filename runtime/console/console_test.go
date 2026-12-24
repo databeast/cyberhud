@@ -11,19 +11,19 @@ import (
 	"testing"
 	"time"
 
-	tickermode "github.com/databeast/cyberhud/display/modes/ticker/source"
+	tickermode "github.com/databeast/cyberhud/displaymodes/ticker/source"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/internal/consoleproto"
 	"github.com/databeast/cyberhud/runtime/console"
 
 	// Blank imports to trigger mode init() self-registration.
-	_ "github.com/databeast/cyberhud/display/modes/clock"
-	_ "github.com/databeast/cyberhud/display/modes/dashboard"
-	_ "github.com/databeast/cyberhud/display/modes/gpio"
-	_ "github.com/databeast/cyberhud/display/modes/gpio_control"
-	_ "github.com/databeast/cyberhud/display/modes/image"
-	_ "github.com/databeast/cyberhud/display/modes/menu"
-	_ "github.com/databeast/cyberhud/display/modes/ticker"
+	_ "github.com/databeast/cyberhud/displaymodes/clock"
+	_ "github.com/databeast/cyberhud/displaymodes/dashboard"
+	_ "github.com/databeast/cyberhud/displaymodes/gpio"
+	_ "github.com/databeast/cyberhud/displaymodes/gpio_control"
+	_ "github.com/databeast/cyberhud/displaymodes/image"
+	_ "github.com/databeast/cyberhud/displaymodes/menu"
+	_ "github.com/databeast/cyberhud/displaymodes/ticker"
 )
 
 func newTestServer(t *testing.T) (*console.Server, string) {

@@ -2,7 +2,7 @@ package displaymode
 
 // Style plumbing and the shared engine for the template.
 //
-// This is the same shape as the canonical example, display/modes/systemd:
+// This is the same shape as the canonical example, displaymodes/systemd:
 // every supported panel is a def (name + surface requirements + Params) with
 // its own build function, grouped one file per resolution (styles_WxH.go).
 // Each build function may
@@ -18,7 +18,7 @@ package displaymode
 // the engine: they are the hook for changing that one panel later.
 
 import (
-	"github.com/databeast/cyberhud/display/modes/modekit"
+	"github.com/databeast/cyberhud/display/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"

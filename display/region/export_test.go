@@ -61,6 +61,9 @@ func (TestingLoopControl) TogglePause() bool { return false }
 // Resume does nothing on a bare Region.
 func (TestingLoopControl) Resume() {}
 
+// RegionNamed finds nothing: a bare Region belongs to no layout.
+func (TestingLoopControl) RegionNamed(string) (*Region, bool) { return nil, false }
+
 // TestPerRegionTicker exposes per-region ticker state for the external tests package.
 type TestPerRegionTicker struct {
 	Region   *Region

@@ -4,8 +4,7 @@ The qrcode display mode shows labelled QR codes, one at a time, cycling through 
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/qrcode/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/qrcode/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -828,6 +827,18 @@ The QR code mode advertises these actions, in order. Bind them to your panel's i
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

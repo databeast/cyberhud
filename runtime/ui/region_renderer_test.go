@@ -461,7 +461,7 @@ func TestIntegration_NoPaddingOnRegion_240x320(t *testing.T) {
 	// the style solved (per-row heights, spacing, offsets, row budget) instead of
 	// re-deriving geometry. Cursor is unset: no row highlighted.
 	items := []string{"Hello", "World"}
-	rr.renderItems(surf, rowView{Items: items}, testBridge(bounds), colorCap)
+	rr.renderItems(surf, rowView{Items: items}, testBridge(bounds), colorCap, nil)
 
 	// --- Verify the drawn pixels ---
 	// With PaddingPct=0 the row backgrounds start at X=0 and span the full 240px
@@ -480,6 +480,26 @@ func TestIntegration_NoPaddingOnRegion_240x320(t *testing.T) {
 }
 
 // --- Tests: resolveTextFitFonts ---
+
+// TestResolveTextFitFonts_OneFaceForAllRows: rows of different lengths share
+// one face, the one the longest row fits in, so no row reads as larger than
+// another.
+func TestResolveTextFitFonts_OneFaceForAllRows(t *testing.T) {
+	cat := textlayout.DefaultTextHints(image.Rect(0, 0, 240, 240)).Catalog
+	if cat.PixelWidth() == 0 {
+		t.Skip("no catalog available in test environment")
+	}
+	v := rowView{Items: []string{"CPU", "Systemd Boot", "A much longer entry label"}}
+	resolveTextFitFonts(&v, cat, 240)
+	if len(v.FontIDs) != len(v.Items) {
+		t.Fatalf("got %d font IDs for %d rows", len(v.FontIDs), len(v.Items))
+	}
+	for i, id := range v.FontIDs {
+		if id != v.FontIDs[0] {
+			t.Fatalf("row %d face %q differs from row 0 face %q", i, id, v.FontIDs[0])
+		}
+	}
+}
 
 func TestResolveTextFitFonts_NoOpWhenFontIDsSet(t *testing.T) {
 	cat := textlayout.DefaultTextHints(image.Rect(0, 0, 128, 64)).Catalog
@@ -552,7 +572,7 @@ func TestRenderItems_UnsetCursorDrawsNoHighlight(t *testing.T) {
 	bounds := image.Rect(0, 0, 240, 320)
 	surf := surface.New(bounds)
 	rr := NewRegionRenderer()
-	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, TopRow: 1}, testBridge(bounds), colorCap)
+	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, TopRow: 1}, testBridge(bounds), colorCap, nil)
 	if n := highlightBands(surf); n != 0 {
 		t.Fatalf("unset Cursor drew %d highlight bands", n)
 	}
@@ -562,7 +582,7 @@ func TestRenderItems_CursorAtHighlightsOneRow(t *testing.T) {
 	bounds := image.Rect(0, 0, 240, 320)
 	surf := surface.New(bounds)
 	rr := NewRegionRenderer()
-	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, Cursor: style.CursorAt(1)}, testBridge(bounds), colorCap)
+	rr.renderItems(surf, rowView{Items: []string{"a", "b", "c"}, Cursor: style.CursorAt(1)}, testBridge(bounds), colorCap, nil)
 	if n := highlightBands(surf); n != 1 {
 		t.Fatalf("CursorAt(1) drew %d highlight bands, want 1", n)
 	}

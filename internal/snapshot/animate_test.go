@@ -12,7 +12,7 @@ import (
 
 	// attract_cube animates from frameclock, so it advances under the frozen
 	// snapshot clock.
-	_ "github.com/databeast/cyberhud/display/modes/attract_cube"
+	_ "github.com/databeast/cyberhud/displaymodes/attract_cube"
 )
 
 // TestGIFTimelineDoesNotDrift checks that rounding to centiseconds tracks the

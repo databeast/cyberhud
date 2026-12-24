@@ -32,12 +32,40 @@ func TestClampTickIntervalBoundaries(t *testing.T) {
 func TestRegisterTickRateIgnoresEmptyIDAndNilProvider(t *testing.T) {
 	RegisterTickRate("", fixedRate(50*time.Millisecond))
 	RegisterTickRate("tick-test-nil-provider", nil)
-	if got := TickInterval(""); got != DefaultTickInterval {
+	if got := TickInterval("", true); got != DefaultTickInterval {
 		t.Errorf("empty mode ID was registered: TickInterval = %v", got)
 	}
 	// A registered nil provider would panic here.
-	if got := TickInterval("tick-test-nil-provider"); got != DefaultTickInterval {
+	if got := TickInterval("tick-test-nil-provider", true); got != DefaultTickInterval {
 		t.Errorf("nil provider was registered: TickInterval = %v", got)
+	}
+}
+
+// A tick floor shortens the interval of the mode it asks for, and never
+// lengthens one. It is told whether the panel is fast.
+func TestTickFloorShortensOnlyTheModeItAsksFor(t *testing.T) {
+	RegisterTickRate("tick-test-floor-fast", fixedRate(10*time.Millisecond))
+	RegisterTickFloor(func(mode string, fast bool) time.Duration {
+		switch mode {
+		case "tick-test-floor-slow", "tick-test-floor-fast":
+			if fast {
+				return 33 * time.Millisecond
+			}
+		}
+		return 0
+	})
+	RegisterTickFloor(nil)
+	for mode, want := range map[string]time.Duration{
+		"tick-test-floor-slow":  33 * time.Millisecond, // no provider: the default, shortened
+		"tick-test-floor-fast":  10 * time.Millisecond, // already faster than the floor
+		"tick-test-floor-other": DefaultTickInterval,
+	} {
+		if got := TickInterval(mode, true); got != want {
+			t.Errorf("TickInterval(%q, fast) = %v, want %v", mode, got, want)
+		}
+	}
+	if got := TickInterval("tick-test-floor-slow", false); got != DefaultTickInterval {
+		t.Errorf("TickInterval on a slow panel = %v, want the floor to ask for nothing", got)
 	}
 }
 
@@ -57,7 +85,7 @@ func TestTickInterval(t *testing.T) {
 		"tick-test-unknown":  DefaultTickInterval,
 		"":                   DefaultTickInterval,
 	} {
-		if got := TickInterval(mode); got != want {
+		if got := TickInterval(mode, true); got != want {
 			t.Errorf("TickInterval(%q) = %v, want %v", mode, got, want)
 		}
 	}

@@ -59,6 +59,11 @@ type Wiring struct {
 	// DC, RST, Busy and BL are the data/command, reset, busy and backlight
 	// pins; "" is not wired.
 	DC, RST, Busy, BL Pin
+	// Kernel is the header pins the screen uses that the kernel drives for it
+	// rather than cyberhud: a DPI video bus, a bit-banged init bus, a touch
+	// controller. Each is labelled with what it is for ("dpi", "touchsda").
+	// The pin report and the GPIO modes count them as taken.
+	Kernel []PinAssignment
 }
 
 // ModePolicy is which display modes a screen offers.

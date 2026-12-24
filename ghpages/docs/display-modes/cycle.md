@@ -136,3 +136,15 @@ Cycle mode works on all panels. It does not require input controls. Since cycle 
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+

@@ -105,6 +105,8 @@ Bindings are saved per panel, so one config file can hold bindings for panels yo
 
 The daemon loads only the running panel's entry. It logs and skips an invalid binding, so one bad entry does not cost the rest.
 
+A USB or Bluetooth keyboard can supply inputs too; see [Keyboard](keyboard.md).
+
 A panel wired by hand can override or add input pins by input ID with `display.inputs`, or with the `-inputs` flag:
 
 ```json

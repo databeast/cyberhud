@@ -5,13 +5,13 @@ import (
 	"image"
 	"image/color"
 
-	"github.com/databeast/cyberhud/display/modes/modekit"
+	"github.com/databeast/cyberhud/display/modekit"
 	"github.com/databeast/cyberhud/display/style"
-	"github.com/databeast/cyberhud/display/widgets/textsprite"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 	"github.com/databeast/cyberhud/display/widgets/textlabel"
+	"github.com/databeast/cyberhud/display/widgets/textsprite"
 )
 
 // loadWallBuild is the template's worked example of a style layout that
@@ -55,7 +55,7 @@ import (
 //     and place each sprite in the band the renderer will draw its row in:
 //     block origin bridge.TTYToPixel(x, block.OffsetY), stepping by
 //     block.Rows[i].Height + block.Spacing. The canonical example does this
-//     (display/modes/systemd/styles/ladder.go, rowBands).
+//     (displaymodes/systemd/styles/ladder.go, rowBands).
 //   - Commit ENTIRELY to the pixel plane: render the labels as sprites too,
 //     with the textlabel widget, and leave ViewData.Text empty so the row
 //     plane is never engaged. This style does that.

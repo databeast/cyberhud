@@ -1,6 +1,6 @@
 ---
 name: style-layout
-description: The idiomatic way to lay out a cyberhud display-mode style - bridge construction, font metrics, row solving, and text-cell to pixel placement. Use when writing or editing a Build function under display/modes/*/styles/, positioning sprites or widgets beside text rows, or touching coordinate math (row/column vs pixels, OffsetY, ContentOrigin).
+description: The idiomatic way to lay out a cyberhud display-mode style - bridge construction, font metrics, row solving, and text-cell to pixel placement. Use when writing or editing a Build function under displaymodes/*/styles/, positioning sprites or widgets beside text rows, or touching coordinate math (row/column vs pixels, OffsetY, ContentOrigin).
 ---
 
 # Style Layout
@@ -8,14 +8,14 @@ description: The idiomatic way to lay out a cyberhud display-mode style - bridge
 A style owns layout; the renderer owns drawing. `style.ViewData` (display/style/style.go)
 is the whole interface between them. Follow this recipe instead of hand-rolling
 `ox + i*rowHeight` arithmetic. The reference implementation is
-`display/modes/systemd/styles/ladder.go` (`ladderBuild`, `solve`, `placeText`,
-`rowBands`); `display/modes/CODINGSTYLE.md` describes how styles are declared
+`displaymodes/systemd/styles/ladder.go` (`ladderBuild`, `solve`, `placeText`,
+`rowBands`); `displaymodes/CODINGSTYLE.md` describes how styles are declared
 around it.
 
 ## Where layout code lives
 
 Every panel has its own declaration and build function, grouped one file per
-resolution (e.g. `display/modes/systemd/styles/styles_240x240.go`). The function may call a shared
+resolution (e.g. `displaymodes/systemd/styles/styles_240x240.go`). The function may call a shared
 engine and return its view, call the engine and then add its own sprites or
 rows, or skip the shared code entirely and lay the panel out from scratch.
 This recipe applies to all three; the shared engine is just the most common

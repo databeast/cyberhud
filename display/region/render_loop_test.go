@@ -47,7 +47,7 @@ func (r *recordingRenderer) count(name string) int {
 
 type mapResolver map[string]time.Duration
 
-func (m mapResolver) TickInterval(mode string) time.Duration {
+func (m mapResolver) TickInterval(mode string, _ bool) time.Duration {
 	if d, ok := m[mode]; ok {
 		return d
 	}

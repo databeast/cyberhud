@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/databeast/cyberhud/display/modes/ticker/source"
+	"github.com/databeast/cyberhud/displaymodes/ticker/source"
 )
 
 // Property 10: Example file validity

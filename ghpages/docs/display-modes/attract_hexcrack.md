@@ -4,8 +4,7 @@ A wall of hex bytes churns behind a window in which a password is brute-forced o
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/attract_hexcrack/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/attract_hexcrack/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -28,6 +27,12 @@ Hold each run for a minute:
 
 ```sh
 cyberhudctl display attract_hexcrack dwell=60
+```
+
+Crack a string of your own (printable ASCII, up to 24 characters; `password=` with nothing after it goes back to the scene's own picks):
+
+```sh
+cyberhudctl display attract_hexcrack password=hunter2
 ```
 
 Keep the scene but drop the glitching:
@@ -814,6 +819,18 @@ cyberhudctl display attract_hexcrack glitch=false
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

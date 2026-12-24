@@ -4,8 +4,7 @@ The processes straining the system right now, and why. Built for a box whose onl
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/load/color-fast-320x240.gif" alt="color-fast-320x240 animation" width="320" height="240" style="width:min(100%,640px)">
-  <figcaption>color-fast-320x240</figcaption>
+  <img src="../img/load/color-fast-320x240.gif" alt="Animated preview of this display mode" width="320" height="240" style="width:min(100%,640px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -553,5 +552,17 @@ The load mode is non-interactive and works on every panel the system mode suppor
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 

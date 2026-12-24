@@ -1,0 +1,581 @@
+package styles
+
+import (
+	"image/color"
+	"strings"
+
+	"github.com/databeast/cyberhud/display/modekit"
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/tiercatalog"
+	"github.com/databeast/cyberhud/display/widgets"
+	"github.com/databeast/cyberhud/displaymodes/dashboard/source"
+	"github.com/databeast/cyberhud/runtime/host"
+)
+
+// colorListRows is the row list the colour list layouts (135x240, 240x240,
+// 320x240) show, in priority order so the rows a short panel drops are the
+// least important: the hostname in the accent, the health verdict tinted by
+// its severity and naming what drags it down, the uptime, then the IP, WiFi
+// and version dimmed.
+func colorListRows(data source.View, accent color.RGBA) ([]string, []color.Color, []tiercatalog.Tier) {
+	white := color.RGBA{255, 255, 255, 255}
+	dimmed := color.RGBA{180, 180, 180, 255}
+	items := []string{data.Hostname, healthSummary(data.Health), data.Uptime, data.IPAddress, data.WifiSSID, data.Version}
+	colors := []color.Color{accent, severityColor(data.Health.Overall, healthOKColor), white, dimmed, dimmed, dimmed}
+	tiers := []tiercatalog.Tier{
+		tiercatalog.TierLarge, tiercatalog.TierLarge, tiercatalog.TierLarge,
+		tiercatalog.TierSmall, tiercatalog.TierSmall, tiercatalog.TierSmall,
+	}
+	return items, colors, tiers
+}
+
+// healthSummary is the verdict and the names of what is dragging it down,
+// e.g. "CRIT TEMP/MEM"; a healthy box is just "OK". Only contributor names are
+// shown: their details carry units the bitmap fonts may not have glyphs for.
+func healthSummary(h host.Health) string {
+	s := h.Overall.String()
+	var names []string
+	for _, c := range h.Degraded {
+		names = append(names, c.Name)
+	}
+	if len(names) > 0 {
+		s += " " + strings.Join(names, "/")
+	}
+	return s
+}
+
+func buildGrayscaleFast128x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+	accent := data.Accent
+	items := []string{data.Hostname, data.Uptime, data.IPAddress, data.WifiSSID}
+	colors := []color.Color{
+		color.RGBA{255, 255, 255, 255},
+		accent,
+		color.RGBA{255, 255, 255, 255},
+		color.RGBA{180, 180, 180, 255},
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(items))
+	for i, item := range items {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	// Declare a uniform TierNormal per row. Without it the rows carry no font,
+	// and the renderer's resolveTextFitFonts fallback picks its own face for
+	// the block, which can differ from the TierNormal glyph advance used above
+	// for CenterX, so rows drift off-centre and can clip past the panel edge.
+	tiers := uniformTiers(len(items))
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets)}}
+}
+
+func buildMonoStyle128x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+
+	items := []string{data.Hostname, data.Uptime, data.IPAddress}
+
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows > 0 && len(items) > maxRows {
+		items = items[:maxRows]
+	}
+
+	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
+	if maxChars > 0 {
+		for i, item := range items {
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(items))
+	for i, item := range items {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, uniformTiers(len(items)), offsets)}}
+}
+
+func buildMonoStyle32x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+
+	// Single-char abbreviations.
+	h := abbreviate(data.Hostname)
+	u := abbreviate(data.Uptime)
+	ip := abbreviate(data.IPAddress)
+	items := []string{h, u, ip}
+
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows > 0 && len(items) > maxRows {
+		items = items[:maxRows]
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(items))
+	for i, item := range items {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, uniformTiers(len(items)), offsets)}}
+}
+
+func buildMonoStyle128x32(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+	items := []string{data.Hostname, data.Uptime, data.IPAddress}
+
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows > 0 && len(items) > maxRows {
+		items = items[:maxRows]
+	}
+
+	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
+	if maxChars > 0 {
+		for i, item := range items {
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(items))
+	for i, item := range items {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, uniformTiers(len(items)), offsets)}}
+}
+
+func buildMonoStyle64x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+	items := []string{data.Hostname, data.Uptime, data.IPAddress}
+
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows > 0 && len(items) > maxRows {
+		items = items[:maxRows]
+	}
+
+	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
+	if maxChars > 0 {
+		for i, item := range items {
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(items))
+	for i, item := range items {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, uniformTiers(len(items)), offsets)}}
+}
+
+func buildGrayscaleFast128x160(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	_ = ctx.Layout(0)
+	accent := data.Accent
+	items := []string{data.Hostname, data.Uptime, data.IPAddress, data.WifiSSID}
+	colors := []color.Color{
+		color.RGBA{255, 255, 255, 255},
+		accent,
+		color.RGBA{255, 255, 255, 255},
+		color.RGBA{180, 180, 180, 255},
+	}
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
+}
+
+func buildColorStyle160x128(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+
+	white := color.RGBA{255, 255, 255, 255}
+
+	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
+	// fields in order (IP, WiFi, Version). Omit from the bottom until rows
+	// fit.
+	allItems := []string{
+		data.Hostname,
+		data.Uptime,
+		data.IPAddress,
+		data.WifiSSID,
+		data.Version,
+	}
+
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows <= 0 {
+		return style.ViewData{}
+	}
+	if len(allItems) > maxRows {
+		allItems = allItems[:maxRows]
+	}
+
+	// All rows: TierNormal + white.
+	colors := make([]color.Color, len(allItems))
+	tiers := make([]tiercatalog.Tier, len(allItems))
+	for i := range allItems {
+		colors[i] = white
+		tiers[i] = tiercatalog.TierNormal
+	}
+
+	// Use FitRows for vertical centering and potential further row reduction.
+	rowHeights := make([]int, len(allItems))
+	for i := range allItems {
+		rowHeights[i] = ctx.Metrics(tiercatalog.TierNormal).RowHeight()
+	}
+	_, offsetYRaw, visibleCount := layout.FitRows(rowHeights)
+	offsetY := style.TTYY(offsetYRaw)
+	if visibleCount < len(allItems) {
+		allItems = allItems[:visibleCount]
+		colors = colors[:visibleCount]
+		tiers = tiers[:visibleCount]
+	}
+
+	// Truncate text per row.
+	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
+	if maxChars > 0 {
+		for i, item := range allItems {
+			allItems[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(allItems))
+	for i, item := range allItems {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, allItems, colors, tiers, offsets), OffsetY: offsetY}}
+}
+
+func buildGrayscaleFast80x160(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	_ = ctx.Layout(0)
+	accent := data.Accent
+	// Single combined line: hostname + uptime
+	line := data.Hostname + " " + data.Uptime
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, []string{line}, []color.Color{accent}, nil, nil)}}
+}
+
+func buildColorStyle160x80(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+	white := color.RGBA{255, 255, 255, 255}
+
+	// Short panel (h ≤ 160): Hostname + Uptime always first, then secondary
+	// fields in order (IP, WiFi, Version). Omit from the bottom until rows
+	// fit.
+	allItems := []string{
+		data.Hostname,
+		data.Uptime,
+		data.IPAddress,
+		data.WifiSSID,
+		data.Version,
+	}
+
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows <= 0 {
+		return style.ViewData{}
+	}
+	if len(allItems) > maxRows {
+		allItems = allItems[:maxRows]
+	}
+
+	// All rows: TierNormal + white.
+	colors := make([]color.Color, len(allItems))
+	tiers := make([]tiercatalog.Tier, len(allItems))
+	for i := range allItems {
+		colors[i] = white
+		tiers[i] = tiercatalog.TierNormal
+	}
+
+	// Use FitRows for vertical centering and potential further row reduction.
+	rowHeights := make([]int, len(allItems))
+	for i := range allItems {
+		rowHeights[i] = ctx.Metrics(tiercatalog.TierNormal).RowHeight()
+	}
+	_, offsetYRaw, visibleCount := layout.FitRows(rowHeights)
+	offsetY := style.TTYY(offsetYRaw)
+	if visibleCount < len(allItems) {
+		allItems = allItems[:visibleCount]
+		colors = colors[:visibleCount]
+		tiers = tiers[:visibleCount]
+	}
+
+	// Truncate text per row.
+	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
+	if maxChars > 0 {
+		for i, item := range allItems {
+			allItems[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(allItems))
+	for i, item := range allItems {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, allItems, colors, tiers, offsets), OffsetY: offsetY}}
+}
+
+func buildColorStyle135x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+
+	items, colors, tiers := colorListRows(data, data.Accent)
+
+	// Truncate to visible rows.
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows > 0 && len(items) > maxRows {
+		items = items[:maxRows]
+		colors = colors[:maxRows]
+		tiers = tiers[:maxRows]
+	}
+
+	// Truncate each row's text to fit available width.
+	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
+	if maxChars > 0 {
+		for i, item := range items {
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(items))
+	for i, item := range items {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets)}}
+}
+
+func buildGrayscaleFast240x135(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	_ = ctx.Layout(0)
+	accent := data.Accent
+
+	items := []string{
+		data.Hostname,
+		data.Uptime,
+		data.IPAddress,
+		data.WifiSSID,
+	}
+	colors := []color.Color{
+		color.RGBA{255, 255, 255, 255}, // hostname: white
+		accent,                         // uptime: accent
+		color.RGBA{255, 255, 255, 255}, // IP: white
+		color.RGBA{180, 180, 180, 255}, // clock: dimmed
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
+}
+
+func buildColorStyle240x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+
+	items, colors, tiers := colorListRows(data, data.Accent)
+
+	// Truncate to visible rows.
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows > 0 && len(items) > maxRows {
+		items = items[:maxRows]
+		colors = colors[:maxRows]
+		tiers = tiers[:maxRows]
+	}
+
+	// Use FitRows for vertical centering and potential further row reduction.
+	rowHeights := make([]int, len(items))
+	for i := range items {
+		rowHeights[i] = ctx.Metrics(tiercatalog.TierNormal).RowHeight()
+	}
+	_, offsetYRaw, visibleCount := layout.FitRows(rowHeights)
+	offsetY := style.TTYY(offsetYRaw)
+	if visibleCount < len(items) {
+		items = items[:visibleCount]
+		colors = colors[:visibleCount]
+		tiers = tiers[:visibleCount]
+	}
+
+	// Truncate each row's text to fit available width.
+	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
+	if maxChars > 0 {
+		for i, item := range items {
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(items))
+	for i, item := range items {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets), OffsetY: offsetY}}
+}
+
+func buildColorStyle320x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+
+	items, colors, tiers := colorListRows(data, data.Accent)
+
+	// Truncate to visible rows.
+	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
+	if maxRows > 0 && len(items) > maxRows {
+		items = items[:maxRows]
+		colors = colors[:maxRows]
+		tiers = tiers[:maxRows]
+	}
+
+	// Use FitRows for vertical centering and potential further row reduction.
+	rowHeights := make([]int, len(items))
+	for i := range items {
+		rowHeights[i] = ctx.Metrics(tiercatalog.TierNormal).RowHeight()
+	}
+	_, offsetYRaw, visibleCount := layout.FitRows(rowHeights)
+	offsetY := style.TTYY(offsetYRaw)
+	if visibleCount < len(items) {
+		items = items[:visibleCount]
+		colors = colors[:visibleCount]
+		tiers = tiers[:visibleCount]
+	}
+
+	// Truncate each row's text to fit available width.
+	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
+	if maxChars > 0 {
+		for i, item := range items {
+			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal centering.
+	offsets := make([]style.TTYX, len(items))
+	for i, item := range items {
+		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	}
+
+	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets), OffsetY: offsetY}}
+}
+
+func buildMonoSlow800x480Style(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	layout := ctx.Layout(0)
+
+	// The border, when this style has one, is its Params.Decor default; the
+	// framework draws it, so this style adds no sprites of its own.
+	var sprites []widgets.Sprite
+
+	// Per-tier metrics from the catalog.
+	hugeEntry := ctx.Entry(tiercatalog.TierHuge)
+	largeEntry := ctx.Entry(tiercatalog.TierLarge)
+
+	// The rows, each with its tier. Only the primary group exists; the
+	// secondary-group handling below never has anything to add.
+	type rowSpec struct {
+		text  string
+		tier  tiercatalog.Tier
+		entry tiercatalog.Entry
+	}
+
+	primary := []rowSpec{
+		{text: data.Hostname, tier: tiercatalog.TierHuge, entry: hugeEntry},
+		{text: data.Uptime, tier: tiercatalog.TierLarge, entry: largeEntry},
+		{text: data.IPAddress, tier: tiercatalog.TierLarge, entry: largeEntry},
+		{text: data.WifiSSID, tier: tiercatalog.TierLarge, entry: largeEntry},
+	}
+
+	groupGap := largeEntry.RowHeight / 2
+	if groupGap < 8 {
+		groupGap = 8
+	}
+
+	// Adaptive fitting: determine visible rows.
+	visibleRows := append([]rowSpec(nil), primary...)
+	includeSecondary := true
+
+	// Compute total height with all rows + groupGap.
+	totalHeight := 0
+	for _, r := range primary {
+		totalHeight += r.entry.RowHeight
+	}
+
+	totalHeight += groupGap // inter-group gap
+
+	if totalHeight > layout.AvailableContentHeight() {
+		// Drop secondary group.
+		visibleRows = primary
+		includeSecondary = false
+	}
+
+	// If still insufficient with primary only, use FitRows to drop from end.
+	if !includeSecondary {
+		rowHeights := make([]int, len(primary))
+		for i, r := range primary {
+			rowHeights[i] = r.entry.RowHeight
+		}
+		_, _, visibleCount := layout.FitRows(rowHeights)
+		if visibleCount < len(primary) {
+			visibleRows = primary[:visibleCount]
+		}
+	}
+
+	// Clipping: each row hard-clipped to the width in its own tier's
+	// face, with no ellipsis (the bitmap fonts have no U+2026 glyph).
+	for i := range visibleRows {
+		if m := ctx.Metrics(visibleRows[i].tier); m.Usable() {
+			visibleRows[i].text = m.Clip(visibleRows[i].text, layout.AvailableContentWidth())
+		}
+	}
+
+	// Horizontal per-tier centering.
+	offsets := make([]style.TTYX, len(visibleRows))
+	for i, r := range visibleRows {
+		offsets[i] = layout.CenterX(len([]rune(r.text)), ctx.Metrics(r.tier))
+	}
+
+	// Vertical centering: compute total block height and center it.
+	rowHeightsForCenter := make([]int, len(visibleRows))
+	for i, r := range visibleRows {
+		rowHeightsForCenter[i] = r.entry.RowHeight
+	}
+
+	// Determine intra-row spacing and group gap for vertical centering.
+	var blockHeight int
+	if includeSecondary && len(visibleRows) > len(primary) {
+		// Total block = sum of row heights + groupGap between primary and secondary
+		for _, h := range rowHeightsForCenter {
+			blockHeight += h
+		}
+		blockHeight += groupGap
+	} else {
+		for _, h := range rowHeightsForCenter {
+			blockHeight += h
+		}
+	}
+
+	offsetY := layout.CenterY(blockHeight)
+
+	// Build row texts and Tiers from visible rows.
+	items := make([]string, len(visibleRows))
+	tiers := make([]tiercatalog.Tier, len(visibleRows))
+	for i, r := range visibleRows {
+		items[i] = r.text
+		tiers[i] = r.tier
+	}
+
+	return style.ViewData{
+		Text:    style.TextBlock{Rows: modekit.PlacedRows(ctx, items, nil, tiers, offsets), OffsetY: offsetY},
+		Sprites: sprites,
+	}
+}
+
+func abbreviate(s string) string {
+	for _, r := range s {
+		return string(r)
+	}
+	return ""
+}
+
+// uniformTiers returns a slice of n TierNormal entries. Used by bespoke
+// builders that lay out and centre text against the region's single baseline
+// glyph advance (via layout.CenterX/GlyphAdvance), so every row must resolve
+// to that same TierNormal face rather than one the renderer's
+// resolveTextFitFonts fallback picks.
+func uniformTiers(n int) []tiercatalog.Tier {
+	tiers := make([]tiercatalog.Tier, n)
+	for i := range tiers {
+		tiers[i] = tiercatalog.TierNormal
+	}
+	return tiers
+}

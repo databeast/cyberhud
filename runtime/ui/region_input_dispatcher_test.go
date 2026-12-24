@@ -43,13 +43,20 @@ func (m *actorInstance) Invoke(id action.ID)       { m.invoked = append(m.invoke
 // recordingLoop is a LoopControl that records what it was asked to do.
 type recordingLoop struct {
 	switches []modeapi.ModeID
+	targets  []string // the region each switch was for
 	steps    []int
 	toggles  int
 	resumes  int
+	others   map[string]*region.Region
 }
 
-func (l *recordingLoop) SwitchOnLoop(_ *region.Region, mode modeapi.ModeID, _ modeapi.SwitchCause) error {
+func (l *recordingLoop) SwitchOnLoop(r *region.Region, mode modeapi.ModeID, _ modeapi.SwitchCause) error {
 	l.switches = append(l.switches, mode)
+	name := ""
+	if r != nil {
+		name = r.Name()
+	}
+	l.targets = append(l.targets, name)
 	return nil
 }
 
@@ -64,6 +71,13 @@ func (l *recordingLoop) StepOnLoop(_ *region.Region, delta int, _ modeapi.Switch
 
 func (l *recordingLoop) TogglePause() bool { l.toggles++; return l.toggles%2 == 1 }
 func (l *recordingLoop) Resume()           { l.resumes++ }
+
+// RegionNamed returns a region for any name in others, and records the
+// switches made through it under that name.
+func (l *recordingLoop) RegionNamed(name string) (*region.Region, bool) {
+	r, ok := l.others[name]
+	return r, ok
+}
 
 // bindings is a BindingLookup over a fixed table.
 type bindings inputbindings.Table
@@ -193,6 +207,37 @@ func TestDispatchSlotResolvesAgainstTheActiveMode(t *testing.T) {
 	d.Dispatch(r, press(input.But3), lc) // past the mode's list: discarded
 	if !slices.Equal(inst.invoked, []action.ID{"second", "first"}) {
 		t.Fatalf("invoked = %v, want [second first]", inst.invoked)
+	}
+}
+
+// targetingInstance is an actorInstance that asks, on every action, for the
+// region named target to switch to mode.
+type targetingInstance struct {
+	actorInstance
+	target string
+	mode   modeapi.ModeID
+}
+
+func (m *targetingInstance) TakeTargetedSwitch() (string, modeapi.ModeID, bool) {
+	return m.target, m.mode, m.target != ""
+}
+
+func TestDispatchTargetedSwitchGoesToTheNamedRegion(t *testing.T) {
+	inst := &targetingInstance{actorInstance: actorInstance{id: dispatchMode}, target: "side", mode: "clock"}
+	r := regionShowing("main", inst)
+	side := regionShowing("side", &actorInstance{id: dispatchMode})
+	lc := &recordingLoop{others: map[string]*region.Region{"side": side}}
+	d := NewRegionInputDispatcher(bindings{{Input: input.OK, Gesture: input.Press}: inputbindings.ActiveTarget("first")})
+	d.Dispatch(r, press(input.OK), lc)
+	if !slices.Equal(lc.switches, []modeapi.ModeID{"clock"}) || !slices.Equal(lc.targets, []string{"side"}) {
+		t.Fatalf("switches = %v on %v, want [clock] on [side]", lc.switches, lc.targets)
+	}
+
+	// A region that is not in the layout is logged and skipped.
+	inst.target = "gone"
+	d.Dispatch(r, press(input.OK), lc)
+	if len(lc.switches) != 1 {
+		t.Fatalf("switch to a missing region ran: %v", lc.switches)
 	}
 }
 

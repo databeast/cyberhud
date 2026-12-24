@@ -31,7 +31,7 @@ The project Makefile provides the following targets:
 | `list-panels` | Prints the supported panel IDs |
 | `install-service`, `install-web-service`, `uninstall`, `service-status` | Install, remove and inspect the systemd units |
 | `run-profile` | Builds then runs the daemon with `-panel="$(PROFILE)"` |
-| `snapshots` | Renders every mode's PNG and GIF snapshots into its `snapshots/` directory (`CYBERHUD_UPDATE_SNAPSHOTS=1`) |
+| `snapshots` | Renders every mode's PNG and GIF snapshots into its `snapshots/` directory |
 | `gifs` | Renders only the animated GIF snapshots |
 | `sizzle-reel` | Renders the display-mode gallery video from the snapshots (needs `ffmpeg`) |
 | `collect-snapshots`, `generate-gallery`, `docs-preview` | Collect snapshots into the docs tree, generate the gallery page, and serve the MkDocs site locally |
@@ -121,9 +121,11 @@ Direct dependencies declared in `go.mod`:
 | Module | Purpose |
 |--------|---------|
 | `periph.io/x/conn/v3` | Hardware abstraction layer providing interfaces for SPI, I2C, and GPIO communication with display panels and peripherals |
+| `periph.io/x/devices/v3` | Chip drivers (ADS1015/ADS1115 ADC, INA219 power monitor) behind the Power display mode's battery gauge |
 | `periph.io/x/host/v3` | Host platform initialization that detects and registers available hardware drivers for periph.io interfaces |
 | `github.com/fogleman/gg` | 2D graphics rendering library used to draw shapes, text, and composited frames for display modes |
 | `github.com/go-zeromq/zmq4` | ZeroMQ messaging library enabling the ZMQ display mode to receive and render external data streams |
+| `github.com/eclipse/paho.golang` | MQTT 5 client enabling the MQTT display mode to subscribe to a broker and render its messages |
 | `github.com/mdlayher/wifi` | Wi-Fi station information retrieval for the WiFi display mode (signal strength, SSID, link speed) |
 | `github.com/tarm/serial` | Serial port communication for the Serial display mode, reading data from UART-connected devices |
 | `github.com/fsnotify/fsnotify` | File system event notifications used by the USB display mode to notice device changes |

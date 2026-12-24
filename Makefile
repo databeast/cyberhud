@@ -39,7 +39,7 @@ LDFLAGS   := -s -w -X github.com/databeast/cyberhud/internal/version.Version=$(V
 GOBUILD    = go build -trimpath -ldflags "$(LDFLAGS)"
 
 .PHONY: all build build-pi print-version install test race check-binary actionlint mutate mutate-pkgs vet generate clean clean-fonts clean-icons \
-        run run-headless run-profile list-panels \
+        run run-headless run-profile list-panels profile-cpu profile-flame \
         install-service install-web-service uninstall service-status \
         prepare-debian deb \
         collect-snapshots generate-gallery docs-preview snapshots gifs sizzle-reel \
@@ -102,7 +102,7 @@ actionlint:
 # frozen drivers, hardware I/O and the runtime UI), so a new core package is
 # included without editing this file. Override with PKG, one or more
 # directories: `make mutate PKG=./display/style`.
-MUTATE_EXCLUDE := /display/modes(/|$$)|/hardware/panels(/|$$)|/hardware/driver/|/hardware/gpio(/|$$)|/hardware/input(/|$$)|/runtime/ui(/|$$)
+MUTATE_EXCLUDE := /displaymodes(/|$$)|/hardware/panels(/|$$)|/hardware/driver/|/hardware/gpio(/|$$)|/hardware/input(/|$$)|/runtime/ui(/|$$)
 MUTATE_LIST     = go list -f '{{.Dir}}' ./display/... ./runtime/... ./hardware/... | grep -Ev '$(MUTATE_EXCLUDE)'
 PKG ?=
 mutate: generate
@@ -126,6 +126,10 @@ install: build
 
 install-service:
 	install -Dm644 systemd/$(BINARY).service $(DESTDIR)$(SVCDIR)/$(BINARY).service
+	install -Dm644 polkit/50-cyberhud-power.rules $(DESTDIR)/etc/polkit-1/rules.d/50-cyberhud-power.rules
+	install -Dm644 polkit/50-cyberhud-services.rules $(DESTDIR)/etc/polkit-1/rules.d/50-cyberhud-services.rules
+	install -Dm644 dbus/cyberhud-bluetooth-control.conf $(DESTDIR)/etc/dbus-1/system.d/cyberhud-bluetooth.conf
+	systemctl reload dbus.service || true
 	systemctl daemon-reload
 	systemctl enable --now $(BINARY).service
 
@@ -144,6 +148,9 @@ uninstall:
 	rm -f $(DESTDIR)$(BINDIR)/$(WEB)
 	rm -f $(DESTDIR)$(SVCDIR)/$(BINARY).service
 	rm -f $(DESTDIR)$(SVCDIR)/$(WEB).service
+	rm -f $(DESTDIR)/etc/polkit-1/rules.d/50-cyberhud-power.rules
+	rm -f $(DESTDIR)/etc/polkit-1/rules.d/50-cyberhud-services.rules
+	rm -f $(DESTDIR)/etc/dbus-1/system.d/cyberhud-bluetooth.conf
 	systemctl daemon-reload
 
 # --- Run ---
@@ -159,6 +166,31 @@ run-profile: build
 
 list-panels:
 	go run $(CTLCMD) list-panels
+
+# --- CPU profiling ---
+
+# Collects CPU profiles from a running cyberhudd over CPUPROF_DURATION and
+# merges them into one profile. Run it on the machine the daemon runs on, with
+# the daemon started under -pprof (DAEMON_FLAGS=-pprof=127.0.0.1:6060). Each
+# run writes slices, cpu.csv and merged.pb.gz into its own dated directory.
+CPUPROF_ADDR     ?= 127.0.0.1:6060
+CPUPROF_DURATION ?= 1h
+CPUPROF_SLICE    ?= 30s
+CPUPROF_DIR      ?= $(CACHE_DIR)/cpuprof
+CPUPROF_RUN      := $(CPUPROF_DIR)/$(shell date +%Y%m%d-%H%M%S)
+
+profile-cpu:
+	go run ./buildtools/cpuprof -addr $(CPUPROF_ADDR) -duration $(CPUPROF_DURATION) \
+		-slice $(CPUPROF_SLICE) -out $(CPUPROF_RUN)
+	go tool pprof -proto $(CPUPROF_RUN)/slice-*.pb.gz > $(CPUPROF_RUN)/merged.pb.gz
+	@echo "merged profile: $(CPUPROF_RUN)/merged.pb.gz"
+
+# Serves the flame graph of a merged profile (the newest run unless
+# CPUPROF_MERGED names another) at http://127.0.0.1:8081/ui/flamegraph.
+CPUPROF_MERGED ?= $(lastword $(sort $(wildcard $(CPUPROF_DIR)/*/merged.pb.gz)))
+
+profile-flame:
+	go tool pprof -http=127.0.0.1:8081 -no_browser $(CPUPROF_MERGED)
 
 service-status:
 	$(SUDO) systemctl status $(BINARY).service --no-pager -l
@@ -184,14 +216,12 @@ deb: prepare-debian
 # --- Documentation ---
 
 # Every mode's PNG and GIF snapshots, written into its snapshots/ directory.
-# Without CYBERHUD_UPDATE_SNAPSHOTS=1 the same tests render into a temporary
-# directory, so a plain go test leaves the tree untouched.
 snapshots:
-	CYBERHUD_UPDATE_SNAPSHOTS=1 go test -run '^TestSnapshots(PNG|GIF)$$' -timeout 600s ./display/modes/...
+	go test -run '^TestSnapshots(PNG|GIF)$$' -timeout 600s ./displaymodes/...
 
 # Only the animated GIF snapshots of the modes that move.
 gifs:
-	CYBERHUD_UPDATE_SNAPSHOTS=1 go test -run '^TestSnapshotsGIF$$' -timeout 600s ./display/modes/...
+	go test -run '^TestSnapshotsGIF$$' -timeout 600s ./displaymodes/...
 
 # The display-mode gallery video (needs ffmpeg): a title card per mode, then
 # its color-fast-240x240 GIF playing on the LCD HAT board. Reads the snapshots

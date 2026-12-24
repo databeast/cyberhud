@@ -1,0 +1,70 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/modekit"
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/style/layout"
+	"github.com/databeast/cyberhud/display/surface/tiercatalog"
+	"github.com/databeast/cyberhud/displaymodes/stemma/source"
+)
+
+// listPaddingPct is the padding of every stemma layout that uses the shared
+// row solver (the list, the summary line and the no-devices notice). The
+// bridge, the metrics and the emitted ViewData all use this one value.
+const listPaddingPct = 2
+
+// defaultCeiling is the largest font tier a stemma layout will pick when the
+// style's Params do not set one. A single device on a big panel would
+// otherwise be drawn in the largest font in the catalog.
+const defaultCeiling = tiercatalog.TierLarge
+
+// ceiling is the largest tier this style may use.
+func (p Params) ceiling() tiercatalog.Tier {
+	if p.MaxTier == "" {
+		return defaultCeiling
+	}
+	return p.MaxTier
+}
+
+// tiersDown is modekit.TiersDown, or just TierNormal when the ceiling is not a
+// tier of the catalog.
+func tiersDown(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.Tier {
+	out := modekit.TiersDown(ctx, ceiling)
+	if len(out) == 0 {
+		out = []tiercatalog.Tier{tiercatalog.TierNormal}
+	}
+	return out
+}
+
+// centeredLine is one line of text, centered on the panel at the largest font
+// that fits it. It is the layout of the summary and of the no-devices notice.
+// When even the smallest font is too wide the line is still emitted whole, in
+// that smallest font, and the renderer clips it at the panel edge.
+func centeredLine(ctx style.StyleContext, text string, ceiling tiercatalog.Tier) style.ViewData {
+	bridge := ctx.Layout(listPaddingPct)
+	if bridge.AvailableContentWidth() <= 0 || bridge.AvailableContentHeight() <= 0 {
+		vd := style.ViewData{}
+		modekit.GuardEmptyItems(&vd)
+		return vd
+	}
+
+	tiers := tiersDown(ctx, ceiling)
+	var m layout.Metrics
+	for i, tier := range tiers {
+		m = ctx.Metrics(tier)
+		if !m.Usable() {
+			continue
+		}
+		res := bridge.LayoutRows([]layout.RowInput{{TextLen: len([]rune(text)), Font: m}})
+		last := i == len(tiers)-1
+		if (m.Fits(text, bridge.AvailableContentWidth()) && res.VisibleCount >= 1) || last {
+			break
+		}
+	}
+	return style.ViewData{Text: ctx.LayoutRows(listPaddingPct, []style.RowSpec{{Text: text, Font: m}})}
+}
+
+// noDevices is the layout of an empty snapshot.
+func noDevices(ctx style.StyleContext, p Params) style.ViewData {
+	return centeredLine(ctx, source.NoDevicesText, p.ceiling())
+}

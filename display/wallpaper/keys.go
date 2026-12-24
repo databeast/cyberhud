@@ -80,7 +80,7 @@ func Resolve(modeID modeid.ID, styleDefault decorations.DefaultFunc, panel decor
 }
 
 // Register registers the wallpaper's keys with the command and policy
-// plumbing. The composition root (display/modes/all) calls it.
+// plumbing. The composition root (displaymodes/all) calls it.
 func Register() { Decoration.Register() }
 
 // Use is the style default for a style whose design includes a wallpaper of

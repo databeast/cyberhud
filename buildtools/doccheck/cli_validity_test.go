@@ -22,6 +22,7 @@ var knownVerbs = map[string]bool{
 	"raw":     true,
 
 	"input":       true,
+	"keyboard":    true,
 	"list-panels": true,
 }
 

@@ -91,6 +91,16 @@ func (e *SwitchError) Error() string {
 
 func (e *SwitchError) Unwrap() error { return e.Err }
 
+// TargetedSwitchRequester is implemented by a mode whose action can ask for
+// another region of the layout to change mode, such as the menu sending a mode
+// to a second screen. After invoking an action the input dispatcher calls
+// TakeTargetedSwitch, and switches the named region (CauseInput, under that
+// region's allowed-mode rules) when it returns true. TakeTargetedSwitch
+// clears the request.
+type TargetedSwitchRequester interface {
+	TakeTargetedSwitch() (region string, mode ModeID, ok bool)
+}
+
 // SwitchRequester is implemented by a mode whose action can ask for its region
 // to change mode, such as the menu's select. After invoking an action the input
 // dispatcher calls TakeSwitch, and switches the region (CauseInput) when it

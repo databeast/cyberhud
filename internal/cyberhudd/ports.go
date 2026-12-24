@@ -4,9 +4,9 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/modeapi"
-	stemmasource "github.com/databeast/cyberhud/display/modes/stemma/source"
-	systemdsource "github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/region"
+	stemmasource "github.com/databeast/cyberhud/displaymodes/stemma/source"
+	systemdsource "github.com/databeast/cyberhud/displaymodes/systemd/source"
 	hostport "github.com/databeast/cyberhud/runtime"
 )
 

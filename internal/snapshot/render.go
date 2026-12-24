@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/action"
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/frameclock"
 	"github.com/databeast/cyberhud/display/modeapi"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/panelcap"
@@ -73,12 +73,27 @@ func newDisplay(t *testing.T, cfg *snapshotConfig, panel *pngpanel.PNGPanel) *ui
 	d, err := ui.NewDisplay(region.PanelActivationConfig{
 		Screens:     []region.ScreenPosition{screenFor(cfg, panel, bounds)},
 		DefaultMode: cfg.modeID,
-		AvailModes:  []string{cfg.modeID},
+		AvailModes:  cfg.allowedModes(),
 	}, displaymodes.FactoryWithWarnings(cfg.warnings), ui.WithLogf(t.Logf))
 	if err != nil {
 		t.Fatalf("snapshot: display construction failed: %v", err)
 	}
 	return d
+}
+
+// allowedModes is the snapshot region's allowed modes: the configured ones
+// with the rendered mode among them, or the rendered mode alone.
+func (cfg *snapshotConfig) allowedModes() []string {
+	if len(cfg.availModes) == 0 {
+		return []string{cfg.modeID}
+	}
+	modes := append([]string(nil), cfg.availModes...)
+	for _, m := range modes {
+		if m == cfg.modeID {
+			return modes
+		}
+	}
+	return append(modes, cfg.modeID)
 }
 
 // screenFor is the one screen a snapshot region sits on: the PNG panel, with

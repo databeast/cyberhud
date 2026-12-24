@@ -11,6 +11,7 @@ This section covers all configuration options for the CyberHUD daemon. Whether y
 - [Input Bindings](input-bindings.md) - Binding panel buttons and joystick gestures to actions
 - [Border Frame](border-frame.md) - The decorative frame every mode can draw
 - [Wallpaper](wallpaper.md) - The background every mode can draw
+- [Selection Highlight](highlight.md) - The effects on the selected row of every list
 
 ## Policy System
 

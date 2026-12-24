@@ -65,7 +65,7 @@ func TestNoTestSeamsInProductionFiles(t *testing.T) {
 }
 
 // isModeFixtureName reports whether name is a test fixture name that must not
-// appear in display/modes production files: an exported Mock*, SetTest* or
+// appear in displaymodes production files: an exported Mock*, SetTest* or
 // ResetTest* identifier.
 func isModeFixtureName(name string) bool {
 	if !ast.IsExported(name) {
@@ -77,13 +77,13 @@ func isModeFixtureName(name string) bool {
 }
 
 // TestNoTestFixturesInModeProductionFiles fails when a non-test file under
-// display/modes declares a Mock*, SetTest* or ResetTest* name, a package-level
+// displaymodes declares a Mock*, SetTest* or ResetTest* name, a package-level
 // Seed or Reset function, or is named test_exports.go or test_helpers.go.
 // Such fixtures belong in _test.go files.
 func TestNoTestFixturesInModeProductionFiles(t *testing.T) {
 	root := filepath.Join("..", "..")
 	fset := token.NewFileSet()
-	err := filepath.WalkDir(filepath.Join(root, "display", "modes"), func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(filepath.Join(root, "displaymodes"), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

@@ -13,17 +13,18 @@ import "strings"
 type Verb string
 
 const (
-	Quit    Verb = "quit"
-	Exit    Verb = "exit"
-	Status  Verb = "status"
-	GPIO    Verb = "gpio"
-	Stemma  Verb = "stemma"
-	Display Verb = "display"
-	Help    Verb = "help"
-	Config  Verb = "config"
-	Policy  Verb = "policy"
-	Freeze  Verb = "freeze"
-	Input   Verb = "input"
+	Quit     Verb = "quit"
+	Exit     Verb = "exit"
+	Status   Verb = "status"
+	GPIO     Verb = "gpio"
+	Stemma   Verb = "stemma"
+	Display  Verb = "display"
+	Help     Verb = "help"
+	Config   Verb = "config"
+	Policy   Verb = "policy"
+	Freeze   Verb = "freeze"
+	Input    Verb = "input"
+	Keyboard Verb = "keyboard"
 )
 
 // VerbSpec is one verb the daemon accepts: its sub-commands, in the order the
@@ -47,6 +48,7 @@ var Verbs = []VerbSpec{
 	{Verb: Policy, Subs: []string{"dump"}, Usage: "policy dump"},
 	{Verb: Freeze, Subs: []string{"policy", "layout", "orientation", "bindings", "all"}, Usage: "freeze [policy|layout|orientation|bindings|all]"},
 	{Verb: Input, Subs: []string{"list", "actions", "bindings", "bind", "unbind", "timing"}, Usage: "input <list|actions|bindings|bind|unbind|timing> ..."},
+	{Verb: Keyboard, Subs: []string{"status", "grab", "release", "toggle"}, Usage: "keyboard [status|grab|release|toggle]"},
 	{Verb: Quit, Usage: "quit"},
 	{Verb: Exit, Usage: "exit"},
 }

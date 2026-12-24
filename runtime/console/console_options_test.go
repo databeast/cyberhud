@@ -14,7 +14,7 @@ import (
 	"github.com/databeast/cyberhud/runtime/console"
 
 	// image mode registers an enum option "fit" with an Allowed list.
-	_ "github.com/databeast/cyberhud/display/modes/image"
+	_ "github.com/databeast/cyberhud/displaymodes/image"
 )
 
 // newOptionsTestServer starts a console server bound to a region whose allowed

@@ -7,6 +7,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/decorations"
+	"github.com/databeast/cyberhud/display/highlight"
 	"github.com/databeast/cyberhud/display/modeid"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -18,8 +19,7 @@ import (
 // region.
 
 // ID is a style's identity. A panel-grid style is a capability and a size,
-// with an optional sub-style; a named style (menu's "framed") has a name
-// instead. Its Name is derived, so it cannot disagree with what the style
+// with an optional sub-style; a named style has a name instead. Its Name is derived, so it cannot disagree with what the style
 // requires.
 type ID struct {
 	Cap   Capability
@@ -84,6 +84,7 @@ type Style[M any] interface {
 type Decor struct {
 	Border    border.Settings
 	Wallpaper wallpaper.Settings
+	Highlight highlight.Settings
 }
 
 // ResolveDecor is the decorations of mode on the panel in hints, with a
@@ -93,13 +94,17 @@ func ResolveDecor(mode modeid.ID, defaults decorations.Defaults, hints textlayou
 	return Decor{
 		Border:    border.Resolve(mode, defaults.For(border.Name), panel),
 		Wallpaper: wallpaper.Resolve(mode, defaults.For(wallpaper.Name), panel),
+		Highlight: highlight.Resolve(mode, defaults.For(highlight.Name), panel),
 	}
 }
 
-// NoDecor is no border and no wallpaper, for a context built outside style
-// resolution.
+// NoDecor is no border, no wallpaper and no highlight effect, for a context
+// built outside style resolution.
 func NoDecor() Decor {
-	return Decor{Wallpaper: wallpaper.Settings{Type: wallpaper.None}}
+	return Decor{
+		Wallpaper: wallpaper.Settings{Type: wallpaper.None},
+		Highlight: highlight.Settings{Select: highlight.SelectNone, Idle: highlight.IdleNone},
+	}
 }
 
 // Decor is the frame's resolved decorations: the border frame drawn over it

@@ -4,8 +4,7 @@ The clock mode displays the current time, date, and weekday, rendering a live-up
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/clock/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/clock/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -24,7 +23,7 @@ The mode renders up to three rows of information — time, date, and weekday —
 
 ## Styles
 
-Each region gets the style that best fits its resolution and capability. The `substyle` option picks a presentation instead: `odometer` rolls the digits over as they change. With a sub-style set, each region draws the best-fitting style of that sub-style, and falls back to the automatic choice when none fits.
+Each region gets the style that best fits its resolution and capability. The `substyle` option picks a presentation instead: `odometer` rolls the digits over as they change, and `nixie` shows them as nixie tubes on every panel: glowing orange on fast color panels (the `fgcolor` option does not recolor them), white on fast grayscale, and flat outlined tubes on mono and slow panels. With a sub-style set, each region draws the best-fitting style of that sub-style, and falls back to the automatic choice when none fits.
 
 ## Options
 
@@ -751,6 +750,18 @@ The clock advertises one action. Bind it to a panel input as described in [Input
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

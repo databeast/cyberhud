@@ -13,13 +13,13 @@ import (
 	"testing"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/modeapi"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/region"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/runtime/console"
 
-	_ "github.com/databeast/cyberhud/display/modes/all"
+	_ "github.com/databeast/cyberhud/displaymodes/all"
 )
 
 // newGoldenServer starts a console server over a live RegionManager with two

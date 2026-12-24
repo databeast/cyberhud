@@ -3,6 +3,7 @@ package textlabel
 import (
 	"image"
 	"image/color"
+	"unicode/utf8"
 
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
@@ -67,9 +68,10 @@ func Render(cfg Config) *widgets.Sprite {
 	glyphHeight := metrics.GlyphHeight
 	glyphAdvance := metrics.GlyphAdvance
 
-	// Compute the total pixel width of the rendered text.
+	// Compute the total pixel width of the rendered text, counted in runes as
+	// it is drawn: an icon glyph is one character, however many bytes it takes.
 	// Each character takes GlyphAdvance pixels except the last which takes GlyphWidth.
-	charCount := len(cfg.Text)
+	charCount := utf8.RuneCountInString(cfg.Text)
 	textPixelWidth := charCount * glyphAdvance
 	if charCount > 0 {
 		textPixelWidth = (charCount-1)*glyphAdvance + glyphWidth

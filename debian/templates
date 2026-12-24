@@ -60,6 +60,50 @@ Description: Invalid web UI address
  "${addr}" is not a valid host:port with a port between 1024 and 65535.
  Examples: 127.0.0.1:8080, 0.0.0.0:8080, 192.168.1.20:9000.
 
+Template: cyberhud/power-actions
+Type: boolean
+Default: true
+Description: Allow the on-panel menu to reboot, halt and power off this machine?
+ The menu display mode has a power page with Reboot, Halt and Power off
+ entries. Each needs a confirming second press. cyberhudd runs as the
+ unprivileged cyberhud account, so it can only do this with a polkit rule
+ that grants that account those actions.
+ .
+ If you accept, the rule is installed as
+ /etc/polkit-1/rules.d/50-cyberhud-power.rules. If you decline, the power
+ page still shows, and its actions report that they failed.
+
+Template: cyberhud/service-control
+Type: boolean
+Default: false
+Description: Allow the on-panel menu to start, stop and restart services?
+ The menu display mode has a services page listing every systemd service
+ loaded on this machine, each with its state. Selecting one offers to
+ start it, or to stop or restart it when it is running, each after a
+ confirming press. cyberhudd runs as the unprivileged cyberhud account, so
+ it can only do this with a polkit rule that grants that account the start,
+ stop and restart actions on any unit.
+ .
+ If you accept, the rule is installed as
+ /etc/polkit-1/rules.d/50-cyberhud-services.rules. If you decline, the
+ services page still shows each unit's state, and starting or stopping one
+ reports that it failed.
+
+Template: cyberhud/bluetooth-control
+Type: boolean
+Default: true
+Description: Allow the on-panel bluetooth screen to connect devices and turn Bluetooth on?
+ The bluetooth display mode lists the devices paired with this machine.
+ Selecting one connects it, or disconnects it when it is connected, and
+ while Bluetooth is off a row offers to turn it on. cyberhudd runs as the
+ unprivileged cyberhud account and asks BlueZ over the system bus.
+ .
+ Either way a system bus policy is installed as
+ /etc/dbus-1/system.d/cyberhud-bluetooth.conf. If you accept, it allows
+ that account to control BlueZ. If you decline, it allows only reading:
+ the screen still lists the paired devices and their state, and
+ connecting, disconnecting or turning Bluetooth on reports that it failed.
+
 Template: cyberhud/socket-users
 Type: string
 Default:

@@ -4,8 +4,7 @@ The thermal mode displays live temperature readings from the Linux kernel's ther
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/thermal/color-fast-240x240-overview.gif" alt="color-fast-240x240-overview animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240-overview</figcaption>
+  <img src="../img/thermal/color-fast-240x240-overview.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -26,7 +25,7 @@ Three severity levels drive color coding across all styles: normal (green), warn
 
 ## Styles
 
-Each style targets a specific panel form factor (resolution and display capability) and belongs to a sub-style: the suffix after the resolution, such as `overview`, `timegraph`, `thermometer` or `compact`. The `substyle` option picks one; each region then draws the style of that sub-style that best fits its own size and capability. The registered styles include:
+Each style targets a specific panel form factor (resolution and display capability) and belongs to a sub-style: the suffix after the resolution, such as `overview`, `timegraph`, `thermometer`, `compact` or `fans`. The `substyle` option picks one; each region then draws the style of that sub-style that best fits its own size and capability. The registered styles include:
 
 - **color-fast-320x240-overview** — one row per zone with label, temperature, and progress bar. Targets ColorFast 320×240 landscape panels. Zones are ordered by zone ID ascending and truncated to the number of rows that fit. Zone labels render in the active foreground color while temperature values use severity colors.
 
@@ -43,6 +42,8 @@ Each style targets a specific panel form factor (resolution and display capabili
 - **color-fast-240x320-avg-thermo** — average thermometer display showing the mean temperature across all zones as a single vertical bar. Targets ColorFast 240×320 portrait panels.
 
 - **mono-slow-128x64-compact** — compact monochrome layout for small OLEDs: the hottest zone, its history sparkline and range, then secondary zones. Targets MonoSlow 128×64 panels. High-contrast text rendering with zone labels and temperatures.
+
+- **color-fast-240x240-fans** — the host's cooling fans, each paired with the zone it cools. Every fan has a row with its name, speed in RPM and drive in percent (as far as the fan reports them), a row with the hottest zone it cools and that zone's temperature, and a fan icon the same size for every fan. Every capability and resolution has a `fans` style. On fast panels the icon turns, faster for a harder-driven fan; on slow panels it is drawn at rest. See [Fans](#fans).
 
 - **mono-fast-128x128-detail** — detailed monochrome layout with more vertical space for additional zone rows. Targets MonoFast 128×128 panels.
 
@@ -2423,6 +2424,18 @@ Each style automatically selects the best bitmap font for the available panel sp
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 ## Options
 
 --8<-- "_generated/options/thermal.md"
@@ -2465,6 +2478,12 @@ Select the thermometer layout, made for portrait panels:
 
 ```sh
 cyberhudctl display thermal substyle=thermometer
+```
+
+Show the cooling fans:
+
+```sh
+cyberhudctl display thermal substyle=fans
 ```
 
 Display temperatures in Fahrenheit:
@@ -2523,6 +2542,21 @@ Each `thermal_zone*` directory represents one thermal sensor exposed by the kern
     - **passive** — a lower threshold that triggers CPU frequency scaling or fan speed increases.
 
 Trip point values are also stored in millidegrees. The thermal mode reads up to 20 trip points per zone and uses the critical trip point (if present) as a safety floor for the effective critical threshold.
+
+## Fans
+
+The `fans` sub-style draws the host's fans, which the daemon reads from two kernel interfaces:
+
+- **hwmon** (`/sys/class/hwmon/*/fan*_input`) gives a measured speed in RPM and, when the chip has one, a PWM duty.
+- **Thermal cooling devices** of fan type (`/sys/class/thermal/cooling_device*`) give a drive level out of its maximum, and the thermal zones that drive the fan.
+
+A fan the kernel shows through both, such as the Raspberry Pi 5 Active Cooler, is one fan with both readings.
+
+Each fan shows its name (`FAN`, or `FAN0`, `FAN1` and so on when there are several), then `rpm` and `%` for the readings it has. A fan linked to thermal zones also shows the hottest of those zones and its temperature. A fan with no zone link has a blank second row.
+
+A stopped fan shows `STOP` and a dimmed icon. Dimming is not used on mono panels, where it would vanish. A fan that is stopped while its zone is at or over `warn_threshold` is drawn in the critical color with a trailing " !".
+
+On a host with no fans the panel shows "no fans detected".
 
 ## Threshold Behavior
 
@@ -2588,3 +2622,4 @@ The thermal mode advertises one action. Bind it to a panel input as described in
 - [Getting Started: CLI Usage](../getting-started/cli.md) — introduction to `cyberhudctl` commands
 - [Configuration](../configuration/index.md) — persistent configuration options
 - [Cycle](cycle.md) — auto-cycles through modes including thermal
+- [Power](power.md) — undervoltage and throttling, which heat also causes

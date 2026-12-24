@@ -4,8 +4,7 @@ The bokeh mode renders soft out-of-focus light circles that drift gently across 
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/attract_bokeh/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/attract_bokeh/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -403,6 +402,18 @@ On slow-refresh panels the bokeh mode draws one still arrangement of circles and
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

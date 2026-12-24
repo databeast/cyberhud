@@ -11,6 +11,8 @@ import (
 
 // Canonical GPIO pin-name constants used by panel definitions.
 const (
+	GPIO0  = "GPIO0"
+	GPIO1  = "GPIO1"
 	GPIO2  = "GPIO2"
 	GPIO3  = "GPIO3"
 	GPIO4  = "GPIO4"
@@ -23,6 +25,8 @@ const (
 	GPIO11 = "GPIO11"
 	GPIO12 = "GPIO12"
 	GPIO13 = "GPIO13"
+	GPIO14 = "GPIO14"
+	GPIO15 = "GPIO15"
 	GPIO16 = "GPIO16"
 	GPIO17 = "GPIO17"
 	GPIO18 = "GPIO18"
@@ -40,9 +44,14 @@ const (
 // PinAssignment is one GPIO a panel claims and what for: Label is
 // "display_dc", "input_up" (an input is "input_" and its lowercase ID) and the like (a multi-screen panel's screens are
 // "display0_", "display1_"...), GPIO the pin's name.
+//
+// Bus names the shared bus the pin serves ("I2C1"), when the panel shares the
+// pin with other devices on that bus rather than taking it alone: a display on
+// I2C1 does not conflict with the STEMMA QT connectors on the same bus.
 type PinAssignment struct {
 	Label string
 	GPIO  string
+	Bus   string
 }
 
 // PinNames is the GPIOs the panel claims, sorted and without repeats: those
@@ -87,12 +96,7 @@ type connectorReport struct {
 // BuildPinReport renders a connector/pin conflict report for one panel.
 func BuildPinReport(def Definition) string {
 	assignments := def.PinAssignments()
-	assignmentByNum := map[int][]string{}
-	for _, a := range assignments {
-		if n, ok := gpioNumber(a.GPIO); ok {
-			assignmentByNum[n] = append(assignmentByNum[n], a.Label)
-		}
-	}
+	assignmentByNum := byNumber(assignments)
 
 	connectors := cyberhudConnectors()
 	for i := range connectors {
@@ -144,13 +148,7 @@ func BuildPinReport(def Definition) string {
 // connectors that are unavailable because the active display panel is using
 // those pins.
 func PinNotices(def Definition) []string {
-	assignments := def.PinAssignments()
-	assignmentByNum := map[int][]string{}
-	for _, a := range assignments {
-		if n, ok := gpioNumber(a.GPIO); ok {
-			assignmentByNum[n] = append(assignmentByNum[n], a.Label)
-		}
-	}
+	assignmentByNum := byNumber(def.PinAssignments())
 	var out []string
 	for _, c := range cyberhudConnectors() {
 		if c.Kind != "GPIO" {
@@ -165,38 +163,112 @@ func PinNotices(def Definition) []string {
 	return out
 }
 
-// PinAssignments is every GPIO the panel claims: each screen's control pins
-// (and, on a multi-screen panel, its SPI bus), then the input pins.
+// PinAssignments is every GPIO the panel claims: for each screen, the pins of
+// its bus (SPI or I2C), its control pins and the pins the kernel drives for
+// it; then the input pins.
 func (d Definition) PinAssignments() []PinAssignment {
 	assignments := []PinAssignment{}
-	add := func(label, gpioName string) {
-		gpioName = strings.TrimSpace(gpioName)
-		if gpioName == "" {
+	add := func(a PinAssignment) {
+		a.GPIO = strings.TrimSpace(a.GPIO)
+		if a.GPIO == "" {
 			return
 		}
-		assignments = append(assignments, PinAssignment{Label: label, GPIO: gpioName})
+		assignments = append(assignments, a)
 	}
 
 	// A single-screen panel's pins are "display_*"; each screen of a
-	// multi-screen panel reports its own, with its SPI bus pins.
+	// multi-screen panel reports its own as "display<N>_*".
 	for i, s := range d.Screens {
 		tag := "display"
 		if d.Multi() {
 			tag = fmt.Sprintf("display%d", i)
-			for _, sp := range spiPinsForDevice(s.Wiring.SPI.String()) {
-				add(tag+"_"+sp.Label, sp.GPIO)
+		}
+		for _, bus := range [][]PinAssignment{s.SPIPins(), s.I2CPins()} {
+			for _, a := range bus {
+				a.Label = tag + "_" + a.Label
+				add(a)
 			}
 		}
-		add(tag+"_dc", string(s.Wiring.DC))
-		add(tag+"_rst", string(s.Wiring.RST))
-		add(tag+"_bl", string(s.Wiring.BL))
-		add(tag+"_busy", string(s.Wiring.Busy))
+		add(PinAssignment{Label: tag + "_dc", GPIO: string(s.Wiring.DC)})
+		add(PinAssignment{Label: tag + "_rst", GPIO: string(s.Wiring.RST)})
+		add(PinAssignment{Label: tag + "_bl", GPIO: string(s.Wiring.BL)})
+		add(PinAssignment{Label: tag + "_busy", GPIO: string(s.Wiring.Busy)})
+		for _, a := range s.Wiring.Kernel {
+			a.Label = tag + "_" + a.Label
+			add(a)
+		}
 	}
 
 	for _, in := range d.Inputs {
-		add("input_"+strings.ToLower(string(in.ID)), in.Pin)
+		add(PinAssignment{Label: "input_" + strings.ToLower(string(in.ID)), GPIO: in.Pin})
 	}
 	return assignments
+}
+
+// ClaimedPins is the BCM number of every GPIO the panel takes for itself,
+// sorted and without repeats: every pin of PinAssignments except those of a
+// bus it shares (see SharedPins). The GPIO modes leave these pins out, since
+// the panel owns them.
+func (d Definition) ClaimedPins() []int {
+	return d.pinNumbers(func(a PinAssignment) bool { return a.Bus == "" })
+}
+
+// SharedPins is the BCM number of every GPIO of a bus the panel shares with
+// other devices (a display on I2C1), sorted and without repeats. The GPIO
+// modes show these pins' bus, marked as shared with the display.
+func (d Definition) SharedPins() []int {
+	return d.pinNumbers(func(a PinAssignment) bool { return a.Bus != "" })
+}
+
+// pinNumbers is the sorted, distinct BCM numbers of the assignments keep
+// accepts. A pin the panel both shares and owns (a DPI panel's data line on
+// an I2C pin) is owned, so it is never shared.
+func (d Definition) pinNumbers(keep func(PinAssignment) bool) []int {
+	owned := map[int]bool{}
+	for _, a := range d.PinAssignments() {
+		if n, ok := gpioNumber(a.GPIO); ok && a.Bus == "" {
+			owned[n] = true
+		}
+	}
+	seen := map[int]bool{}
+	for _, a := range d.PinAssignments() {
+		if n, ok := gpioNumber(a.GPIO); ok && keep(a) && (a.Bus == "" || !owned[n]) {
+			seen[n] = true
+		}
+	}
+	out := make([]int, 0, len(seen))
+	for n := range seen {
+		out = append(out, n)
+	}
+	sort.Ints(out)
+	return out
+}
+
+// I2CPins is the GPIOs the screen's I2C bus uses, labelled "sda" and "scl"
+// and marked with the bus they serve, since an I2C bus is shared with the
+// other devices on it. It is none for a screen the daemon does not drive over
+// I2C, and for a bus cyberhud does not know. A screen that names no bus is on
+// the platform default, I2C1.
+func (s Screen) I2CPins() []PinAssignment {
+	drv, ok := driver.Get(string(s.Controller.Normal()))
+	if !ok || drv.NewHost != nil || drv.NewI2C == nil {
+		return nil
+	}
+	if s.Wiring.I2C == "" && drv.NewSPI != nil {
+		return nil // driven over SPI, as the daemon does with no I2C bus named
+	}
+	return i2cPinsForBus(s.Wiring.I2C)
+}
+
+func i2cPinsForBus(name string) []PinAssignment {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "", "/dev/i2c-1", "i2c1", "1":
+		return []PinAssignment{{Label: "sda", GPIO: GPIO2, Bus: "I2C1"}, {Label: "scl", GPIO: GPIO3, Bus: "I2C1"}}
+	case "/dev/i2c-0", "i2c0", "0":
+		return []PinAssignment{{Label: "sda", GPIO: GPIO0, Bus: "I2C0"}, {Label: "scl", GPIO: GPIO1, Bus: "I2C0"}}
+	default:
+		return nil
+	}
 }
 
 // SPIPins is the GPIOs the screen's SPI bus uses (MOSI, SCLK and its chip
@@ -225,6 +297,17 @@ func spiPinsForDevice(name string) []PinAssignment {
 	default:
 		return nil
 	}
+}
+
+// byNumber groups assignments by BCM number.
+func byNumber(assignments []PinAssignment) map[int][]PinAssignment {
+	out := map[int][]PinAssignment{}
+	for _, a := range assignments {
+		if n, ok := gpioNumber(a.GPIO); ok {
+			out[n] = append(out[n], a)
+		}
+	}
+	return out
 }
 
 func gpioNumber(name string) (int, bool) {

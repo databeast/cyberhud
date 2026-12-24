@@ -1,6 +1,6 @@
 ---
 name: display-ux-review
-description: Visually review a cyberhud display mode's rendered snapshot PNG as a code-blind end user, judging whether the render delivers the mode's advertised promise. Use when the user asks to review, critique, or check how a display mode looks, or to verify a layout/visual change to a mode in display/modes/. The image-analysis step costs the user real money and is ONLY run when the user explicitly asks for it.
+description: Visually review a cyberhud display mode's rendered snapshot PNG as a code-blind end user, judging whether the render delivers the mode's advertised promise. Use when the user asks to review, critique, or check how a display mode looks, or to verify a layout/visual change to a mode in displaymodes/. The image-analysis step costs the user real money and is ONLY run when the user explicitly asks for it.
 ---
 
 # Display UX Review
@@ -93,7 +93,7 @@ half, the user cannot read it — "the width budget explains it" is not a defens
 Every display mode must declare, in code, what its render is supposed to
 deliver — so the review checks against a written contract, not your
 assumptions. This spec is a `# User Experience` section appended to the mode's
-`display/modes/<mode>/doc.go` (leave the existing architecture docs intact).
+`displaymodes/<mode>/doc.go` (leave the existing architecture docs intact).
 
 If the target mode has no `# User Experience` section, author it first (free
 work — no image cost). Template:
@@ -155,14 +155,13 @@ is what tells them apart.
 3. **Edit.** Make the code change — batch related edits rather than one-at-a-time.
 4. **Converge for free.** Build. Render just the target snapshot (fast):
    from the mode directory,
-   `CYBERHUD_UPDATE_SNAPSHOTS=1 go test -run 'TestSnapshotsPNG/<style>$' -count=1 .`
-   (the subtest name is the style name, like `color-fast-240x240`; without
-   the variable the PNG goes to a temporary directory). Run the free pixel-measurement
+   `go test -run 'TestSnapshotsPNG/<style>$' -count=1 .`
+   (the subtest name is the style name, like `color-fast-240x240`). Run the free pixel-measurement
    script when geometry is in question (see below). Read the layout math.
 5. **Paid look — user-triggered only, and ALWAYS in a sub-agent.** When the user
    asks, dispatch a `general-task-execution` sub-agent (see the MANDATORY
    section above). Its prompt names the target, the exact PNG path(s)
-   `display/modes/<mode>/snapshots/<style>_0001.png`, and the mode's Promise +
+   `displaymodes/<mode>/snapshots/<style>_0001.png`, and the mode's Promise +
    Class, and tells it to activate `display-ux-review`. The main agent does not
    load the PNG.
 6. **Reviewer pass (inside the sub-agent).** As the code-blind user holding the
@@ -201,7 +200,7 @@ The space is partitioned on two orthogonal axes:
    all six.
 
 2. **Aspect band → variant set (a per-mode convention, not a framework
-   primitive):** each mode's `display/modes/<mode>/styles/styles_WxH.go` files
+   primitive):** each mode's `displaymodes/<mode>/styles/styles_WxH.go` files
    map a resolution's aspect band to a fixed set of variants, and each variant
    points at one shared build function — the build function IS the layout code
    path. For thermal: landscape and square share overview/detail/graph/minimal

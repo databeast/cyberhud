@@ -19,7 +19,7 @@ sudo raspi-config
 Navigate to **Interface Options** and enable:
 
 - **SPI** (required for all displays)
-- **I2C** (optional — only needed for STEMMA QT / QWIIC accessory sensors)
+- **I2C** (optional — only needed for STEMMA QT / QWIIC accessory sensors, and for a battery gauge such as an ADS1115, INA219 or MAX17048 read by the [Power](../display-modes/power.md) mode)
 
 Reboot after making changes:
 
@@ -50,6 +50,13 @@ enables the `cyberhudd` service. During install it asks:
 
 - which display panel is attached (written to `/etc/cyberhudd.json`)
 - which local users may use `cyberhudctl` (added to the `cyberhud` group; takes effect at their next login)
+- whether the [menu](../display-modes/menu.md)'s power page may reboot, halt and power off the machine
+  (installs a polkit rule as `/etc/polkit-1/rules.d/50-cyberhud-power.rules`)
+- whether the menu's services page may start, stop and restart systemd units
+  (installs a polkit rule as `/etc/polkit-1/rules.d/50-cyberhud-services.rules`; off unless you accept)
+- whether the [bluetooth](../display-modes/bluetooth.md) screen may connect and disconnect paired
+  devices and turn Bluetooth on (installs a system bus policy as
+  `/etc/dbus-1/system.d/cyberhud-bluetooth.conf` that allows it, or one that allows only reading)
 - whether to start the `cyberhudweb` web UI automatically, and which `host:port` it listens on
   (written to `/etc/default/cyberhudweb`). Use `0.0.0.0:8080` on a headless machine so you
   can reach it from another computer. The web UI has no authentication.

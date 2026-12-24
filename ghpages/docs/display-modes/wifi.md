@@ -4,8 +4,7 @@ The wifi display mode shows real-time wireless network connection status includi
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/wifi/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/wifi/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -741,6 +740,18 @@ The mode advertises no actions and needs no input hardware. It reads WiFi status
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

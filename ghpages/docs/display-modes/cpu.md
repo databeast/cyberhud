@@ -4,8 +4,7 @@ Live per-core CPU load as a wall of bars, one per core, filling the panel. Each 
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/cpu/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/cpu/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -1454,5 +1453,17 @@ The cpu mode advertises one action. Bind it to a panel input as described in [In
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 

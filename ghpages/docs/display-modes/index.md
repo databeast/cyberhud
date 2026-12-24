@@ -11,12 +11,14 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [attract_bokeh](attract_bokeh.md) | Bokeh | Soft out-of-focus light circles drifting with gentle color variation |
 | [attract_cube](attract_cube.md) | Cube | A translucent cube tumbling in 3D |
 | [attract_dronehud](attract_dronehud.md) | Drone HUD | A night-vision drone view with a compass ribbon, ladders and a reticle locking onto a target |
+| [attract_fireplace](attract_fireplace.md) | Fireplace | A roaring fire that builds, burns and dies back, with curling flames and a white-hot core |
 | [attract_flythrough](attract_flythrough.md) | Fly-Through | A flight down a wireframe tunnel through firewall gates to a burst of light at the core |
 | [attract_frontpanel](attract_frontpanel.md) | Front Panel | A mainframe operator console of counting LEDs and flipping switches that ends in HALT |
 | [attract_geometric](attract_geometric.md) | Geometric | Rotating semi-transparent rectangles with sinusoidal fades and drifting pseudocode fragments |
 | [attract_hexcrack](attract_hexcrack.md) | Hex Crack | A wall of churning hex with a password brute-forced out of it, ending in ACCESS GRANTED |
 | [attract_icebreaker](attract_icebreaker.md) | ICE Breaker | A breaker program cracking layer after layer of hostile ICE until the core falls |
 | [attract_imin](attract_imin.md) | I'm In | A wall of editor windows all typing at once, then one line left on screen |
+| [attract_lake](attract_lake.md) | Lake Rain | Raindrops ripple a still lake, bending the neon sign reflections lying on its surface |
 | [attract_matrix](attract_matrix.md) | Matrix | Animated matrix digital rain effect with scrolling columns of pseudorandom glyphs |
 | [attract_neonstreet](attract_neonstreet.md) | Neon Street | Stuttering neon signs over a rain-slicked street, with reflections, ripples and a lone figure |
 | [attract_netmap](attract_netmap.md) | Net Map | A network of nodes with a route traced hop by hop and the target going critical |
@@ -32,6 +34,7 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [attract_starfield](attract_starfield.md) | Starfield | Perspective depth starfield effect with stars emanating from a central vanishing point |
 | [attract_terminal](attract_terminal.md) | Terminal | A green phosphor shell typing out an intrusion, line by line |
 | [attract_waveform](attract_waveform.md) | Waveform | Oscilloscope-style animated waveform traces with phosphor persistence |
+| [bluetooth](bluetooth.md) | Bluetooth | Paired Bluetooth devices with their connection state and battery; select connects or disconnects one |
 | [clock](clock.md) | Clock | Current time, date, and weekday sized for secondary displays |
 | [cpu](cpu.md) | CPU | Live per-core CPU load as a wall of bars |
 | [cycle](cycle.md) | Cycle | Auto-cycles through configured display modes on one or more regions at a configurable interval |
@@ -43,8 +46,10 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [launch](launch.md) | Launch | Runs a command while active and shows its stdout and stderr |
 | [load](load.md) | Load | Processes straining the system right now, and why |
 | [menu](menu.md) | Menu | Main menu listing the top-level screens; the select action opens an entry |
+| [mqtt](mqtt.md) | MQTT | Live MQTT message stream with JSON field filtering |
 | [schedule](schedule.md) | Schedule | Shows the calendar event active right now from a local or remote iCalendar (.ics) source |
 | [pager](pager.md) | Pager | Tails a file, pipe, or socket with scrolling, typing, or page transitions |
+| [power](power.md) | Power | Supply health: undervoltage and throttling, battery voltage trend, and USB power faults |
 | [qrcode](qrcode.md) | QR Code | Labelled QR codes for WiFi, links, contacts and this device, cycled in turn |
 | [serial](serial.md) | Serial Monitor | Live serial console monitor with auto-select and configurable port/baud |
 | [stemma](stemma.md) | STEMMA | Detected STEMMA QT / QWIIC device list or compact device summary |
@@ -136,7 +141,7 @@ flowchart LR
     CAT --> CLI[cyberhudctl discovery]
 ```
 
-Each display mode is a Go package under `display/modes/` that:
+Each display mode is a Go package under `displaymodes/` that:
 
 1. **Implements the `ModeInstance` interface** — provides `BuildView()` and lifecycle methods
 2. **Registers in the central mode registry** at import time via an `init()` function

@@ -156,6 +156,7 @@ func (rm *RegionManager) Allocate(spec RegionSpec) error {
 	r.modes = normalizeModeList(spec.Modes)
 	r.modeFactory = rm.modeFactory
 	r.gate = rm.gate
+	r.peers = rm.regionInfos
 	rm.assignRef(r)
 
 	// Set default mode if specified.
@@ -329,6 +330,17 @@ func (rm *RegionManager) Region(index int) (*Region, bool) {
 		return nil, false
 	}
 	return rm.regions[index], true
+}
+
+// regionInfos describes every region in allocation order, for a mode that
+// needs to know the layout (modeapi.Env.Peers).
+func (rm *RegionManager) regionInfos() []modeapi.RegionInfo {
+	regions := rm.Regions()
+	out := make([]modeapi.RegionInfo, len(regions))
+	for i, r := range regions {
+		out[i] = modeapi.RegionInfo{Name: r.Name(), Mode: modeapi.ModeID(r.CurrentMode()), Modes: r.Modes()}
+	}
+	return out
 }
 
 // RegionByName returns the Region matching the given name or alias

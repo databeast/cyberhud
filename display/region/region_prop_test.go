@@ -3725,7 +3725,7 @@ func TestProperty4_TickIntervalDerivationCorrectness(t *testing.T) {
 			modeID := fmt.Sprintf("__prop4_pos_%d", intervalMS)
 			modeapi.RegisterTickRate(modeID, &propTestProvider{time.Duration(intervalMS) * time.Millisecond})
 
-			interval := resolver.TickInterval(modeID)
+			interval := resolver.TickInterval(modeID, true)
 			expected := time.Duration(intervalMS) * time.Millisecond
 
 			if interval != expected {
@@ -3741,7 +3741,7 @@ func TestProperty4_TickIntervalDerivationCorrectness(t *testing.T) {
 			modeID := fmt.Sprintf("__prop4_neg_%d", intervalMS)
 			modeapi.RegisterTickRate(modeID, &propTestProvider{time.Duration(intervalMS) * time.Millisecond})
 
-			interval := resolver.TickInterval(modeID)
+			interval := resolver.TickInterval(modeID, true)
 
 			if interval != 1*time.Millisecond {
 				t.Fatalf("TickInterval(%q) with provider returning %dms: got %v, want 1ms (clamped min)",
@@ -3769,11 +3769,11 @@ func TestProperty4_TickIntervalDerivationCorrectness(t *testing.T) {
 			}).Draw(t, "modeID")
 
 			// Only check modes that are not registered
-			if modeapi.TickInterval(modeID) != modeapi.DefaultTickInterval {
+			if modeapi.TickInterval(modeID, true) != modeapi.DefaultTickInterval {
 				return // skip — mode happens to be registered
 			}
 
-			interval := resolver.TickInterval(modeID)
+			interval := resolver.TickInterval(modeID, true)
 
 			if interval != 1000*time.Millisecond {
 				t.Fatalf("TickInterval(%q): got %v, want 1000ms (default for unregistered modes)",
@@ -3798,7 +3798,7 @@ func TestProperty5_TickIntervalBoundsInvariant(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		modeID := rapid.String().Draw(t, "modeID")
 
-		interval := resolver.TickInterval(modeID)
+		interval := resolver.TickInterval(modeID, rapid.Bool().Draw(t, "fast"))
 
 		if interval < 1*time.Millisecond {
 			t.Fatalf("TickInterval(%q) = %v, want >= 1ms", modeID, interval)
@@ -3971,7 +3971,7 @@ func TestProp_TickRateResolverDispatch(t *testing.T) {
 		resolver := &region2.DefaultTickRateResolver{}
 
 		// Property 1: Registered providers return clamped interval.
-		got := resolver.TickInterval(modeID)
+		got := resolver.TickInterval(modeID, true)
 
 		// Compute expected clamped value.
 		expected := interval
@@ -3989,7 +3989,7 @@ func TestProp_TickRateResolverDispatch(t *testing.T) {
 
 		// Property 2: Unregistered mode returns default 1000ms.
 		unregistered := genModeID(t, "unregisteredModeID")
-		gotDefault := resolver.TickInterval(unregistered + "_unregistered")
+		gotDefault := resolver.TickInterval(unregistered+"_unregistered", true)
 		wantDefault := 1000 * time.Millisecond
 		if gotDefault != wantDefault {
 			t.Fatalf("unregistered mode %q: got %v, want %v",

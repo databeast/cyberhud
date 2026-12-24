@@ -28,6 +28,8 @@
 //	-display-bl, -display-busy, -display-ppi
 //	                  override one setting of the selected panel
 //	-inputs           override or add input GPIO pins by input ID
+//	-keyboard         read USB and Bluetooth keyboards (needs the "input" group)
+//	-keyboard-grab    with -keyboard: start with the keyboards grabbed
 //	-boot-config, -boot-config-apply, -boot-config-file
 //	                  report or add the config.txt lines a panel needs, then exit
 //	-pprof            serve Go runtime profiles on an address (off by default)
@@ -42,19 +44,24 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/catalog"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
-	cyclemode "github.com/databeast/cyberhud/display/modes/cycle"
-	gpiomode "github.com/databeast/cyberhud/display/modes/gpio"
-	gpioControlSource "github.com/databeast/cyberhud/display/modes/gpio_control/source"
-	stemmapkg "github.com/databeast/cyberhud/display/modes/stemma"
 	"github.com/databeast/cyberhud/display/region"
+	cyclemode "github.com/databeast/cyberhud/displaymodes/cycle"
+	gpiomode "github.com/databeast/cyberhud/displaymodes/gpio"
+	gpiosource "github.com/databeast/cyberhud/displaymodes/gpio/source"
+	gpioControlSource "github.com/databeast/cyberhud/displaymodes/gpio_control/source"
+	stemmapkg "github.com/databeast/cyberhud/displaymodes/stemma"
+	stemmasource "github.com/databeast/cyberhud/displaymodes/stemma/source"
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/hardware/input"
+	"github.com/databeast/cyberhud/hardware/keyboard"
 	"github.com/databeast/cyberhud/hardware/panels"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
 	"github.com/databeast/cyberhud/runtime/console"
@@ -103,6 +110,10 @@ func Main() {
 		"Override PPI for the display panel (0 = use panel/config default)")
 	inputPins := flag.String("inputs", "",
 		"override or add input GPIO pins by input ID, comma-separated (e.g. UP=GPIO21,BUT1=GPIO5)")
+	keyboardOn := flag.Bool("keyboard", false,
+		"read USB and Bluetooth keyboards (the daemon's user must be in the \"input\" group); set keyboard.keys in the config to choose the keys that are inputs")
+	keyboardGrab := flag.Bool("keyboard-grab", false,
+		"with -keyboard: start with the keyboards grabbed (exclusive); otherwise the grab chord or the console grabs them")
 	listPanels := flag.Bool("list-panels", false,
 		"print the built-in panel names, one per line, and exit")
 	bootConfigPanel := flag.String("boot-config", "",
@@ -142,7 +153,7 @@ func Main() {
 		width: displayWidth, height: displayHeight, xOffset: displayXOffset, yOffset: displayYOffset,
 		madctl: displayMADCTL, rotate: displayRotate, ppi: displayPPI,
 		dc: displayDC, rst: displayRST, bl: displayBL, busy: displayBusy,
-		inputs: inputPins,
+		inputs: inputPins, keyboard: keyboardOn, keyboardGrab: keyboardGrab,
 	}, seenFlags(), file)
 	if err != nil {
 		log.Fatalf("config: %v", err)
@@ -200,10 +211,17 @@ func Main() {
 		rc.I2C, rc.Scan)
 
 	// ── GPIO manager ──────────────────────────────────────────────────────
-	gpioManager := gpiomgr.New()
+	// The panel's own pins (control lines, SPI bus, inputs) are not the GPIO
+	// modes' to show or drive, so the manager leaves them out.
+	gpioManager := gpiomgr.New(profile.ClaimedPins()...)
+	gpioManager.MarkShared(profile.SharedPins()...)
+	gpioManager.Start()
+	defer gpioManager.Stop()
 	gpiomode.SetGPIOManager(gpioManager)
+	gpiomode.SetScannedDevices(stemmaScannedDevices)
+	gpiomode.SetPanelPins(panelPins(profile))
 	gpioControlSource.SetGPIOControlManager(gpioManager)
-	log.Printf("GPIO manager started")
+	log.Printf("GPIO manager started (sampling every %s)", gpiomgr.SampleInterval)
 
 	// ── Console socket ────────────────────────────────────────────────────
 	if err := os.MkdirAll(filepath.Dir(rc.Socket), 0o755); err != nil {
@@ -228,10 +246,28 @@ func Main() {
 	var (
 		recognizer *input.Recognizer
 		bindings   *inputbindings.Store
+		kbd        *keyboard.Manager
+		keyEdges   <-chan input.Edge
 	)
-	if !headless && len(profile.Inputs) > 0 {
+	if rc.Keyboard.Enabled && !headless && !rc.Display.NoInput {
+		kbd, err = keyboard.New(keyboard.Config{
+			GrabOnStart: rc.Keyboard.GrabOnStart,
+			Chord:       rc.Keyboard.Chord,
+			Keys:        rc.Keyboard.Keys,
+		})
+		if err != nil {
+			log.Fatalf("keyboard: %v", err)
+		}
+		kbd.Start()
+		defer kbd.Stop()
+		keyEdges = kbd.Edges()
+		log.Printf("keyboard: enabled (%d key input(s), grabbed at start: %t)", len(rc.Keyboard.Keys), rc.Keyboard.GrabOnStart)
+	} else if rc.Keyboard.Enabled {
+		log.Printf("keyboard: not started (headless or input disabled)")
+	}
+	if !headless && (len(profile.Inputs) > 0 || kbd != nil) {
 		recognizer = input.NewRecognizer(rc.Timing)
-		bindings = inputbindings.NewStore(profile.Name, profile.Inputs, loadBindings(rc, profile), recognizer.Arm)
+		bindings = inputbindings.NewStore(profile.Name, storeInputs(rc, profile), loadBindings(rc, profile), recognizer.Arm)
 	}
 
 	// Register the PolicyStore as the centralized policy change listener.
@@ -265,7 +301,7 @@ func Main() {
 		errCh := make(chan error, 1)
 		go func() {
 			defer close(done)
-			errCh <- runDisplayWithRegions(stopUI, profile, !rc.Display.NoInput, recognizer, bindings, *spiDevice, rc.Display.PPI, rc.Display.Layout, policyStore.RestoreInto,
+			errCh <- runDisplayWithRegions(stopUI, profile, !rc.Display.NoInput, recognizer, keyEdges, bindings, *spiDevice, rc.Display.PPI, rc.Display.Layout, policyStore.RestoreInto,
 				func(rm *region.RegionManager, fp *region.FlushPath) { boundCh <- boundDisplay{rm, fp} })
 		}()
 		select {
@@ -304,6 +340,9 @@ func Main() {
 	if bindings != nil {
 		consoleServer.SetInputControl(inputControl{bindings, recognizer})
 	}
+	if kbd != nil {
+		consoleServer.SetKeyboardControl(kbd)
+	}
 	if err := consoleServer.Start(); err != nil {
 		log.Printf("console server: %v", err)
 		close(stopUI)
@@ -323,6 +362,31 @@ func Main() {
 	log.Printf("shutdown complete")
 }
 
+// panelPins is the panel's pin assignments, for the gpio mode's panel view.
+func panelPins(profile panels.Definition) []gpiosource.PanelPin {
+	var out []gpiosource.PanelPin
+	for _, a := range profile.PinAssignments() {
+		if n, err := strconv.Atoi(strings.TrimPrefix(strings.ToUpper(a.GPIO), "GPIO")); err == nil {
+			out = append(out, gpiosource.PanelPin{Label: a.Label, GPIO: n, Shared: a.Bus != ""})
+		}
+	}
+	return out
+}
+
+// stemmaScannedDevices is the STEMMA scanner's devices for the gpio mode's
+// bus view, while the scanner runs (the stemma mode is on screen somewhere).
+func stemmaScannedDevices() []gpiosource.ScannedDevice {
+	s := stemmasource.Current()
+	if s == nil {
+		return nil
+	}
+	var out []gpiosource.ScannedDevice
+	for _, d := range s.Devices() {
+		out = append(out, gpiosource.ScannedDevice{Bus: d.Bus, Addr: d.Addr, Name: d.Name, Present: d.Present})
+	}
+	return out
+}
+
 // inputControl is the console's view of the running panel's input: the live
 // bindings, and the recognizer's gesture timing.
 type inputControl struct {
@@ -330,16 +394,35 @@ type inputControl struct {
 	*input.Recognizer
 }
 
+// storeInputs is every input a binding may name: the panel's, then the
+// configured keyboard keys when the keyboard is enabled.
+func storeInputs(rc ResolvedConfig, profile panels.Definition) []input.Input {
+	inputs := slices.Clone(profile.Inputs)
+	if !rc.Keyboard.Enabled {
+		return inputs
+	}
+	for _, code := range rc.Keyboard.Keys {
+		inputs = append(inputs, input.Input{
+			ID:    input.ID(code.Name()),
+			Label: "Keyboard " + strings.TrimPrefix(code.Name(), "KEY_"),
+		})
+	}
+	return inputs
+}
+
 // loadBindings is the panel's bindings: the config file's, with each invalid
 // entry logged and skipped, or the baseline when the file has none for the
 // panel.
+//
+// The baseline covers the panel's own inputs only: a keyboard key has no
+// binding until the config or the console gives it one.
 func loadBindings(rc ResolvedConfig, profile panels.Definition) inputbindings.Table {
 	ft, ok := rc.BindingsFor(profile.Name)
 	if !ok {
 		log.Printf("input: no bindings configured for panel %q; using the baseline", profile.Name)
 		return inputbindings.Baseline(profile.Inputs)
 	}
-	table, errs := inputbindings.FromFile(profile.Inputs, ft)
+	table, errs := inputbindings.FromFile(storeInputs(rc, profile), ft)
 	for _, err := range errs {
 		log.Printf("WARNING: config bindings.%s: %v (ignored)", profile.Name, err)
 	}

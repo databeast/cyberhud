@@ -4,8 +4,7 @@ The pager mode tails a configured data source (file, named pipe, or Unix domain 
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/pager/color-fast-480x800-smooth.gif" alt="color-fast-480x800-smooth animation" width="480" height="800" style="width:min(100%,960px)">
-  <figcaption>color-fast-480x800-smooth</figcaption>
+  <img src="../img/pager/color-fast-480x800-smooth.gif" alt="Animated preview of this display mode" width="480" height="800" style="width:min(100%,960px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -711,6 +710,18 @@ The pager advertises one action. Bind it to a panel input as described in [Input
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

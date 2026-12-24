@@ -4,8 +4,7 @@ The pop-squares mode renders a full-bleed grid of flat color cells that rest at 
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/attract_popsquares/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/attract_popsquares/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -403,6 +402,18 @@ On slow-refresh panels the pop-squares mode draws a single frozen frame (the cal
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

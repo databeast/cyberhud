@@ -103,7 +103,9 @@ func (d *RegionInputDispatcher) global(r *region.Region, id action.ID, lc region
 
 // invoke calls the action id on r's active mode, if the mode advertises it.
 // A mode that implements modeapi.SwitchRequester may ask for the region to
-// change mode in response; the switch runs on lc.
+// change mode in response, and one that implements
+// modeapi.TargetedSwitchRequester for another region to; the switches run on
+// lc.
 func invoke(r *region.Region, id action.ID, lc region.LoopControl) {
 	inst := r.Instance()
 	if inst == nil {
@@ -117,14 +119,33 @@ func invoke(r *region.Region, id action.ID, lc region.LoopControl) {
 		return
 	}
 	actor.Invoke(id)
-	req, ok := inst.(modeapi.SwitchRequester)
-	if !ok || lc == nil {
+	if lc == nil {
 		return
 	}
-	if mode, ok := req.TakeSwitch(); ok {
-		if err := lc.SwitchOnLoop(r, mode, modeapi.CauseInput); err != nil {
-			log.Printf("input: %s on region %q failed: %v", id, r.Name(), err)
+	if req, ok := inst.(modeapi.TargetedSwitchRequester); ok {
+		if name, mode, ok := req.TakeTargetedSwitch(); ok {
+			switchOther(r, name, mode, id, lc)
 		}
+	}
+	if req, ok := inst.(modeapi.SwitchRequester); ok {
+		if mode, ok := req.TakeSwitch(); ok {
+			if err := lc.SwitchOnLoop(r, mode, modeapi.CauseInput); err != nil {
+				log.Printf("input: %s on region %q failed: %v", id, r.Name(), err)
+			}
+		}
+	}
+}
+
+// switchOther switches the region named name to mode, for an action id on
+// region from, under the target region's allowed-mode rules.
+func switchOther(from *region.Region, name string, mode modeapi.ModeID, id action.ID, lc region.LoopControl) {
+	target, ok := lc.RegionNamed(name)
+	if !ok {
+		log.Printf("input: %s on region %q: no region %q to switch", id, from.Name(), name)
+		return
+	}
+	if err := lc.SwitchOnLoop(target, mode, modeapi.CauseInput); err != nil {
+		log.Printf("input: %s on region %q switching region %q failed: %v", id, from.Name(), name, err)
 	}
 }
 

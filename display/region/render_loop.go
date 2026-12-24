@@ -219,7 +219,7 @@ func (rl *RenderLoop) initRegionTickers() {
 	now := time.Now()
 	rl.regionTickers = make([]*PerRegionTicker, 0, len(regions))
 	for _, r := range regions {
-		interval := rl.tickRateResolver.TickInterval(r.CurrentMode())
+		interval := rl.tickRateResolver.TickInterval(r.CurrentMode(), fastPanel(r))
 		rl.regionTickers = append(rl.regionTickers, &PerRegionTicker{
 			region:   r,
 			interval: interval,
@@ -525,7 +525,7 @@ func (rl *RenderLoop) markDue(regions []*Region, now time.Time) {
 // and updates the interval if the mode has changed since the ticker was created.
 func (rl *RenderLoop) rederiveTickIntervals() {
 	for _, rt := range rl.regionTickers {
-		newInterval := rl.tickRateResolver.TickInterval(rt.region.CurrentMode())
+		newInterval := rl.tickRateResolver.TickInterval(rt.region.CurrentMode(), fastPanel(rt.region))
 		if newInterval != rt.interval {
 			rt.interval = newInterval
 		}

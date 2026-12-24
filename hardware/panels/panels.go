@@ -236,6 +236,7 @@ func clone(def Definition) Definition {
 	for i := range def.Screens {
 		s := &def.Screens[i]
 		s.Policy.Excluded = append([]string(nil), s.Policy.Excluded...)
+		s.Wiring.Kernel = append([]PinAssignment(nil), s.Wiring.Kernel...)
 		if s.Position != nil {
 			p := *s.Position
 			s.Position = &p

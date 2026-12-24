@@ -48,5 +48,6 @@ cyberhudctl display clock border=auto border_color=auto
 - The frame is 8 pixels thick, or 20 pixels with `border_inner`. Panels smaller than 16×16 pixels draw no frame.
 - On monochrome panels the frame is plain white: gradients and glow need gray levels the panel does not have.
 - Animations run only on fast-refresh panels. Slow panels show the frame still.
+- On a fast panel, a mode with an animated frame renders at the animation rate, so the animation plays smoothly even in a mode that otherwise redraws once a second. Slow panels keep their mode's own rate.
 - The frame is an overlay. It does not shrink the content area; each mode decides whether to keep its content clear of the frame (the image mode, for example, insets the picture).
 - Switching a region to another mode restarts the frame, so the `reveal` animation plays again.

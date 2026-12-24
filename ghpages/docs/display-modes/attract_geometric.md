@@ -4,8 +4,7 @@ The geometric mode renders clusters of semi-transparent rotating rectangles with
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/attract_geometric/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/attract_geometric/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -415,6 +414,18 @@ On slow-refresh panels, the geometric mode produces a single static frame suitab
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

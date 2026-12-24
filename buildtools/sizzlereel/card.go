@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	kit "github.com/databeast/cyberhud/display/modes/attractkit"
+	kit "github.com/databeast/cyberhud/display/attractkit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"

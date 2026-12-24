@@ -49,7 +49,7 @@ testdata/
 
 # Generated snapshot images for documentation
 ghpages/docs/display-modes/img/
-display/modes/**/snapshots/
+displaymodes/**/snapshots/
 node_modules
 
 # Website build output and dependencies

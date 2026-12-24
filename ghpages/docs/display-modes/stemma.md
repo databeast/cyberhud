@@ -4,8 +4,7 @@ Lists detected STEMMA QT / QWIIC devices on the I2C bus. Shows device addresses,
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/stemma/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/stemma/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -85,6 +84,7 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
 | Action | Action ID | Effect |
 |--------|-----------|--------|
 | Next style | `next_style` | Switch to the next sub-style |
+| Previous style | `prev_style` | Switch to the previous sub-style |
 
 ## Related Pages
 
@@ -115,6 +115,14 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/color-fast-400x300_0001.png" alt="color-fast-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-300x400_0001.png" alt="color-fast-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -127,12 +135,48 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/color-fast-264x176_0001.png" alt="color-fast-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-176x264_0001.png" alt="color-fast-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-200x200_0001.png" alt="color-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-296x128_0001.png" alt="color-fast-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-128x296_0001.png" alt="color-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/color-fast-135x240_0001.png" alt="color-fast-135x240 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-250x122_0001.png" alt="color-fast-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-122x250_0001.png" alt="color-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-212x104_0001.png" alt="color-fast-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-104x212_0001.png" alt="color-fast-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/color-fast-160x128_0001.png" alt="color-fast-160x128 160x128" loading="lazy">
@@ -153,6 +197,30 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
     <figure>
       <img src="../img/stemma/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-128x64-compact_0001.png" alt="color-fast-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-128x64_0001.png" alt="color-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-64x128_0001.png" alt="color-fast-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-128x32-compact_0001.png" alt="color-fast-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-128x32_0001.png" alt="color-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/color-fast-32x128_0001.png" alt="color-fast-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -305,6 +373,14 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
       <figcaption>320x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/grayscale-fast-400x300_0001.png" alt="grayscale-fast-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-300x400_0001.png" alt="grayscale-fast-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
       <figcaption>320x240</figcaption>
     </figure>
@@ -317,12 +393,48 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/grayscale-fast-264x176_0001.png" alt="grayscale-fast-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-176x264_0001.png" alt="grayscale-fast-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-200x200_0001.png" alt="grayscale-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-296x128_0001.png" alt="grayscale-fast-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-128x296_0001.png" alt="grayscale-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/grayscale-fast-135x240_0001.png" alt="grayscale-fast-135x240 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-250x122_0001.png" alt="grayscale-fast-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-122x250_0001.png" alt="grayscale-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-212x104_0001.png" alt="grayscale-fast-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-104x212_0001.png" alt="grayscale-fast-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/grayscale-fast-160x128_0001.png" alt="grayscale-fast-160x128 160x128" loading="lazy">
@@ -343,6 +455,30 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
     <figure>
       <img src="../img/stemma/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
       <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-128x64-compact_0001.png" alt="grayscale-fast-128x64-compact 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" loading="lazy">
+      <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-64x128_0001.png" alt="grayscale-fast-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-128x32-compact_0001.png" alt="grayscale-fast-128x32-compact 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-128x32_0001.png" alt="grayscale-fast-128x32 128x32" loading="lazy">
+      <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/grayscale-fast-32x128_0001.png" alt="grayscale-fast-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -479,8 +615,104 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
 
     <div class="snapshot-grid">
     <figure>
+      <img src="../img/stemma/mono-fast-800x480_0001.png" alt="mono-fast-800x480 800x480" loading="lazy">
+      <figcaption>800x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-480x800_0001.png" alt="mono-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-480x320_0001.png" alt="mono-fast-480x320 480x320" loading="lazy">
+      <figcaption>480x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-320x480_0001.png" alt="mono-fast-320x480 320x480" loading="lazy">
+      <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-400x300_0001.png" alt="mono-fast-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-300x400_0001.png" alt="mono-fast-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-320x240_0001.png" alt="mono-fast-320x240 320x240" loading="lazy">
+      <figcaption>320x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-240x320_0001.png" alt="mono-fast-240x320 240x320" loading="lazy">
+      <figcaption>240x320</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-240x240_0001.png" alt="mono-fast-240x240 240x240" loading="lazy">
+      <figcaption>240x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-264x176_0001.png" alt="mono-fast-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-176x264_0001.png" alt="mono-fast-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-200x200_0001.png" alt="mono-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-296x128_0001.png" alt="mono-fast-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-128x296_0001.png" alt="mono-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-240x135_0001.png" alt="mono-fast-240x135 240x135" loading="lazy">
+      <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-135x240_0001.png" alt="mono-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-250x122_0001.png" alt="mono-fast-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-122x250_0001.png" alt="mono-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-212x104_0001.png" alt="mono-fast-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-104x212_0001.png" alt="mono-fast-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-160x128_0001.png" alt="mono-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-128x160_0001.png" alt="mono-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
       <figcaption>128x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-160x80_0001.png" alt="mono-fast-160x80 160x80" loading="lazy">
+      <figcaption>160x80</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-fast-80x160_0001.png" alt="mono-fast-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-fast-128x64-compact_0001.png" alt="mono-fast-128x64-compact 128x64" loading="lazy">
@@ -516,12 +748,24 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/mono-slow-480x800_0001.png" alt="mono-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/mono-slow-480x320_0001.png" alt="mono-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-slow-320x480_0001.png" alt="mono-slow-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-400x300_0001.png" alt="mono-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-300x400_0001.png" alt="mono-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-slow-320x240_0001.png" alt="mono-slow-320x240 320x240" loading="lazy">
@@ -536,12 +780,48 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/stemma/mono-slow-264x176_0001.png" alt="mono-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-176x264_0001.png" alt="mono-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-200x200_0001.png" alt="mono-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-296x128_0001.png" alt="mono-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-128x296_0001.png" alt="mono-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/stemma/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-slow-135x240_0001.png" alt="mono-slow-135x240 135x240" loading="lazy">
       <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-250x122_0001.png" alt="mono-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-122x250_0001.png" alt="mono-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-212x104_0001.png" alt="mono-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/stemma/mono-slow-104x212_0001.png" alt="mono-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
     </figure>
     <figure>
       <img src="../img/stemma/mono-slow-160x128_0001.png" alt="mono-slow-160x128 160x128" loading="lazy">
@@ -590,6 +870,18 @@ The stemma mode advertises one action. Bind it to a panel input as described in 
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

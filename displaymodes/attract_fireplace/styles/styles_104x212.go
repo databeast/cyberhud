@@ -1,0 +1,35 @@
+package styles
+
+import "github.com/databeast/cyberhud/display/style"
+
+// Fireplace style declarations for 104x212 panels.
+
+var MonoSlow104x212Style = def{
+	Panel:  style.ID{Cap: style.MonoSlow, W: 104, H: 212},
+	Params: params{BuildFn: buildMonoSlow104x212},
+}
+
+// buildMonoSlow104x212 builds the mono-slow-104x212 style: a 1-bit panel with slow refresh, showing the still.
+func buildMonoSlow104x212(v view, ctx style.StyleContext, _ def) style.ViewData {
+	return stageBuild(v, ctx, 1)
+}
+
+var GrayscaleSlow104x212Style = def{
+	Panel:  style.ID{Cap: style.GrayscaleSlow, W: 104, H: 212},
+	Params: params{BuildFn: buildGrayscaleSlow104x212},
+}
+
+// buildGrayscaleSlow104x212 builds the grayscale-slow-104x212 style.
+func buildGrayscaleSlow104x212(v view, ctx style.StyleContext, _ def) style.ViewData {
+	return stageBuild(v, ctx, 1)
+}
+
+var ColorSlow104x212Style = def{
+	Panel:  style.ID{Cap: style.ColorSlow, W: 104, H: 212},
+	Params: params{BuildFn: buildColorSlow104x212},
+}
+
+// buildColorSlow104x212 builds the color-slow-104x212 style.
+func buildColorSlow104x212(v view, ctx style.StyleContext, _ def) style.ViewData {
+	return stageBuild(v, ctx, 1)
+}

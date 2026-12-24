@@ -102,7 +102,7 @@ func TestDefinedModeWithoutSnapshotterGetsOneForExtensions(t *testing.T) {
 
 // With universal keys registered (the border package does so), a mode without
 // a command gets a generated one; that path is covered end to end in
-// display/modes/tests. Here no key set is registered, so none is generated.
+// displaymodes/tests. Here no key set is registered, so none is generated.
 func TestNoGeneratedCommandWithoutUniversalKeys(t *testing.T) {
 	if len(cmdutil.UniversalKeys()) != 0 {
 		t.Skip("a universal key set is registered in this binary")

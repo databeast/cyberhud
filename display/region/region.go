@@ -51,6 +51,7 @@ type Region struct {
 	gate         *modeGate            // the manager's per-mode deactivation tracking; nil outside a manager
 	ref          RegionRef            // assigned by the manager; zero outside one
 	clock        *frameclock.Clock
+	peers        func() []modeapi.RegionInfo // the manager's regions; nil outside one
 
 	// orientation turns the region's content clockwise within its bounds. ""
 	// is normal. A turned region's surface is a private buffer in the turned
@@ -491,7 +492,7 @@ func (r *Region) setMode(modeID string, beforeActivate func(modeapi.ModeInstance
 	// old mode keeps its pace.
 	prevSpeed := r.clock.Speed()
 	_ = r.clock.SetSpeed(frameclock.Normal)
-	env := modeapi.Env{Region: r.name, Hints: r.textHints, Clock: r.clock}
+	env := modeapi.Env{Region: r.name, Hints: r.textHints, Clock: r.clock, Modes: r.Modes(), Peers: r.peers}
 
 	func() {
 		defer func() {

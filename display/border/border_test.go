@@ -14,6 +14,25 @@ import (
 
 var panel = decorations.Panel{Width: 240, Height: 240, Fast: true}
 
+func TestTickFloorOnlyWhileTheBorderAnimates(t *testing.T) {
+	const mode = "border-test-tickfloor"
+	t.Cleanup(func() { Decoration.Clear(mode) })
+	if got := TickFloor(mode, true); got != 0 {
+		t.Errorf("border off: floor %v, want none", got)
+	}
+	Decoration.Set(mode, string(KeyEnabled), "true")
+	if got := TickFloor(mode, true); got != 0 {
+		t.Errorf("still border: floor %v, want none", got)
+	}
+	Decoration.Set(mode, string(KeyAnimation), "pulse")
+	if got := TickFloor(mode, true); got != frameTick {
+		t.Errorf("pulsing border: floor %v, want %v", got, frameTick)
+	}
+	if got := TickFloor(mode, false); got != 0 {
+		t.Errorf("pulsing border on a slow panel: floor %v, want none", got)
+	}
+}
+
 func TestEveryBorderKeyResolvesAndRoundTrips(t *testing.T) {
 	const mode, other = "border-test-roundtrip", "border-test-restored"
 	t.Cleanup(func() { Decoration.Clear(mode); Decoration.Clear(other) })

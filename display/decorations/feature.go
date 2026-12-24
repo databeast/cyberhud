@@ -32,7 +32,7 @@ type Feature[S any] struct {
 
 // New creates a decoration. global returns the bottom layer: the settings
 // when nothing else sets a key. Call it once, from a package-level var; the
-// composition root (display/modes/all) then calls Register.
+// composition root (displaymodes/all) then calls Register.
 func New[S any](name string, global func() S, specs ...Spec[S]) *Feature[S] {
 	return &Feature[S]{
 		Name:         name,

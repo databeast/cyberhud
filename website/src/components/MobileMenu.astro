@@ -16,6 +16,7 @@ import {siteConfig} from '../data/navigation';
             aria-controls="mobile-menu-panel"
             aria-label="Open navigation menu"
             type="button"
+            data-umami-event="mobile-menu-open"
     >
         <svg
                 class="hamburger-icon"
@@ -49,6 +50,7 @@ import {siteConfig} from '../data/navigation';
                     class="mobile-menu-close"
                     aria-label="Close navigation menu"
                     type="button"
+                    data-umami-event="mobile-menu-close"
             >
                 <svg
                         width="28"
@@ -69,14 +71,22 @@ import {siteConfig} from '../data/navigation';
         <nav class="mobile-menu-nav" aria-label="Mobile navigation">
             <ul class="mobile-menu-list">
                 <li>
-                    <a href="#features" class="mobile-menu-link">Features</a>
+                    <a href="#features" class="mobile-menu-link"
+                       data-umami-event="features" data-umami-event-location="mobile-menu">Features</a>
                 </li>
                 <li>
-                    <a href="#hardware" class="mobile-menu-link">Hardware</a>
+                    <a href="#hardware" class="mobile-menu-link"
+                       data-umami-event="hardware" data-umami-event-location="mobile-menu">Hardware</a>
+                </li>
+                <li>
+                    <a href="#gallery-video" class="mobile-menu-link"
+                       data-umami-event="gallery" data-umami-event-location="mobile-menu">Gallery</a>
                 </li>
                 <li>
                     <a
                             href={siteConfig.links.github}
+                            data-umami-event="github"
+                            data-umami-event-location="mobile-menu"
                             class="mobile-menu-link mobile-menu-link--external"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -103,6 +113,8 @@ import {siteConfig} from '../data/navigation';
                 <li>
                     <a
                             href={siteConfig.links.docs}
+                            data-umami-event="docs"
+                            data-umami-event-location="mobile-menu"
                             class="mobile-menu-link mobile-menu-link--external"
                             target="_blank"
                             rel="noopener noreferrer"

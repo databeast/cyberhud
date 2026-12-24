@@ -9,6 +9,13 @@ CONFIG_FILE="/etc/cyberhudd.json"
 WEB_DEFAULTS="/etc/default/cyberhudweb"
 WEB_UNIT="cyberhudweb.service"
 DAEMON="/usr/bin/cyberhudd"
+POWER_RULE_SRC="/usr/share/cyberhud/polkit/50-cyberhud-power.rules"
+POWER_RULE="/etc/polkit-1/rules.d/50-cyberhud-power.rules"
+SERVICES_RULE_SRC="/usr/share/cyberhud/polkit/50-cyberhud-services.rules"
+SERVICES_RULE="/etc/polkit-1/rules.d/50-cyberhud-services.rules"
+BT_CONTROL_SRC="/usr/share/cyberhud/dbus/cyberhud-bluetooth-control.conf"
+BT_READONLY_SRC="/usr/share/cyberhud/dbus/cyberhud-bluetooth-readonly.conf"
+BT_POLICY="/etc/dbus-1/system.d/cyberhud-bluetooth.conf"
 
 . /usr/share/debconf/confmodule
 
@@ -191,6 +198,46 @@ apply_web_enable() {
     fi
 }
 
+# Install or remove the polkit rule that lets the service account reboot,
+# halt and power off the host, to match the debconf answer. polkitd watches
+# the rules directory, so the change applies without a restart.
+apply_power_actions() {
+    db_get cyberhud/power-actions || true
+    if [ "$RET" = "true" ]; then
+        install -D -m 0644 "$POWER_RULE_SRC" "$POWER_RULE"
+    else
+        rm -f "$POWER_RULE"
+    fi
+}
+
+# Install or remove the polkit rule that lets the service account start,
+# stop and restart units, to match the debconf answer.
+apply_service_control() {
+    db_get cyberhud/service-control || true
+    if [ "$RET" = "true" ]; then
+        install -D -m 0644 "$SERVICES_RULE_SRC" "$SERVICES_RULE"
+    else
+        rm -f "$SERVICES_RULE"
+    fi
+}
+
+# Install the system bus policy that lets the service account control BlueZ,
+# or the one that lets it only read, to match the debconf answer. BlueZ's own
+# policy lets every account call it, so a "no" needs the read-only file to be
+# enforced. The bus reloads its policy when told to; dbus-daemon also notices
+# the change on its own.
+apply_bluetooth_control() {
+    db_get cyberhud/bluetooth-control || true
+    if [ "$RET" = "true" ]; then
+        install -D -m 0644 "$BT_CONTROL_SRC" "$BT_POLICY"
+    else
+        install -D -m 0644 "$BT_READONLY_SRC" "$BT_POLICY"
+    fi
+    if [ -d /run/systemd/system ]; then
+        systemctl reload dbus.service >/dev/null 2>&1 || true
+    fi
+}
+
 WEB_ENABLE=""
 
 case "$1" in
@@ -205,6 +252,9 @@ case "$1" in
         ensure_config_owner
         write_boot_config
         write_web_defaults
+        apply_power_actions
+        apply_service_control
+        apply_bluetooth_control
         ;;
 esac
 

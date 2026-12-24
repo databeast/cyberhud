@@ -27,7 +27,10 @@ graph TB
         UI[runtime/ui]
         REGION[display/region]
         MODEAPI[display/modeapi]
-        MODES[display/modes]
+        MODES[displaymodes]
+        MODEKIT[display/modekit]
+        FEEDKIT[display/feedkit]
+        ATTRACTKIT[display/attractkit]
         STYLE[display/style]
         WIDGETS[display/widgets]
         SURFACE[display/surface]
@@ -64,7 +67,6 @@ graph TB
     CONSOLE --> GPIO
     CONSOLE --> INPUT
     CONSOLE --> MODEAPI
-    CONSOLE --> MODES
     CONSOLE --> PORTS
     CONSOLE --> PROTO
     CONSOLE --> REGION
@@ -92,15 +94,31 @@ graph TB
     MODEAPI --> STYLE
     MODEAPI --> SURFACE
 
+    MODES --> ATTRACTKIT
     MODES --> CATALOG
+    MODES --> FEEDKIT
     MODES --> GPIO
     MODES --> HOST
     MODES --> MODEAPI
+    MODES --> MODEKIT
     MODES --> PANELCAP
     MODES --> PORTS
     MODES --> STYLE
     MODES --> SURFACE
     MODES --> WIDGETS
+
+    ATTRACTKIT --> CATALOG
+    ATTRACTKIT --> MODEAPI
+    ATTRACTKIT --> MODEKIT
+    ATTRACTKIT --> PANELCAP
+    ATTRACTKIT --> STYLE
+    ATTRACTKIT --> SURFACE
+    ATTRACTKIT --> WIDGETS
+    FEEDKIT --> MODEKIT
+    FEEDKIT --> STYLE
+    FEEDKIT --> SURFACE
+    MODEKIT --> STYLE
+    MODEKIT --> SURFACE
 
     CATALOG --> SURFACE
     STYLE --> PANELCAP
@@ -145,7 +163,7 @@ The render path is built around `display/region`:
 
 `runtime/ui` provides the `RegionRenderer` implementation that bridges an active mode instance to the drawing surface. It asks the mode for `ViewData`, resolves fonts and layout, and renders the result onto the region’s surface.
 
-`display/modes` contains the mode instances themselves. A mode package registers its metadata with `display/catalog`, exposes a `ModeInstance`, and may provide its own commands or tick behavior.
+`displaymodes` contains the mode instances themselves. A mode package registers its metadata with `display/catalog`, exposes a `ModeInstance`, and may provide its own commands or tick behavior.
 
 ## Hardware
 
@@ -169,7 +187,7 @@ flowchart TD
 
 ## Mode Lifecycle
 
-Display modes are self-contained packages under `display/modes/`. In practice they:
+Display modes are self-contained packages under `displaymodes/`. In practice they:
 
 1. Register built-in metadata in `display/catalog`.
 2. Implement the mode instance used by the renderer.

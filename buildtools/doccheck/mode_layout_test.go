@@ -12,14 +12,14 @@ import (
 var styleFileName = regexp.MustCompile(`^styles_\d+x\d+(_test)?\.go$`)
 
 // TestModeFileLayout enforces the mode file rules in
-// display/modes/CODINGSTYLE.md:
+// displaymodes/CODINGSTYLE.md:
 //   - in a styles package, a file named styles_* is a per-resolution file,
 //     styles_<W>x<H>.go (core.go and <engine>.go take any other name);
 //   - a mode's command file is cmd.go;
 //   - no style code lives under a tests/ directory (a non-test file there
 //     that imports display/style).
 func TestModeFileLayout(t *testing.T) {
-	modesDir := filepath.Join("..", "..", "display", "modes")
+	modesDir := filepath.Join("..", "..", "displaymodes")
 	err := filepath.Walk(modesDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err

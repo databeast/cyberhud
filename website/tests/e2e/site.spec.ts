@@ -68,8 +68,8 @@ test.describe('CyberHUD Marketing Site E2E', () => {
             const menuLinks = panel.locator('.mobile-menu-link');
             const linkTexts = await menuLinks.allTextContents();
 
-            // Verify expected links are present (Features, Hardware, GitHub, Docs)
-            const expectedLabels = ['Features', 'Hardware', 'GitHub', 'Docs'];
+            // Verify expected links are present (Features, Hardware, Gallery, GitHub, Docs)
+            const expectedLabels = ['Features', 'Hardware', 'Gallery', 'GitHub', 'Docs'];
             for (const label of expectedLabels) {
                 const matching = linkTexts.some((text) => text.includes(label));
                 expect(matching, `Expected link "${label}" to be in mobile menu`).toBe(true);

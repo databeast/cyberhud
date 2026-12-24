@@ -140,7 +140,7 @@ func TestLayoutContract_RowHeightsAndSpacingHonoured(t *testing.T) {
 			if static {
 				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast, nil)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -186,7 +186,7 @@ func TestLayoutContract_LineOffsetsHonoured(t *testing.T) {
 			if static {
 				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast, nil)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -234,7 +234,7 @@ func TestLayoutContract_OffsetY_RespectsContentOrigin(t *testing.T) {
 			if static {
 				rr.renderStaticItems(surf, v, bridge, panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, bridge, panelcap.ColorFast)
+				rr.renderItems(surf, v, bridge, panelcap.ColorFast, nil)
 			}
 
 			bands := inkRows(surf.FrameBuffer())
@@ -274,7 +274,7 @@ func TestLayoutContract_VisibleCountHonoured(t *testing.T) {
 			if static {
 				rr.renderStaticItems(surf, v, contractBridge(), panelcap.ColorFast)
 			} else {
-				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast)
+				rr.renderItems(surf, v, contractBridge(), panelcap.ColorFast, nil)
 			}
 
 			if bands := inkRows(surf.FrameBuffer()); len(bands) != 2 {

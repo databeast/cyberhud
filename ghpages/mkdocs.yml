@@ -119,9 +119,11 @@ nav:
       - JSON Config Examples: configuration/json-config.md
       - Schema Reference: configuration/schema.md
       - Input Bindings: configuration/input-bindings.md
+      - Keyboard: configuration/keyboard.md
       - Systemd Integration: configuration/systemd.md
       - Border Frame: configuration/border-frame.md
       - Wallpaper: configuration/wallpaper.md
+      - Selection Highlight: configuration/highlight.md
   - Display Modes:
       - display-modes/index.md
       - Core Modes:
@@ -130,12 +132,15 @@ nav:
               - Dashboard: display-modes/dashboard.md
               - Gauges: display-modes/gauges.md
               - Load: display-modes/load.md
+              - Power: display-modes/power.md
               - Storage: display-modes/storage.md
               - System: display-modes/system.md
               - Thermal: display-modes/thermal.md
               - WiFi: display-modes/wifi.md
               - USB: display-modes/usb.md
+              - VU Meter: display-modes/vumeter.md
           - Input & Control:
+              - Bluetooth: display-modes/bluetooth.md
               - GPIO: display-modes/gpio.md
               - GPIO Control: display-modes/gpio_control.md
               - Menu: display-modes/menu.md
@@ -150,6 +155,7 @@ nav:
               - Serial: display-modes/serial.md
               - Ticker: display-modes/ticker.md
               - ZMQ: display-modes/zmq.md
+              - MQTT: display-modes/mqtt.md
           - Scheduling:
               - Cycle: display-modes/cycle.md
               - Systemd: display-modes/systemd.md
@@ -157,8 +163,11 @@ nav:
           - Overview: display-modes/attract-modes.md
           - Ambient:
               - Bokeh: display-modes/attract_bokeh.md
+              - Circuit Growth: display-modes/attract_circuit.md
               - Cube: display-modes/attract_cube.md
+              - Fireplace: display-modes/attract_fireplace.md
               - Geometric: display-modes/attract_geometric.md
+              - Lake Rain: display-modes/attract_lake.md
               - Particles: display-modes/attract_particles.md
               - Plasma: display-modes/attract_plasma.md
               - Pop Squares: display-modes/attract_popsquares.md
@@ -175,15 +184,23 @@ nav:
               - Pop-ups: display-modes/attract_popups.md
               - Terminal: display-modes/attract_terminal.md
           - Cyberpunk Worlds:
+              - Airlock: display-modes/attract_airlock.md
               - Biohazard: display-modes/attract_biohazard.md
               - Drone HUD: display-modes/attract_dronehud.md
               - Fly-Through: display-modes/attract_flythrough.md
               - Neon Street: display-modes/attract_neonstreet.md
+              - Orbital: display-modes/attract_orbital.md
               - Skyline: display-modes/attract_skyline.md
               - Slogans: display-modes/attract_slogans.md
           - Retro Hardware:
+              - Boot POST: display-modes/attract_post.md
+              - Defrag: display-modes/attract_defrag.md
+              - Dial-Up: display-modes/attract_dialup.md
               - Front Panel: display-modes/attract_frontpanel.md
               - Punch Tape: display-modes/attract_punchtape.md
+              - Seismograph: display-modes/attract_seismograph.md
+              - Self-Destruct: display-modes/attract_selfdestruct.md
+              - Sonar: display-modes/attract_sonar.md
               - Tape Deck: display-modes/attract_reels.md
       - Utility Modes:
           - display-modes/utility.md

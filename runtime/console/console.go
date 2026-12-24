@@ -37,6 +37,7 @@
 //	input bind <input> <gesture> <target>   – bind a gesture to a target
 //	input unbind <input> <gesture>          – remove a binding
 //	input timing [long=<ms>] [double=<ms>]  – query or set gesture timing
+//	keyboard [status|grab|release|toggle]    – the keyboard's grab state (JSON); grab or release it
 //	freeze [policy|layout|orientation|bindings|all] – save live settings to the config file
 //	help [modes]                            – show command help
 //	quit / exit                             – close the connection
@@ -57,9 +58,9 @@ import (
 
 	"periph.io/x/conn/v3/gpio"
 
+	_ "github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/catalog"
 	"github.com/databeast/cyberhud/display/modeapi"
-	_ "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/hardware/driver"
@@ -156,7 +157,8 @@ type Server struct {
 	runtimeConfig func() string
 	policyStore   PolicyStoreAccess
 	config        *ConfigFile
-	input         InputControl // nil when the running panel has no inputs
+	input         InputControl    // nil when the running panel has no inputs
+	keyboard      KeyboardControl // nil when the keyboard is not enabled
 	listener      net.Listener
 	wg            sync.WaitGroup
 	stopOnce      sync.Once
@@ -372,6 +374,9 @@ func (s *Server) dispatch(line string) string {
 
 	case consoleproto.Input:
 		return s.handleInput(parts[1:])
+
+	case consoleproto.Keyboard:
+		return s.handleKeyboard(parts[1:])
 
 	default:
 		return msgUnknownVerb

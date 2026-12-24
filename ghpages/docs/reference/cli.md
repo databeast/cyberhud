@@ -543,6 +543,28 @@ Query or set the long-press and double-press times, in milliseconds.
 
 ---
 
+## Keyboard Commands
+
+These commands work only when the daemon runs with the keyboard enabled (`-keyboard`, or `keyboard.enabled` in the config). See [Keyboard](../configuration/keyboard.md).
+
+### `keyboard [status]`
+
+Whether the keyboards are grabbed, the key names of the grab chord, and each open keyboard, as JSON.
+
+### `keyboard grab`
+
+Take every keyboard exclusively. Configured keys then act as inputs.
+
+### `keyboard release`
+
+Give the keyboards back to the host.
+
+### `keyboard toggle`
+
+Grab the keyboards if they are released, or release them if they are grabbed.
+
+---
+
 ## Multi-Command Syntax
 
 `cyberhudctl` supports sending multiple explicit commands in a single invocation by separating them with standalone semicolons (` ; `). Each command is parsed the same way it is in a single-command invocation, and the commands execute sequentially, each over its own socket connection.

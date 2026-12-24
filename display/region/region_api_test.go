@@ -2856,7 +2856,7 @@ type mockTickRateResolver struct {
 	intervals map[string]time.Duration
 }
 
-func (m *mockTickRateResolver) TickInterval(modeID string) time.Duration {
+func (m *mockTickRateResolver) TickInterval(modeID string, _ bool) time.Duration {
 	if d, ok := m.intervals[modeID]; ok {
 		return d
 	}

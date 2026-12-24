@@ -15,7 +15,7 @@ If you've ever bought a display HAT and spent an afternoon fighting Python libra
 
 - **Instant hardware support** – native drivers for common HATs, generic overrides for any panel on a supported controller chip — no code to write
 - **Multi-display** – drive up to 3 panels independently, each with its own mode
-- **Display modes** – dashboard, system info, CPU, load, storage, thermal, WiFi, USB bench, GPIO status and control, STEMMA/I2C device scanner, gauges, clock, QR codes, pager, ticker, schedule, serial monitor, ZMQ message display, image display, on-screen menu, boot progress, mode cycling, and attract-mode screensavers
+- **Display modes** – dashboard, system info, CPU, load, power and battery, storage, thermal, WiFi, USB bench, GPIO status and control, STEMMA/I2C device scanner, gauges, clock, QR codes, pager, ticker, schedule, serial monitor, ZMQ and MQTT message display, image display, on-screen menu, boot progress, mode cycling, and attract-mode screensavers
 - **Runtime control** – switch modes, push text, query state via Unix socket or CLI — from your own scripts or userspace tools, no driver code required
 - **Input bindings** – each panel declares its buttons and joystick; you bind their press, long press and double press to mode and global actions, or disable input for passive setups
 - **I2C scanning** – auto-detects STEMMA QT / QWIIC sensors and breakouts on I2C buses
@@ -115,6 +115,7 @@ On startup, the display shows boot progress until `multi-user.target` is reached
 | `-config` | | JSON config file (see CONFIGURATION.md) |
 | `-nodisplay` | `false` | Headless mode — no LCD |
 | `-noinput` | `false` | Passive mode — no buttons |
+| `-keyboard` | `false` | Read USB and Bluetooth keyboards (user must be in the `input` group) |
 | `-socket` | `/run/cyberhudd/console.sock` | Control socket path |
 | `-i2c` | `/dev/i2c-1` | I2C bus(es) for STEMMA QT / QWIIC scanning |
 | `-scan` | `2s` | I2C rescan interval |
@@ -171,7 +172,7 @@ ExecStart=/usr/bin/cyberhudd -panel waveshare-2.2
 cmd/cyberhudd/             daemon entry point
 internal/cyberhudd/        daemon implementation
 cmd/cyberhudctl/           CLI client
-display/modes/             mode implementations (dashboard, gpio, stemma, clock, etc.)
+displaymodes/              mode implementations (dashboard, gpio, stemma, clock, etc.)
 display/catalog/           mode registry, state tracking, command dispatch
 display/surface/           RGBA drawing surface, font rendering
 display/widgets/           reusable UI components (icons, borders, progress bars)
@@ -186,13 +187,13 @@ runtime/ui/                region renderer, input dispatch, shutdown mode sync
 
 ## Writing a Display Mode
 
-The canonical example is [`display/modes/systemd`](display/modes/systemd/doc.go). Its `doc.go` maps every part of the pattern (data sampling, animation, styles, policy, tests) to the file that shows it. [`examples/displaymode`](examples/displaymode/doc.go) is a minimal skeleton in the same shape to copy as a starting point, and [`display/modes/CODINGSTYLE.md`](display/modes/CODINGSTYLE.md) holds the conventions.
+The canonical example is [`displaymodes/systemd`](displaymodes/systemd/doc.go). Its `doc.go` maps every part of the pattern (data sampling, animation, styles, policy, tests) to the file that shows it. [`examples/displaymode`](examples/displaymode/doc.go) is a minimal skeleton in the same shape to copy as a starting point, and [`displaymodes/CODINGSTYLE.md`](displaymodes/CODINGSTYLE.md) holds the conventions.
 
 Every supported panel gets its own style declaration and its own build function. A build function may call the mode's shared layout engine and return its view, call the engine and then add its own drawing, or ignore the shared code and lay the panel out from scratch.
 
 To add a mode:
 
-1. Create a package under `display/modes/<name>/`. In its `init()`, register the instance factory (`displaymodes.RegisterFactory`), the catalog definition (`catalog.Register`) and the console command (`catalog.RegisterCommand`, through `cmdutil.CmdHandler`), and a policy snapshotter so `freeze policy` persists its options.
+1. Create a package under `displaymodes/<name>/`. In its `init()`, register the instance factory (`displaymodes.RegisterFactory`), the catalog definition (`catalog.Register`) and the console command (`catalog.RegisterCommand`, through `cmdutil.CmdHandler`), and a policy snapshotter so `freeze policy` persists its options.
 2. Add a blank import and the mode ID to `expectedModeIDs` in `internal/cyberhudd/display_modes.go`. Startup fails if a registered mode is missing from that list.
 3. Add a documentation page at `ghpages/docs/display-modes/<name>.md` and a nav entry in `ghpages/mkdocs.yml`. The page's Options table must match the registered options; `buildtools/doccheck` enforces both.
-4. Add a snapshot test that renders every registered style to PNG (and GIFs for animated styles), as `display/modes/systemd/snapshot_test.go` does.
+4. Add a snapshot test that renders every registered style to PNG (and GIFs for animated styles), as `displaymodes/systemd/snapshot_test.go` does.

@@ -4,8 +4,7 @@ Shows the calendar event that is active right now, read from an iCalendar (`.ics
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/schedule/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/schedule/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -301,5 +300,17 @@ The mode is a read-only status view and advertises no actions. It updates itself
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 

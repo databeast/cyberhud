@@ -4,8 +4,7 @@ Boot progress and target transition diagnostics. Displays systemd target activat
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/systemd/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/systemd/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -829,6 +828,18 @@ This mode offers no actions of its own, so the starting bindings leave only `UP`
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

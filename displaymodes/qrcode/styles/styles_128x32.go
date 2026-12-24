@@ -1,0 +1,110 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/displaymodes/qrcode/source"
+)
+
+// QR code style declarations for 128x32 panels.
+
+var MonoSlow128x32Style = def{
+	id: style.ID{Cap: style.MonoSlow, W: 128, H: 32},
+	p:  Params{BuildFn: buildMonoSlow128x32},
+}
+
+// buildMonoSlow128x32 builds the mono-slow-128x32 style, 128x32, for
+// a 1-bit slow panel.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildMonoSlow128x32(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var MonoFast128x32Style = def{
+	id: style.ID{Cap: style.MonoFast, W: 128, H: 32},
+	p:  Params{BuildFn: buildMonoFast128x32},
+}
+
+// buildMonoFast128x32 builds the mono-fast-128x32 style, 128x32, for
+// a 1-bit panel with fast refresh (OLED).
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildMonoFast128x32(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleSlow128x32Style = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 128, H: 32},
+	p:  Params{BuildFn: buildGrayscaleSlow128x32},
+}
+
+// buildGrayscaleSlow128x32 builds the grayscale-slow-128x32 style, 128x32, for
+// a grayscale slow panel.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildGrayscaleSlow128x32(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleFast128x32Style = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 128, H: 32},
+	p:  Params{BuildFn: buildGrayscaleFast128x32},
+}
+
+// buildGrayscaleFast128x32 builds the grayscale-fast-128x32 style, 128x32, for
+// a grayscale panel with fast refresh.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildGrayscaleFast128x32(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorSlow128x32Style = def{
+	id: style.ID{Cap: style.ColorSlow, W: 128, H: 32},
+	p:  Params{BuildFn: buildColorSlow128x32},
+}
+
+// buildColorSlow128x32 builds the color-slow-128x32 style, 128x32, for
+// a color slow panel.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildColorSlow128x32(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorFast128x32Style = def{
+	id: style.ID{Cap: style.ColorFast, W: 128, H: 32},
+	p:  Params{BuildFn: buildColorFast128x32},
+}
+
+// buildColorFast128x32 builds the color-fast-128x32 style, 128x32, for
+// a color panel with fast refresh (TFT or color OLED).
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code.
+func buildColorFast128x32(snap source.Snapshot, ctx style.StyleContext, d def) style.ViewData {
+	vd := qrBuild(snap, ctx, d.p)
+	// Per-style additions go here.
+	return vd
+}

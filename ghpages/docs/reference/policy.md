@@ -135,7 +135,7 @@ When a mode command is invoked with **zero arguments**, it returns the current p
 OK <mode> key1=value1 key2=value2 ...
 ```
 
-Keys appear in the order they were declared in the mode's `CmdHandler.Keys` slice, followed by the shared [border frame](../configuration/border-frame.md) and [wallpaper](../configuration/wallpaper.md) keys every mode accepts. A shared key the user has not set reads `auto`.
+Keys appear in the order they were declared in the mode's `CmdHandler.Keys` slice, followed by the shared [wallpaper](../configuration/wallpaper.md), [border frame](../configuration/border-frame.md) and [selection highlight](../configuration/highlight.md) keys every mode accepts. A shared key the user has not set reads `auto`.
 
 **Example responses:**
 

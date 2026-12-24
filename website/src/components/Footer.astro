@@ -13,6 +13,8 @@ import {siteConfig} from '../data/navigation';
     <nav class="footer-links" aria-label="Footer navigation">
         <a
                 href={siteConfig.links.github}
+                data-umami-event="github"
+                data-umami-event-location="footer"
                 class="footer-link"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -29,6 +31,8 @@ import {siteConfig} from '../data/navigation';
 
         <a
                 href={siteConfig.links.docs}
+                data-umami-event="docs"
+                data-umami-event-location="footer"
                 class="footer-link"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -45,6 +49,8 @@ import {siteConfig} from '../data/navigation';
 
         <a
                 href={siteConfig.links.install}
+                data-umami-event="install"
+                data-umami-event-location="footer"
                 class="footer-link"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -62,6 +68,7 @@ import {siteConfig} from '../data/navigation';
 
     <p class="footer-credits">
         Built with <a href="https://astro.build" target="_blank" rel="noopener noreferrer" class="footer-credit-link"
+                      data-umami-event="astro" data-umami-event-location="footer"
                       aria-label="Astro (opens in new tab)">Astro</a> · {siteConfig.projectName}
         © {new Date().getFullYear()}
     </p>

@@ -9,7 +9,7 @@ import (
 
 	// Every mode and panel registers at init, and a registration mistake
 	// panics there, so this package's tests only run when all are clean.
-	_ "github.com/databeast/cyberhud/display/modes/all"
+	_ "github.com/databeast/cyberhud/displaymodes/all"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
 )
 

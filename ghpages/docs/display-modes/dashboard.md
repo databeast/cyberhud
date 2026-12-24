@@ -4,8 +4,7 @@ A consolidated status overview showing hostname, uptime, primary IP address, Wi-
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/dashboard/color-fast-800x480.gif" alt="color-fast-800x480 animation" width="800" height="480" style="width:min(100%,1600px)">
-  <figcaption>color-fast-800x480</figcaption>
+  <img src="../img/dashboard/color-fast-800x480.gif" alt="Animated preview of this display mode" width="800" height="480" style="width:min(100%,1600px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -810,6 +809,18 @@ Color panels tint the health verdict and the uptime by status and use the `color
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

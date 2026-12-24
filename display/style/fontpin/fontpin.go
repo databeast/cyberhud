@@ -42,6 +42,19 @@ func Pin(ctx style.StyleContext, id fonts.ID, reason string) Pinned {
 	}
 }
 
+// Measure returns the metrics of face id without pinning it, for a style that
+// must know whether a pinned face would fit before it decides to use it. It
+// records nothing: a style that goes on to draw in the face pins it with Pin.
+//
+// It panics on an id no face is registered under, as Pin does.
+func Measure(id fonts.ID) fonts.Metrics {
+	face, ok := fonts.Get(string(id))
+	if !ok {
+		panic(fmt.Sprintf("fontpin: no font registered as %q", id))
+	}
+	return face.Metrics()
+}
+
 // Families returns every registered face of the named families (faces whose
 // ID starts with a family name), tallest first, recording reason once. Ties
 // in height keep the order the families are named in, then ID order. It reads

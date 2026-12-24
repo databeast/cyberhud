@@ -192,6 +192,12 @@ func printUsage(w io.Writer) {
 	fmt.Fprintln(w, "           active:<action> (the current mode's action), modeAction[<n>] (its action n),")
 	fmt.Fprintln(w, "           <mode>:<action> (only while it is the current mode)")
 	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Keyboard (needs cyberhudd -keyboard):")
+	fmt.Fprintln(w, "  cyberhudctl [flags] keyboard [status]                # grab state, chord and keyboards")
+	fmt.Fprintln(w, "  cyberhudctl [flags] keyboard grab                    # take the keyboards exclusively")
+	fmt.Fprintln(w, "  cyberhudctl [flags] keyboard release                 # give them back to the host")
+	fmt.Fprintln(w, "  cyberhudctl [flags] keyboard toggle")
+	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Mode data commands:")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display ticker set <text>")
 	fmt.Fprintln(w, "  cyberhudctl [flags] display ticker [key=value ...]")
@@ -432,6 +438,19 @@ func protocolCommand(args []string) (string, bool, error) {
 
 	case "input":
 		return inputCommand(args[1:])
+
+	case "keyboard":
+		usage := errors.New("usage: keyboard [status|grab|release|toggle]")
+		switch len(args) {
+		case 1:
+			return "keyboard", false, nil
+		case 2:
+			switch sub := strings.ToLower(args[1]); sub {
+			case "status", "grab", "release", "toggle":
+				return "keyboard " + sub, false, nil
+			}
+		}
+		return "", false, usage
 
 	case "policy":
 		if len(args) < 2 {

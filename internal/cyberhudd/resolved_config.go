@@ -9,6 +9,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/hardware/input"
+	"github.com/databeast/cyberhud/hardware/keyboard"
 	"github.com/databeast/cyberhud/hardware/panels"
 	"github.com/databeast/cyberhud/runtime/inputbindings"
 )
@@ -27,6 +28,18 @@ type ResolvedConfig struct {
 	// Bindings are the saved input bindings by panel name, from the file.
 	// They change while the daemon runs, so Dump leaves them out.
 	Bindings map[string]inputbindings.FileTable
+	// Keyboard is the optional keyboard input.
+	Keyboard KeyboardConfig
+}
+
+// KeyboardConfig is the keyboard part of ResolvedConfig.
+type KeyboardConfig struct {
+	Enabled     bool
+	GrabOnStart bool
+	// Chord is the grab chord; empty is the default.
+	Chord []keyboard.Code
+	// Keys are the keys that are inputs.
+	Keys []keyboard.Code
 }
 
 // BindingsFor is the saved bindings for panel, and whether the file has any.
@@ -71,6 +84,20 @@ type daemonFlags struct {
 	ppi                             *float64
 	dc, rst, bl, busy               *string
 	inputs                          *string
+	keyboard, keyboardGrab          *bool
+}
+
+// parseKeys reads key names, naming the setting a bad one is in.
+func parseKeys(setting string, names []string) ([]keyboard.Code, error) {
+	out := make([]keyboard.Code, 0, len(names))
+	for _, n := range names {
+		c, err := keyboard.ParseCode(n)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", setting, err)
+		}
+		out = append(out, c)
+	}
+	return out, nil
 }
 
 // parseInputPins parses the -inputs flag: comma-separated ID=PIN pairs.
@@ -121,8 +148,28 @@ func resolveConfig(f daemonFlags, seen map[string]bool, file *fileConfig) (Resol
 		return c, err
 	}
 	c.Display.Inputs = pins
+	if f.keyboard != nil {
+		c.Keyboard.Enabled = *f.keyboard
+	}
+	if f.keyboardGrab != nil {
+		c.Keyboard.GrabOnStart = *f.keyboardGrab
+	}
 	if file == nil {
 		return c, nil
+	}
+	if kb := file.Keyboard; kb != nil {
+		if kb.Enabled != nil && !seen["keyboard"] {
+			c.Keyboard.Enabled = *kb.Enabled
+		}
+		if kb.GrabOnStart != nil && !seen["keyboard-grab"] {
+			c.Keyboard.GrabOnStart = *kb.GrabOnStart
+		}
+		if c.Keyboard.Chord, err = parseKeys("keyboard.grab_chord", kb.GrabChord); err != nil {
+			return c, err
+		}
+		if c.Keyboard.Keys, err = parseKeys("keyboard.keys", kb.Keys); err != nil {
+			return c, err
+		}
 	}
 
 	str := func(name string, dst *string, v string) {
@@ -253,6 +300,22 @@ func (c ResolvedConfig) Dump() string {
 		if c.Timing.Double > 0 {
 			fc.Input.DoublePressMS = ptr(int(c.Timing.Double / time.Millisecond))
 		}
+	}
+	if kb := c.Keyboard; kb.Enabled || kb.GrabOnStart || len(kb.Chord) > 0 || len(kb.Keys) > 0 {
+		fk := &fileKeyboardConfig{}
+		if kb.Enabled {
+			fk.Enabled = ptr(true)
+		}
+		if kb.GrabOnStart {
+			fk.GrabOnStart = ptr(true)
+		}
+		for _, code := range kb.Chord {
+			fk.GrabChord = append(fk.GrabChord, code.Name())
+		}
+		for _, code := range kb.Keys {
+			fk.Keys = append(fk.Keys, code.Name())
+		}
+		fc.Keyboard = fk
 	}
 	fd := &fc.Display
 	if len(d.Inputs) > 0 {

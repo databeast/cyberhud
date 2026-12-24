@@ -3,9 +3,8 @@
 // RegionRenderer.Render, so the output is what real hardware shows.
 //
 // A mode's snapshot tests describe the mode once in a Mode and call Run for
-// its PNGs and RunGIFs for its animations. Output goes to a temporary
-// directory unless CYBERHUD_UPDATE_SNAPSHOTS=1, which writes the mode's
-// snapshots/ directory. RenderSnapshot and RenderAnimation are the lower-level
+// its PNGs and RunGIFs for its animations. Output is written to the
+// mode's snapshots/ directory. RenderSnapshot and RenderAnimation are the lower-level
 // calls for a test the runner does not fit.
 //
 // Font registration is automatic via transitive imports — all fonts registered
@@ -16,8 +15,8 @@ import (
 	"testing"
 	"time"
 
+	displaymodes "github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/action"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"github.com/databeast/cyberhud/hardware/panels/pngpanel"
 )
 
@@ -108,6 +107,19 @@ type snapshotConfig struct {
 
 	// warnings go into every instance's Env.
 	warnings []string
+
+	// availModes are the region's allowed modes, in order. Empty allows
+	// only the mode rendered.
+	availModes []string
+}
+
+// WithAvailModes sets the region's allowed modes, which a mode that lists
+// other modes (the menu) offers. The rendered mode is added when missing.
+// Without it the region allows only the mode rendered.
+func WithAvailModes(modes ...string) SnapshotOption {
+	return func(cfg *snapshotConfig) {
+		cfg.availModes = modes
+	}
 }
 
 // WithDimensions sets the panel width and height in pixels.
@@ -304,7 +316,7 @@ func validate(t *testing.T, cfg *snapshotConfig, maxFrames int) {
 	resolveColorMode(cfg)
 
 	// Check mode is registered.
-	if !displaymodes.IsKnown(cfg.modeID) {
+	if !displaymodes.IsKnownInstance(cfg.modeID) {
 		t.Fatalf("snapshot: mode %q not found in registry", cfg.modeID)
 	}
 }

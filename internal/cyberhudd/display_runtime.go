@@ -6,16 +6,16 @@ import (
 	"strings"
 	"time"
 
+	"github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/modeapi"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
 	"periph.io/x/conn/v3/gpio"
 	"periph.io/x/conn/v3/gpio/gpioreg"
 	"periph.io/x/conn/v3/i2c"
 	"periph.io/x/conn/v3/i2c/i2creg"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	systemdsource "github.com/databeast/cyberhud/display/modes/systemd/source"
 	"github.com/databeast/cyberhud/display/region"
+	systemdsource "github.com/databeast/cyberhud/displaymodes/systemd/source"
 	"github.com/databeast/cyberhud/hardware/driver"
 	"github.com/databeast/cyberhud/hardware/input"
 	"github.com/databeast/cyberhud/hardware/panels"
@@ -85,10 +85,11 @@ func initI2CDisplayTarget(i2cBus string, controller string, config driver.Driver
 	return dev, bus, ctrl, nil
 }
 
-// startInput starts reading the panel's inputs into recognizer, and returns
-// its gestures and a stop function. It returns a nil channel when the panel
-// has no input pin on this host.
-func startInput(profile panels.Definition, recognizer *input.Recognizer) (<-chan input.Gesture, func(), error) {
+// startInput starts reading the panel's inputs, and the keyboard's key edges
+// when keyEdges is not nil, into recognizer, and returns its gestures and a
+// stop function. It returns a nil channel when the panel has no input pin on
+// this host and there is no keyboard.
+func startInput(profile panels.Definition, keyEdges <-chan input.Edge, recognizer *input.Recognizer) (<-chan input.Gesture, func(), error) {
 	poller, missing, err := input.NewPoller(profile.Inputs, input.HostPins{}, input.DefaultDebounce)
 	if err != nil {
 		return nil, nil, err
@@ -96,14 +97,23 @@ func startInput(profile panels.Definition, recognizer *input.Recognizer) (<-chan
 	for _, in := range missing {
 		log.Printf("input: %s (%s) pin %s not found on this host; ignored", in.ID, in.Label, in.Pin)
 	}
-	if poller.Len() == 0 {
+	if poller.Len() == 0 && keyEdges == nil {
 		log.Printf("input: no input pins found for panel %q; switching to passive mode", profile.Name)
 		return nil, func() {}, nil
 	}
-	poller.Start()
-	recognizer.Start(poller.Edges())
-	log.Printf("input: %d input(s) initialized", poller.Len())
+	done := make(chan struct{})
+	edges := keyEdges
+	if poller.Len() > 0 {
+		poller.Start()
+		edges = poller.Edges()
+		if keyEdges != nil {
+			edges = input.Merge(done, poller.Edges(), keyEdges)
+		}
+	}
+	recognizer.Start(edges)
+	log.Printf("input: %d pin input(s) initialized, keyboard %t", poller.Len(), keyEdges != nil)
 	return recognizer.Gestures(), func() {
+		close(done)
 		poller.Stop()
 		recognizer.Stop()
 	}, nil
@@ -122,7 +132,8 @@ func isEPaperController(controller string) bool {
 // runDisplayWithRegions initialises the display using the region-based render
 // system. It constructs PanelActivationConfig, builds the regions and renderer
 // with ui.NewDisplay, feeds the panel's inputs through recognizer and
-// dispatches its gestures by bindings, wires the TickRateResolver,
+// dispatches its gestures by bindings (keyEdges, if not nil, are the
+// keyboard's key edges), wires the TickRateResolver,
 // hands the bound RegionManager and FlushPath to bound, and blocks on the
 // RenderLoop until stopCh is closed. An error means initialisation failed and
 // bound was not called. restore applies a mode's saved policy; it runs before
@@ -132,6 +143,7 @@ func runDisplayWithRegions(
 	profile panels.Definition,
 	enableInput bool,
 	recognizer *input.Recognizer,
+	keyEdges <-chan input.Edge,
 	bindings *inputbindings.Store,
 	spiDevice string,
 	configPPI float64,
@@ -149,8 +161,8 @@ func runDisplayWithRegions(
 	// ── Resolve input ─────────────────────────────────────────────────────
 	var events <-chan input.Gesture
 	inputEnabled := false
-	if enableInput && len(profile.Inputs) > 0 && recognizer != nil {
-		gestures, stop, err := startInput(profile, recognizer)
+	if enableInput && (len(profile.Inputs) > 0 || keyEdges != nil) && recognizer != nil {
+		gestures, stop, err := startInput(profile, keyEdges, recognizer)
 		if err != nil {
 			return err
 		}
@@ -173,7 +185,7 @@ func runDisplayWithRegions(
 		Screens:       screens,
 		Layout:        nil, // nil = use default generation (single region covering full bounds)
 		InputEnabled:  inputEnabled,
-		ModeValidator: displaymodes.IsKnown,
+		ModeValidator: display.IsKnownInstance,
 		Events:        events,
 		PanelProduct:  strings.TrimSpace(profile.Name),
 		PanelPPI:      profile.PPI,
@@ -195,8 +207,8 @@ func runDisplayWithRegions(
 		}
 		warnings = notices
 	}
-	activation, err := ui.NewDisplay(config, displaymodes.FactoryWithWarnings(warnings),
-		ui.WithShutdownTakeover(hostLifecycle{}, displaymodes.Systemd))
+	activation, err := ui.NewDisplay(config, display.FactoryWithWarnings(warnings),
+		ui.WithShutdownTakeover(hostLifecycle{}, display.Systemd))
 	if err != nil {
 		return fmt.Errorf("region activation: %w", err)
 	}

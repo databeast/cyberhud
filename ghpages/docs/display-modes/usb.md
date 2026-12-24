@@ -4,10 +4,10 @@ USB device monitor. Lists connected USB devices with vendor/product identificati
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/usb/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/usb/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
+
 
 
 Identify devices immediately without having to log in and run `lsusb` or `dmesg`. The USB bench mode is ideal for quickly checking the ID of that USB device.
@@ -110,6 +110,7 @@ The USB mode advertises one action. Bind it to a panel input as described in [In
 - [Getting Started: CLI Usage](../getting-started/cli.md) — introduction to `cyberhudctl` commands
 - [Configuration](../configuration/index.md) — persistent configuration options
 - [Serial](serial.md) — monitors serial devices connected via USB
+- [Power](power.md) — shows USB over-current and enumeration faults, and undervoltage
 
 <!-- snapshot-gallery:start -->
 ## Snapshots
@@ -1537,6 +1538,18 @@ The USB mode advertises one action. Bind it to a panel input as described in [In
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

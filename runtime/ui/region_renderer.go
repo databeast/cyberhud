@@ -11,6 +11,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/decorations"
+	"github.com/databeast/cyberhud/display/highlight"
 	"github.com/databeast/cyberhud/display/modeapi"
 	"github.com/databeast/cyberhud/display/region"
 	"github.com/databeast/cyberhud/display/style"
@@ -104,6 +105,29 @@ type regionDecor struct {
 	inst   modeapi.ModeInstance
 	last   time.Time
 	border border.Decorator
+	sel    selection
+}
+
+// selection is a list's selected row and the instant the selection moved to
+// it, for the highlight effects.
+type selection struct {
+	seen bool
+	row  int
+	at   time.Time
+}
+
+// track records the view's selected row at now and returns the time since the
+// selection moved to it. The selection a list opens with plays no select
+// effect: it counts as having moved settle earlier, so its idle effect runs
+// from the first frame.
+func (s *selection) track(row int, now time.Time, settle time.Duration) time.Duration {
+	switch {
+	case !s.seen:
+		s.seen, s.row, s.at = true, row, now.Add(-settle)
+	case row != s.row:
+		s.row, s.at = row, now
+	}
+	return now.Sub(s.at)
 }
 
 // maxDecorStep caps one frame's decoration animation advance, so a stalled
@@ -115,7 +139,10 @@ const maxDecorStep = 100 * time.Millisecond
 // (background) or above everything (foreground). They are the decorations
 // the view's style was built with, or for a view built without a style, the
 // mode's own settings and defaults.
-func (rr *RegionRenderer) decorate(r *region.Region, inst modeapi.ModeInstance, v *style.ViewData) {
+//
+// It returns the selected row's highlight for a navigable list, or nil when
+// the view has no selection.
+func (rr *RegionRenderer) decorate(r *region.Region, inst modeapi.ModeInstance, v *style.ViewData) *highlight.Row {
 	panel := decorations.PanelFor(r.TextHints())
 
 	rr.decorMu.Lock()
@@ -134,6 +161,7 @@ func (rr *RegionRenderer) decorate(r *region.Region, inst modeapi.ModeInstance, 
 		rd.inst = inst
 		rd.last = time.Time{}
 		rd.border.Reset()
+		rd.sel = selection{}
 	}
 	var elapsed time.Duration
 	if !rd.last.IsZero() {
@@ -160,6 +188,14 @@ func (rr *RegionRenderer) decorate(r *region.Region, inst modeapi.ModeInstance, 
 	accent := v.Accent.Or(color.RGBA{})
 	v.Sprites = border.Place(v.Sprites, rd.border.Sprite(d.Border, panel, accent, elapsed))
 	v.Sprites = wallpaper.Place(v.Sprites, wallpaper.Sprites(d.Wallpaper, panel, accent, now))
+
+	cursor := v.Cursor.Row()
+	if !v.IsNavigable() || cursor < 0 || cursor >= len(v.Text.Rows) {
+		return nil
+	}
+	since := rd.sel.track(cursor, now, d.Highlight.Select.Duration())
+	row := highlight.Apply(d.Highlight, v.Text.Rows[cursor].Text, since, panel.Fast, uint32(cursor)+1)
+	return &row
 }
 
 // Forget drops the decoration state kept for r. The render loop calls it for
@@ -235,9 +271,10 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 	// decorations, added below; a style's sprite there is dropped.
 	v.Sprites = rr.dropReservedSprites(r, inst.ID(), v.StyleReport.Name, v.Sprites)
 
-	// The framework's decorations (wallpaper, border frame), configured per
-	// mode by the wallpaper_* and border_* keys.
-	rr.decorate(r, inst, &v)
+	// The framework's decorations (wallpaper, border frame, selection
+	// highlight), configured per mode by the wallpaper_*, border_* and
+	// highlight_* keys.
+	hl := rr.decorate(r, inst, &v)
 
 	// Log style selection (deduplicated — only emits on change).
 	rr.logStyleSelection(r.Name(), inst.ID(), v.StyleReport)
@@ -296,7 +333,7 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 	// fades are drawn, so each region of a mixed panel draws for its screen.
 	capability := r.TextHints().Capability
 	if v.IsNavigable() {
-		rr.renderItems(surf, rv, bridge, capability)
+		rr.renderItems(surf, rv, bridge, capability, hl)
 	} else {
 		rr.renderStaticItems(surf, rv, bridge, capability)
 	}
@@ -314,14 +351,14 @@ func (rr *RegionRenderer) Render(r *region.Region, lc region.LoopControl) error 
 }
 
 // resolveTextFitFonts is the renderer's best-effort fallback for rows that
-// carry no font of their own. For each row it selects the
-// largest tier whose glyph advance allows the complete text to fit within
-// contentWidth, so the row is rendered at the biggest readable size that does
-// not cause truncation.
+// carry no font of their own. It selects one face for every row: the largest
+// tier whose glyph advance lets the longest row fit whole within
+// contentWidth. A row's size would otherwise vary with its length alone,
+// which a reader takes to mean something.
 //
-// If no tier fits even at the smallest available face (text is genuinely too
-// long for the region), the smallest face is chosen so that truncation clips
-// as few characters as possible.
+// If no tier fits even at the smallest available face (the longest row is
+// genuinely too long for the region), the smallest face is chosen so that
+// truncation clips as few characters as possible.
 //
 // No-op when any row names its font, when v has no rows, when the catalog
 // has no pixel width, or when contentWidth is zero or negative.
@@ -359,16 +396,21 @@ func resolveTextFitFonts(v *rowView, catalog tiercatalog.Catalog, contentWidth i
 		return
 	}
 
-	fontIDs := make([]string, len(v.Items))
-	for i, text := range v.Items {
-		runeCount := utf8.RuneCountInString(text)
-		chosen := candidates[len(candidates)-1].fontID // smallest as fallback
-		for _, c := range candidates {
-			if runeCount == 0 || c.advance*runeCount <= contentWidth {
-				chosen = c.fontID
-				break
-			}
+	// One face for the whole block, sized by its longest row: rows drawn in
+	// different sizes would read as rows of different importance.
+	longest := 0
+	for _, text := range v.Items {
+		longest = max(longest, utf8.RuneCountInString(text))
+	}
+	chosen := candidates[len(candidates)-1].fontID // smallest as fallback
+	for _, c := range candidates {
+		if longest == 0 || c.advance*longest <= contentWidth {
+			chosen = c.fontID
+			break
 		}
+	}
+	fontIDs := make([]string, len(v.Items))
+	for i := range fontIDs {
 		fontIDs[i] = chosen
 	}
 	v.FontIDs = fontIDs
@@ -444,7 +486,13 @@ func (rr *RegionRenderer) maxVisible(surf *surface.Surface) int {
 //
 // OffsetY is treated as it is in the static path: the block's top, measured from
 // the content origin. For a list that scrolls, a style will normally leave it zero.
-func (rr *RegionRenderer) renderItems(surf *surface.Surface, v rowView, bridge layout.LayoutCalculator, capability panelcap.Capability) {
+//
+// hl is the selected row's highlight effect for this frame (nil for none): its
+// label, fade, how much of the bar is drawn and where the scan line sits.
+func (rr *RegionRenderer) renderItems(surf *surface.Surface, v rowView, bridge layout.LayoutCalculator, capability panelcap.Capability, hl *highlight.Row) {
+	if hl != nil {
+		v = withHighlight(v, *hl)
+	}
 	items := v.Items
 	cursor, topRow := v.Cursor.Row(), v.TopRow
 
@@ -497,7 +545,11 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v rowView, bridge l
 				fg = textOnBg(bg, capability)
 			}
 		}
-		surf.DrawRect(image.Rect(contentLeft, y, contentLeft+contentWidth, y+rh), bg)
+		if highlighted && hl != nil {
+			drawHighlightBar(surf, image.Rect(contentLeft, y, contentLeft+contentWidth, y+rh), bg, fg, *hl)
+		} else {
+			surf.DrawRect(image.Rect(contentLeft, y, contentLeft+contentWidth, y+rh), bg)
+		}
 
 		baseX := contentLeft
 		if v.LineOffsets != nil && absIdx < len(v.LineOffsets) {
@@ -509,6 +561,44 @@ func (rr *RegionRenderer) renderItems(surf *surface.Surface, v rowView, bridge l
 		if i < len(visible)-1 {
 			y += v.Spacing
 		}
+	}
+}
+
+// withHighlight is v with the selected row's label and fade replaced by the
+// highlight effect's. The fade composes with the row's own: the larger wins.
+func withHighlight(v rowView, hl highlight.Row) rowView {
+	cursor := v.Cursor.Row()
+	if cursor < 0 || cursor >= len(v.Items) {
+		return v
+	}
+	items := append([]string(nil), v.Items...)
+	items[cursor] = hl.Text
+	v.Items = items
+	if hl.Fade != texteffect.Visible {
+		fades := make([]texteffect.Fade, len(items))
+		copy(fades, v.Fades)
+		fades[cursor] = max(fades[cursor], hl.Fade)
+		v.Fades = fades
+	}
+	return v
+}
+
+// scanWidth is the scan line's width in pixels.
+const scanWidth = 2
+
+// drawHighlightBar draws the selected row's bar in rect: the row background
+// across it, the bar over the share hl.Bar from the left, and the scan line,
+// in the label's color, where hl.Scan places it.
+func drawHighlightBar(surf *surface.Surface, rect image.Rectangle, bar, label color.Color, hl highlight.Row) {
+	w := rect.Dx()
+	if hl.Bar < 1 {
+		surf.DrawRect(rect, colBackground)
+		rect.Max.X = rect.Min.X + int(float64(w)*max(0, hl.Bar))
+	}
+	surf.DrawRect(rect, bar)
+	if hl.Scan >= 0 && w > scanWidth {
+		x := rect.Min.X + int(hl.Scan*float64(w-scanWidth))
+		surf.DrawRect(image.Rect(x, rect.Min.Y, x+scanWidth, rect.Max.Y), label)
 	}
 }
 

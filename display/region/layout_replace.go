@@ -331,6 +331,7 @@ func (rm *RegionManager) applyLayout(req layoutRequest) ([]*Region, error) {
 		}
 		r.modeFactory = factory
 		r.gate = rm.gate
+		r.peers = rm.regionInfos
 		rm.assignRef(r)
 		mode := strings.ToLower(strings.TrimSpace(s.Mode))
 		if mode == "" && i == 0 {

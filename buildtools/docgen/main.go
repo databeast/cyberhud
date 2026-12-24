@@ -22,8 +22,9 @@ import (
 
 	"github.com/databeast/cyberhud/display/border"
 	"github.com/databeast/cyberhud/display/catalog"
-	_ "github.com/databeast/cyberhud/display/modes/all"
+	"github.com/databeast/cyberhud/display/highlight"
 	"github.com/databeast/cyberhud/display/wallpaper"
+	_ "github.com/databeast/cyberhud/displaymodes/all"
 	"github.com/databeast/cyberhud/hardware/panels"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
 )
@@ -68,10 +69,11 @@ func writeOptions(dir string) (int, error) {
 		n++
 	}
 	// The decorations every mode accepts are documented once, on their own
-	// pages: _generated/options/_border.md and _wallpaper.md.
+	// pages: _generated/options/_border.md, _wallpaper.md and _highlight.md.
 	for name, opts := range map[string][]catalog.OptionDefinition{
 		"_border":    border.Decoration.Options(),
 		"_wallpaper": wallpaper.Decoration.Options(),
+		"_highlight": highlight.Decoration.Options(),
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name+".md"), []byte(optionsTable(opts)), 0o644); err != nil {
 			return n, err
@@ -85,7 +87,7 @@ func writeOptions(dir string) (int, error) {
 func modeOwned(opts []catalog.OptionDefinition) []catalog.OptionDefinition {
 	var out []catalog.OptionDefinition
 	for _, o := range opts {
-		if border.Decoration.IsKey(o.Key) || wallpaper.Decoration.IsKey(o.Key) {
+		if border.Decoration.IsKey(o.Key) || wallpaper.Decoration.IsKey(o.Key) || highlight.Decoration.IsKey(o.Key) {
 			continue
 		}
 		out = append(out, o)
@@ -172,17 +174,10 @@ func writePins(dir string) (int, error) {
 	return len(pages), nil
 }
 
-// docPins is the pins a panel's page lists: a single-screen panel's SPI bus
-// first, then everything the panel claims. (A multi-screen panel's
-// assignments already carry each screen's bus.)
+// docPins is the pins a panel's page lists: everything the panel claims,
+// each screen's bus first.
 func docPins(d panels.Definition) []panels.PinAssignment {
-	var out []panels.PinAssignment
-	if !d.Multi() {
-		for _, p := range d.Primary().SPIPins() {
-			out = append(out, panels.PinAssignment{Label: "display_" + p.Label, GPIO: p.GPIO})
-		}
-	}
-	return append(out, d.PinAssignments()...)
+	return d.PinAssignments()
 }
 
 // pinTable is a panel's GPIO assignments as a Markdown table.
@@ -201,21 +196,29 @@ func pinTable(pins []panels.PinAssignment) string {
 
 // pinFunctions names the functions of the pin labels panels report.
 var pinFunctions = map[string]string{
-	"dc":    "DC (Data/Command)",
-	"rst":   "RST (Reset)",
-	"bl":    "Backlight",
-	"busy":  "BUSY",
-	"mosi":  "SPI MOSI",
-	"sclk":  "SPI SCLK",
-	"cs":    "SPI CS",
-	"key1":  "KEY1",
-	"key2":  "KEY2",
-	"key3":  "KEY3",
-	"up":    "Joystick Up",
-	"down":  "Joystick Down",
-	"left":  "Joystick Left",
-	"right": "Joystick Right",
-	"press": "Joystick Press",
+	"dc":       "DC (Data/Command)",
+	"rst":      "RST (Reset)",
+	"bl":       "Backlight",
+	"busy":     "BUSY",
+	"mosi":     "SPI MOSI",
+	"sclk":     "SPI SCLK",
+	"cs":       "SPI CS",
+	"sda":      "I2C SDA",
+	"scl":      "I2C SCL",
+	"dpi":      "DPI video",
+	"initmosi": "Panel init SPI MOSI",
+	"initsclk": "Panel init SPI SCLK",
+	"initcs":   "Panel init SPI CS",
+	"touchsda": "Touch I2C SDA",
+	"touchscl": "Touch I2C SCL",
+	"key1":     "KEY1",
+	"key2":     "KEY2",
+	"key3":     "KEY3",
+	"up":       "Joystick Up",
+	"down":     "Joystick Down",
+	"left":     "Joystick Left",
+	"right":    "Joystick Right",
+	"press":    "Joystick Press",
 }
 
 // pinFunction is the table's name for a pin label: "display_dc" is

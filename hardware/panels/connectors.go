@@ -36,13 +36,17 @@ func cyberhudConnectors() []connectorReport {
 	}
 }
 
-func connectorConflicts(c connectorReport, assignments map[int][]string) []string {
+// connectorConflicts is the panel pins that take a connector's pins from it. A
+// pin the panel shares on the connector's own bus (a display on I2C1, at a
+// STEMMA QT connector) is no conflict.
+func connectorConflicts(c connectorReport, assignments map[int][]PinAssignment) []string {
 	var out []string
 	for _, pin := range connectorPins(c.Name) {
-		if labels, ok := assignments[pin]; ok {
-			for _, label := range labels {
-				out = append(out, fmt.Sprintf("GPIO%d->%s", pin, label))
+		for _, a := range assignments[pin] {
+			if a.Bus != "" && a.Bus == c.Kind {
+				continue
 			}
+			out = append(out, fmt.Sprintf("GPIO%d->%s", pin, a.Label))
 		}
 	}
 	return out

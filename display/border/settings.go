@@ -11,6 +11,7 @@ package border
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/databeast/cyberhud/display/decorations"
 	"github.com/databeast/cyberhud/display/modeid"
@@ -99,8 +100,29 @@ func Resolve(modeID modeid.ID, styleDefault decorations.DefaultFunc, panel decor
 }
 
 // Register registers the border's keys with the command and policy
-// plumbing. The composition root (display/modes/all) calls it.
+// plumbing. The composition root (displaymodes/all) calls it, and registers
+// TickFloor with modeapi.RegisterTickFloor.
 func Register() { Decoration.Register() }
+
+// Animated reports whether the border moves: it is on and has an animation.
+func (s Settings) Animated() bool {
+	return s.Enabled && s.Animation != AnimNone && s.Animation != ""
+}
+
+// frameTick is the render interval a mode gets while its border animates,
+// the same 33 ms the animated modes run at.
+const frameTick = 33 * time.Millisecond
+
+// TickFloor is the render interval a mode needs for its border on a fast or
+// slow panel: the animation rate when the border animates and the panel is
+// fast, so a mode that otherwise redraws rarely still shows the animation
+// smoothly, and zero otherwise. Slow panels never animate the border.
+func TickFloor(modeID string, fast bool) time.Duration {
+	if fast && Resolve(modeid.ID(modeID), nil, decorations.Panel{Fast: true}).Animated() {
+		return frameTick
+	}
+	return 0
+}
 
 // On is the style default for a style whose design includes a frame: the
 // border on, with the given theme. Use it as a style's Params.Decor.

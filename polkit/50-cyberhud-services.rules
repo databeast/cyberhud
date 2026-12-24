@@ -1,0 +1,19 @@
+// Lets the cyberhud service account start, stop and restart systemd units,
+// so the menu display mode's services page works. cyberhudd runs
+// unprivileged as "cyberhud"; systemctl hands the request to systemd, which
+// asks polkit. The menu lists every loaded service, so this rule allows any
+// unit. Only the start, stop and restart verbs are granted; enable, disable,
+// mask and the rest are not.
+polkit.addRule(function(action, subject) {
+    if (subject.user !== "cyberhud" ||
+        action.id !== "org.freedesktop.systemd1.manage-units") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    switch (action.lookup("verb")) {
+    case "start":
+    case "stop":
+    case "restart":
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

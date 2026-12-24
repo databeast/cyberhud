@@ -4,7 +4,7 @@ import (
 	"sort"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	_ "github.com/databeast/cyberhud/display/modes/all"
+	_ "github.com/databeast/cyberhud/displaymodes/all"
 	"github.com/databeast/cyberhud/hardware/panels"
 	_ "github.com/databeast/cyberhud/hardware/panels/all"
 )

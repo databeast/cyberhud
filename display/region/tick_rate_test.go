@@ -20,7 +20,7 @@ func TestDefaultTickRateResolver(t *testing.T) {
 		"tick-test-region-fast":    50 * time.Millisecond,
 		"tick-test-region-unknown": modeapi.DefaultTickInterval,
 	} {
-		if got := d.TickInterval(mode); got != want {
+		if got := d.TickInterval(mode, true); got != want {
 			t.Errorf("TickInterval(%q) = %v, want %v", mode, got, want)
 		}
 	}

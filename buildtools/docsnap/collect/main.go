@@ -4,7 +4,7 @@
 // Usage:
 //
 //	go run ./buildtools/docsnap/collect [flags]
-//	  -src string    Source root containing mode directories (default "display/modes")
+//	  -src string    Source root containing mode directories (default "displaymodes")
 //	  -dst string    Destination root for collected images (default "ghpages/docs/display-modes/img")
 package main
 
@@ -17,7 +17,7 @@ import (
 )
 
 func main() {
-	src := flag.String("src", "display/modes", "Source root containing mode directories")
+	src := flag.String("src", "displaymodes", "Source root containing mode directories")
 	dst := flag.String("dst", "ghpages/docs/display-modes/img", "Destination root for collected images")
 	flag.Parse()
 

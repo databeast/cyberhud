@@ -26,6 +26,23 @@ type fileConfig struct {
 	// holds bindings for panels that are swapped. Written by "freeze
 	// bindings".
 	Bindings map[string]inputbindings.FileTable `json:"bindings,omitempty"`
+	// Keyboard is the optional USB or Bluetooth keyboard input.
+	Keyboard *fileKeyboardConfig `json:"keyboard,omitempty"`
+}
+
+// fileKeyboardConfig is the keyboard input. Enabling it needs the daemon's
+// user to be in the "input" group.
+type fileKeyboardConfig struct {
+	Enabled *bool `json:"enabled,omitempty"`
+	// GrabOnStart starts with the keyboards grabbed. Without it they are
+	// grabbed by the chord, the console, or a mode that needs the keyboard.
+	GrabOnStart *bool `json:"grab_on_start,omitempty"`
+	// GrabChord is the key names that toggle the grab together, such as
+	// ["KEY_LEFTCTRL", "KEY_LEFTALT", "KEY_G"] (the default).
+	GrabChord []string `json:"grab_chord,omitempty"`
+	// Keys are the key names that are inputs, bindable like a panel's
+	// buttons, such as "KEY_UP" or "KEY_ENTER".
+	Keys []string `json:"keys,omitempty"`
 }
 
 // fileInputConfig is the gesture timing, in milliseconds. An unset value is

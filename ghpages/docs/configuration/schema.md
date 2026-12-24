@@ -33,7 +33,13 @@ This page documents the complete JSON configuration schema for the CyberHUD daem
     "long_press_ms": 600,
     "double_press_ms": 300
   },
-  "bindings": {}
+  "bindings": {},
+  "keyboard": {
+    "enabled": false,
+    "grab_on_start": false,
+    "grab_chord": ["KEY_LEFTCTRL", "KEY_LEFTALT", "KEY_G"],
+    "keys": []
+  }
 }
 ```
 
@@ -48,6 +54,7 @@ This page documents the complete JSON configuration schema for the CyberHUD daem
 | `display` | Display | fileDisplayConfig | yes | Display hardware and GPIO configuration object. See [Display Object Fields](#display-object-fields-filedisplayconfig) below. |
 | `input` | Input | *fileInputConfig | yes | Gesture timing. See [Input Timing Fields](#input-timing-fields-fileinputconfig) below. Written by `cyberhudctl freeze bindings`. |
 | `bindings` | Bindings | map[string]inputbindings.FileTable | yes | Input bindings, keyed by panel name, then input ID, then gesture (`press`, `long`, `double`), with the target as the value (e.g. `{"waveshare-1.3hat": {"UP": {"press": "global:prev"}}}`). Only the running panel's entry is loaded; invalid entries are logged and skipped. When the running panel has no entry, the starting bindings apply. Written by `cyberhudctl freeze bindings`. See [Input Bindings](input-bindings.md). |
+| `keyboard` | Keyboard | *fileKeyboardConfig | yes | Optional USB or Bluetooth keyboard input. See [Keyboard Fields](#keyboard-fields-filekeyboardconfig) below and [Keyboard](keyboard.md). |
 
 ## Display Object Fields (`fileDisplayConfig`)
 
@@ -123,6 +130,17 @@ These fields appear inside the top-level `"input"` object.
 |----------|----------|---------|----------|-------------|
 | `long_press_ms` | LongPressMS | *int | yes | How long an input must be held to be a long press, in milliseconds. Default 600. |
 | `double_press_ms` | DoublePressMS | *int | yes | How soon after the first release a second press must come to be a double press, in milliseconds. Default 300. |
+
+## Keyboard Fields (`fileKeyboardConfig`)
+
+These fields appear inside the top-level `"keyboard"` object. The daemon's user must be in the `input` group. See [Keyboard](keyboard.md).
+
+| JSON Key | Go Field | Go Type | Optional | Description |
+|----------|----------|---------|----------|-------------|
+| `enabled` | Enabled | *bool | yes | Read USB and Bluetooth keyboards. The `-keyboard` flag overrides it. Default `false`. |
+| `grab_on_start` | GrabOnStart | *bool | yes | Start with the keyboards grabbed (held exclusively). The `-keyboard-grab` flag overrides it. Default `false`. |
+| `grab_chord` | GrabChord | []string | yes | Key names that toggle the grab when held together. Default `["KEY_LEFTCTRL", "KEY_LEFTALT", "KEY_G"]`. |
+| `keys` | Keys | []string | yes | Key names that are inputs, which you bind like a panel's buttons (e.g. `["KEY_UP", "KEY_DOWN", "KEY_ENTER"]`). A key not listed is not an input. |
 
 ## Default Value Conventions
 

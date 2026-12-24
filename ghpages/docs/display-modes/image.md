@@ -4,10 +4,10 @@ Displays a static image on the panel. Useful for splash screens, logos, or custo
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/image/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/image/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
+
 
 
 ## Quick Start
@@ -128,6 +128,18 @@ The image mode advertises one action. Bind it to a panel input as described in [
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

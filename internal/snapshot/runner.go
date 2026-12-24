@@ -9,11 +9,6 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 )
 
-// UpdateEnv is the environment variable that makes snapshot tests write into
-// the source tree. Without it they render into a temporary directory, so a
-// plain go test leaves the tree untouched.
-const UpdateEnv = "CYBERHUD_UPDATE_SNAPSHOTS"
-
 // DefaultDir is a mode's snapshot directory, relative to its package.
 const DefaultDir = "snapshots"
 
@@ -243,30 +238,23 @@ func RunGIFs(t *testing.T, m Mode) {
 	Prune(t, dir, ".gif", keep)
 }
 
-// OutputDir is where a snapshot test writes: dir (created if missing) when
-// UpdateEnv is "1", and a temporary directory otherwise.
+// OutputDir is where a snapshot test writes: dir, created if missing.
 func OutputDir(t *testing.T, dir string) string {
 	t.Helper()
-	if !Updating() {
-		return t.TempDir()
-	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("snapshot: cannot create output directory %q: %v", dir, err)
 	}
 	return dir
 }
 
-// Updating reports whether snapshot tests write into the source tree.
-func Updating() bool { return os.Getenv(UpdateEnv) == "1" }
-
 // Prune removes the files in dir ending in suffix that keep does not name,
-// when the run wrote into the source tree and every subtest passed. The
+// when every subtest passed. The
 // directory itself is never removed, so PNG and GIF runs do not depend on
 // their order. Run and RunGIFs prune for themselves; a test that renders
 // with RenderSnapshot or RenderAnimation directly calls it.
 func Prune(t *testing.T, dir, suffix string, keep map[string]bool) {
 	t.Helper()
-	if !Updating() || t.Failed() {
+	if t.Failed() {
 		return
 	}
 	entries, err := os.ReadDir(dir)

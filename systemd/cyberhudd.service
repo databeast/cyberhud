@@ -26,6 +26,9 @@ RestartSec=5s
 User=cyberhud
 Group=cyberhud
 
+# Read the kernel log (/dev/kmsg) for the power display mode's undervoltage and
+# USB fault events. Raspberry Pi OS restricts the log to CAP_SYSLOG.
+AmbientCapabilities=CAP_SYSLOG
 
 # Runtime directory for the Unix socket (/run/cyberhudd/).
 RuntimeDirectory=cyberhudd

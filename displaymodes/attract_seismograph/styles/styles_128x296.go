@@ -1,0 +1,110 @@
+package styles
+
+import (
+	kit "github.com/databeast/cyberhud/display/attractkit"
+	"github.com/databeast/cyberhud/display/style"
+)
+
+// Seismograph style declarations for 128x296 panels.
+
+var MonoSlow128x296Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.MonoSlow, W: 128, H: 296},
+	Params: kit.Params{BuildFn: buildMonoSlow128x296},
+})
+
+// buildMonoSlow128x296 builds the mono-slow-128x296 style, 128x296, for
+// a 1-bit slow panel: the poster frame, white-only, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildMonoSlow128x296(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var MonoFast128x296Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.MonoFast, W: 128, H: 296},
+	Params: kit.Params{BuildFn: buildMonoFast128x296},
+})
+
+// buildMonoFast128x296 builds the mono-fast-128x296 style, 128x296, for
+// a 1-bit panel with fast refresh (OLED): full animation, white-only, dithered fades.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildMonoFast128x296(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleSlow128x296Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.GrayscaleSlow, W: 128, H: 296},
+	Params: kit.Params{BuildFn: buildGrayscaleSlow128x296},
+})
+
+// buildGrayscaleSlow128x296 builds the grayscale-slow-128x296 style, 128x296, for
+// a grayscale slow panel: the poster frame, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildGrayscaleSlow128x296(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleFast128x296Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.GrayscaleFast, W: 128, H: 296},
+	Params: kit.Params{BuildFn: buildGrayscaleFast128x296},
+})
+
+// buildGrayscaleFast128x296 builds the grayscale-fast-128x296 style, 128x296, for
+// a grayscale panel with fast refresh: full animation, glow and scanlines in gray.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildGrayscaleFast128x296(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorSlow128x296Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.ColorSlow, W: 128, H: 296},
+	Params: kit.Params{BuildFn: buildColorSlow128x296},
+})
+
+// buildColorSlow128x296 builds the color-slow-128x296 style, 128x296, for
+// a color slow panel: the poster frame, no animation.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildColorSlow128x296(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorFast128x296Style = Set.Add(kit.Def{
+	Panel:  style.ID{Cap: style.ColorFast, W: 128, H: 296},
+	Params: kit.Params{BuildFn: buildColorFast128x296},
+})
+
+// buildColorFast128x296 builds the color-fast-128x296 style, 128x296, for
+// a color panel with fast refresh (TFT or color OLED): every effect.
+//
+// It runs the shared engine with this style's Params and returns the result.
+// Add calls after the engine to change this panel alone, or replace the
+// engine call with custom layout code; see the Def docs in attractkit for examples.
+func buildColorFast128x296(v kit.View, ctx style.StyleContext, d kit.Def) style.ViewData {
+	vd := kit.StageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}

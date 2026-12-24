@@ -1,0 +1,47 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/style"
+)
+
+// Lake style declarations for 176x264 panels.
+
+var MonoSlow176x264Style = def{
+	Panel:  style.ID{Cap: style.MonoSlow, W: 176, H: 264},
+	Params: params{BuildFn: buildMonoSlow176x264},
+}
+
+// buildMonoSlow176x264 builds the mono-slow-176x264 style for a 1-bit slow
+// panel: the still, no animation. It runs the shared engine; add calls after it
+// to change this panel alone.
+func buildMonoSlow176x264(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var GrayscaleSlow176x264Style = def{
+	Panel:  style.ID{Cap: style.GrayscaleSlow, W: 176, H: 264},
+	Params: params{BuildFn: buildGrayscaleSlow176x264},
+}
+
+// buildGrayscaleSlow176x264 builds the grayscale-slow-176x264 style for a
+// grayscale slow panel: the still, no animation.
+func buildGrayscaleSlow176x264(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}
+
+var ColorSlow176x264Style = def{
+	Panel:  style.ID{Cap: style.ColorSlow, W: 176, H: 264},
+	Params: params{BuildFn: buildColorSlow176x264},
+}
+
+// buildColorSlow176x264 builds the color-slow-176x264 style for a color slow
+// panel: the still, no animation.
+func buildColorSlow176x264(v view, ctx style.StyleContext, d def) style.ViewData {
+	vd := stageBuild(v, ctx, d.Params)
+	// Per-style additions go here.
+	return vd
+}

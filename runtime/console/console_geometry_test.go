@@ -17,7 +17,7 @@ import (
 	gpiomgr "github.com/databeast/cyberhud/hardware/gpio"
 	"github.com/databeast/cyberhud/runtime/console"
 
-	_ "github.com/databeast/cyberhud/display/modes/clock"
+	_ "github.com/databeast/cyberhud/displaymodes/clock"
 )
 
 // newGeometryTestServer starts a console server backed by a coordinator.State

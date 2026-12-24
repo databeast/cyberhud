@@ -1,0 +1,53 @@
+package styles
+
+import (
+	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/displaymodes/gauges/source"
+)
+
+// Gauges style declarations for 320x480 panels (portrait).
+
+var MonoSlow320x480Style = def{
+	id: style.ID{Cap: style.MonoSlow, W: 320, H: 480},
+	p:  Params{BuildFn: buildMonoSlow320x480},
+}
+
+func buildMonoSlow320x480(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return gaugeBuild(v, ctx, d.p)
+}
+
+var GrayscaleSlow320x480Style = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 320, H: 480},
+	p:  Params{BuildFn: buildGrayscaleSlow320x480},
+}
+
+func buildGrayscaleSlow320x480(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return gaugeBuild(v, ctx, d.p)
+}
+
+var GrayscaleFast320x480Style = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 320, H: 480},
+	p:  Params{BuildFn: buildGrayscaleFast320x480},
+}
+
+func buildGrayscaleFast320x480(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return gaugeBuild(v, ctx, d.p)
+}
+
+var ColorSlow320x480Style = def{
+	id: style.ID{Cap: style.ColorSlow, W: 320, H: 480},
+	p:  Params{BuildFn: buildColorSlow320x480},
+}
+
+func buildColorSlow320x480(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return gaugeBuild(v, ctx, d.p)
+}
+
+var ColorFast320x480Style = def{
+	id: style.ID{Cap: style.ColorFast, W: 320, H: 480},
+	p:  Params{BuildFn: buildColorFast320x480},
+}
+
+func buildColorFast320x480(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return gaugeBuild(v, ctx, d.p)
+}

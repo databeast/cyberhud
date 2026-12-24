@@ -37,7 +37,7 @@ func loadImports(t *testing.T) importGraph {
 
 func listImports() (importGraph, string) {
 	cmd := exec.Command("go", "list", "-f", `{{.ImportPath}} {{join .Imports " "}}`,
-		"./display/...", "./hardware/...", "./runtime/...", "./internal/...", "./cmd/...", "./buildtools/...", "./examples/...")
+		"./display/...", "./displaymodes/...", "./hardware/...", "./runtime/...", "./internal/...", "./cmd/...", "./buildtools/...", "./examples/...")
 	cmd.Dir = filepath.Join("..", "..")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -81,7 +81,7 @@ type importRule struct {
 var importRules = []importRule{
 	{From: "hardware", To: "display", Why: "hardware must not depend on display"},
 	{From: "display/region", To: "runtime", Why: "the region engine must not depend on the runtime"},
-	{From: "runtime", To: "display/modes/", Why: "the runtime reaches modes only through runtime ports"},
+	{From: "runtime", To: "displaymodes/", Why: "the runtime reaches modes only through runtime ports"},
 	{From: "cmd/cyberhudctl", To: "display", Why: "clients speak the console protocol only"},
 	{From: "cmd/cyberhudctl", To: "runtime", Why: "clients speak the console protocol only"},
 	{From: "cmd/cyberhudctl", To: "hardware", Except: []string{"hardware/panels", "hardware/panels/all"}, Why: "ctl may list panels, nothing more"},

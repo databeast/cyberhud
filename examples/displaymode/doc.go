@@ -1,6 +1,6 @@
 // Package displaymode is the minimal, compilable skeleton for a new cyberHUD
 // display mode. Copy it to start a mode, then grow it toward the canonical
-// complete example, display/modes/systemd, whose doc.go maps every part of the
+// complete example, displaymodes/systemd, whose doc.go maps every part of the
 // pattern (data, animation, styles, policy, tests) to the file that shows it.
 //
 // This skeleton demonstrates every required integration point without any
@@ -58,7 +58,7 @@
 //   - Behavior follows the panel's capability (ctx.Cap()): slow panels get a
 //     settled frame, 1-bit panels draw in white and carry state with shapes.
 //
-// Conventions in full: display/modes/CODINGSTYLE.md.
+// Conventions in full: displaymodes/CODINGSTYLE.md.
 //
 // # Text and graphics together
 //

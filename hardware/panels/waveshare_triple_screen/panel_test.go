@@ -188,7 +188,7 @@ func TestProperty_UnknownPanelReturnsError(t *testing.T) {
 }
 
 // PinNotices reports each cyberhud output connector (GPIO13, GPIO18) that any
-// screen's control pins, or a multi-screen panel's SPI buses, claim.
+// screen's control pins or SPI bus claim.
 func TestProperty_PinConflictCount(t *testing.T) {
 	pinPool := []panels.Pin{
 		"",
@@ -225,10 +225,8 @@ func TestProperty_PinConflictCount(t *testing.T) {
 
 		claimed := map[string]bool{}
 		for _, s := range def.Screens {
-			if def.Multi() {
-				for _, p := range spiPins[s.Wiring.SPI] {
-					claimed[p] = true
-				}
+			for _, p := range spiPins[s.Wiring.SPI] {
+				claimed[p] = true
 			}
 			for _, p := range []panels.Pin{s.Wiring.DC, s.Wiring.RST, s.Wiring.BL} {
 				if p != "" {

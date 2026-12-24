@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/databeast/cyberhud/display/catalog"
-	_ "github.com/databeast/cyberhud/display/modes/all"
-	"github.com/databeast/cyberhud/display/modes/attract_slogans/source"
+	_ "github.com/databeast/cyberhud/displaymodes/all"
+	"github.com/databeast/cyberhud/displaymodes/attract_slogans/source"
 )
 
 // testCategory is the catalog category of the diagnostic modes, which are not
@@ -52,7 +52,7 @@ func gallery(cfg config, screen image.Point) ([]entry, error) {
 		d.Category = source.Normalize(d.Category)
 		d.Summary = source.Normalize(d.Summary)
 
-		dir := cfg.path(filepath.Join("display", "modes", strings.ReplaceAll(d.ID, "-", "_"), "snapshots"))
+		dir := cfg.path(filepath.Join("displaymodes", strings.ReplaceAll(d.ID, "-", "_"), "snapshots"))
 		gifPath := snapshotFile(dir, cfg.style, ".gif")
 		pngPath := snapshotFile(dir, cfg.style, "_0001.png")
 		var dm *demo

@@ -3,8 +3,8 @@ package cyberhudd
 import (
 	"testing"
 
+	displaymodes "github.com/databeast/cyberhud/display"
 	"github.com/databeast/cyberhud/display/catalog"
-	displaymodes "github.com/databeast/cyberhud/display/modes"
 )
 
 // attractModeIDs lists attract mode IDs that must be registered.
@@ -34,6 +34,17 @@ var attractModeIDs = []string{
 	"attract_biohazard",
 	"attract_flythrough",
 	"attract_frontpanel",
+	"attract_seismograph",
+	"attract_defrag",
+	"attract_sonar",
+	"attract_post",
+	"attract_dialup",
+	"attract_selfdestruct",
+	"attract_airlock",
+	"attract_orbital",
+	"attract_circuit",
+	"attract_fireplace",
+	"attract_lake",
 }
 
 // TestAttractModesCatalogPresence verifies all seven attract mode IDs are present
@@ -129,15 +140,15 @@ func TestAttractModesFactoryRegistration(t *testing.T) {
 func TestAttractModesNoImportCycles(t *testing.T) {
 	// This test exists as documentation. Go's compiler rejects cyclic imports,
 	// so if this test file compiles and runs, no cycles exist between:
-	//   display/modes/attract_waveform
-	//   display/modes/attract_particles
-	//   display/modes/attract_plasma
-	//   display/modes/attract_starfield
-	//   display/modes/attract_bokeh
-	//   display/modes/attract_matrix
-	//   display/modes/attract_shapes
+	//   displaymodes/attract_waveform
+	//   displaymodes/attract_particles
+	//   displaymodes/attract_plasma
+	//   displaymodes/attract_starfield
+	//   displaymodes/attract_bokeh
+	//   displaymodes/attract_matrix
+	//   displaymodes/attract_shapes
 	//
 	// Each package registers independently via its own init() and shares only
-	// parent packages (display/modes, display/catalog, display/style, etc.).
+	// parent packages (displaymodes, display/catalog, display/style, etc.).
 	t.Log("No import cycles: compilation success proves acyclicity among attract mode packages")
 }

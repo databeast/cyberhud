@@ -1,11 +1,10 @@
 # GPIO Control
 
-The GPIO Control mode lets you toggle output pins from the display. Move the selection through the configured pins and flip the selected output between high and low, using the inputs you bind to its actions.
+The GPIO Control mode configures the GPIO header from the panel's own buttons, with no terminal: pick any free pin and make it an output (low or high), an input (with a pull-up, a pull-down or none), or idle again, and toggle outputs.
 
 <!-- snapshot-hero:start -->
 <figure class="mode-hero">
-  <img src="../img/gpio_control/color-fast-240x240.gif" alt="color-fast-240x240 animation" width="240" height="240" style="width:min(100%,480px)">
-  <figcaption>color-fast-240x240</figcaption>
+  <img src="../img/gpio_control/color-fast-240x240.gif" alt="Animated preview of this display mode" width="240" height="240" style="width:min(100%,480px)">
 </figure>
 <!-- snapshot-hero:end -->
 
@@ -18,24 +17,24 @@ cyberhudctl display set 0 gpio_control
 
 ## How It Works
 
-The GPIO Control mode presents a navigable list of all configured GPIO pins as text rows (or LED grid cells), with a visible cursor highlighting the currently selected pin. The display updates on the standard 1-second render-loop tick, reflecting any external pin-state changes, and redraws immediately when the user moves the cursor or toggles a pin.
+The mode shows every header pin the display panel does not use, in pin number order, so a row stays put when you change it: `4 OUT HI`, `23 IN pu`, `7 idle`. Pins serving a bus (I2C, SPI, UART, PWM) are collapsed into one row per bus at the end, such as `I2C1 up`; buses are enabled by device-tree overlays in `config.txt`, so they are shown but not changed here. The view reads the same live pin state as the [GPIO](gpio.md) mode, so it shows pins as they are, whoever set them.
 
-Data is sourced from the same hardware GPIO manager as the read-only GPIO mode — only pins declared in your configuration file appear. When no GPIO pins are configured or the GPIO subsystem is unavailable, the mode shows an empty view. Panels without input hardware can display the pin list but cannot interact with it.
+The next and previous pin actions move the cursor between the pins you can change. The next and previous function actions step the selected pin through idle, output LOW, output HIGH, input with pull-up, input with pull-down and input with no pull, and each step applies at once. The toggle action flips an output between LOW and HIGH. When the rows do not fit the panel, they are split into pages, and the page shown is the one with the cursor on it.
 
-The next and previous pin actions move the selection through the pin list, and the toggle action flips the selected output pin's level (high to low or low to high). When the pin count exceeds the visible area the view scrolls to keep the selection in view.
+Pins are set through the Linux kernel's GPIO character device: setting a pin requests its line, so the kernel, `gpioinfo` and every other program can see that cyberhud holds it, and idle releases it. A pin cyberhud holds keeps its setting while the daemon runs; when the daemon stops, the kernel releases its lines, and it does not guarantee what state it leaves them in.
 
 !!! note
-    Only output pins can be toggled. Input pins appear in the view for monitoring, and the toggle action leaves them alone.
+    cyberhud refuses to change a pin something else controls, and the row says what: the kernel consumer holding its line (another program, or a driver such as `gpio-leds`, as in `22 OUT LO gpio-leds`), or `ext` for a pin seen changing when cyberhud did not change it, such as one a program drives by writing the GPIO registers directly (`17 OUT ~1Hz ext`). The cursor skips these pins. A program that set a pin once and left it is invisible to the kernel and to the sampler, and its pin is treated as any other.
 
 ## Styles
 
 The `substyle` option picks the visual layout and navigation model. Empty (the default) picks one for each region:
 
-- **list** — a scrollable text list showing each pin with its number, mode, level, and an LED state indicator for output pins. The cursor highlights the selected pin. Supports adaptive font selection and TextLabel rendering.
-- **compact** — a condensed text list fitting more pins on screen by using shorter labels. Same navigation and toggle behavior as list style.
-- **grid** — a visual LED grid where each pin is shown as a circle indicator arranged in a row-major grid. The cursor-selected pin is highlighted with a decorative border frame. Navigation moves the cursor by ±1 position through the linear grid. Best for smaller displays with many pins, giving a denser visual than the text-based styles.
+- **list** (and every per-panel style) — one row per pin: a `>` on the cursor's row, a mark, and the text. The mark's shape says what the pin is set to, so it reads on a monochrome panel: a filled dot for an output (dimmed with a ring at LOW), a ring for an input, a small dot for an idle pin, a rounded square for a pin that keeps changing level, and a filled square for a bus.
+- **compact** — the same rows without the marks, so the text has the panel's whole width.
+- **grid** — one cell per pin, its mark with the pin number under it, and a frame round the cursor's cell. The grid scrolls to keep the cursor in view.
 
-When the pin count exceeds the visible area (in any style), the view scrolls to keep the cursor-selected pin within the visible region.
+On color panels a pin at HIGH, a cycling pin and a bus are green, other pins light gray, and pins something else controls dark gray. On a monochrome panel every row is white.
 
 ## Options
 
@@ -75,40 +74,28 @@ cyberhudctl display policy gpio_control
 
 This returns all key=value pairs reflecting the active configuration.
 
-## Font Selection
-
-The list and compact styles pick the largest font tier that fits the panel; the grid style draws LED indicators only. There is no option to choose a font.
-
-## Grid Style Details
-
-The grid style arranges pins as LED indicators in a row-major grid with double-spaced cells (each cell is twice the LED diameter in both width and height) for visual clarity. The cell grid dimensions are computed from the panel size:
-
-- **Diameter** — determined by the panel's glyph height.
-- **Columns** — how many cells fit horizontally: `floor(pixelWidth / (2 × diameter))`.
-- **Cursor highlight** — the selected cell gets a decorative border frame overlay. If the panel's cell size is smaller than 16×16 pixels, the border is omitted but navigation still works.
-- **Scrolling** — when pins exceed the visible grid, the view scrolls to keep the cursor in view.
-
 ## Actions
 
-GPIO Control advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md).
+GPIO Control advertises these actions, in order. Bind them to your panel's inputs as described in [Input Bindings](../configuration/input-bindings.md); a panel's baseline bindings give its buttons the actions in this order, so even a panel with three spare buttons can toggle, move to the next pin and step its function.
 
 | Action | Action ID | Effect |
 |--------|-----------|--------|
-| Toggle pin | `toggle` | Flip the selected output pin; an input pin is left alone |
-| Next item | `next_row` | Move the selection to the next pin or grid cell |
-| Previous item | `prev_row` | Move the selection to the previous pin or grid cell |
+| Toggle output | `toggle` | Flip the selected output between LOW and HIGH; any other pin is left alone |
+| Next item | `next_row` | Move the cursor to the next pin you can change |
+| Next pin function | `next_function` | Set the selected pin to its next function, at once |
+| Previous item | `prev_row` | Move the cursor to the previous pin you can change |
+| Previous pin function | `prev_function` | Set the selected pin to its previous function, at once |
+| Release pin | `release` | Set the selected pin idle at once, releasing its line |
+| Next page | `next_page` | Move the cursor to the first pin you can change on the next page |
+| Previous page | `prev_page` | Move the cursor to the first pin you can change on the previous page |
 | Next style | `next_style` | Switch to the next sub-style |
-
-Moving the selection is linear in all styles, including the grid, where it steps through the row-major sequence.
+| Previous style | `prev_style` | Switch to the previous sub-style |
 
 ## Panel Compatibility
 
-GPIO Control needs bound inputs for pin selection and toggling. Panels without input support cannot use this mode — use the read-only [GPIO](gpio.md) mode instead. The selected row is drawn as a filled highlight bar with contrasting text on every capability class. Output pins and input pins use different colors on color panels, and output pins carry an LED indicator where the style draws one. The view changes only when you move the cursor, toggle a pin, or a pin changes state.
+GPIO Control needs bound inputs to do anything; on a panel without them it only shows the pins. Use the read-only [GPIO](gpio.md) mode for monitoring on any panel.
 
-For a read-only view that works on all panels, see [GPIO](gpio.md).
-
-!!! tip
-    Use `substyle=grid` on small panels with many pins for maximum density, or `substyle=list` when you need full text labels and state descriptions.
+The daemon needs access to the kernel's GPIO character device (`/dev/gpiochip*`: root, or membership of the `gpio` group) to set pins.
 
 ## Related Pages
 
@@ -116,7 +103,7 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
 - [Getting Started: CLI Usage](../getting-started/cli.md) — introduction to `cyberhudctl` commands
 - [Configuration](../configuration/index.md) — persistent configuration options
 - [GPIO](gpio.md) — read-only pin state monitoring
-- [Pin Assignments](../reference/pin-assignments.md) — configure which pins appear in this view
+- [Pin Assignments](../reference/pin-assignments.md) — the pins each panel uses, which this view leaves out
 
 
 <!-- snapshot-gallery:start -->
@@ -130,12 +117,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/color-fast-480x800_0001.png" alt="color-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/color-fast-480x320_0001.png" alt="color-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/color-fast-320x480_0001.png" alt="color-fast-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-400x300_0001.png" alt="color-fast-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-300x400_0001.png" alt="color-fast-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/color-fast-320x240_0001.png" alt="color-fast-320x240 320x240" loading="lazy">
@@ -150,8 +149,56 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/color-fast-264x176_0001.png" alt="color-fast-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-176x264_0001.png" alt="color-fast-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-200x200_0001.png" alt="color-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-296x128_0001.png" alt="color-fast-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-128x296_0001.png" alt="color-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/color-fast-240x135_0001.png" alt="color-fast-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-135x240_0001.png" alt="color-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-250x122_0001.png" alt="color-fast-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-122x250_0001.png" alt="color-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-212x104_0001.png" alt="color-fast-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-104x212_0001.png" alt="color-fast-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-160x128_0001.png" alt="color-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-128x160_0001.png" alt="color-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/color-fast-128x128_0001.png" alt="color-fast-128x128 128x128" loading="lazy">
@@ -162,12 +209,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/color-fast-80x160_0001.png" alt="color-fast-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/color-fast-128x64_0001.png" alt="color-fast-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/color-fast-64x128_0001.png" alt="color-fast-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/color-fast-128x32_0001.png" alt="color-fast-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-fast-32x128_0001.png" alt="color-fast-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -179,12 +238,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/color-slow-480x800_0001.png" alt="color-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/color-slow-480x320_0001.png" alt="color-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/color-slow-320x480_0001.png" alt="color-slow-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-400x300_0001.png" alt="color-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-300x400_0001.png" alt="color-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/color-slow-320x240_0001.png" alt="color-slow-320x240 320x240" loading="lazy">
@@ -199,8 +270,56 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/color-slow-264x176_0001.png" alt="color-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-176x264_0001.png" alt="color-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-200x200_0001.png" alt="color-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-296x128_0001.png" alt="color-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-128x296_0001.png" alt="color-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/color-slow-240x135_0001.png" alt="color-slow-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-135x240_0001.png" alt="color-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-250x122_0001.png" alt="color-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-122x250_0001.png" alt="color-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-212x104_0001.png" alt="color-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-104x212_0001.png" alt="color-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-160x128_0001.png" alt="color-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-128x160_0001.png" alt="color-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/color-slow-128x128_0001.png" alt="color-slow-128x128 128x128" loading="lazy">
@@ -211,12 +330,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/color-slow-80x160_0001.png" alt="color-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/color-slow-128x64_0001.png" alt="color-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/color-slow-64x128_0001.png" alt="color-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/color-slow-128x32_0001.png" alt="color-slow-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/color-slow-32x128_0001.png" alt="color-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -228,12 +359,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/grayscale-fast-480x800_0001.png" alt="grayscale-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/grayscale-fast-480x320_0001.png" alt="grayscale-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/grayscale-fast-320x480_0001.png" alt="grayscale-fast-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-400x300_0001.png" alt="grayscale-fast-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-300x400_0001.png" alt="grayscale-fast-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/grayscale-fast-320x240_0001.png" alt="grayscale-fast-320x240 320x240" loading="lazy">
@@ -248,8 +391,56 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/grayscale-fast-264x176_0001.png" alt="grayscale-fast-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-176x264_0001.png" alt="grayscale-fast-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-200x200_0001.png" alt="grayscale-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-296x128_0001.png" alt="grayscale-fast-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-128x296_0001.png" alt="grayscale-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/grayscale-fast-240x135_0001.png" alt="grayscale-fast-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-135x240_0001.png" alt="grayscale-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-250x122_0001.png" alt="grayscale-fast-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-122x250_0001.png" alt="grayscale-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-212x104_0001.png" alt="grayscale-fast-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-104x212_0001.png" alt="grayscale-fast-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-160x128_0001.png" alt="grayscale-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-128x160_0001.png" alt="grayscale-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/grayscale-fast-128x128_0001.png" alt="grayscale-fast-128x128 128x128" loading="lazy">
@@ -260,12 +451,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/grayscale-fast-80x160_0001.png" alt="grayscale-fast-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/grayscale-fast-128x64_0001.png" alt="grayscale-fast-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/grayscale-fast-64x128_0001.png" alt="grayscale-fast-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/grayscale-fast-128x32_0001.png" alt="grayscale-fast-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-fast-32x128_0001.png" alt="grayscale-fast-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -277,12 +480,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/grayscale-slow-480x800_0001.png" alt="grayscale-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/grayscale-slow-480x320_0001.png" alt="grayscale-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/grayscale-slow-320x480_0001.png" alt="grayscale-slow-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-400x300_0001.png" alt="grayscale-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-300x400_0001.png" alt="grayscale-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/grayscale-slow-320x240_0001.png" alt="grayscale-slow-320x240 320x240" loading="lazy">
@@ -297,8 +512,56 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/grayscale-slow-264x176_0001.png" alt="grayscale-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-176x264_0001.png" alt="grayscale-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-200x200_0001.png" alt="grayscale-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-296x128_0001.png" alt="grayscale-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-128x296_0001.png" alt="grayscale-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/grayscale-slow-240x135_0001.png" alt="grayscale-slow-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-135x240_0001.png" alt="grayscale-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-250x122_0001.png" alt="grayscale-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-122x250_0001.png" alt="grayscale-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-212x104_0001.png" alt="grayscale-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-104x212_0001.png" alt="grayscale-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-160x128_0001.png" alt="grayscale-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-128x160_0001.png" alt="grayscale-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/grayscale-slow-128x128_0001.png" alt="grayscale-slow-128x128 128x128" loading="lazy">
@@ -309,12 +572,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/grayscale-slow-80x160_0001.png" alt="grayscale-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/grayscale-slow-128x64_0001.png" alt="grayscale-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/grayscale-slow-64x128_0001.png" alt="grayscale-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/grayscale-slow-128x32_0001.png" alt="grayscale-slow-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/grayscale-slow-32x128_0001.png" alt="grayscale-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -326,12 +601,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/mono-fast-480x800_0001.png" alt="mono-fast-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/mono-fast-480x320_0001.png" alt="mono-fast-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/mono-fast-320x480_0001.png" alt="mono-fast-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-400x300_0001.png" alt="mono-fast-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-300x400_0001.png" alt="mono-fast-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/mono-fast-320x240_0001.png" alt="mono-fast-320x240 320x240" loading="lazy">
@@ -346,8 +633,56 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/mono-fast-264x176_0001.png" alt="mono-fast-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-176x264_0001.png" alt="mono-fast-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-200x200_0001.png" alt="mono-fast-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-296x128_0001.png" alt="mono-fast-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-128x296_0001.png" alt="mono-fast-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/mono-fast-240x135_0001.png" alt="mono-fast-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-135x240_0001.png" alt="mono-fast-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-250x122_0001.png" alt="mono-fast-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-122x250_0001.png" alt="mono-fast-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-212x104_0001.png" alt="mono-fast-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-104x212_0001.png" alt="mono-fast-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-160x128_0001.png" alt="mono-fast-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-128x160_0001.png" alt="mono-fast-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/mono-fast-128x128_0001.png" alt="mono-fast-128x128 128x128" loading="lazy">
@@ -358,12 +693,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/mono-fast-80x160_0001.png" alt="mono-fast-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/mono-fast-128x64_0001.png" alt="mono-fast-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/mono-fast-64x128_0001.png" alt="mono-fast-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/mono-fast-128x32_0001.png" alt="mono-fast-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-fast-32x128_0001.png" alt="mono-fast-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
     </figure>
     </div>
 
@@ -375,12 +722,24 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>800x480</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/mono-slow-480x800_0001.png" alt="mono-slow-480x800 480x800" loading="lazy">
+      <figcaption>480x800</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/mono-slow-480x320_0001.png" alt="mono-slow-480x320 480x320" loading="lazy">
       <figcaption>480x320</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/mono-slow-320x480_0001.png" alt="mono-slow-320x480 320x480" loading="lazy">
       <figcaption>320x480</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-400x300_0001.png" alt="mono-slow-400x300 400x300" loading="lazy">
+      <figcaption>400x300</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-300x400_0001.png" alt="mono-slow-300x400 300x400" loading="lazy">
+      <figcaption>300x400</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/mono-slow-320x240_0001.png" alt="mono-slow-320x240 320x240" loading="lazy">
@@ -395,8 +754,56 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>240x240</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/mono-slow-264x176_0001.png" alt="mono-slow-264x176 264x176" loading="lazy">
+      <figcaption>264x176</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-176x264_0001.png" alt="mono-slow-176x264 176x264" loading="lazy">
+      <figcaption>176x264</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-200x200_0001.png" alt="mono-slow-200x200 200x200" loading="lazy">
+      <figcaption>200x200</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-296x128_0001.png" alt="mono-slow-296x128 296x128" loading="lazy">
+      <figcaption>296x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-128x296_0001.png" alt="mono-slow-128x296 128x296" loading="lazy">
+      <figcaption>128x296</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/mono-slow-240x135_0001.png" alt="mono-slow-240x135 240x135" loading="lazy">
       <figcaption>240x135</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-135x240_0001.png" alt="mono-slow-135x240 135x240" loading="lazy">
+      <figcaption>135x240</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-250x122_0001.png" alt="mono-slow-250x122 250x122" loading="lazy">
+      <figcaption>250x122</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-122x250_0001.png" alt="mono-slow-122x250 122x250" loading="lazy">
+      <figcaption>122x250</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-212x104_0001.png" alt="mono-slow-212x104 212x104" loading="lazy">
+      <figcaption>212x104</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-104x212_0001.png" alt="mono-slow-104x212 104x212" loading="lazy">
+      <figcaption>104x212</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-160x128_0001.png" alt="mono-slow-160x128 160x128" loading="lazy">
+      <figcaption>160x128</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-128x160_0001.png" alt="mono-slow-128x160 128x160" loading="lazy">
+      <figcaption>128x160</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/mono-slow-128x128_0001.png" alt="mono-slow-128x128 128x128" loading="lazy">
@@ -407,16 +814,40 @@ For a read-only view that works on all panels, see [GPIO](gpio.md).
       <figcaption>160x80</figcaption>
     </figure>
     <figure>
+      <img src="../img/gpio_control/mono-slow-80x160_0001.png" alt="mono-slow-80x160 80x160" loading="lazy">
+      <figcaption>80x160</figcaption>
+    </figure>
+    <figure>
       <img src="../img/gpio_control/mono-slow-128x64_0001.png" alt="mono-slow-128x64 128x64" loading="lazy">
       <figcaption>128x64</figcaption>
+    </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-64x128_0001.png" alt="mono-slow-64x128 64x128" loading="lazy">
+      <figcaption>64x128</figcaption>
     </figure>
     <figure>
       <img src="../img/gpio_control/mono-slow-128x32_0001.png" alt="mono-slow-128x32 128x32" loading="lazy">
       <figcaption>128x32</figcaption>
     </figure>
+    <figure>
+      <img src="../img/gpio_control/mono-slow-32x128_0001.png" alt="mono-slow-32x128 32x128" loading="lazy">
+      <figcaption>32x128</figcaption>
+    </figure>
     </div>
 
 <!-- snapshot-gallery:end -->
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
