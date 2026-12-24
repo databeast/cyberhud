@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_airlock",
 	Title:    "Airlock",
-	Summary:  "An airlock cycle: the inner door seals, the pressure drops to nothing, then the outer door slides open on the stars.",
+	Summary:  "A sci-fi airlock: hazard-striped doors, pressure readouts and the stars beyond.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

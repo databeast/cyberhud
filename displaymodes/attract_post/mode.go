@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_post",
 	Title:    "Boot POST",
-	Summary:  "A BIOS power-on self test: memory counting up, a device roll call, a beep, then the loader starting the system.",
+	Summary:  "A retro BIOS power-on screen: dense monospaced firmware text from the era of beige PCs.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

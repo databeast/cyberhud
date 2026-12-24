@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_netmap",
 	Title:    "Net Map",
-	Summary:  "A network of nodes with a route traced hop by hop and the target going critical.",
+	Summary:  "A hacker-film network topology map of glowing nodes and links.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

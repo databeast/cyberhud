@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_orbital",
 	Title:    "Orbital",
-	Summary:  "A satellite's ground track across a dotted world map, then a pass over a ground station and a lock.",
+	Summary:  "Mission-control orbital tracking: a dotted world map under a satellite's ground track.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_biohazard",
 	Title:    "Biohazard",
-	Summary:  "A containment-lab monitor: heartbeat trace, creeping gauges, an alarm, then a flatline.",
+	Summary:  "A containment-lab monitor: heartbeat trace, gauges and alarm lighting.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

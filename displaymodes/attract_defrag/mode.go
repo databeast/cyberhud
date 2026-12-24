@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_defrag",
 	Title:    "Defrag",
-	Summary:  "A disk defragmenter: fragmented blocks hop into gaps, read and write cells flashing, until the disk is packed.",
+	Summary:  "A retro disk defragmenter: a dense grid of colored blocks above a progress bar.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

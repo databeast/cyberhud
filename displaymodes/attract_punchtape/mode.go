@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_punchtape",
 	Title:    "Punch Tape",
-	Summary:  "A paper tape feeding past a lit read head while the message it encodes types out.",
+	Summary:  "Mainframe-era punched paper tape under a lit read head.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

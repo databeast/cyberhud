@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_icebreaker",
 	Title:    "ICE Breaker",
-	Summary:  "A breaker program cracking layer after layer of hostile ICE until the core falls.",
+	Summary:  "Cyberpunk netrunning: layered hostile ICE barriers and the breaker program working through them.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

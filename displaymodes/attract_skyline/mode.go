@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_skyline",
 	Title:    "Skyline",
-	Summary:  "A neon city against a synthwave horizon, with a link resolving overhead.",
+	Summary:  "A neon city skyline against a synthwave horizon.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

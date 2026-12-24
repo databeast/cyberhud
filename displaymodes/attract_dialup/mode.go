@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_dialup",
 	Title:    "Dial-Up",
-	Summary:  "A modem handshake: dial tones, the screech on a scrolling spectrogram, and a stage log that ends in CONNECTED.",
+	Summary:  "90s dial-up modem: a scrolling audio spectrogram above a terse connection log.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

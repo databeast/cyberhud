@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_biometric",
 	Title:    "Biometric",
-	Summary:  "A retinal scan that fails once with NO MATCH, then confirms the identity.",
+	Summary:  "A sci-fi retinal scanner readout: scan rings, frame brackets and clinical data.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

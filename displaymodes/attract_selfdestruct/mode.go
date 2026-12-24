@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_selfdestruct",
 	Title:    "Self-Destruct",
-	Summary:  "A self-destruct countdown: lockout, a reactor pulsing faster, the timer going red, and an abort at 00:01.",
+	Summary:  "A red-alert sci-fi self-destruct console: a pulsing reactor and a big digital timer.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

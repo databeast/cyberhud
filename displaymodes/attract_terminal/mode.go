@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_terminal",
 	Title:    "Terminal",
-	Summary:  "A green phosphor shell typing out an intrusion, line by line.",
+	Summary:  "A green phosphor terminal running a hacker's shell session.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

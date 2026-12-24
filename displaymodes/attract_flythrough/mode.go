@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_flythrough",
 	Title:    "Fly-Through",
-	Summary:  "A flight down a wireframe tunnel through firewall gates to a burst of light at the core.",
+	Summary:  "An 80s computer-graphics wireframe tunnel with glowing firewall gates.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

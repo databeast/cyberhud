@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_popups",
 	Title:    "Pop-ups",
-	Summary:  "Alarm windows piling up faster than anyone could read them, then one giant ACCESS GRANTED.",
+	Summary:  "A chaotic heap of overlapping alarm windows, in the style of a hacking-film montage.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

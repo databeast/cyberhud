@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_sonar",
 	Title:    "Sonar",
-	Summary:  "A sonar scope: a sweep arm with a fading wake lights contacts as it crosses them, then a target is locked.",
+	Summary:  "A round sonar scope: a sweep arm with a fading phosphor wake and glowing contacts.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_reels",
 	Title:    "Tape Deck",
-	Summary:  "A tape deck with turning reels, a counter and a dancing level meter.",
+	Summary:  "A hi-fi tape deck: spoked reels, a counter and a level meter.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

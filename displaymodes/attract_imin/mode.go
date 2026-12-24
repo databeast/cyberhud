@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_imin",
 	Title:    "I'm In",
-	Summary:  "A wall of editor windows all typing at once, then one line left on screen.",
+	Summary:  "A wall of editor windows full of code, all typing at once, in the style of a hacking-film montage.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

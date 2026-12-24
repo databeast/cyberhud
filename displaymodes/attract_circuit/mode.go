@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_circuit",
 	Title:    "Circuit Growth",
-	Summary:  "Copper traces grow across a circuit board, branching from seed pads, then pulses of light run out along them.",
+	Summary:  "Copper circuit-board traces and solder pads, lit by running pulses of light.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

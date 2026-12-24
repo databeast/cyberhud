@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_dronehud",
 	Title:    "Drone HUD",
-	Summary:  "A night-vision drone view with a compass ribbon, ladders and a reticle locking onto a target.",
+	Summary:  "A night-vision drone camera feed overlaid with a compass ribbon, pitch ladders and a targeting reticle.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_seismograph",
 	Title:    "Seismograph",
-	Summary:  "A seismograph paper strip: a quiet trace, a P-wave tremor, then the S-wave hits and the magnitude settles.",
+	Summary:  "A seismograph paper strip: an ink trace scrolling across chart paper.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })

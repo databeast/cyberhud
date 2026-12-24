@@ -15,7 +15,7 @@ type Policy = kit.PolicyOf[source.Policy]
 var Mode = kit.NewMode(kit.SpecOf[source.Policy]{
 	ID:       "attract_hexcrack",
 	Title:    "Hex Crack",
-	Summary:  "A wall of churning hex with a password brute-forced out of it, ending in ACCESS GRANTED.",
+	Summary:  "A dense wall of churning hex, in the style of a hacking-film password cracker.",
 	Scene:    scene.Scene,
 	Registry: registry,
 	Knobs:    source.Keys,

@@ -10,7 +10,7 @@ import (
 var Mode = kit.NewMode(kit.Spec{
 	ID:       "attract_frontpanel",
 	Title:    "Front Panel",
-	Summary:  "A mainframe operator console of counting LEDs and flipping switches that ends in HALT.",
+	Summary:  "A mainframe operator console of blinkenlights and toggle switches.",
 	Scene:    scene.Scene,
 	Registry: registry,
 })
