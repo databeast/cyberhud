@@ -28,6 +28,9 @@ Group=cyberhud
 
 # Read the kernel log (/dev/kmsg) for the power display mode's undervoltage and
 # USB fault events. Raspberry Pi OS restricts the log to CAP_SYSLOG.
+# (The servicemon display mode can also be given CAP_SYS_PTRACE, to name the
+# process holding each port. That is opt-in: the package installs it as a
+# drop-in, cyberhudd.service.d/50-cyberhud-ptrace.conf, if the admin asks.)
 AmbientCapabilities=CAP_SYSLOG
 
 # Runtime directory for the Unix socket (/run/cyberhudd/).

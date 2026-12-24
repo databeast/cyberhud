@@ -5,6 +5,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
@@ -15,6 +16,7 @@ type rowView struct {
 	Items       []string
 	Colors      []color.Color
 	Fades       []texteffect.Fade
+	Spans       [][]ansitext.Segment
 	FontIDs     []string
 	LineOffsets []layout.TTYX
 	RowHeights  []int
@@ -69,6 +71,12 @@ func rowsOf(v style.ViewData) rowView {
 				rv.Colors = make([]color.Color, n)
 			}
 			rv.Colors[i] = r.Color
+		}
+		if len(r.Spans) > 0 {
+			if rv.Spans == nil {
+				rv.Spans = make([][]ansitext.Segment, n)
+			}
+			rv.Spans[i] = r.Spans
 		}
 		if r.Fade != texteffect.Visible {
 			if rv.Fades == nil {

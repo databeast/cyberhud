@@ -52,7 +52,8 @@ func (t *rateTracker) observe(curr host.DiskState) {
 }
 
 // apply returns snap with each mount's current rates and history filled in
-// from its block device. Mounts are copied; snap is not modified.
+// from its block device, and the physical disks built from those mounts with
+// the rates of the whole disk. Mounts are copied; snap is not modified.
 func (t *rateTracker) apply(snap StorageSnapshot) StorageSnapshot {
 	out := snap
 	out.Mounts = make([]MountUsage, len(snap.Mounts))
@@ -63,6 +64,15 @@ func (t *rateTracker) apply(snap StorageSnapshot) StorageSnapshot {
 			m.WriteHistory = append([]host.BytesPerSecond(nil), t.write[m.Dev]...)
 		}
 		out.Mounts[i] = m
+	}
+	out.Disks = disksOf(out.Mounts)
+	for i := range out.Disks {
+		d := &out.Disks[i]
+		if r, ok := t.now[d.Disk]; ok {
+			d.Read, d.Write, d.RatesKnown = r.Read, r.Write, true
+			d.ReadHistory = append([]host.BytesPerSecond(nil), t.read[d.Disk]...)
+			d.WriteHistory = append([]host.BytesPerSecond(nil), t.write[d.Disk]...)
+		}
 	}
 	return out
 }

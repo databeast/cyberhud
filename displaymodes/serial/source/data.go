@@ -1,6 +1,10 @@
 package source
 
-import "time"
+import (
+	"time"
+
+	"github.com/databeast/cyberhud/display/surface/ansitext"
+)
 
 // Snapshot is a read-only view of the live serial monitor state.
 type Snapshot struct {
@@ -12,7 +16,7 @@ type Snapshot struct {
 	LastError     string
 	ErrorCategory ErrorCategory // Classified error type
 	Lines         []string
-	LineColors    [][]ColorSegment // Per-line ANSI color segments
-	Throughput    [32]int          // Bytes-per-second sliding window (oldest first)
+	LineColors    [][]ansitext.Segment // Per-line ANSI color segments
+	Throughput    [32]int              // Bytes-per-second sliding window (oldest first)
 	UpdatedAt     time.Time
 }

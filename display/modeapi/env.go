@@ -23,6 +23,10 @@ type Env struct {
 	// and removes regions. Nil for a region outside a layout.
 	Peers func() []RegionInfo
 
+	// Sequence installs s as the region's sequencer, replacing any other. Nil
+	// for a region outside a manager. See Sequencer.
+	Sequence func(s Sequencer)
+
 	// Warnings are the hardware notices (pins the panel leaves unavailable)
 	// that modes such as gpio and stemma show. The region leaves them empty;
 	// the factory the daemon or the snapshot harness wires fills them.

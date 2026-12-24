@@ -76,20 +76,50 @@ type Network struct {
 // Contributor is one named input to the overall health roll-up, carrying its
 // own severity and a short human-readable detail for the UI to call out.
 type Contributor struct {
-	Name     string // short label, e.g. "CPU", "MEM", "TEMP", "NET"
+	Name     Channel
 	Detail   string // e.g. "3.8", "92%", "81°C", "12 drop"
 	Severity Severity
 }
+
+// Channel identifies one input to the health roll-up. The value doubles as its
+// short display name in health summaries.
+type Channel string
+
+// The channels the health roll-up can check.
+const (
+	ChannelCPU  Channel = "CPU"
+	ChannelMem  Channel = "MEM"
+	ChannelNet  Channel = "NET"
+	ChannelTemp Channel = "TEMP"
+	ChannelPwr  Channel = "PWR"
+)
 
 // Health is the aggregate liveness verdict plus every contributor that is
 // dragging it below OK. Overall is the worst contributor severity. Degraded
 // lists only the warn/crit contributors, so a healthy box has an empty slice
 // and the UI shows nothing to call out.
 //
+// Checked lists every channel that was actually measured on this machine, in
+// a stable order. A checked channel that is absent from Degraded is OK; a
+// channel absent from Checked was not measured at all (for example TEMP on a
+// host with no thermal zone), so it must not be presented as healthy.
+//
 // Build one with [Report] (default thresholds) or [ReportWith].
 type Health struct {
 	Overall  Severity
 	Degraded []Contributor
+	Checked  []Channel
+}
+
+// Degrades reports the severity of channel c: its contributor severity when it
+// is in Degraded, otherwise SeverityOK.
+func (h Health) Degrades(c Channel) Severity {
+	for _, d := range h.Degraded {
+		if d.Name == c {
+			return d.Severity
+		}
+	}
+	return SeverityOK
 }
 
 // StatusWord renders the overall verdict for a headline: OK / DEGRADED / CRITICAL.
@@ -190,6 +220,19 @@ func classifyNet(n Network) Severity {
 		return SeverityWarn
 	}
 	return SeverityOK
+}
+
+// classifyPower reduces the firmware's throttle flags to a severity: critical
+// while the supply is under voltage now, warn when it dipped since boot.
+func classifyPower(t Throttle) Severity {
+	switch {
+	case t.Active(ThrottleUndervoltage):
+		return SeverityCritical
+	case t.Occurred(ThrottleUndervoltage):
+		return SeverityWarn
+	default:
+		return SeverityOK
+	}
 }
 
 // worst returns the higher of two severities.

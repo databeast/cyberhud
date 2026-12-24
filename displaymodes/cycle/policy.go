@@ -142,17 +142,29 @@ var policy = policykit.New(policykit.Spec[Policy]{
 		policykit.Field("modes", modesCodec(), func(p *Policy) *[]string { return &p.Modes },
 			"Ordered list of mode IDs to cycle through."),
 		policykit.Field("regions", regionsCodec(), func(p *Policy) *[]int { return &p.Regions },
-			"Region indices to cycle on."),
+			"Other region indices to cycle along with the region cycle runs on."),
+		policykit.Field("scene", sceneCodec(), func(p *Policy) *string { return &p.Scene },
+			"Active scene: default (the modes and interval above) or the name of a scene added with the scene sub-command."),
+		policykit.Field("scenes", scenesCodec(), func(p *Policy) *[]Scene { return &p.Scenes },
+			"User-defined cycle sets, as name:id,id@interval entries separated by ';' (the @interval is optional)."),
 	},
 	// Modes and Regions are deduplicated, and Regions capped at maxRegions.
+	// Scenes are cleaned, and an active scene that does not exist falls back
+	// to the default set.
 	Normalize: func(p Policy) Policy {
 		p.Modes = dedup(p.Modes)
 		p.Regions = dedupInts(p.Regions)
 		if len(p.Regions) > maxRegions {
 			p.Regions = p.Regions[:maxRegions]
 		}
+		p.Scenes = normalizeScenes(p.Scenes)
+		if _, ok := p.scene(p.Scene); !ok {
+			p.Scene = ""
+		}
 		return p
 	},
+	Validate:   validatePolicy,
+	ExtraUsage: " | scene add|remove|list|use ...",
 })
 
 // GetPolicy returns a copy of the current cycle mode policy.

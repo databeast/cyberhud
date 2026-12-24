@@ -107,6 +107,10 @@ type Opts struct {
 	Animate bool
 	// Dwell is how many seconds a run plays.
 	Dwell int
+	// Hold, when positive, is exactly how long a run plays, in place of
+	// Dwell and its MinDwell floor. For a caller that is not a mode's policy,
+	// such as a title card in a video.
+	Hold time.Duration
 	// Poster is how far through its run the scene is at its best still.
 	Poster  float64
 	Effects Effects
@@ -191,6 +195,9 @@ func (a *Animator) program(o Opts) program {
 	ex := exit((cycle*2 + int((seed>>8)%uint32(exitCount))) % int(exitCount))
 	en, ex = allowed(en, ex, o.Effects)
 	dwell := time.Duration(ClampDwell(o.Dwell)) * time.Second
+	if o.Hold > 0 {
+		dwell = o.Hold
+	}
 	pg := program{
 		poster:  o.Poster,
 		cycle:   cycle,

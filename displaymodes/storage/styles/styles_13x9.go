@@ -26,10 +26,28 @@ func buildColorFast13x9Bars(v source.View, ctx style.StyleContext, d def) style.
 }
 
 var ColorFast13x9FocusStyle = def{
-	id: style.ID{Cap: style.ColorFast, W: 13, H: 9, Sub: "focus"},
+	id: style.ID{Cap: style.ColorFast, W: 13, H: 9, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildColorFast13x9Focus},
 }
 
 func buildColorFast13x9Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
 	return buildFocusStyle(v, ctx, d)
+}
+
+var ColorFast13x9HardwareStyle = def{
+	id: style.ID{Cap: style.ColorFast, W: 13, H: 9, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildColorFast13x9Hardware},
+}
+
+func buildColorFast13x9Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var ColorFast13x9DevicesStyle = def{
+	id: style.ID{Cap: style.ColorFast, W: 13, H: 9, Sub: "devices"},
+	p:  Params{BuildFn: buildColorFast13x9Devices},
+}
+
+func buildColorFast13x9Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
 }

@@ -25,17 +25,21 @@ Mounts are ordered with the root filesystem first, then most-used first. On a pa
 
 Read and write rates come from `/proc/diskstats`, which needs no special privileges. They are sampled every second, independent of `refresh_ms`, and each volume keeps one minute of history while the mode is active.
 
+The kind, model, size and temperature of each physical disk come from sysfs, which needs no privileges either. A partition is traced to its whole disk, and a device-mapper or RAID volume to the first disk under it. A disk reports a temperature only when the kernel exposes a sensor for it, as it does for NVMe drives and for SATA drives with the `drivetemp` module.
+
 On non-Linux hosts the mode reports no filesystems and renders a placeholder.
 
 ## Styles
 
-Each style targets a specific panel form factor (resolution and display capability) and comes in three forms:
+Each style targets a specific panel form factor (resolution and display capability) and comes in five forms:
 
-- **`<capability>-<WxH>`** — the plain style, used when no sub-style is set. Each resolution declares which view its plain style shows: the focus view on the smallest panels (the LED matrices, 128×32, 32×128, 64×128 and 80×160) and the bars view on the others.
-- **`<capability>-<WxH>-bars`** (`substyle=bars`) — the multi-mount view: each volume's name, usage percentage and usage bar, on one line per volume where the panel is wide enough and two lines per volume where it is not.
-- **`<capability>-<WxH>-focus`** (`substyle=focus`) — a single-volume view of the mount chosen with `focus_mount`: its read and write rates, each with a graph of the last minute, then its usage percentage and bar, and its free and total space.
+- **`<capability>-<WxH>`** — the plain style, used when no sub-style is set. Each resolution declares which view its plain style shows: the focus-activity view on the smallest panels (the LED matrices, 128×32, 32×128, 64×128 and 80×160) and the bars view on the others.
+- **`<capability>-<WxH>-bars`** (`substyle=bars`) — the multi-mount view: each volume's name, usage percentage and usage bar, on one line per volume where the panel is wide enough and two lines per volume where it is not. Where the panel has room, each row starts with an icon for the kind of disk the volume is on.
+- **`<capability>-<WxH>-focus-activity`** (`substyle=focus-activity`) — a single-volume view of the mount chosen with `focus_mount`: its read and write rates, each with a graph of the last minute, then its usage percentage and bar, and its free and total space. Earlier releases called this `focus`; a stored `focus` setting still works.
+- **`<capability>-<WxH>-focus-hardware`** (`substyle=focus-hardware`) — a single-disk view of the physical disk under the `focus_mount` volume: a large icon for the kind of disk (SD card, eMMC, NVMe, USB, SSD or hard disk), its model and size, its temperature where the disk has a sensor, its read and write rates with a minute of history, and a bar of its partitions with one segment per mounted volume. Panels too small for it show the focus-activity view.
+- **`<capability>-<WxH>-devices`** (`substyle=devices`) — a tile for every physical disk: its icon, kernel name and usage, a usage bar over all its volumes, and on tiles tall enough a graph of its throughput. Panels too small for a readable tile show the bars view.
 
-Style names follow the pattern `<capability-prefix>-<width>x<height>[-<variant>]`, for example `color-fast-240x240-bars` or `mono-fast-128x64-focus`. The `substyle` option picks a variant, and each region then draws the style of that variant that best fits it. When no sub-style is set, or none of its styles fits the region, the daemon picks the best style for the region using fitness scoring: each registered style declares the resolution and capability it supports, and the highest-scoring style for the current panel wins, with registration-order tie-breaking. A bare resolution requirement means a larger panel in the same capability class still resolves sensibly.
+Style names follow the pattern `<capability-prefix>-<width>x<height>[-<variant>]`, for example `color-fast-240x240-bars` or `mono-fast-128x64-focus-activity`. The `substyle` option picks a variant, and each region then draws the style of that variant that best fits it. When no sub-style is set, or none of its styles fits the region, the daemon picks the best style for the region using fitness scoring: each registered style declares the resolution and capability it supports, and the highest-scoring style for the current panel wins, with registration-order tie-breaking. A bare resolution requirement means a larger panel in the same capability class still resolves sensibly.
 
 Each style automatically selects the best bitmap font for the available panel space.
 

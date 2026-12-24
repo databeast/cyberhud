@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"log"
@@ -24,7 +25,8 @@ type entry struct {
 	demo *demo
 }
 
-// gallery is the modes to show, in catalog order, each with its demo loaded.
+// gallery is the modes to show, grouped by category (catalog order within a
+// group; the order given, with -modes), each with its demo loaded.
 // A mode with no GIF shows its still (or, with -strict, fails the run); a
 // mode with neither is left out with a warning.
 func gallery(cfg config, screen image.Point) ([]entry, error) {
@@ -42,7 +44,7 @@ func gallery(cfg config, screen image.Point) ([]entry, error) {
 				kept = append(kept, d)
 			}
 		}
-		defs = kept
+		defs = groupByCategory(kept)
 	}
 
 	var out []entry
@@ -53,8 +55,9 @@ func gallery(cfg config, screen image.Point) ([]entry, error) {
 		d.Summary = source.Normalize(d.Summary)
 
 		dir := cfg.path(filepath.Join("displaymodes", strings.ReplaceAll(d.ID, "-", "_"), "snapshots"))
-		gifPath := snapshotFile(dir, cfg.style, ".gif")
-		pngPath := snapshotFile(dir, cfg.style, "_0001.png")
+		doc, _ := os.ReadFile(cfg.path(filepath.Join("ghpages", "docs", "display-modes", d.DocSlug()+".md")))
+		gifPath := snapshotFile(dir, cfg.style, ".gif", doc)
+		pngPath := snapshotFile(dir, cfg.style, "_0001.png", doc)
 		var dm *demo
 		var err error
 		switch {
@@ -83,17 +86,45 @@ func gallery(cfg config, screen image.Point) ([]entry, error) {
 	return out, nil
 }
 
+// groupByCategory puts each category's modes together. Categories come in the
+// order their first mode appears in defs, and modes keep their order within a
+// category.
+func groupByCategory(defs []catalog.Definition) []catalog.Definition {
+	var cats []string
+	byCat := map[string][]catalog.Definition{}
+	for _, d := range defs {
+		if _, ok := byCat[d.Category]; !ok {
+			cats = append(cats, d.Category)
+		}
+		byCat[d.Category] = append(byCat[d.Category], d)
+	}
+	out := make([]catalog.Definition, 0, len(defs))
+	for _, c := range cats {
+		out = append(out, byCat[c]...)
+	}
+	return out
+}
+
 // snapshotFile is the style's snapshot in dir: <style><suffix>, or, for a mode
 // whose styles at that size are all sub-styles (thermal's -overview, -graph
-// ...), the one <style>-<variant><suffix> there is. With none, or several to
-// choose between, it is the plain name, which does not exist.
-func snapshotFile(dir, style, suffix string) string {
+// ...), the one <style>-<variant><suffix> there is, or, with several, the one
+// whose GIF the mode's doc page (doc) shows as its preview. With none, it is
+// the plain name, which does not exist.
+func snapshotFile(dir, style, suffix string, doc []byte) string {
 	plain := filepath.Join(dir, style+suffix)
 	if exists(plain) {
 		return plain
 	}
-	if m, _ := filepath.Glob(filepath.Join(dir, style+"-*"+suffix)); len(m) == 1 {
+	m, _ := filepath.Glob(filepath.Join(dir, style+"-*"+suffix))
+	if len(m) == 1 {
 		return m[0]
+	}
+	// Several variants: the one the mode's doc page shows as its preview.
+	for _, p := range m {
+		stem := strings.TrimSuffix(filepath.Base(p), suffix)
+		if bytes.Contains(doc, []byte(stem+".gif")) {
+			return p
+		}
 	}
 	return plain
 }

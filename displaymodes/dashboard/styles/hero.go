@@ -179,7 +179,7 @@ func placeHealth(ctx style.StyleContext, h host.Health, x, top, bottom, w int, a
 		if y+lineH > bottom {
 			break
 		}
-		text := c.Name + " " + c.Detail
+		text := string(c.Name) + " " + c.Detail
 		if lbl := textlabel.Render(textlabel.Config{
 			Text:       text,
 			Bounds:     image.Rect(x, y, x+w, y+lineH),

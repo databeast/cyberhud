@@ -10,12 +10,13 @@ import (
 
 // Policy captures all runtime-configurable parameters for the storage mode.
 type Policy struct {
-	Substyle string           // "" (automatic) or one of the registry's sub-styles: "bars", "focus"
+	Substyle string           // "" (automatic) or one of the registry's sub-styles: "bars", "focus-activity", "focus-hardware", "devices"
 	Refresh  time.Duration    // sampling interval, MinRefresh..MaxRefresh
 	Unit     textfmt.ByteUnit // capacity unit style
 	ShowAll  bool             // include pseudo/overlay filesystems (tmpfs, overlay, ...)
-	// FocusMount is the mountpoint the focus view shows; empty means the
-	// first mount (see StorageSnapshot.Focus).
+	// FocusMount is the mountpoint the focus views show: focus-activity shows
+	// that filesystem, focus-hardware the disk it is on. Empty means the first
+	// mount (see StorageSnapshot.Focus).
 	FocusMount string
 }
 
@@ -82,7 +83,7 @@ var SourceKeys = []policykit.Key[Policy]{
 	policykit.Field("show_all", policykit.Bool(), func(p *Policy) *bool { return &p.ShowAll },
 		"Include pseudo/virtual filesystems (tmpfs, overlay)."),
 	policykit.Field("focus_mount", focusMountCodec(), func(p *Policy) *string { return &p.FocusMount },
-		"Mountpoint shown by the focus view (empty for the first mount)."),
+		"Mountpoint shown by the focus views, or whose disk they show (empty for the first mount)."),
 }
 
 // ValidFocusMount reports whether v is usable as focus_mount: empty, or an

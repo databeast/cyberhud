@@ -26,7 +26,7 @@ func buildGrayscaleSlow300x400Bars(v source.View, ctx style.StyleContext, d def)
 }
 
 var GrayscaleSlow300x400FocusStyle = def{
-	id: style.ID{Cap: style.GrayscaleSlow, W: 300, H: 400, Sub: "focus"},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 300, H: 400, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildGrayscaleSlow300x400Focus},
 }
 
@@ -53,10 +53,46 @@ func buildColorSlow300x400Bars(v source.View, ctx style.StyleContext, d def) sty
 }
 
 var ColorSlow300x400FocusStyle = def{
-	id: style.ID{Cap: style.ColorSlow, W: 300, H: 400, Sub: "focus"},
+	id: style.ID{Cap: style.ColorSlow, W: 300, H: 400, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildColorSlow300x400Focus},
 }
 
 func buildColorSlow300x400Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
 	return buildFocusStyle(v, ctx, d)
+}
+
+var GrayscaleSlow300x400HardwareStyle = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 300, H: 400, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildGrayscaleSlow300x400Hardware},
+}
+
+func buildGrayscaleSlow300x400Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var GrayscaleSlow300x400DevicesStyle = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 300, H: 400, Sub: "devices"},
+	p:  Params{BuildFn: buildGrayscaleSlow300x400Devices},
+}
+
+func buildGrayscaleSlow300x400Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var ColorSlow300x400HardwareStyle = def{
+	id: style.ID{Cap: style.ColorSlow, W: 300, H: 400, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildColorSlow300x400Hardware},
+}
+
+func buildColorSlow300x400Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var ColorSlow300x400DevicesStyle = def{
+	id: style.ID{Cap: style.ColorSlow, W: 300, H: 400, Sub: "devices"},
+	p:  Params{BuildFn: buildColorSlow300x400Devices},
+}
+
+func buildColorSlow300x400Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
 }

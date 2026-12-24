@@ -23,24 +23,37 @@ func SetSnapshotForTest(s Snapshot, p Policy) {
 // ResetForTest restores BuildView's live process state.
 func ResetForTest() { snapshotNow = source.SnapshotNow }
 
-const testCommand = "/usr/local/bin/build-watch --target all"
+const testCommand = "/usr/bin/python3 /home/pi/bin/backup_photos.py --dest nas"
 
-// SeedTestState installs a build log that has hit an error: stdout progress,
-// a warning on stderr, the failure, and the process's exit status.
-func SeedTestState() {
+// testRunLog is a user's photo backup script: stdout progress, one warning on
+// stderr, a summary, and the process's clean exit status.
+var testRunLog = []source.Line{
+	{Text: "scanning /home/pi/photos"},
+	{Text: "found 1284 files, 212 new"},
+	{Text: "uploading 001/212 IMG_4410.jpg"},
+	{Text: "uploading 002/212 IMG_4411.jpg"},
+	{Text: "warning: IMG_4412.jpg unreadable, skipped", Kind: source.KindErr},
+	{Text: "uploading 003/212 IMG_4413.jpg"},
+	{Text: "uploading 004/212 IMG_4414.jpg"},
+	{Text: "done: 211 uploaded, 1 skipped"},
+	{Text: "[exit 0]", Kind: source.KindStatus},
+}
+
+// RunLogLenForTest is how many lines the whole test run log has.
+func RunLogLenForTest() int { return len(testRunLog) }
+
+// SeedTestState installs the whole run log, at its end.
+func SeedTestState() { SeedRunLogForTest(len(testRunLog)) }
+
+// SeedRunLogForTest installs the first n lines of the run log, the process
+// still running until the log has ended.
+func SeedRunLogForTest(n int) {
+	n = max(0, min(n, len(testRunLog)))
 	SetSnapshotForTest(Snapshot{
-		Command: testCommand,
-		Lines: []source.Line{
-			{Text: "[1/6] compile core"},
-			{Text: "[2/6] compile display"},
-			{Text: "[3/6] compile drivers"},
-			{Text: "warning: unused variable 'x'", Kind: source.KindErr},
-			{Text: "[4/6] compile daemon"},
-			{Text: "error: undefined: Foo", Kind: source.KindErr},
-			{Text: "build failed", Kind: source.KindErr},
-			{Text: "[exit 2]", Kind: source.KindStatus},
-		},
-		Sequence: 8,
+		Command:  testCommand,
+		Lines:    testRunLog[:n],
+		Running:  n < len(testRunLog),
+		Sequence: uint64(n),
 	}, Policy{Command: testCommand})
 }
 

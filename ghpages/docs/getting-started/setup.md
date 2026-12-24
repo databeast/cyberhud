@@ -54,6 +54,9 @@ enables the `cyberhudd` service. During install it asks:
   (installs a polkit rule as `/etc/polkit-1/rules.d/50-cyberhud-power.rules`)
 - whether the menu's services page may start, stop and restart systemd units
   (installs a polkit rule as `/etc/polkit-1/rules.d/50-cyberhud-services.rules`; off unless you accept)
+- whether the [service monitor](../display-modes/servicemon.md) may name the process holding each port
+  (grants the daemon `CAP_SYS_PTRACE` through a systemd drop-in,
+  `/etc/systemd/system/cyberhudd.service.d/50-cyberhud-ptrace.conf`; off unless you accept)
 - whether the [bluetooth](../display-modes/bluetooth.md) screen may connect and disconnect paired
   devices and turn Bluetooth on (installs a system bus policy as
   `/etc/dbus-1/system.d/cyberhud-bluetooth.conf` that allows it, or one that allows only reading)

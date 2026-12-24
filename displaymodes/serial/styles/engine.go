@@ -23,6 +23,7 @@ import (
 	"github.com/databeast/cyberhud/display/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
@@ -212,7 +213,7 @@ func placeDataLines(comp *widgets.Compositor, snap source.Snapshot, ox, startY, 
 	}
 	for i, raw := range lines {
 		y := startY + i*rowHeight
-		text, segments := source.ParseLine(raw)
+		text, segments := ansitext.ParseLine(raw)
 		if !useColor || len(segments) <= 1 {
 			fg := colorSerialData
 			if useColor && len(segments) == 1 && segments[0].Color != nil {
@@ -278,7 +279,7 @@ func rawView(snap source.Snapshot, ctx style.StyleContext, bridge layout.LayoutC
 			lines = lines[len(lines)-budget:]
 		}
 		for _, raw := range lines {
-			text, segments := source.ParseLine(raw)
+			text, segments := ansitext.ParseLine(raw)
 			if rowMetrics.Usable() && cw > 0 {
 				text = rowMetrics.Clip(text, cw)
 			}

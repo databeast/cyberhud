@@ -40,7 +40,7 @@ GOBUILD    = go build -trimpath -ldflags "$(LDFLAGS)"
 
 .PHONY: all build build-pi print-version install test race check-binary actionlint mutate mutate-pkgs vet generate clean clean-fonts clean-icons \
         run run-headless run-profile list-panels profile-cpu profile-flame \
-        install-service install-web-service uninstall service-status \
+        install-service install-web-service install-process-names uninstall service-status \
         prepare-debian deb \
         collect-snapshots generate-gallery docs-preview snapshots gifs sizzle-reel \
         website-install website-build website-dev website-preview \
@@ -140,6 +140,13 @@ install-web-service:
 	systemctl daemon-reload
 	systemctl enable --now $(WEB).service
 
+# Optional: let the servicemon display mode name the process holding each port.
+# This grants the daemon CAP_SYS_PTRACE, so it is a deliberate opt-in.
+install-process-names:
+	install -Dm644 systemd/$(BINARY)-ptrace.conf $(DESTDIR)/etc/systemd/system/$(BINARY).service.d/50-cyberhud-ptrace.conf
+	systemctl daemon-reload
+	systemctl restart $(BINARY).service
+
 uninstall:
 	systemctl disable --now $(BINARY).service || true
 	systemctl disable --now $(WEB).service || true
@@ -148,6 +155,7 @@ uninstall:
 	rm -f $(DESTDIR)$(BINDIR)/$(WEB)
 	rm -f $(DESTDIR)$(SVCDIR)/$(BINARY).service
 	rm -f $(DESTDIR)$(SVCDIR)/$(WEB).service
+	rm -f $(DESTDIR)/etc/systemd/system/$(BINARY).service.d/50-cyberhud-ptrace.conf
 	rm -f $(DESTDIR)/etc/polkit-1/rules.d/50-cyberhud-power.rules
 	rm -f $(DESTDIR)/etc/polkit-1/rules.d/50-cyberhud-services.rules
 	rm -f $(DESTDIR)/etc/dbus-1/system.d/cyberhud-bluetooth.conf

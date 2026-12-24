@@ -23,6 +23,7 @@ import (
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/style/layout"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -53,18 +54,26 @@ func placeScroll(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style
 		return centeredEmptyView(ctx, bridge, false)
 	}
 
-	lines := snap.Lines
-	offsets := make([]style.TTYX, len(lines))
-	tiers := make([]tiercatalog.Tier, len(lines))
-	for i, line := range lines {
+	texts := make([]string, len(snap.Lines))
+	runs := make([][]ansitext.Segment, len(snap.Lines))
+	offsets := make([]style.TTYX, len(texts))
+	tiers := make([]tiercatalog.Tier, len(texts))
+	for i, line := range snap.Lines {
+		texts[i], runs[i] = ansitext.ParseLine(line)
 		if snap.Presentation != source.PresentTyper {
-			offsets[i] = bridge.CenterX(runeLen(line), m)
+			offsets[i] = bridge.CenterX(runeLen(texts[i]), m)
 		}
 		tiers[i] = tiercatalog.TierNormal
 	}
 
+	rows := modekit.PlacedRows(ctx, texts, nil, tiers, offsets)
+	for i := range rows {
+		if hasColor(runs[i]) {
+			rows[i].Spans = runs[i]
+		}
+	}
 	return style.ViewData{Text: style.TextBlock{
-		Rows:       modekit.PlacedRows(ctx, lines, nil, tiers, offsets),
+		Rows:       rows,
 		OffsetY:    style.TTYY(snap.OffsetY), // pager scroll offset is TTY-block space
 		PaddingPct: pagerPaddingPct,
 	}}
@@ -112,11 +121,11 @@ func placeSmooth(snap source.PagerSnapshot, ctx style.StyleContext, _ def) style
 		if y >= contentH {
 			break
 		}
-		x := (contentW - runeLen(line)*metrics.GlyphAdvance) / 2
+		x := (contentW - ansitext.Len(line)*metrics.GlyphAdvance) / 2
 		if x < 0 {
 			x = 0
 		}
-		font.DrawText(img, face, line, x, y, fg, contentW)
+		drawStyled(img, face, line, x, y, fg, contentW)
 	}
 
 	origin := bridge.CellToPixel(layout.Cell{Row: 0}, layout.NewMetrics(metrics.GlyphAdvance, metrics.GlyphWidth, rowHeight, ""))
@@ -205,7 +214,7 @@ func renderPageImage(snap source.PagerSnapshot, ctx style.StyleContext, bridge l
 		if rowHeight > metrics.GlyphHeight {
 			yOffset = (rowHeight - metrics.GlyphHeight) / 2
 		}
-		font.DrawText(img, face, snap.Lines[row], origin.X, origin.Y+yOffset, fg, origin.X+contentW)
+		drawStyled(img, face, snap.Lines[row], origin.X, origin.Y+yOffset, fg, origin.X+contentW)
 	}
 	texteffect.Apply(img, image.Point{}, snap.Fade, texteffect.FadeStyleFor(hints.Capability))
 	return img
@@ -246,6 +255,30 @@ func resolvePageFace(ctx style.StyleContext) font.Face {
 		return face
 	}
 	return font.Default()
+}
+
+// drawStyled draws a line that may carry ANSI colour codes onto img at (x, y):
+// each coloured run in its colour, everything else in fg. Drawing stops at maxX.
+func drawStyled(img *image.RGBA, face font.Face, line string, x, y int, fg color.RGBA, maxX int) {
+	text, runs := ansitext.ParseLine(line)
+	advance := face.Metrics().GlyphAdvance
+	for _, run := range runs {
+		c := fg
+		if run.Color != nil {
+			c = color.RGBAModel.Convert(run.Color).(color.RGBA)
+		}
+		font.DrawText(img, face, text[run.Start:run.Start+run.Length], x+runeLen(text[:run.Start])*advance, y, c, maxX)
+	}
+}
+
+// hasColor reports whether any run sets a colour of its own.
+func hasColor(runs []ansitext.Segment) bool {
+	for _, r := range runs {
+		if r.Color != nil {
+			return true
+		}
+	}
+	return false
 }
 
 // runeLen counts runes so centering is correct for multi-byte content.

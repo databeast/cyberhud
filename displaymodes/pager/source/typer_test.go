@@ -76,6 +76,39 @@ func TestTyperLineCompletionDoesNotRepeatPartial(t *testing.T) {
 	wantTyperFrame(t, ts, 3, "abc", "xy")
 }
 
+func TestTyperKeepsColorCodesWholeAndCarriesThemAcrossWraps(t *testing.T) {
+	b := feedkit.NewLineBuffer(5)
+	ts := NewTyperState()
+	b.Ingest([]byte("\x1b[31mabcd\x1b[0mef\ngh\n"))
+	// Codes cost no time and add no columns: four characters fill the row of 3
+	// and wrap, and the wrapped row reopens in red.
+	advanceTyper(ts, b, 4*time.Second, 1, 3, 3)
+	wantTyperFrame(t, ts, 3, "\x1b[31mabc", "\x1b[31md\x1b[0m")
+	advanceTyper(ts, b, 10*time.Second, 1, 3, 3)
+	wantTyperFrame(t, ts, 3, "\x1b[31md\x1b[0mef", "gh", "")
+}
+
+func TestTyperWaitsForHalfReceivedColorCode(t *testing.T) {
+	b := feedkit.NewLineBuffer(5)
+	ts := NewTyperState()
+	b.Ingest([]byte("a\x1b[3"))
+	advanceTyper(ts, b, 5*time.Second, 1, 3, 10)
+	wantTyperFrame(t, ts, 3, "a")
+	b.Ingest([]byte("1mb"))
+	advanceTyper(ts, b, 5*time.Second, 1, 3, 10)
+	wantTyperFrame(t, ts, 3, "a\x1b[31mb")
+}
+
+func TestTruncateColsKeepsColorCodesAndCountsShownCharacters(t *testing.T) {
+	const line = "\x1b[32mab\x1b[0mcdef"
+	if got, want := truncateCols(line, 3), "\x1b[32mab\x1b[0mc"; got != want {
+		t.Errorf("truncateCols = %q, want %q", got, want)
+	}
+	if got := truncateCols(line, 10); got != line {
+		t.Errorf("truncateCols = %q, want unchanged", got)
+	}
+}
+
 func TestTyperHandlesLongLineAndUTF8AtBufferBoundary(t *testing.T) {
 	b := feedkit.NewLineBuffer(3)
 	ts := NewTyperState()

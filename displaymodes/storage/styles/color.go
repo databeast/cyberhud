@@ -6,6 +6,7 @@ import (
 	"github.com/databeast/cyberhud/displaymodes/storage/source"
 	"github.com/databeast/cyberhud/display/style"
 	sharedcolor "github.com/databeast/cyberhud/display/style/color"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 var (
@@ -26,6 +27,30 @@ func usageColor(p source.Pressure, isColor bool) color.RGBA {
 		return usagePlain
 	}
 	return sharedcolor.Lerp(usageAmber, usageRed, p.Level)
+}
+
+// Disk temperature scale, in degrees Celsius: the thermometer bar runs from
+// tempFloorC to tempCeilC, and the readout turns amber at tempWarnC, ramping
+// to red at tempCeilC.
+const (
+	tempFloorC = 20
+	tempWarnC  = 60
+	tempCeilC  = 80
+)
+
+// tempColor is the color a disk's temperature is drawn in: plain below
+// tempWarnC, then amber ramping to red. Like usageColor it carries meaning in
+// hue only on color panels.
+func tempColor(t host.Celsius, isColor bool) color.RGBA {
+	if !isColor || t < tempWarnC {
+		return usagePlain
+	}
+	return sharedcolor.Lerp(usageAmber, usageRed, min(1, float64(t-tempWarnC)/float64(tempCeilC-tempWarnC)))
+}
+
+// tempFill is where t falls on the thermometer, in [0,1].
+func tempFill(t host.Celsius) float64 {
+	return max(0, min(1, float64(t-tempFloorC)/float64(tempCeilC-tempFloorC)))
 }
 
 // isColorPanel reports whether the panel can render color, from the style

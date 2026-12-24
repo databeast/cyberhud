@@ -28,6 +28,8 @@ The pager mode manages a background reader goroutine that tails the configured s
     Unread input can be discarded if it exceeds the buffer capacity.
 - **Slow displays** (MonoSlow, GrayscaleSlow, ColorSlow): Page transitions display one screenful of new lines at a time, advancing with a fade-out/fade-in animation. The current page stays visible when there are no unread lines. Reading cadence is derived from visible row count and `line_time_ms`, with `max_wait_s` as an upper bound before partial pages are shown. If unread lines exceed the buffer capacity, the oldest are discarded.
 
+ANSI foreground colour codes in the source text are drawn in their colours on every style: the 16 named colours (`30`-`37`, `90`-`97`), the 256-colour palette (`38;5;n`) and 24-bit colour (`38;2;r;g;b`). Other codes (bold, underline, background) are dropped, and a colour ends at the end of its line. The codes take no room, so they do not count toward the line width.
+
 When the source is empty or unset, the mode displays a neutral status message indicating no data source is configured.
 
 ## Options

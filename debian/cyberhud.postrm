@@ -11,6 +11,8 @@ if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
     rm -f /etc/polkit-1/rules.d/50-cyberhud-power.rules
     rm -f /etc/polkit-1/rules.d/50-cyberhud-services.rules
     rm -f /etc/dbus-1/system.d/cyberhud-bluetooth.conf
+    rm -f /etc/systemd/system/cyberhudd.service.d/50-cyberhud-ptrace.conf
+    rmdir /etc/systemd/system/cyberhudd.service.d 2>/dev/null || true
 fi
 
 # debhelper snippets: systemd daemon-reload and purge of unit enable state,

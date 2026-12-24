@@ -19,11 +19,44 @@ func TestPagerSubstylePins(t *testing.T) {
 	snapshot.AssertSubstylePins(t, "pager", pagerRegistry)
 }
 
-// sampleLines generates representative text content for snapshot rendering.
+// Technical lorem ipsum: fragments combined by sampleLines into
+// log-like prose, so snapshots show plausible, varied-length content with no
+// line-number prefix the mode could be mistaken for adding.
+var (
+	loremSubjects = []string{
+		"scheduler", "block layer", "netfilter", "dma engine", "i2c bus",
+		"page cache", "watchdog", "tty driver", "clock tree", "gpio chip",
+		"firmware loader", "irq handler", "spi controller", "thermal zone",
+	}
+	loremEvents = []string{
+		"registered", "deferred probe", "timed out waiting for", "reset",
+		"remapped", "negotiated link with", "flushed pending writes to",
+		"reclaimed idle pages from", "rejected malformed request from",
+		"entered low power state after", "recovered from stall on",
+	}
+	loremObjects = []string{
+		"ring buffer", "mmio region", "upstream bridge", "device tree node",
+		"descriptor queue", "bounce buffer", "interrupt vector",
+		"voltage regulator", "shared mutex", "peer endpoint", "boot partition",
+	}
+	loremTails = []string{
+		"(retry 3 of 5)", "after 120 ms", "[ok]", "at offset 0x7f40",
+		"with errno -110", "on cpu 2", "(deferred)", "in 4.2 ms",
+		"using 64 byte alignment", "- continuing",
+	}
+)
+
+// sampleLines generates count lines of deterministic technical lorem ipsum
+// for snapshot rendering. Each fragment list is indexed with a different
+// stride, so adjacent lines differ in length and wording.
 func sampleLines(count int) []byte {
 	var data []byte
 	for i := 0; i < count; i++ {
-		line := fmt.Sprintf("Line %02d: The quick brown fox jumps over the lazy dog", i+1)
+		line := fmt.Sprintf("%s %s %s %s",
+			loremSubjects[i%len(loremSubjects)],
+			loremEvents[(i*3+1)%len(loremEvents)],
+			loremObjects[(i*5+2)%len(loremObjects)],
+			loremTails[(i*7+3)%len(loremTails)])
 		data = append(data, []byte(line+"\n")...)
 	}
 	return data

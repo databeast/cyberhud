@@ -21,9 +21,16 @@ func testImage() stdimage.Image {
 
 // stillPolicies are the fit and border each still shows, by still name.
 var stillPolicies = map[string]Policy{
-	"mono-fast-128x64-truncate":         {Fit: FitTruncate, Substyle: StyleDefault},
-	"color-fast-240x240-scale-bordered": {Fit: FitScale, Substyle: StyleBordered},
-	"color-fast-320x240-stretch":        {Fit: FitStretch, Substyle: StyleDefault},
+	"mono-fast-128x64-truncate":         withFit(FitTruncate, StyleDefault),
+	"color-fast-240x240-scale-bordered": withFit(FitScale, StyleBordered),
+	"color-fast-320x240-stretch":        withFit(FitStretch, StyleDefault),
+}
+
+// withFit is the default policy showing images as fit and substyle say.
+func withFit(fit Fit, substyle string) Policy {
+	p := DefaultPolicy()
+	p.Fit, p.Substyle = fit, substyle
+	return p
 }
 
 // TestSnapshotsPNG renders the test gradient in each fit on its panel.
@@ -75,7 +82,8 @@ func storyImages() []stdimage.Image {
 func TestSnapshotsGIF(t *testing.T) {
 	const framesPerImage = 45 // an image every 1.5 s at 33 ms frames
 	imgs := storyImages()
-	pol := Policy{Fit: FitScale, Substyle: StyleBordered}
+	pol := withFit(FitScale, StyleBordered)
+	pol.Transition = "cut"
 	t.Cleanup(Clear)
 	snapshot.RenderGIFSet(t, "image", snapshot.OutputDir(t, snapshot.DefaultDir),
 		[]snapshot.GIFStyle{{Name: "color-fast-240x240", Width: 240, Height: 240}},

@@ -9,6 +9,9 @@ CONFIG_FILE="/etc/cyberhudd.json"
 WEB_DEFAULTS="/etc/default/cyberhudweb"
 WEB_UNIT="cyberhudweb.service"
 DAEMON="/usr/bin/cyberhudd"
+PTRACE_DROPIN_SRC="/usr/share/cyberhud/systemd/cyberhudd-ptrace.conf"
+PTRACE_DROPIN_DIR="/etc/systemd/system/cyberhudd.service.d"
+PTRACE_DROPIN="$PTRACE_DROPIN_DIR/50-cyberhud-ptrace.conf"
 POWER_RULE_SRC="/usr/share/cyberhud/polkit/50-cyberhud-power.rules"
 POWER_RULE="/etc/polkit-1/rules.d/50-cyberhud-power.rules"
 SERVICES_RULE_SRC="/usr/share/cyberhud/polkit/50-cyberhud-services.rules"
@@ -221,6 +224,23 @@ apply_service_control() {
     fi
 }
 
+# Install or remove the systemd drop-in that grants the daemon CAP_SYS_PTRACE,
+# which the service monitor needs to name the process holding a port, to match
+# the debconf answer. The debhelper snippet below restarts the daemon, which is
+# what applies the change to a running one.
+apply_process_names() {
+    db_get cyberhud/process-names || true
+    if [ "$RET" = "true" ]; then
+        install -D -m 0644 "$PTRACE_DROPIN_SRC" "$PTRACE_DROPIN"
+    else
+        rm -f "$PTRACE_DROPIN"
+        rmdir "$PTRACE_DROPIN_DIR" 2>/dev/null || true
+    fi
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+}
+
 # Install the system bus policy that lets the service account control BlueZ,
 # or the one that lets it only read, to match the debconf answer. BlueZ's own
 # policy lets every account call it, so a "no" needs the read-only file to be
@@ -254,6 +274,7 @@ case "$1" in
         write_web_defaults
         apply_power_actions
         apply_service_control
+        apply_process_names
         apply_bluetooth_control
         ;;
 esac

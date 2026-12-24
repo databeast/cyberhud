@@ -45,7 +45,7 @@ func WithBanner(ctx style.StyleContext, vd style.ViewData, text string) style.Vi
 	specs := make([]style.RowSpec, 0, len(old.Rows)+1)
 	specs = append(specs, style.RowSpec{Text: text, Font: ctx.DefaultMetrics()})
 	for _, r := range old.Rows {
-		specs = append(specs, style.RowSpec{Text: r.Text, Font: r.Font, Color: r.Color, Fade: r.Fade})
+		specs = append(specs, style.RowSpec{Text: r.Text, Font: r.Font, Color: r.Color, Fade: r.Fade, Spans: r.Spans})
 	}
 	vd.Text = ctx.LayoutRows(old.PaddingPct, specs)
 	if len(old.Rows) == 0 {

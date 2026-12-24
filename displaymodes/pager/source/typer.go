@@ -5,6 +5,8 @@ import (
 	"sync/atomic"
 	"time"
 	"unicode/utf8"
+
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 )
 
 // TyperState tracks a character cursor independently of the pager's scroll and page strategies.
@@ -13,6 +15,7 @@ type TyperState struct {
 	bytePos  int
 	credit   int64
 	rows     []string
+	state    string // colour codes in force on the line being typed
 	revision atomic.Uint64
 }
 
@@ -26,6 +29,7 @@ func (ts *TyperState) Advance(delta time.Duration, speed int, lines []string, li
 		return
 	}
 	if ts.nextLine < firstLine {
+		ts.state = ""
 		if ts.bytePos > 0 {
 			ts.newRow(rows)
 		}
@@ -57,6 +61,8 @@ func (ts *TyperState) Advance(delta time.Duration, speed int, lines []string, li
 				break
 			}
 			if lineBreaks[int(offset)] {
+				// Colour ends with the line it was set on.
+				ts.state = ""
 				ts.newRow(rows)
 			}
 			ts.nextLine++
@@ -64,9 +70,25 @@ func (ts *TyperState) Advance(delta time.Duration, speed int, lines []string, li
 			continue
 		}
 		remaining := line[ts.bytePos:]
-		if !complete && !utf8.FullRuneInString(remaining) {
+		if !complete && (!utf8.FullRuneInString(remaining) || ansitext.IsPartialSGR(remaining)) {
 			ts.credit = 0
 			break
+		}
+		// A colour code shows nothing, so it is taken whole and costs no time.
+		if n := ansitext.SGRAt(remaining); n > 0 {
+			if len(ts.rows) == 0 {
+				ts.rows = append(ts.rows, "")
+			}
+			seq := remaining[:n]
+			ts.rows[len(ts.rows)-1] += seq
+			if ansitext.IsReset(seq) {
+				ts.state = ""
+			} else {
+				ts.state += seq
+			}
+			ts.bytePos += n
+			ts.revision.Add(1)
+			continue
 		}
 		if ts.credit < int64(time.Second) {
 			break
@@ -75,7 +97,7 @@ func (ts *TyperState) Advance(delta time.Duration, speed int, lines []string, li
 		if len(ts.rows) == 0 {
 			ts.rows = append(ts.rows, "")
 		}
-		if utf8.RuneCountInString(ts.rows[len(ts.rows)-1]) >= columns {
+		if ansitext.Len(ts.rows[len(ts.rows)-1]) >= columns {
 			ts.newRow(rows)
 		}
 		ts.rows[len(ts.rows)-1] += string(r)
@@ -89,7 +111,8 @@ func (ts *TyperState) newRow(limit int) {
 	if len(ts.rows) == 0 {
 		ts.rows = append(ts.rows, "")
 	}
-	ts.rows = append(ts.rows, "")
+	// A row that wraps from a coloured run starts in that colour.
+	ts.rows = append(ts.rows, ts.state)
 	if len(ts.rows) > limit {
 		ts.rows = append([]string(nil), ts.rows[len(ts.rows)-limit:]...)
 	}

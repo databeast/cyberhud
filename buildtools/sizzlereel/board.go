@@ -46,6 +46,43 @@ func loadBoard(path string) (board, error) {
 	return board{img: img, screen: screen}, nil
 }
 
+// loadBoardGeometry is a board with no picture: just the SVG's size and its
+// screen rectangle, read without rasterising.
+func loadBoardGeometry(path string) (board, error) {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return board{}, err
+	}
+	screen, err := findScreen(src)
+	if err != nil {
+		return board{}, fmt.Errorf("%s: %w", path, err)
+	}
+	dec := xml.NewDecoder(bytes.NewReader(src))
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return board{}, fmt.Errorf("%s: no svg element: %w", path, err)
+		}
+		el, ok := tok.(xml.StartElement)
+		if !ok || el.Name.Local != "svg" {
+			continue
+		}
+		var w, h int
+		for _, a := range el.Attr {
+			switch a.Name.Local {
+			case "width":
+				w, _ = strconv.Atoi(a.Value)
+			case "height":
+				h, _ = strconv.Atoi(a.Value)
+			}
+		}
+		if w <= 0 || h <= 0 {
+			return board{}, fmt.Errorf("%s: svg width and height are not whole pixels", path)
+		}
+		return board{img: image.NewRGBA(image.Rect(0, 0, w, h)), screen: screen}, nil
+	}
+}
+
 // findScreen returns the rectangle of the SVG's rect with id="screen".
 func findScreen(src []byte) (image.Rectangle, error) {
 	dec := xml.NewDecoder(bytes.NewReader(src))

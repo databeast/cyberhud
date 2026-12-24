@@ -10,7 +10,7 @@ import "github.com/databeast/cyberhud/display/style"
 
 var ColorStyle240x240 = styleDef{
 	id: style.ID{Cap: style.ColorFast, W: 240, H: 240},
-	p:  Params{BuildFn: buildColorStyle240x240},
+	p:  Params{BuildFn: buildSummary},
 }
 
 var GrayscaleFast240x240 = styleDef{

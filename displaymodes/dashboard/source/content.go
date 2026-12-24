@@ -22,6 +22,15 @@ type DashboardContent struct {
 	// system's CPU detail, but a single "is this box okay" roll-up with the
 	// culprit named when it is not.
 	Health host.Health
+
+	// LEDs is the indicator row: one per health channel measured on this
+	// machine, in display order.
+	LEDs []LED
+
+	// UI is the note a style appends to the address row saying where the web
+	// control UI is, e.g. "(UI: 8080)" or "(UI: local)"; empty when there is
+	// no address to attach it to.
+	UI string
 }
 
 // View is what a dashboard style places: the content and the accent the
@@ -36,10 +45,13 @@ type View struct {
 // runtime/host package, the build version from internal/version, and the wifi
 // SSID is dashboard-specific.
 func BuildDashboardContent() DashboardContent {
-	ip := host.PrimaryIP()
+	rawIP := host.PrimaryIP()
+	ip := rawIP
 	if ip == "" {
 		ip = "(no network)"
 	}
+	webPort, webLAN := host.WebAddr()
+	health := host.Report()
 
 	return DashboardContent{
 		Hostname:  host.Hostname(),
@@ -47,6 +59,8 @@ func BuildDashboardContent() DashboardContent {
 		IPAddress: ip,
 		WifiSSID:  GetWifiSSID(),
 		Version:   version.String(),
-		Health:    host.Report(),
+		Health:    health,
+		LEDs:      LEDsFor(health),
+		UI:        UILabel(rawIP != "", webPort, webLAN),
 	}
 }

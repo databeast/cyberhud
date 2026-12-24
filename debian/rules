@@ -32,6 +32,7 @@ override_dh_auto_install:
 override_dh_install:
 	dh_install cyberhudd cyberhudctl cyberhudweb usr/bin/
 	dh_install systemd/cyberhudd.service systemd/cyberhudweb.service lib/systemd/system/
+	dh_install systemd/cyberhudd-ptrace.conf usr/share/cyberhud/systemd/
 	dh_install polkit/50-cyberhud-power.rules polkit/50-cyberhud-services.rules usr/share/cyberhud/polkit/
 	dh_install dbus/cyberhud-bluetooth-control.conf dbus/cyberhud-bluetooth-readonly.conf usr/share/cyberhud/dbus/
 

@@ -1,4 +1,5 @@
-package styles
+// Package iconset draws glyphs of the icon font as sprites.
+package iconset
 
 import (
 	"image"
@@ -10,29 +11,29 @@ import (
 	"github.com/databeast/cyberhud/display/widgets"
 )
 
-// iconSet draws glyphs of the icon font. The font is 24 pixels square and its
+// Set draws glyphs of the icon font. The font is 24 pixels square and its
 // glyphs ink only part of that cell, so every size and position here is of the
 // glyph's ink, cropped out of its cell: a glyph then centres on what is
 // visible.
 //
 // A glyph is scaled by a whole factor with nearest-neighbour, which keeps it
 // crisp; a smooth magnification would smear it.
-type iconSet struct {
+type Set struct {
 	face font.Face
 	ink  map[rune]image.Rectangle
 }
 
-// newIconSet is the icon font as pinned for the context. Its report notes the
-// pin, as for any style that draws the icon font.
-func newIconSet(ctx style.StyleContext) *iconSet {
-	return &iconSet{
-		face: fontpin.Pin(ctx, font.MaterialIcons24ID, "power status icons").Face,
+// New is the icon font as pinned for the context. reason is the pin's reason
+// in the style report, as for any style that draws the icon font.
+func New(ctx style.StyleContext, reason string) *Set {
+	return &Set{
+		face: fontpin.Pin(ctx, font.MaterialIcons24ID, reason).Face,
 		ink:  map[rune]image.Rectangle{},
 	}
 }
 
-// ok reports whether the icon font is available.
-func (s *iconSet) ok() bool {
+// OK reports whether the icon font is available.
+func (s *Set) OK() bool {
 	if s == nil || s.face == nil {
 		return false
 	}
@@ -40,9 +41,9 @@ func (s *iconSet) ok() bool {
 	return m.GlyphWidth > 0 && m.GlyphHeight > 0
 }
 
-// bounds is the ink of glyph r within its cell: empty for a glyph with no ink.
-func (s *iconSet) bounds(r rune) image.Rectangle {
-	if !s.ok() || r == 0 {
+// Bounds is the ink of glyph r within its cell: empty for a glyph with no ink.
+func (s *Set) Bounds(r rune) image.Rectangle {
+	if !s.OK() || r == 0 {
 		return image.Rectangle{}
 	}
 	if b, ok := s.ink[r]; ok {
@@ -67,16 +68,16 @@ func (s *iconSet) bounds(r rune) image.Rectangle {
 	return b
 }
 
-// size is the width and height of glyph r's ink scaled by a whole factor.
-func (s *iconSet) size(r rune, scale int) image.Point {
-	b := s.bounds(r)
+// Size is the width and height of glyph r's ink scaled by a whole factor.
+func (s *Set) Size(r rune, scale int) image.Point {
+	b := s.Bounds(r)
 	return image.Pt(b.Dx()*scale, b.Dy()*scale)
 }
 
-// sprite is glyph r's ink in color col, scaled by a whole factor, with no
+// Sprite is glyph r's ink in color col, scaled by a whole factor, with no
 // position yet (the caller places it). Nil for a glyph with no ink.
-func (s *iconSet) sprite(r rune, scale int, col color.RGBA, label string) *widgets.Sprite {
-	b := s.bounds(r)
+func (s *Set) Sprite(r rune, scale int, col color.RGBA, label string) *widgets.Sprite {
+	b := s.Bounds(r)
 	if b.Empty() || scale < 1 {
 		return nil
 	}

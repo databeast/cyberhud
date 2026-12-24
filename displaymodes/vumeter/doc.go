@@ -27,7 +27,7 @@
 // Promise (verbatim from the catalog registration in instance.go):
 //
 //	Title:   "VU Meter"
-//	Summary: "Live output level meter: segmented LEDs, bar or needle."
+//	Summary: "PulseAudio levels meter"
 //
 // Class: informational and decorative. A user picks this to see the sound,
 // and to enjoy it.

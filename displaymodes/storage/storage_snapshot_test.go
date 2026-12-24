@@ -20,16 +20,28 @@ func TestStorageSubstylePins(t *testing.T) {
 // spanning the full green→amber→red usage range so colored bars are exercised.
 func testStorageSnapshot() storage.StorageSnapshot {
 	gib := uint64(1024 * 1024 * 1024)
+	sd := host.DiskInfo{Name: "mmcblk0", Disk: host.DeviceID{Major: 179}, Kind: host.DiskSD, Model: "SD64G", SizeBytes: 64 * gib}
+	nvme := host.DiskInfo{Name: "nvme0n1", Disk: host.DeviceID{Major: 259}, Kind: host.DiskNVMe,
+		Model: "Samsung 980 1TB", SizeBytes: 1000 * gib, Temp: 41.5, HasTemp: true}
+	mounts := []storage.MountUsage{
+		{Mountpoint: "/", Device: "/dev/mmcblk0p2", Fstype: "ext4", Disk: sd,
+			TotalBytes: 58 * gib, UsedBytes: 54 * gib, FreeBytes: 4 * gib,
+			Read: 1258291, Write: 16777216, RatesKnown: true,
+			ReadHistory: testRateHistory(1_000_000, 0), WriteHistory: testRateHistory(6_000_000, 2)},
+		{Mountpoint: "/boot", Device: "/dev/mmcblk0p1", Fstype: "vfat", Disk: sd,
+			TotalBytes: 256 * gib / 1024, UsedBytes: 160 * gib / 1024, FreeBytes: 96 * gib / 1024},
+		{Mountpoint: "/mnt/data", Device: "/dev/nvme0n1p1", Fstype: "ext4", Disk: nvme,
+			TotalBytes: 931 * gib, UsedBytes: 210 * gib, FreeBytes: 721 * gib},
+	}
 	return storage.StorageSnapshot{
-		Mounts: []storage.MountUsage{
-			{Mountpoint: "/", Device: "/dev/mmcblk0p2", Fstype: "ext4",
-				TotalBytes: 58 * gib, UsedBytes: 54 * gib, FreeBytes: 4 * gib,
-				Read: 1258291, Write: 16777216, RatesKnown: true,
-				ReadHistory: testRateHistory(1_000_000, 0), WriteHistory: testRateHistory(6_000_000, 2)},
-			{Mountpoint: "/boot", Device: "/dev/mmcblk0p1", Fstype: "vfat",
-				TotalBytes: 256 * gib / 1024, UsedBytes: 160 * gib / 1024, FreeBytes: 96 * gib / 1024},
-			{Mountpoint: "/mnt/data", Device: "/dev/sda1", Fstype: "ext4",
-				TotalBytes: 931 * gib, UsedBytes: 210 * gib, FreeBytes: 721 * gib},
+		Mounts: mounts,
+		Disks: []storage.DiskUsage{
+			{DiskInfo: sd, Read: 1258291, Write: 16777216, RatesKnown: true,
+				ReadHistory: testRateHistory(1_000_000, 0), WriteHistory: testRateHistory(6_000_000, 2),
+				Mounts: mounts[:2]},
+			{DiskInfo: nvme, Read: 52428800, Write: 3145728, RatesKnown: true,
+				ReadHistory: testRateHistory(40_000_000, 4), WriteHistory: testRateHistory(2_000_000, 7),
+				Mounts: mounts[2:]},
 		},
 		Timestamp: time.Date(2024, 1, 15, 14, 30, 5, 0, time.UTC),
 	}

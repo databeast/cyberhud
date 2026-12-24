@@ -370,6 +370,15 @@ func jsonValueToString(v any) string {
 			return strconv.FormatInt(int64(n), 10)
 		}
 		return strconv.FormatFloat(n, 'g', -1, 64)
+	case []any:
+		// A list option (modes, regions) is written and read as comma-separated
+		// values; Go's own formatting would give "[a b]", which the daemon
+		// rejects when the editor submits it.
+		parts := make([]string, len(n))
+		for i, v := range n {
+			parts[i] = jsonValueToString(v)
+		}
+		return strings.Join(parts, ",")
 	default:
 		return fmt.Sprintf("%v", n)
 	}

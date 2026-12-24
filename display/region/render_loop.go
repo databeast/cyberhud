@@ -558,7 +558,11 @@ func (rl *RenderLoop) safeRender(r *Region) {
 	}
 	r.present()
 	if r.Instance() != nil {
-		rl.handOff(r, r.Clock().Now())
+		now := r.Clock().Now()
+		rl.handOff(r, now)
+		if s := r.sequencer; s != nil {
+			s.Tick(now)
+		}
 	}
 }
 

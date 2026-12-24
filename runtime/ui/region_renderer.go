@@ -607,11 +607,40 @@ func drawHighlightBar(surf *surface.Surface, rect image.Rectangle, bar, label co
 // and in a static block. A 1-bit panel dissolves the fade through an
 // ordered-dither mask; every other panel blends smoothly.
 func (rr *RegionRenderer) drawRowText(surf *surface.Surface, x, y int, text string, fg color.Color, v rowView, row int, capability panelcap.Capability) {
+	draw := surf.DrawText
 	if v.Fades != nil && row < len(v.Fades) && v.Fades[row].Clamp() != texteffect.Visible {
-		surf.DrawTextFaded(x, y, text, fg, v.Fades[row], texteffect.FadeStyleFor(capability))
+		fade, fadeStyle := v.Fades[row], texteffect.FadeStyleFor(capability)
+		draw = func(x, y int, text string, fg color.Color) { surf.DrawTextFaded(x, y, text, fg, fade, fadeStyle) }
+	}
+	if v.Spans == nil || row >= len(v.Spans) || len(v.Spans[row]) == 0 {
+		draw(x, y, text, fg)
 		return
 	}
-	surf.DrawText(x, y, text, fg)
+
+	// A row with colour runs of its own: each run is drawn where its first
+	// character falls, at the font's fixed advance. Text no run covers, and a
+	// run with no colour, draw in the row's.
+	advance := surf.FontMetrics().GlyphAdvance
+	drawRun := func(from, to int, c color.Color) {
+		if from >= to {
+			return
+		}
+		if c == nil {
+			c = fg
+		}
+		draw(x+utf8.RuneCountInString(text[:from])*advance, y, text[from:to], c)
+	}
+	pos := 0
+	for _, seg := range v.Spans[row] {
+		start, end := max(seg.Start, pos), min(seg.Start+seg.Length, len(text))
+		if start >= end {
+			continue
+		}
+		drawRun(pos, start, nil)
+		drawRun(start, end, seg.Color)
+		pos = end
+	}
+	drawRun(pos, len(text), nil)
 }
 
 // renderStaticItems draws a centered, non-scrolling block of rows.

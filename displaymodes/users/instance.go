@@ -24,7 +24,7 @@ func init() {
 		ID:       modeID,
 		Title:    "Users",
 		Category: "System",
-		Summary:  "Who is logged in, with where from, idle time and session length, in a form for small panels.",
+		Summary:  "Who is logged in, with where from, idle time and session length.",
 		Order:    36,
 		Options:  policy.Options(),
 	})

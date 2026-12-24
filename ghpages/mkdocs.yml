@@ -133,6 +133,7 @@ nav:
               - Gauges: display-modes/gauges.md
               - Load: display-modes/load.md
               - Power: display-modes/power.md
+              - Service Monitor: display-modes/servicemon.md
               - Storage: display-modes/storage.md
               - System: display-modes/system.md
               - Thermal: display-modes/thermal.md

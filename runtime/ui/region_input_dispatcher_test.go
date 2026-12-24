@@ -92,6 +92,12 @@ func press(id input.ID) input.Gesture { return input.Gesture{Input: id, Kind: in
 
 // regionShowing is a region of its own RegionManager, switched to inst.
 func regionShowing(name string, inst modeapi.ModeInstance) *region.Region {
+	return regionShowingWith(name, inst, nil)
+}
+
+// regionShowingWith is regionShowing where construct, when not nil, runs with
+// the Env of the instance's construction, as a mode's factory would.
+func regionShowingWith(name string, inst modeapi.ModeInstance, construct func(modeapi.Env)) *region.Region {
 	vd, err := region.NewVirtualDisplay(image.Rect(0, 0, 128, 128))
 	if err != nil {
 		panic(err)
@@ -104,7 +110,12 @@ func regionShowing(name string, inst modeapi.ModeInstance) *region.Region {
 	if err := rm.Allocate(region.RegionSpec{Name: name, Bounds: vd.Bounds(), DefaultMode: inst.ID()}); err != nil {
 		panic(err)
 	}
-	rm.SetModeFactory(func(modeapi.ModeID, modeapi.Env) (modeapi.ModeInstance, bool) { return inst, true })
+	rm.SetModeFactory(func(_ modeapi.ModeID, env modeapi.Env) (modeapi.ModeInstance, bool) {
+		if construct != nil {
+			construct(env)
+		}
+		return inst, true
+	})
 	// No render loop runs, so the switch applies now.
 	if _, err := rm.Switch(name, modeapi.ModeID(inst.ID()), modeapi.CauseBootstrap); err != nil {
 		panic(err)

@@ -8,11 +8,13 @@ import (
 
 	"github.com/databeast/cyberhud/display/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/style/iconset"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/display/widgets/progressbar"
 	"github.com/databeast/cyberhud/displaymodes/storage/source"
+	"github.com/databeast/cyberhud/runtime/host"
 )
 
 // Bars overview geometry.
@@ -57,6 +59,7 @@ type barsPlan struct {
 	m      layout.Metrics
 	nameW  int // widest mount name, in characters
 	result layout.RowsResult
+	icon   *iconPlan // the device icon column; nil when the rows carry none
 }
 
 // rowsPerMount is how many text rows each mount takes in this form.
@@ -98,18 +101,19 @@ func buildBarsStyle(v source.View, ctx style.StyleContext, _ def) style.ViewData
 		return modekit.Message(ctx, "no storage data")
 	}
 	bridge := ctx.Layout(barsPaddingPct)
-	pl, ok := solveBars(ctx, bridge, v.Mounts)
+	pl, ok := solveBars(ctx, bridge, v.Mounts, iconset.New(ctx, "storage device icons"))
 	if !ok {
 		return placeBarOnly(ctx, bridge, v.Mounts[0])
 	}
 	return placeBars(ctx, bridge, pl)
 }
 
-// solveBars finds the richest overview that fits: every mount at the largest
-// font down to barsFloorTier, then fewer mounts, then smaller fonts. For each
-// mount count it takes whichever form fits the larger font, preferring the
-// inline form on a tie.
-func solveBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountView) (barsPlan, bool) {
+// solveBars finds the richest overview that fits: every mount with a device
+// icon each at the largest font down to barsFloorTier, else every mount
+// without icons, then fewer mounts, then smaller fonts. For each mount count
+// it takes whichever form fits the larger font, preferring the inline form
+// on a tie.
+func solveBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountView, icons *iconset.Set) (barsPlan, bool) {
 	tiers := modekit.TiersDown(ctx, barsMaxTier)
 	floor := len(tiers)
 	for i, t := range tiers {
@@ -118,25 +122,42 @@ func solveBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []
 			break
 		}
 	}
+	// Device icons come first: a view with every mount and an icon on each is
+	// worth more than the same view in a slightly larger font. They are never
+	// bought with a smaller font than barsFloorTier or with fewer mounts.
+	if pl, ok := solveBarsWith(ctx, bridge, mounts, tiers[:floor], icons); ok {
+		return pl, true
+	}
 	for _, pass := range [][]tiercatalog.Tier{tiers[:floor], tiers[floor:]} {
 		for n := len(mounts); n >= 1; n-- {
-			inline, okI := fitBars(ctx, bridge, mounts[:n], formInline, pass)
-			stacked, okS := fitBars(ctx, bridge, mounts[:n], formStacked, pass)
-			switch {
-			case okI && (!okS || inline.rank <= stacked.rank):
-				return inline, true
-			case okS:
-				return stacked, true
+			if pl, ok := solveBarsWith(ctx, bridge, mounts[:n], pass, nil); ok {
+				return pl, true
 			}
 		}
 	}
 	return barsPlan{}, false
 }
 
+// solveBarsWith is the best plan for exactly these mounts within tiers: of the
+// two forms, whichever fits the larger font, inline on a tie. icons is the
+// icon font to draw a device icon on every row with, or nil for none.
+func solveBarsWith(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountView, tiers []tiercatalog.Tier, icons *iconset.Set) (barsPlan, bool) {
+	inline, okI := fitBars(ctx, bridge, mounts, formInline, tiers, icons)
+	stacked, okS := fitBars(ctx, bridge, mounts, formStacked, tiers, icons)
+	switch {
+	case okI && (!okS || inline.rank <= stacked.rank):
+		return inline, true
+	case okS:
+		return stacked, true
+	}
+	return barsPlan{}, false
+}
+
 // fitBars returns the first tier, largest first, at which these mounts fit in
-// the given form: the widest row plus a minimum bar fits the width, and every
-// row fits the height.
-func fitBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountView, form barsForm, tiers []tiercatalog.Tier) (barsPlan, bool) {
+// the given form: the widest row plus a minimum bar, and the icon column when
+// icons is not nil, fits the width, and every row fits the height. With
+// icons, a tier whose rows are too short for the icons is skipped.
+func fitBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []source.MountView, form barsForm, tiers []tiercatalog.Tier, icons *iconset.Set) (barsPlan, bool) {
 	pl := barsPlan{mounts: mounts, form: form, nameW: widestName(mounts)}
 	nRows := len(mounts) * pl.rowsPerMount()
 	for rank, tier := range tiers {
@@ -144,7 +165,16 @@ func fitBars(ctx style.StyleContext, bridge layout.LayoutCalculator, mounts []so
 		if !m.Usable() {
 			continue
 		}
-		if m.TextWidth(strings.Repeat("M", pl.blockChars())) > bridge.AvailableContentWidth() {
+		pl.icon = nil
+		iconCol := 0
+		if icons != nil {
+			ip, ok := fitIcons(icons, mountKinds(mounts), m.RowHeight(), iconGap(m), rowIconScale)
+			if !ok {
+				continue
+			}
+			pl.icon, iconCol = &ip, ip.col
+		}
+		if iconCol+m.TextWidth(strings.Repeat("M", pl.blockChars())) > bridge.AvailableContentWidth() {
 			continue
 		}
 		inputs := make([]layout.RowInput, nRows)
@@ -171,7 +201,11 @@ func placeBars(ctx style.StyleContext, bridge layout.LayoutCalculator, pl barsPl
 
 	wOx, _ := bridge.ContentOrigin()
 	ox := int(wOx) // world pixels
-	barX0 := ox + pl.m.TextWidth(strings.Repeat("M", pl.barTextChars())) + barGutterChars*pl.m.Advance()
+	iconCol := 0
+	if pl.icon != nil {
+		iconCol = pl.icon.col
+	}
+	barX0 := ox + iconCol + pl.m.TextWidth(strings.Repeat("M", pl.barTextChars())) + barGutterChars*pl.m.Advance()
 	barX1 := ox + bridge.AvailableContentWidth()
 	barH := ctx.Entry(pl.tier).GlyphHeight
 	if barH <= 0 || barH > pl.m.RowHeight() {
@@ -180,11 +214,17 @@ func placeBars(ctx style.StyleContext, bridge layout.LayoutCalculator, pl barsPl
 
 	vd := style.ViewData{Text: solvedBlock(pl.result, barsPaddingPct)}
 	addRow := func(text string, col color.Color) {
-		vd.Text.Rows = append(vd.Text.Rows, style.Row{Text: text, Font: pl.m, Height: rowHeightAt(pl.result, len(vd.Text.Rows), pl.m), Color: col})
+		vd.Text.Rows = append(vd.Text.Rows, style.Row{Text: text, Font: pl.m, X: layout.TTYX(iconCol), Height: rowHeightAt(pl.result, len(vd.Text.Rows), pl.m), Color: col})
 	}
 	for i, m := range pl.mounts {
 		fill := m.Percent()
 		col := usageColor(m.Pressure, isColor)
+		if pl.icon != nil {
+			// The icon sits on the row that carries the name.
+			if sp := pl.icon.sprite(m.Disk.Kind, bands[len(vd.Text.Rows)], ox, col, fmt.Sprintf("storage-icon-%d", i)); sp != nil {
+				vd.Sprites = append(vd.Sprites, *sp)
+			}
+		}
 		if pl.form == formStacked {
 			addRow(mountName(m), col)
 			addRow(fmt.Sprintf("%*s", pctChars, pctText(fill)), col)
@@ -267,6 +307,15 @@ func usageBar(bounds image.Rectangle, fill float64, fg color.RGBA, isColor bool)
 
 // pctText formats a usage fraction as a whole percentage ("93%").
 func pctText(fill float64) string { return fmt.Sprintf("%d%%", int(fill*100+0.5)) }
+
+// mountKinds is the hardware kind of each mount's disk.
+func mountKinds(mounts []source.MountView) []host.DiskKind {
+	kinds := make([]host.DiskKind, len(mounts))
+	for i, m := range mounts {
+		kinds[i] = m.Disk.Kind
+	}
+	return kinds
+}
 
 // widestName returns the longest mount name among mounts, in characters.
 func widestName(mounts []source.MountView) int {

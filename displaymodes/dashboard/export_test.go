@@ -51,15 +51,24 @@ func ResetTestDashboardContent() {
 // health row and its severity colorization; an all-OK fixture would never
 // render anything but green and would hide a broken warn/crit path.
 func MockDashboardContent() source.DashboardContent {
-	return source.DashboardContent{
+	return WithHealth(source.DashboardContent{
 		Hostname:  "cyberdeck-01",
 		Uptime:    "5d 12h",
 		IPAddress: "192.168.1.42",
 		WifiSSID:  "CyberNet-5G",
 		Version:   "v1.0.0",
-		Health: host.Health{
-			Overall:  host.SeverityWarn,
-			Degraded: []host.Contributor{{Name: "TEMP", Detail: "78°C", Severity: host.SeverityWarn}},
-		},
-	}
+		UI:        source.UILabel(true, 8080, true),
+	}, host.Health{
+		Overall:  host.SeverityWarn,
+		Degraded: []host.Contributor{{Name: host.ChannelTemp, Detail: "78°C", Severity: host.SeverityWarn}},
+	})
+}
+
+// WithHealth returns c carrying health h, as measured on a machine that checks
+// every channel, with the LED row derived from it.
+func WithHealth(c source.DashboardContent, h host.Health) source.DashboardContent {
+	h.Checked = []host.Channel{host.ChannelPwr, host.ChannelCPU, host.ChannelMem, host.ChannelNet, host.ChannelTemp}
+	c.Health = h
+	c.LEDs = source.LEDsFor(h)
+	return c
 }

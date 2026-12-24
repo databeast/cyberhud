@@ -6,6 +6,7 @@ import (
 
 	"github.com/databeast/cyberhud/display/modekit"
 	"github.com/databeast/cyberhud/display/style"
+	stylelayout "github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
 	"github.com/databeast/cyberhud/display/widgets"
 	"github.com/databeast/cyberhud/displaymodes/dashboard/source"
@@ -36,7 +37,7 @@ func healthSummary(h host.Health) string {
 	s := h.Overall.String()
 	var names []string
 	for _, c := range h.Degraded {
-		names = append(names, c.Name)
+		names = append(names, string(c.Name))
 	}
 	if len(names) > 0 {
 		s += " " + strings.Join(names, "/")
@@ -314,33 +315,7 @@ func buildColorStyle160x80(data source.View, ctx style.StyleContext, d styleDef)
 }
 
 func buildColorStyle135x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
-	layout := ctx.Layout(0)
-
-	items, colors, tiers := colorListRows(data, data.Accent)
-
-	// Truncate to visible rows.
-	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
-	if maxRows > 0 && len(items) > maxRows {
-		items = items[:maxRows]
-		colors = colors[:maxRows]
-		tiers = tiers[:maxRows]
-	}
-
-	// Truncate each row's text to fit available width.
-	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
-	if maxChars > 0 {
-		for i, item := range items {
-			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
-		}
-	}
-
-	// Horizontal centering.
-	offsets := make([]style.TTYX, len(items))
-	for i, item := range items {
-		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
-	}
-
-	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets)}}
+	return buildColorList(data, ctx)
 }
 
 func buildGrayscaleFast240x135(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
@@ -363,87 +338,40 @@ func buildGrayscaleFast240x135(data source.View, ctx style.StyleContext, d style
 	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, nil, nil)}}
 }
 
-func buildColorStyle240x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
-	layout := ctx.Layout(0)
-
-	items, colors, tiers := colorListRows(data, data.Accent)
-
-	// Truncate to visible rows.
-	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
-	if maxRows > 0 && len(items) > maxRows {
-		items = items[:maxRows]
-		colors = colors[:maxRows]
-		tiers = tiers[:maxRows]
-	}
-
-	// Use FitRows for vertical centering and potential further row reduction.
-	rowHeights := make([]int, len(items))
-	for i := range items {
-		rowHeights[i] = ctx.Metrics(tiercatalog.TierNormal).RowHeight()
-	}
-	_, offsetYRaw, visibleCount := layout.FitRows(rowHeights)
-	offsetY := style.TTYY(offsetYRaw)
-	if visibleCount < len(items) {
-		items = items[:visibleCount]
-		colors = colors[:visibleCount]
-		tiers = tiers[:visibleCount]
-	}
-
-	// Truncate each row's text to fit available width.
-	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
-	if maxChars > 0 {
-		for i, item := range items {
-			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
-		}
-	}
-
-	// Horizontal centering.
-	offsets := make([]style.TTYX, len(items))
-	for i, item := range items {
-		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
-	}
-
-	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets), OffsetY: offsetY}}
+func buildColorStyle320x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+	return buildColorList(data, ctx)
 }
 
-func buildColorStyle320x240(data source.View, ctx style.StyleContext, d styleDef) style.ViewData {
+// buildColorList lays out colorListRows. Rows sit at different tiers (large
+// for the headline rows, small for the dimmed ones), so each row is fitted,
+// clipped and centred against the metrics of its OWN tier. Measuring every row
+// with TierNormal while drawing it at another tier shifts the text sideways.
+func buildColorList(data source.View, ctx style.StyleContext) style.ViewData {
 	layout := ctx.Layout(0)
 
 	items, colors, tiers := colorListRows(data, data.Accent)
 
-	// Truncate to visible rows.
-	maxRows := layout.MaxVisibleRows(ctx.Metrics(tiercatalog.TierNormal))
-	if maxRows > 0 && len(items) > maxRows {
-		items = items[:maxRows]
-		colors = colors[:maxRows]
-		tiers = tiers[:maxRows]
+	rowMetrics := make([]stylelayout.Metrics, len(items))
+	rowHeights := make([]int, len(items))
+	for i, t := range tiers {
+		rowMetrics[i] = ctx.Metrics(t)
+		rowHeights[i] = rowMetrics[i].RowHeight()
 	}
 
-	// Use FitRows for vertical centering and potential further row reduction.
-	rowHeights := make([]int, len(items))
-	for i := range items {
-		rowHeights[i] = ctx.Metrics(tiercatalog.TierNormal).RowHeight()
-	}
+	// FitRows drops rows from the bottom until the block fits and centres it.
 	_, offsetYRaw, visibleCount := layout.FitRows(rowHeights)
 	offsetY := style.TTYY(offsetYRaw)
 	if visibleCount < len(items) {
 		items = items[:visibleCount]
 		colors = colors[:visibleCount]
 		tiers = tiers[:visibleCount]
+		rowMetrics = rowMetrics[:visibleCount]
 	}
 
-	// Truncate each row's text to fit available width.
-	maxChars := layout.MaxChars(ctx.Metrics(tiercatalog.TierNormal))
-	if maxChars > 0 {
-		for i, item := range items {
-			items[i] = ctx.Metrics(tiercatalog.TierNormal).Clip(item, layout.AvailableContentWidth())
-		}
-	}
-
-	// Horizontal centering.
 	offsets := make([]style.TTYX, len(items))
-	for i, item := range items {
-		offsets[i] = layout.CenterX(len([]rune(item)), ctx.Metrics(tiercatalog.TierNormal))
+	for i := range items {
+		items[i] = rowMetrics[i].Clip(items[i], layout.AvailableContentWidth())
+		offsets[i] = layout.CenterX(len([]rune(items[i])), rowMetrics[i])
 	}
 
 	return style.ViewData{Text: style.TextBlock{Rows: modekit.PlacedRows(ctx, items, colors, tiers, offsets), OffsetY: offsetY}}

@@ -26,6 +26,9 @@ type MountUsage struct {
 	Label string
 	// Dev is the block device holding the filesystem, the key to its rates.
 	Dev host.DeviceID
+	// Disk is the whole disk the filesystem lives on. Its Name is empty when
+	// the hardware could not be traced (network and virtual filesystems).
+	Disk host.DiskInfo
 	// Read and Write are the filesystem's block-device throughput over the last
 	// RateIntervalMS. RatesKnown is false until two counter readings exist,
 	// and for a filesystem with no block device of its own.
@@ -55,11 +58,51 @@ func (m MountUsage) Percent() float64 {
 	return p
 }
 
+// DiskUsage is one physical disk: what it is, how busy it is and the
+// filesystems on it.
+type DiskUsage struct {
+	host.DiskInfo
+	// Read and Write are the whole disk's throughput over the last
+	// RateIntervalMS, all its partitions together. RatesKnown is false until
+	// two counter readings exist.
+	Read       host.BytesPerSecond
+	Write      host.BytesPerSecond
+	RatesKnown bool
+	// ReadHistory and WriteHistory are the recent rate samples, oldest first
+	// (see MountUsage).
+	ReadHistory  []host.BytesPerSecond
+	WriteHistory []host.BytesPerSecond
+	// Mounts are the filesystems on the disk, in snapshot order.
+	Mounts []MountUsage
+}
+
 // StorageSnapshot captures the usage of all monitored filesystems at a point in time.
 // Mounts are ordered with the root filesystem first, then most-used first.
+// Disks are the physical disks under them, ordered by their first mount.
 type StorageSnapshot struct {
 	Mounts    []MountUsage
+	Disks     []DiskUsage
 	Timestamp time.Time
+}
+
+// disksOf groups mounts by the whole disk they live on, in order of each
+// disk's first mount. Mounts whose disk is unknown belong to none.
+func disksOf(mounts []MountUsage) []DiskUsage {
+	var disks []DiskUsage
+	index := map[host.DeviceID]int{}
+	for _, m := range mounts {
+		if m.Disk.Name == "" {
+			continue
+		}
+		i, ok := index[m.Disk.Disk]
+		if !ok {
+			i = len(disks)
+			index[m.Disk.Disk] = i
+			disks = append(disks, DiskUsage{DiskInfo: m.Disk})
+		}
+		disks[i].Mounts = append(disks[i].Mounts, m)
+	}
+	return disks
 }
 
 // Usage thresholds, as fractions of capacity. Below WarnFill a filesystem is
@@ -93,27 +136,63 @@ type MountView struct {
 	Pressure Pressure
 }
 
+// DiskView is one physical disk as a style shows it: its hardware and
+// activity, the filesystems on it, and the pressure of the fullest of them.
+type DiskView struct {
+	DiskUsage
+	Filesystems []MountView
+	Pressure    Pressure
+}
+
 // View is what a storage style places. Mounts are ranked by the mode, root
 // first, then most used first, so a style that cannot show them all keeps
-// the leading ones. Focus is the mount the focus view shows; HasFocus is
-// false only with no mounts.
+// the leading ones. Focus is the mount the focus views show; HasFocus is
+// false only with no mounts. Disks are the physical disks under the mounts,
+// and FocusDisk is the disk holding the focus mount; HasFocusDisk is false
+// when that mount's hardware is unknown.
 type View struct {
-	Mounts   []MountView
-	Focus    MountView
-	HasFocus bool
-	Unit     textfmt.ByteUnit
+	Mounts       []MountView
+	Focus        MountView
+	HasFocus     bool
+	Disks        []DiskView
+	FocusDisk    DiskView
+	HasFocusDisk bool
+	Unit         textfmt.ByteUnit
 }
 
 // ViewOf is the view of s under policy p.
 func ViewOf(s StorageSnapshot, p Policy) View {
-	v := View{Unit: p.Unit, Mounts: make([]MountView, len(s.Mounts))}
+	v := View{Unit: p.Unit, Mounts: make([]MountView, len(s.Mounts)), Disks: make([]DiskView, len(s.Disks))}
 	for i, m := range s.Mounts {
 		v.Mounts[i] = MountView{MountUsage: m, Pressure: PressureOf(m.Percent())}
 	}
+	for i, d := range s.Disks {
+		v.Disks[i] = diskViewOf(d)
+	}
 	if f, ok := s.Focus(p.FocusMount); ok {
 		v.Focus, v.HasFocus = MountView{MountUsage: f, Pressure: PressureOf(f.Percent())}, true
+		for _, d := range v.Disks {
+			if d.Name != "" && d.Name == f.Disk.Name {
+				v.FocusDisk, v.HasFocusDisk = d, true
+				break
+			}
+		}
 	}
 	return v
+}
+
+// diskViewOf is the view of one disk: its filesystems with their pressure,
+// and the highest of those pressures.
+func diskViewOf(d DiskUsage) DiskView {
+	dv := DiskView{DiskUsage: d, Filesystems: make([]MountView, len(d.Mounts))}
+	for i, m := range d.Mounts {
+		mv := MountView{MountUsage: m, Pressure: PressureOf(m.Percent())}
+		dv.Filesystems[i] = mv
+		if mv.Pressure.Warn && (!dv.Pressure.Warn || mv.Pressure.Level > dv.Pressure.Level) {
+			dv.Pressure = mv.Pressure
+		}
+	}
+	return dv
 }
 
 // Focus returns the mount the user selected for the focus view (the

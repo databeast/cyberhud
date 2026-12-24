@@ -57,7 +57,7 @@
 // Promise (verbatim from catalog registration in instance.go):
 //
 //	Title:   "Users"
-//	Summary: "Who is logged in, with where from, idle time and session length, in a form for small panels."
+//	Summary: "Who is logged in, with where from, idle time and session length."
 //
 // Class: informational. The list is the information and must be readable.
 //

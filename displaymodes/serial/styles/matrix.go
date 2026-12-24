@@ -7,6 +7,7 @@ import (
 
 	"github.com/databeast/cyberhud/displaymodes/serial/source"
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 	font "github.com/databeast/cyberhud/display/surface/fonts"
 	"github.com/databeast/cyberhud/display/widgets"
 	"golang.org/x/image/draw"
@@ -100,7 +101,7 @@ func buildMatrix(snap source.Snapshot, opt source.Settings, ctx style.StyleConte
 
 func lastMatrixCharacter(lines []string) (rune, bool) {
 	for i := len(lines) - 1; i >= 0; i-- {
-		text, _ := source.ParseLine(lines[i])
+		text := ansitext.Strip(lines[i])
 		runes := []rune(text)
 		for j := len(runes) - 1; j >= 0; j-- {
 			ch := runes[j]

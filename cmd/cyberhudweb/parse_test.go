@@ -180,6 +180,11 @@ func TestParsePolicy(t *testing.T) {
 			line: `OK mode=clock {}`,
 			want: map[string]string{},
 		},
+		{
+			name: "lists render comma-separated, as the daemon reads them",
+			line: `OK mode=cycle {"modes":["clock","thermal"],"regions":[1,2],"scenes":"night:clock@20s"}`,
+			want: map[string]string{"modes": "clock,thermal", "regions": "1,2", "scenes": "night:clock@20s"},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

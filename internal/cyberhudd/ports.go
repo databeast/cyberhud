@@ -36,10 +36,16 @@ func (c modeControl) Modes(index int) ([]modeapi.ModeID, bool) {
 }
 
 func (c modeControl) Current(index int) modeapi.ModeID {
-	return modeapi.ModeID(c.rm.CurrentMode(index))
+	return modeapi.ModeID(c.rm.TargetMode(index))
 }
 
-func (c modeControl) Next(index int) (modeapi.ModeID, error) { return c.rm.Next(index) }
+func (c modeControl) Set(index int, mode modeapi.ModeID) error {
+	return c.rm.Request(index, mode, modeapi.CauseMode)
+}
+
+func (c modeControl) Sequencer(index int) modeapi.Sequencer { return c.rm.Sequencer(index) }
+
+func (c modeControl) Follow(index int, s modeapi.Sequencer) { c.rm.SetSequencer(index, s) }
 
 // stemmaReader adapts the stemma mode's shared scanner to runtime.StemmaReader.
 type stemmaReader struct{}

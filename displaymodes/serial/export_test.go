@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/databeast/cyberhud/display/style"
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 	"github.com/databeast/cyberhud/displaymodes/serial/source"
 )
 
@@ -18,9 +19,9 @@ func SetSnapshotForTest(s Snapshot, p Policy) {
 	snap.AutoSelect = policy.Get().AutoSelect
 	snap.LineColors = nil
 	if len(snap.Lines) > 0 {
-		snap.LineColors = make([][]source.ColorSegment, len(snap.Lines))
+		snap.LineColors = make([][]ansitext.Segment, len(snap.Lines))
 		for i, line := range snap.Lines {
-			_, snap.LineColors[i] = source.ParseLine(line)
+			_, snap.LineColors[i] = ansitext.ParseLine(line)
 		}
 	}
 	snap.Throughput = [32]int{}

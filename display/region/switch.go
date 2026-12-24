@@ -88,7 +88,17 @@ func (rm *RegionManager) apply(r *Region, req switchReq) error {
 		cause := req.cause
 		hook = func(modeapi.ModeInstance) { h(r, modeapi.ModeID(mode), cause) }
 	}
+	// Any switch but the sequencer's own takes the region from it. The new
+	// instance may install a sequencer while it activates, so the old one is
+	// cleared before and put back if the switch fails.
+	prevSeq := r.sequencer
+	if req.cause != modeapi.CauseMode {
+		r.sequencer = nil
+	}
 	if err := r.setMode(mode, hook); err != nil {
+		if r.sequencer == nil {
+			r.sequencer = prevSeq
+		}
 		return err
 	}
 	r.cause = req.cause

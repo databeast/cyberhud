@@ -413,6 +413,59 @@ func (rm *RegionManager) Prev(index int) (modeapi.ModeID, error) {
 	return modeapi.ModeID(m), err
 }
 
+// Request switches the region at index to mode for cause without waiting, as
+// Next does: while a RenderLoop runs it queues the switch and returns, so code
+// on the render goroutine (a sequencer) may call it. A failure to apply a
+// queued switch is logged by the loop.
+func (rm *RegionManager) Request(index int, mode modeapi.ModeID, cause modeapi.SwitchCause) error {
+	r, ok := rm.Region(index)
+	if !ok {
+		return fmt.Errorf("region %d is not configured", index)
+	}
+	target := normalizeMode(string(mode))
+	if err := rm.validate(r, target, false); err != nil {
+		return err
+	}
+	req := switchReq{mode: target, cause: cause}
+	rm.controlMu.Lock()
+	defer rm.controlMu.Unlock()
+	if !rm.loopOwned {
+		return rm.apply(r, req)
+	}
+	rm.queueLocked(r, &req)
+	return nil
+}
+
+// Sequencer returns the sequencer of the region at index, or nil for none or
+// no such region. Render goroutine only.
+func (rm *RegionManager) Sequencer(index int) modeapi.Sequencer {
+	r, ok := rm.Region(index)
+	if !ok {
+		return nil
+	}
+	return r.sequencer
+}
+
+// SetSequencer installs s as the sequencer of the region at index, replacing
+// any other; a switch other than the sequencer's own removes it again.
+// Render goroutine only.
+func (rm *RegionManager) SetSequencer(index int, s modeapi.Sequencer) {
+	if r, ok := rm.Region(index); ok {
+		r.sequencer = s
+	}
+}
+
+// TargetMode returns the mode the region at index is showing, or the one it is
+// heading to when a change is pending, so a caller stepping the region twice
+// in a row steps from the first request's mode.
+func (rm *RegionManager) TargetMode(index int) string {
+	r, ok := rm.Region(index)
+	if !ok {
+		return ""
+	}
+	return r.targetMode()
+}
+
 func (rm *RegionManager) step(index int, pick func(*Region) (string, error)) (string, error) {
 	r, ok := rm.Region(index)
 	if !ok {

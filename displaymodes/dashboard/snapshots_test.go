@@ -78,7 +78,5 @@ var healthStory = []host.Health{
 
 // storyContent is reading i of the health story.
 func storyContent(i int) source.DashboardContent {
-	c := MockDashboardContent()
-	c.Health = healthStory[i]
-	return c
+	return WithHealth(MockDashboardContent(), healthStory[i])
 }

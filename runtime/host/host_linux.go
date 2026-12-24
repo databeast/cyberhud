@@ -194,21 +194,31 @@ func ReportWith(t Thresholds) Health {
 	netw := Net()
 
 	type c struct {
-		name   string
+		name   Channel
 		detail string
 		sev    Severity
 	}
 	cands := []c{
-		{"CPU", fmt.Sprintf("%.1f", load1), classifyLoad(load1, cores, t)},
-		{"MEM", fmt.Sprintf("%d%%", int(mem.UsedFraction()*100)), classifyMem(mem, t)},
-		{"NET", netDetail(netw), classifyNet(netw)},
+		{ChannelCPU, fmt.Sprintf("%.1f", load1), classifyLoad(load1, cores, t)},
+		{ChannelMem, fmt.Sprintf("%d%%", int(mem.UsedFraction()*100)), classifyMem(mem, t)},
+		{ChannelNet, netDetail(netw), classifyNet(netw)},
 	}
 	if therm.Present {
-		cands = append(cands, c{"TEMP", fmt.Sprintf("%.0f°C", therm.TempC), classifyTemp(therm, t)})
+		cands = append(cands, c{ChannelTemp, fmt.Sprintf("%.0f°C", therm.TempC), classifyTemp(therm, t)})
+	}
+	if thr, ok := ReadThrottle(); ok {
+		detail := "ok"
+		if thr.Active(ThrottleUndervoltage) {
+			detail = "undervolt"
+		} else if thr.Occurred(ThrottleUndervoltage) {
+			detail = "undervolt past"
+		}
+		cands = append(cands, c{ChannelPwr, detail, classifyPower(thr)})
 	}
 
 	h := Health{Overall: SeverityOK}
 	for _, cc := range cands {
+		h.Checked = append(h.Checked, cc.name)
 		h.Overall = worst(h.Overall, cc.sev)
 		if cc.sev > SeverityOK {
 			h.Degraded = append(h.Degraded, Contributor{Name: cc.name, Detail: cc.detail, Severity: cc.sev})

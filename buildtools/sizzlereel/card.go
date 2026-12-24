@@ -9,10 +9,13 @@ import (
 	"time"
 
 	kit "github.com/databeast/cyberhud/display/attractkit"
+	"github.com/databeast/cyberhud/display/catalog"
+	slogans "github.com/databeast/cyberhud/displaymodes/attract_slogans/source"
 	"github.com/databeast/cyberhud/display/style"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/textlayout"
-	"github.com/databeast/cyberhud/display/widgets/backdrop"
+	"github.com/databeast/cyberhud/displaymodes/attract_geometric/scene"
+	"github.com/databeast/cyberhud/displaymodes/attract_geometric/source"
 	"github.com/databeast/cyberhud/hardware/panelcap"
 )
 
@@ -22,18 +25,18 @@ import (
 // breathing and the odd signal glitch, then leaves through its own exit. The
 // title decrypts out of scrambled glyphs and the summary types itself out.
 
-// cardPalette is the attract_slogans "sunset" scheme: gold text over a hot
-// pink horizon, fringed red and violet.
+// cardPalette is the geometric scene's green on black, with white text and
+// lime and deep green colour fringes.
 var cardPalette = kit.Palette{
-	BG:     kit.RGB(0x0B0612),
-	Dim:    kit.RGB(0x3A1E4A),
-	Mid:    kit.RGB(0xF2E6F7),
-	Hi:     kit.RGB(0xFFD27A),
-	Accent: kit.RGB(0xFF2D95),
+	BG:     kit.Black,
+	Dim:    kit.RGB(0x14401F),
+	Mid:    kit.RGB(0xE6F7EA),
+	Hi:     kit.White,
+	Accent: kit.RGB(0x33CC66),
 	Warn:   kit.RGB(0xFF3F3F),
-	Glow:   kit.RGBA(0xFF2E88, 0xB0),
-	GhostL: kit.RGB(0xFF2A3A),
-	GhostR: kit.RGB(0x8C3CFF),
+	Glow:   kit.RGBA(0x33CC66, 0x60),
+	GhostL: kit.RGB(0xB8FF3A),
+	GhostR: kit.RGB(0x1FA84F),
 }
 
 // Card timing, in seconds into the card's run (its entrance included).
@@ -44,16 +47,28 @@ const (
 	bodyTypePerRune = 0.012
 )
 
-// Card layout, as fractions of the card's height.
-const (
-	horizonAt = 0.8
-	sunSize   = 0.2
-)
-
 // cardText is what one card says: a small kicker line, the title, and the
 // summary beneath it.
 type cardText struct {
 	kicker, title, body string
+	// footer, when set, is a last line beneath the summary, in the accent
+	// color.
+	footer string
+}
+
+// substyleList is the "styles: a, b" footer for a mode that offers
+// sub-styles through its substyle option, or "" for a mode that has none.
+func substyleList(def catalog.Definition) string {
+	for _, o := range def.Options {
+		if o.Key == "substyle" && len(o.Allowed) > 0 {
+			names := make([]string, len(o.Allowed))
+			for i, n := range o.Allowed {
+				names[i] = slogans.Normalize(n)
+			}
+			return "styles: " + strings.Join(names, ", ")
+		}
+	}
+	return ""
 }
 
 // cardEpoch is the instant the first card's show starts. Each card starts an
@@ -74,7 +89,25 @@ func modeCard(size image.Point, e entry, i, n, dwell int) segment {
 		kicker: fmt.Sprintf("%02d / %02d   %s", i+1, n, strings.ToUpper(e.def.Category)),
 		title:  e.def.Title,
 		body:   e.def.Summary,
+		footer: substyleList(e.def),
 	}, dwell, i+1)
+}
+
+// categoryCardSeq offsets category cards' show seeds clear of the mode cards'.
+const categoryCardSeq = 1000
+
+// categoryCard introduces the run of modes in one category: i is the
+// category's place among n categories, modes how many modes it holds.
+func categoryCard(size image.Point, category string, i, n, modes, dwell int) segment {
+	body := fmt.Sprintf("%d display modes.", modes)
+	if modes == 1 {
+		body = "1 display mode."
+	}
+	return card(size, cardText{
+		kicker: fmt.Sprintf("CATEGORY %02d / %02d", i+1, n),
+		title:  category,
+		body:   body,
+	}, dwell, categoryCardSeq+i)
 }
 
 // card is one title card's frames: its show resolved frame by frame from the
@@ -93,7 +126,7 @@ func card(size image.Point, ct cardText, dwell, seq int) segment {
 		// size and blurs it.
 		FringeUnit: 1,
 	}
-	opts := kit.Opts{Animate: true, Dwell: dwell, Poster: 0.5}
+	opts := kit.Opts{Animate: true, Hold: time.Duration(dwell) * time.Second, Poster: 0.5}
 
 	type moment struct {
 		f   kit.Frame
@@ -136,34 +169,43 @@ func flatten(size image.Point, vd style.ViewData) *image.RGBA {
 	return img
 }
 
-// drawCard paints a card: the horizon on the back layer, and the kicker, title,
-// rule and summary on the glowing layer, as one block centered in the sky
-// above the sun.
+// geometricSpeed is how much faster than the mode the clusters run behind a
+// card.
+const geometricSpeed = 2.0
+
+// geometric is the attract_geometric scene behind every card, at its default
+// knobs but with no pseudocode fragments, which would drift under the text.
+var geometric = func() kit.Scene {
+	p := source.DefaultPolicy()
+	p.FragmentRate = 0
+	return scene.With(p)
+}()
+
+// drawCard paints a card: the geometric clusters, then the kicker, title, rule
+// and summary over them on the glowing layer, as one block centered on the
+// card.
 func drawCard(c *kit.Canvas, ct cardText) {
-	hz := backdrop.Horizon(backdrop.HorizonConfig{
-		Bounds:    c.Back.Rect,
-		Horizon:   horizonAt,
-		Grid:      kit.RGBA(0xFF2D95, 0x80),
-		SunTop:    kit.RGBA(0xFFD860, 0x88),
-		SunBottom: kit.RGBA(0xFF2D95, 0x88),
-		SunSize:   sunSize,
-		Speed:     0.8,
-	}, c.At)
-	if hz != nil {
-		draw.Draw(c.Back, c.Back.Rect, hz.Image, image.Point{}, draw.Over)
-	}
+	// The clusters run on a faster clock than the mode's, to show as much of
+	// their breathing in a card's short hold. The copy shares the layers.
+	bg := *c
+	bg.T *= geometricSpeed
+	geometric.Draw(&bg)
 
 	u := max(1, c.H/100)
 	kickT := c.TypeAtMost(16 * u / 5)
 	titleT := c.TypeForCols(len([]rune(ct.title)), c.W*9/10, 64*u/5)
 	bodyT := c.TypeAtMost(24 * u / 5)
-	lines := wrapWords(ct.body, colsFor(bodyT, c.W*8/10))
+	cols := colsFor(bodyT, c.W*8/10)
+	lines := wrapWords(ct.body, cols)
+	bodyLines := len(lines)
+	if ct.footer != "" {
+		lines = append(lines, wrapWords(ct.footer, cols)...)
+	}
 
 	gapKick, gapRule, ruleH, lead := 4*u, 5*u, max(2, u/2), 2*u
 	blockH := kickT.H() + gapKick + titleT.H() + gapRule + ruleH + gapRule +
 		len(lines)*bodyT.H() + max(0, len(lines)-1)*lead
-	sky := int(float64(c.H) * (horizonAt - sunSize))
-	y := max(2*u, (sky-blockH)/2)
+	y := max(2*u, (c.H-blockH)/2)
 	cx := c.W / 2
 
 	kit.TextC(c.Fore, kickT, ct.kicker, cx, y, c.Pal.Accent)
@@ -185,11 +227,15 @@ func drawCard(c *kit.Canvas, ct cardText) {
 	}
 	typeFor := bodyTypePerRune * float64(total)
 	shown := texteffect.RevealCount(total, texteffect.Progress((c.T-bodyTypeAt)/max(typeFor, 0.01)))
-	for _, l := range lines {
+	for i, l := range lines {
 		r := []rune(l)
 		x := cx - bodyT.Width(len(r))/2
 		k := min(shown, len(r))
-		kit.Text(c.Fore, bodyT, string(r[:k]), x, y, c.Pal.Mid)
+		col := c.Pal.Mid
+		if i >= bodyLines {
+			col = c.Pal.Accent
+		}
+		kit.Text(c.Fore, bodyT, string(r[:k]), x, y, col)
 		shown -= k
 		y += bodyT.H() + lead
 	}

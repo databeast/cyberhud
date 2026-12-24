@@ -19,7 +19,9 @@ import "github.com/databeast/cyberhud/display/surface/texteffect"
 type PagerSnapshot struct {
 	// Lines are the visible text rows for this frame, already selected from the
 	// buffer and truncated to VisibleColumns. A style places them as-is; it does
-	// not re-slice, re-truncate, or re-order them.
+	// not re-slice, re-truncate, or re-order them. A line may carry ANSI colour
+	// codes, which do not count toward VisibleColumns; a style reads them with
+	// ansitext.ParseLine and draws each run in its colour.
 	Lines []string
 
 	// IsSlow selects the render strategy this frame was resolved for:

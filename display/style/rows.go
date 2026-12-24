@@ -4,6 +4,7 @@ import (
 	"image/color"
 
 	"github.com/databeast/cyberhud/display/style/layout"
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 )
 
@@ -17,6 +18,8 @@ type RowSpec struct {
 	// Color is the row's colour; nil is the renderer's default.
 	Color color.Color
 	Fade  texteffect.Fade
+	// Spans colour runs of Text individually; see Row.Spans.
+	Spans []ansitext.Segment
 	// MeasureLen is how many characters the row is centred as, for a row
 	// whose width must not move as its text changes (a ticking counter
 	// reserves its widest value); 0 is the text's own length.
@@ -32,6 +35,10 @@ type Row struct {
 	Height int
 	Color  color.Color
 	Fade   texteffect.Fade
+	// Spans colour runs of Text individually, for a row that carries colours
+	// of its own (text that came in with ANSI codes). A run with a nil Color,
+	// and any text no run covers, draws in Color.
+	Spans []ansitext.Segment
 }
 
 // TextBlock is a style's laid-out text: its rows and the block geometry they
@@ -87,7 +94,7 @@ func (ctx StyleContext) LayoutRows(paddingPct int, specs []RowSpec) TextBlock {
 		if mixed && !f.Usable() {
 			f = ctx.DefaultMetrics()
 		}
-		b.Rows[i] = Row{Text: s.Text, Font: f, X: res.Offsets[i], Height: res.RowHeights[i], Color: s.Color, Fade: s.Fade}
+		b.Rows[i] = Row{Text: s.Text, Font: f, X: res.Offsets[i], Height: res.RowHeights[i], Color: s.Color, Fade: s.Fade, Spans: s.Spans}
 	}
 	return b
 }

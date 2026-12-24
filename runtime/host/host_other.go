@@ -97,12 +97,12 @@ func ProcessLoad(prev ProcessState) (ProcessSample, ProcessState) {
 // be read, so the verdict reflects reachability alone.
 func ReportWith(t Thresholds) Health {
 	netw := Net()
-	h := Health{Overall: SeverityOK}
+	h := Health{Overall: SeverityOK, Checked: []Channel{ChannelNet}}
 	sev := classifyNet(netw)
 	h.Overall = sev
 	if sev > SeverityOK {
 		detail := "down"
-		h.Degraded = append(h.Degraded, Contributor{Name: "NET", Detail: detail, Severity: sev})
+		h.Degraded = append(h.Degraded, Contributor{Name: ChannelNet, Detail: detail, Severity: sev})
 	}
 	return h
 }

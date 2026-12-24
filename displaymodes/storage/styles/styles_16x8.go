@@ -26,10 +26,28 @@ func buildGrayscaleFast16x8Bars(v source.View, ctx style.StyleContext, d def) st
 }
 
 var GrayscaleFast16x8FocusStyle = def{
-	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8, Sub: "focus"},
+	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildGrayscaleFast16x8Focus},
 }
 
 func buildGrayscaleFast16x8Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
 	return buildFocusStyle(v, ctx, d)
+}
+
+var GrayscaleFast16x8HardwareStyle = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildGrayscaleFast16x8Hardware},
+}
+
+func buildGrayscaleFast16x8Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var GrayscaleFast16x8DevicesStyle = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 16, H: 8, Sub: "devices"},
+	p:  Params{BuildFn: buildGrayscaleFast16x8Devices},
+}
+
+func buildGrayscaleFast16x8Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
 }

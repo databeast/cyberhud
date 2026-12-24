@@ -72,6 +72,9 @@ type Region struct {
 
 	// cause is why the current instance was activated. Render goroutine only.
 	cause modeapi.SwitchCause
+	// sequencer rotates the region's modes from outside any instance; see
+	// modeapi.Sequencer. Render goroutine only.
+	sequencer modeapi.Sequencer
 	// handedOff is set once a boot-started instance has handed the region to
 	// its successor, so the handoff happens once. Render goroutine only.
 	handedOff bool
@@ -492,7 +495,8 @@ func (r *Region) setMode(modeID string, beforeActivate func(modeapi.ModeInstance
 	// old mode keeps its pace.
 	prevSpeed := r.clock.Speed()
 	_ = r.clock.SetSpeed(frameclock.Normal)
-	env := modeapi.Env{Region: r.name, Hints: r.textHints, Clock: r.clock, Modes: r.Modes(), Peers: r.peers}
+	env := modeapi.Env{Region: r.name, Hints: r.textHints, Clock: r.clock, Modes: r.Modes(), Peers: r.peers,
+		Sequence: func(s modeapi.Sequencer) { r.sequencer = s }}
 
 	func() {
 		defer func() {
@@ -606,6 +610,10 @@ func (r *Region) CurrentMode() string {
 func (r *Region) Instance() modeapi.ModeInstance {
 	return r.instance
 }
+
+// Sequencer returns the region's sequencer, or nil when none is installed.
+// Render goroutine only.
+func (r *Region) Sequencer() modeapi.Sequencer { return r.sequencer }
 
 // UpdateMode updates the Region's mode ID field without clearing the surface or
 // stopping any instance. The modeID parameter is the new mode identifier to record.

@@ -26,7 +26,7 @@ func buildMonoFast160x128Bars(v source.View, ctx style.StyleContext, d def) styl
 }
 
 var MonoFast160x128FocusStyle = def{
-	id: style.ID{Cap: style.MonoFast, W: 160, H: 128, Sub: "focus"},
+	id: style.ID{Cap: style.MonoFast, W: 160, H: 128, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildMonoFast160x128Focus},
 }
 
@@ -53,7 +53,7 @@ func buildMonoSlow160x128Bars(v source.View, ctx style.StyleContext, d def) styl
 }
 
 var MonoSlow160x128FocusStyle = def{
-	id: style.ID{Cap: style.MonoSlow, W: 160, H: 128, Sub: "focus"},
+	id: style.ID{Cap: style.MonoSlow, W: 160, H: 128, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildMonoSlow160x128Focus},
 }
 
@@ -80,7 +80,7 @@ func buildGrayscaleFast160x128Bars(v source.View, ctx style.StyleContext, d def)
 }
 
 var GrayscaleFast160x128FocusStyle = def{
-	id: style.ID{Cap: style.GrayscaleFast, W: 160, H: 128, Sub: "focus"},
+	id: style.ID{Cap: style.GrayscaleFast, W: 160, H: 128, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildGrayscaleFast160x128Focus},
 }
 
@@ -107,7 +107,7 @@ func buildGrayscaleSlow160x128Bars(v source.View, ctx style.StyleContext, d def)
 }
 
 var GrayscaleSlow160x128FocusStyle = def{
-	id: style.ID{Cap: style.GrayscaleSlow, W: 160, H: 128, Sub: "focus"},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 160, H: 128, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildGrayscaleSlow160x128Focus},
 }
 
@@ -134,7 +134,7 @@ func buildColorFast160x128Bars(v source.View, ctx style.StyleContext, d def) sty
 }
 
 var ColorFast160x128FocusStyle = def{
-	id: style.ID{Cap: style.ColorFast, W: 160, H: 128, Sub: "focus"},
+	id: style.ID{Cap: style.ColorFast, W: 160, H: 128, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildColorFast160x128Focus},
 }
 
@@ -161,10 +161,118 @@ func buildColorSlow160x128Bars(v source.View, ctx style.StyleContext, d def) sty
 }
 
 var ColorSlow160x128FocusStyle = def{
-	id: style.ID{Cap: style.ColorSlow, W: 160, H: 128, Sub: "focus"},
+	id: style.ID{Cap: style.ColorSlow, W: 160, H: 128, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildColorSlow160x128Focus},
 }
 
 func buildColorSlow160x128Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
 	return buildFocusStyle(v, ctx, d)
+}
+
+var MonoFast160x128HardwareStyle = def{
+	id: style.ID{Cap: style.MonoFast, W: 160, H: 128, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildMonoFast160x128Hardware},
+}
+
+func buildMonoFast160x128Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var MonoFast160x128DevicesStyle = def{
+	id: style.ID{Cap: style.MonoFast, W: 160, H: 128, Sub: "devices"},
+	p:  Params{BuildFn: buildMonoFast160x128Devices},
+}
+
+func buildMonoFast160x128Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var MonoSlow160x128HardwareStyle = def{
+	id: style.ID{Cap: style.MonoSlow, W: 160, H: 128, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildMonoSlow160x128Hardware},
+}
+
+func buildMonoSlow160x128Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var MonoSlow160x128DevicesStyle = def{
+	id: style.ID{Cap: style.MonoSlow, W: 160, H: 128, Sub: "devices"},
+	p:  Params{BuildFn: buildMonoSlow160x128Devices},
+}
+
+func buildMonoSlow160x128Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var GrayscaleFast160x128HardwareStyle = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 160, H: 128, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildGrayscaleFast160x128Hardware},
+}
+
+func buildGrayscaleFast160x128Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var GrayscaleFast160x128DevicesStyle = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 160, H: 128, Sub: "devices"},
+	p:  Params{BuildFn: buildGrayscaleFast160x128Devices},
+}
+
+func buildGrayscaleFast160x128Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var GrayscaleSlow160x128HardwareStyle = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 160, H: 128, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildGrayscaleSlow160x128Hardware},
+}
+
+func buildGrayscaleSlow160x128Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var GrayscaleSlow160x128DevicesStyle = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 160, H: 128, Sub: "devices"},
+	p:  Params{BuildFn: buildGrayscaleSlow160x128Devices},
+}
+
+func buildGrayscaleSlow160x128Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var ColorFast160x128HardwareStyle = def{
+	id: style.ID{Cap: style.ColorFast, W: 160, H: 128, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildColorFast160x128Hardware},
+}
+
+func buildColorFast160x128Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var ColorFast160x128DevicesStyle = def{
+	id: style.ID{Cap: style.ColorFast, W: 160, H: 128, Sub: "devices"},
+	p:  Params{BuildFn: buildColorFast160x128Devices},
+}
+
+func buildColorFast160x128Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var ColorSlow160x128HardwareStyle = def{
+	id: style.ID{Cap: style.ColorSlow, W: 160, H: 128, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildColorSlow160x128Hardware},
+}
+
+func buildColorSlow160x128Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var ColorSlow160x128DevicesStyle = def{
+	id: style.ID{Cap: style.ColorSlow, W: 160, H: 128, Sub: "devices"},
+	p:  Params{BuildFn: buildColorSlow160x128Devices},
+}
+
+func buildColorSlow160x128Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
 }

@@ -49,7 +49,14 @@ func buildHero(snapshot source.Snapshot, ctx style.StyleContext) style.ViewData 
 
 	// Not-yet-seen state: a single centered line, no hero.
 	if !snapshot.HasLast {
-		sp := centeredLine(ctx, "Waiting for USB...", tiercatalog.TierLarge,
+		const waiting = "Waiting for USB..."
+		tier, ok := ctx.FitTier(waiting, availW, tiercatalog.TierLarge)
+		if !ok {
+			if all := ctx.FontCatalog().Tiers(); len(all) > 0 {
+				tier = all[0]
+			}
+		}
+		sp := centeredLine(ctx, waiting, tier,
 			image.Rect(ox, oy, ox+availW, oy+availH), white)
 		vd := style.ViewData{}
 		if sp != nil {

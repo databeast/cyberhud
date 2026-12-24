@@ -2,6 +2,9 @@ package source
 
 import (
 	"sync"
+	"unicode/utf8"
+
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 )
 
 // ScrollState tracks the smooth-scroll position and velocity for fast displays.
@@ -141,18 +144,25 @@ func scrollWindow(offsetPx int, lines []string, layout Layout) (visible []string
 	return visible, -subOffset
 }
 
-// truncateCols trims a line to at most cols runes, counting runes so multi-byte
-// content is not split mid-codepoint.
+// truncateCols trims a line to at most cols shown characters, counting runes so
+// multi-byte content is not split mid-codepoint. Colour codes show nothing, so
+// they are kept and do not count.
 func truncateCols(s string, cols int) string {
 	if cols <= 0 {
 		return ""
 	}
 	n := 0
-	for i := range s {
+	for i := 0; i < len(s); {
+		if k := ansitext.SGRAt(s[i:]); k > 0 {
+			i += k
+			continue
+		}
 		if n == cols {
 			return s[:i]
 		}
+		_, size := utf8.DecodeRuneInString(s[i:])
 		n++
+		i += size
 	}
 	return s
 }

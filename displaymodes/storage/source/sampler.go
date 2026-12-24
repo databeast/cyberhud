@@ -11,10 +11,13 @@ type hostSampler struct {
 	readMounts func(showAll bool) ([]host.Mount, error)
 	// readDisks returns the block-device counters; host.ReadDisks in production.
 	readDisks func() host.DiskState
+	// readDiskInfo describes the disk behind a block device;
+	// host.ReadDiskInfo in production.
+	readDiskInfo func(host.DeviceID) (host.DiskInfo, bool)
 }
 
 func newSampler() Sampler {
-	return hostSampler{readMounts: host.Mounts, readDisks: host.ReadDisks}
+	return hostSampler{readMounts: host.Mounts, readDisks: host.ReadDisks, readDiskInfo: host.ReadDiskInfo}
 }
 
 func (s hostSampler) Sample(showAll bool) (StorageSnapshot, error) {
@@ -24,6 +27,10 @@ func (s hostSampler) Sample(showAll bool) (StorageSnapshot, error) {
 	}
 	mounts := make([]MountUsage, len(read))
 	for i, m := range read {
+		var disk host.DiskInfo
+		if s.readDiskInfo != nil {
+			disk, _ = s.readDiskInfo(m.Dev)
+		}
 		mounts[i] = MountUsage{
 			Mountpoint: m.Mountpoint,
 			Device:     m.Device,
@@ -33,6 +40,7 @@ func (s hostSampler) Sample(showAll bool) (StorageSnapshot, error) {
 			FreeBytes:  m.FreeBytes,
 			Label:      m.Label,
 			Dev:        m.Dev,
+			Disk:       disk,
 		}
 	}
 	sortMounts(mounts)

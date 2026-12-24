@@ -24,13 +24,18 @@ const (
 
 	// maxRegions is the maximum number of region entries allowed in policy.
 	maxRegions = 16
+
+	// maxScenes is the maximum number of user-defined scenes.
+	maxScenes = 32
 )
 
 // Policy holds configurable parameters for the cycle mode.
 type Policy struct {
 	Interval time.Duration // time between mode switches (clamped: 5s–10m, default 30s)
 	Modes    []string      // ordered list of mode IDs to cycle (empty = all on region)
-	Regions  []int         // region indices to cycle (empty = activating region only)
+	Regions  []int         // other region indices to cycle along with the region cycle runs on (always cycled)
+	Scene    string        // name of the active scene; empty = the default set (Modes, Interval)
+	Scenes   []Scene       // user-defined cycle sets, in the order next_scene steps through them
 }
 
 // normalizeInterval clamps d to [MinInterval, MaxInterval] and defaults to
@@ -81,6 +86,13 @@ func dedupInts(s []int) []int {
 	}
 	return out
 }
+
+// Cycle is not a display mode in the usual sense: it draws a placeholder and
+// moves the regions' real modes. It therefore breaks the usual shape of a mode
+// on purpose. Its instance installs a modeapi.Sequencer on the region so the
+// rotation outlives the instance (which the first switch of its own region
+// deactivates), and that sequencer takes the cycle's actions before whichever
+// mode it has put on the region.
 
 // controlMu protects control.
 var controlMu sync.RWMutex

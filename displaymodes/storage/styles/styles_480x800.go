@@ -26,7 +26,7 @@ func buildGrayscaleFast480x800Bars(v source.View, ctx style.StyleContext, d def)
 }
 
 var GrayscaleFast480x800FocusStyle = def{
-	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 800, Sub: "focus"},
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 800, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildGrayscaleFast480x800Focus},
 }
 
@@ -53,7 +53,7 @@ func buildGrayscaleSlow480x800Bars(v source.View, ctx style.StyleContext, d def)
 }
 
 var GrayscaleSlow480x800FocusStyle = def{
-	id: style.ID{Cap: style.GrayscaleSlow, W: 480, H: 800, Sub: "focus"},
+	id: style.ID{Cap: style.GrayscaleSlow, W: 480, H: 800, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildGrayscaleSlow480x800Focus},
 }
 
@@ -80,7 +80,7 @@ func buildColorFast480x800Bars(v source.View, ctx style.StyleContext, d def) sty
 }
 
 var ColorFast480x800FocusStyle = def{
-	id: style.ID{Cap: style.ColorFast, W: 480, H: 800, Sub: "focus"},
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 800, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildColorFast480x800Focus},
 }
 
@@ -107,10 +107,82 @@ func buildColorSlow480x800Bars(v source.View, ctx style.StyleContext, d def) sty
 }
 
 var ColorSlow480x800FocusStyle = def{
-	id: style.ID{Cap: style.ColorSlow, W: 480, H: 800, Sub: "focus"},
+	id: style.ID{Cap: style.ColorSlow, W: 480, H: 800, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildColorSlow480x800Focus},
 }
 
 func buildColorSlow480x800Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
 	return buildFocusStyle(v, ctx, d)
+}
+
+var GrayscaleFast480x800HardwareStyle = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 800, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildGrayscaleFast480x800Hardware},
+}
+
+func buildGrayscaleFast480x800Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var GrayscaleFast480x800DevicesStyle = def{
+	id: style.ID{Cap: style.GrayscaleFast, W: 480, H: 800, Sub: "devices"},
+	p:  Params{BuildFn: buildGrayscaleFast480x800Devices},
+}
+
+func buildGrayscaleFast480x800Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var GrayscaleSlow480x800HardwareStyle = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 480, H: 800, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildGrayscaleSlow480x800Hardware},
+}
+
+func buildGrayscaleSlow480x800Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var GrayscaleSlow480x800DevicesStyle = def{
+	id: style.ID{Cap: style.GrayscaleSlow, W: 480, H: 800, Sub: "devices"},
+	p:  Params{BuildFn: buildGrayscaleSlow480x800Devices},
+}
+
+func buildGrayscaleSlow480x800Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var ColorFast480x800HardwareStyle = def{
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 800, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildColorFast480x800Hardware},
+}
+
+func buildColorFast480x800Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var ColorFast480x800DevicesStyle = def{
+	id: style.ID{Cap: style.ColorFast, W: 480, H: 800, Sub: "devices"},
+	p:  Params{BuildFn: buildColorFast480x800Devices},
+}
+
+func buildColorFast480x800Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
+}
+
+var ColorSlow480x800HardwareStyle = def{
+	id: style.ID{Cap: style.ColorSlow, W: 480, H: 800, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildColorSlow480x800Hardware},
+}
+
+func buildColorSlow480x800Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var ColorSlow480x800DevicesStyle = def{
+	id: style.ID{Cap: style.ColorSlow, W: 480, H: 800, Sub: "devices"},
+	p:  Params{BuildFn: buildColorSlow480x800Devices},
+}
+
+func buildColorSlow480x800Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
 }

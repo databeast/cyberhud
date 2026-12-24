@@ -9,6 +9,7 @@ import (
 	"github.com/databeast/cyberhud/display/modekit"
 	"github.com/databeast/cyberhud/display/style"
 	scolor "github.com/databeast/cyberhud/display/style/color"
+	"github.com/databeast/cyberhud/display/style/iconset"
 	"github.com/databeast/cyberhud/display/style/layout"
 	"github.com/databeast/cyberhud/display/surface/texteffect"
 	"github.com/databeast/cyberhud/display/surface/tiercatalog"
@@ -139,7 +140,7 @@ func build(v source.View, ctx style.StyleContext, p Params) (vd style.ViewData) 
 	}
 	area := image.Rect(ox, oy, ox+w, oy+h)
 
-	icons := newIconSet(ctx)
+	icons := iconset.New(ctx, "power status icons")
 	tiers := tiersDown(ctx, p.MaxTier)
 	for _, ex := range candidates(v, p, icons, w, h) {
 		textH := h - ex.graphH - ex.pipsH
@@ -163,7 +164,7 @@ func build(v source.View, ctx style.StyleContext, p Params) (vd style.ViewData) 
 }
 
 // candidates are the layouts to try, most decorated first.
-func candidates(v source.View, p Params, icons *iconSet, w, h int) []extras {
+func candidates(v source.View, p Params, icons *iconset.Set, w, h int) []extras {
 	var out []extras
 	graphH := graphHeight(v, p, w, h)
 	pipsH := pipsHeight(v, p, w, h)
@@ -184,15 +185,15 @@ func candidates(v source.View, p Params, icons *iconSet, w, h int) []extras {
 			}
 		}
 	}
-	if !p.NoGlyph && v.Glyph != 0 && icons.ok() {
-		ink := icons.bounds(v.Glyph)
+	if !p.NoGlyph && v.Glyph != 0 && icons.OK() {
+		ink := icons.Bounds(v.Glyph)
 		if !ink.Empty() {
 			for s := glyphScaleFor(ink, w, h, glyphAbove); s >= 1; s-- {
-				add(glyphAbove, s, icons.size(v.Glyph, s))
+				add(glyphAbove, s, icons.Size(v.Glyph, s))
 			}
 			if w >= besideMinW {
 				for s := glyphScaleFor(ink, w, h, glyphBeside); s >= 1; s-- {
-					add(glyphBeside, s, icons.size(v.Glyph, s))
+					add(glyphBeside, s, icons.Size(v.Glyph, s))
 				}
 			}
 		}
@@ -264,7 +265,7 @@ func tiersDown(ctx style.StyleContext, ceiling tiercatalog.Tier) []tiercatalog.T
 // fits in its full text, then at which every row fits using short forms, and
 // at the smallest font shedding rows from the end. The headline takes the
 // largest font no smaller than the rows' that fits above them.
-func solve(v source.View, ctx style.StyleContext, icons *iconSet, tiers []tiercatalog.Tier, w, h int) (plan, bool) {
+func solve(v source.View, ctx style.StyleContext, icons *iconset.Set, tiers []tiercatalog.Tier, w, h int) (plan, bool) {
 	if len(tiers) == 0 || w < 1 || h < 1 {
 		return plan{}, false
 	}
@@ -283,13 +284,13 @@ const rowIconGap = 4
 
 // iconColumn is the width of the icon column for rows in a font of rowH
 // pixels, or 0 when no row has an icon or the font is too short for one.
-func iconColumn(rows []source.Row, icons *iconSet, rowH int) int {
+func iconColumn(rows []source.Row, icons *iconset.Set, rowH int) int {
 	col := 0
 	for _, r := range rows {
 		if r.Icon == 0 {
 			continue
 		}
-		ink := icons.bounds(r.Icon)
+		ink := icons.Bounds(r.Icon)
 		if ink.Empty() || ink.Dy() > rowH {
 			return 0
 		}
@@ -304,7 +305,7 @@ func iconColumn(rows []source.Row, icons *iconSet, rowH int) int {
 // solveAt tries the rows at tiers[ri]. With shed set, rows that do not fit
 // are dropped from the end rather than failing the attempt, and the smallest
 // headline is tried first so that as many rows as possible survive.
-func solveAt(v source.View, ctx style.StyleContext, icons *iconSet, tiers []tiercatalog.Tier, ri int, mode fitMode, shed bool, w, h int) (plan, bool) {
+func solveAt(v source.View, ctx style.StyleContext, icons *iconset.Set, tiers []tiercatalog.Tier, ri int, mode fitMode, shed bool, w, h int) (plan, bool) {
 	rm := ctx.Metrics(tiers[ri])
 	iconCol := iconColumn(v.Rows, icons, rm.RowHeight())
 	rows, all := fitRows(v.Rows, rm, w-iconCol, mode)
@@ -387,7 +388,7 @@ func rowGap(rowH int) int   { return rowH / 6 }
 
 // place draws the plan: the text block centred in the area left after the
 // bottom bands, with the glyph over or beside it, then the bands.
-func place(vd *style.ViewData, pl plan, ex extras, v source.View, ctx style.StyleContext, icons *iconSet, area image.Rectangle) {
+func place(vd *style.ViewData, pl plan, ex extras, v source.View, ctx style.StyleContext, icons *iconset.Set, area image.Rectangle) {
 	hm, rm := ctx.Metrics(pl.headTier), ctx.Metrics(pl.rowTier)
 	blockH := blockHeight(hm.RowHeight(), rm.RowHeight(), len(pl.rows))
 	colW := 0
@@ -439,7 +440,7 @@ func place(vd *style.ViewData, pl plan, ex extras, v source.View, ctx style.Styl
 	x := text.Min.X + (text.Dx()-pl.iconCol-colW)/2
 	for i, r := range pl.rows {
 		if pl.iconCol > 0 && r.icon != 0 {
-			if sp := icons.sprite(r.icon, 1, sevColor(r.sev, v.Accent, ctx), "power-row-icon-"+strconv.Itoa(i+1)); sp != nil {
+			if sp := icons.Sprite(r.icon, 1, sevColor(r.sev, v.Accent, ctx), "power-row-icon-"+strconv.Itoa(i+1)); sp != nil {
 				b := sp.Image.Bounds()
 				sp.Place = widgets.At(image.Pt(x+(pl.iconCol-rowIconGap-b.Dx())/2, y+(rm.RowHeight()-b.Dy())/2))
 				vd.Sprites = append(vd.Sprites, *sp)
@@ -490,11 +491,11 @@ func place(vd *style.ViewData, pl plan, ex extras, v source.View, ctx style.Styl
 // placeGlyph draws the status glyph with its top-left at at. A critical
 // glyph blinks on a fast panel: it is left out in the unlit phase, and its
 // space stays reserved.
-func placeGlyph(vd *style.ViewData, v source.View, ctx style.StyleContext, icons *iconSet, ex extras, at image.Point) {
+func placeGlyph(vd *style.ViewData, v source.View, ctx style.StyleContext, icons *iconset.Set, ex extras, at image.Point) {
 	if v.GlyphBlink && v.Frame.Unlit {
 		return
 	}
-	sp := icons.sprite(v.Glyph, ex.scale, sevColor(v.Headline.Severity, v.Accent, ctx), "power-glyph")
+	sp := icons.Sprite(v.Glyph, ex.scale, sevColor(v.Headline.Severity, v.Accent, ctx), "power-glyph")
 	if sp == nil {
 		return
 	}

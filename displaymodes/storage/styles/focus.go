@@ -220,7 +220,7 @@ func placeFocus(ctx style.StyleContext, bridge layout.LayoutCalculator, pl focus
 		y := bands[i].Min.Y + (bands[i].Dy()-graphH)/2
 		return image.Rect(graphX0, y, graphX1, y+graphH)
 	}
-	scale := rateScale(m)
+	scale := rateScale(m.ReadHistory, m.WriteHistory)
 	readGraph := func(i int) *widgets.Sprite { return rateGraph(graphRect(i), m.ReadHistory, scale, isColor) }
 	writeGraph := func(i int) *widgets.Sprite { return rateGraph(graphRect(i), m.WriteHistory, scale, isColor) }
 	usageGraph := func(i int) *widgets.Sprite { return usageBar(graphRect(i), fill, usageCol, isColor) }
@@ -288,12 +288,12 @@ func rateGraph(bounds image.Rectangle, history []host.BytesPerSecond, scale floa
 	})
 }
 
-// rateScale is the full-scale value shared by the read and write histories,
+// rateScale is the full-scale value shared by a read and a write history,
 // so the two graphs compare directly: their highest sample, but at least
 // rateGraphFloor.
-func rateScale(m source.MountView) float64 {
+func rateScale(read, write []host.BytesPerSecond) float64 {
 	top := float64(rateGraphFloor)
-	for _, h := range [][]host.BytesPerSecond{m.ReadHistory, m.WriteHistory} {
+	for _, h := range [][]host.BytesPerSecond{read, write} {
 		for _, v := range h {
 			if float64(v) > top {
 				top = float64(v)

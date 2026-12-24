@@ -71,6 +71,7 @@ import (
 	_ "github.com/databeast/cyberhud/displaymodes/qrcode"
 	_ "github.com/databeast/cyberhud/displaymodes/schedule"
 	_ "github.com/databeast/cyberhud/displaymodes/serial"
+	_ "github.com/databeast/cyberhud/displaymodes/servicemon"
 	_ "github.com/databeast/cyberhud/displaymodes/stemma"
 	_ "github.com/databeast/cyberhud/displaymodes/storage"
 	_ "github.com/databeast/cyberhud/displaymodes/system"

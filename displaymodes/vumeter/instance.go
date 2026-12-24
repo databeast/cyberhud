@@ -57,7 +57,7 @@ func init() {
 		ID:       "vumeter",
 		Title:    "VU Meter",
 		Category: "System",
-		Summary:  "Live output level meter: segmented LEDs, bar or needle.",
+		Summary:  "PulseAudio levels meter",
 		Order:    53,
 		Options:  policy.Options(),
 		Actions:  actions,

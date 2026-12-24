@@ -52,13 +52,14 @@ Display modes control what content is rendered on your attached panel. Each mode
 | [power](power.md) | Power | Supply health: undervoltage and throttling, battery voltage trend, and USB power faults |
 | [qrcode](qrcode.md) | QR Code | Labelled QR codes for WiFi, links, contacts and this device, cycled in turn |
 | [serial](serial.md) | Serial Monitor | Live serial console monitor with auto-select and configurable port/baud |
+| [servicemon](servicemon.md) | Service Monitor | Which TCP and UDP ports you listed are bound on a network interface, and the process holding each |
 | [stemma](stemma.md) | STEMMA | Detected STEMMA QT / QWIIC device list or compact device summary |
 | [system](system.md) | System | Host, uptime, and IP address information |
 | [systemd](systemd.md) | Systemd Boot | Boot progress and target transition diagnostics |
 | [thermal](thermal.md) | Thermal | Dedicated thermal monitoring with per-zone temperatures, history graphs, and threshold alerts |
 | [ticker](ticker.md) | Ticker | Multi-style externally supplied text stream with color TFT, mono OLED, grayscale, and slow-refresh panel support |
 | [usb](usb.md) | USB Bench | Highlights the most recently connected USB device for bench identification |
-| [users](users.md) | Users | Who is logged in, with where from, idle time and session length, in a form for small panels |
+| [users](users.md) | Users | Who is logged in, with where from, idle time and session length |
 | [wifi](wifi.md) | WiFi | Real-time wireless network status with signal bars, quality bar, and connection details |
 | [zmq](zmq.md) | ZMQ | Live ZeroMQ message stream with JSON field filtering |
 

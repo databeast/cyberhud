@@ -89,6 +89,22 @@ Description: Allow the on-panel menu to start, stop and restart services?
  services page still shows each unit's state, and starting or stopping one
  reports that it failed.
 
+Template: cyberhud/process-names
+Type: boolean
+Default: false
+Description: Let the service monitor name the process holding each port?
+ The servicemon display mode shows which of the ports you list are bound
+ on a network interface. Naming the process that holds each one needs
+ CAP_SYS_PTRACE: cyberhudd runs as the unprivileged cyberhud account, and
+ the kernel shows an account the sockets of its own processes only unless it
+ holds that capability.
+ .
+ CAP_SYS_PTRACE lets cyberhudd inspect and trace any process on this
+ machine. If you accept, it is granted by a systemd drop-in installed as
+ /etc/systemd/system/cyberhudd.service.d/50-cyberhud-ptrace.conf. If you
+ decline, the mode still shows which ports are up, and names the account
+ that owns each port in place of its process.
+
 Template: cyberhud/bluetooth-control
 Type: boolean
 Default: true

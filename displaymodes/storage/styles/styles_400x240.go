@@ -26,10 +26,28 @@ func buildMonoFast400x240Bars(v source.View, ctx style.StyleContext, d def) styl
 }
 
 var MonoFast400x240FocusStyle = def{
-	id: style.ID{Cap: style.MonoFast, W: 400, H: 240, Sub: "focus"},
+	id: style.ID{Cap: style.MonoFast, W: 400, H: 240, Sub: "focus-activity"},
 	p:  Params{BuildFn: buildMonoFast400x240Focus},
 }
 
 func buildMonoFast400x240Focus(v source.View, ctx style.StyleContext, d def) style.ViewData {
 	return buildFocusStyle(v, ctx, d)
+}
+
+var MonoFast400x240HardwareStyle = def{
+	id: style.ID{Cap: style.MonoFast, W: 400, H: 240, Sub: "focus-hardware"},
+	p:  Params{BuildFn: buildMonoFast400x240Hardware},
+}
+
+func buildMonoFast400x240Hardware(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildHardwareStyle(v, ctx, d)
+}
+
+var MonoFast400x240DevicesStyle = def{
+	id: style.ID{Cap: style.MonoFast, W: 400, H: 240, Sub: "devices"},
+	p:  Params{BuildFn: buildMonoFast400x240Devices},
+}
+
+func buildMonoFast400x240Devices(v source.View, ctx style.StyleContext, d def) style.ViewData {
+	return buildDevicesStyle(v, ctx, d)
 }

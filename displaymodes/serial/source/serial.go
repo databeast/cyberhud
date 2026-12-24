@@ -14,6 +14,7 @@ import (
 
 	tserial "github.com/tarm/serial"
 
+	"github.com/databeast/cyberhud/display/surface/ansitext"
 	"github.com/databeast/cyberhud/runtime/host"
 )
 
@@ -81,11 +82,11 @@ func snapshotLocked() Snapshot {
 	lines := append([]string(nil), state.lines...)
 
 	// Generate per-line ANSI color segments.
-	var lineColors [][]ColorSegment
+	var lineColors [][]ansitext.Segment
 	if len(lines) > 0 {
-		lineColors = make([][]ColorSegment, len(lines))
+		lineColors = make([][]ansitext.Segment, len(lines))
 		for i, line := range lines {
-			_, segments := ParseLine(line)
+			_, segments := ansitext.ParseLine(line)
 			lineColors[i] = segments
 		}
 	}

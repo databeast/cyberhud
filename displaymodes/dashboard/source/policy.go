@@ -13,7 +13,7 @@ type Policy struct {
 // DefaultPolicy returns the default dashboard policy.
 func DefaultPolicy() Policy {
 	return Policy{
-		ColorAccent: "cyan",
+		ColorAccent: "green",
 	}
 }
 

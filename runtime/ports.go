@@ -35,8 +35,15 @@ type StemmaReader interface {
 type ModeControl interface {
 	// Modes returns the modes the region may show, or false for no such region.
 	Modes(region int) ([]modeapi.ModeID, bool)
-	// Current returns the region's mode.
+	// Current returns the region's mode, or the mode a pending change is
+	// taking it to, so two moves in a row step from each other.
 	Current(region int) modeapi.ModeID
-	// Next moves the region to its next mode and returns it.
-	Next(region int) (modeapi.ModeID, error)
+	// Set moves the region to mode, without waiting, as a change a display
+	// mode makes (modeapi.CauseMode).
+	Set(region int, mode modeapi.ModeID) error
+	// Sequencer returns the region's sequencer, or nil for none or no such
+	// region.
+	Sequencer(region int) modeapi.Sequencer
+	// Follow installs s as the region's sequencer, replacing any other.
+	Follow(region int, s modeapi.Sequencer)
 }

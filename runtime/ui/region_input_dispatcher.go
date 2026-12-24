@@ -102,13 +102,19 @@ func (d *RegionInputDispatcher) global(r *region.Region, id action.ID, lc region
 }
 
 // invoke calls the action id on r's active mode, if the mode advertises it.
-// A mode that implements modeapi.SwitchRequester may ask for the region to
+// A region's sequencer that implements modeapi.ActionInterceptor sees the
+// action before the mode does. A mode that implements modeapi.SwitchRequester may ask for the region to
 // change mode in response, and one that implements
 // modeapi.TargetedSwitchRequester for another region to; the switches run on
 // lc.
 func invoke(r *region.Region, id action.ID, lc region.LoopControl) {
 	inst := r.Instance()
 	if inst == nil {
+		return
+	}
+	// A sequencer (cycle) takes its own actions first, so they do the same on
+	// whichever mode it has put on the region.
+	if ic, ok := r.Sequencer().(modeapi.ActionInterceptor); ok && ic.Intercept(id) {
 		return
 	}
 	actor, ok := inst.(modeapi.Actor)
